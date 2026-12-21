@@ -9,9 +9,9 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | # | Phase | Status | Win condition | Report |
 |---|-------|--------|---------------|--------|
 | 0 | Foundation & technical validation | ✅ complete | PASS — live at [dhawal-pandya.github.io/Akriti](https://dhawal-pandya.github.io/Akriti/) | [phase-0](phase-reports/phase-0.md) |
-| 1 | Core posing engine | ✅ complete | PASS | [phase-1](phase-reports/phase-1.md) |
-| 2 | Pose library & project persistence | 🟡 next | — | — |
-| 3 | Modular deity figure system (multi-arm, hair, crowns) | ⏸ | — | — |
+| 1 | Core posing engine | ✅ complete | PASS — live | [phase-1](phase-reports/phase-1.md) |
+| 2 | Pose library & project persistence | ✅ complete | PASS — live | [phase-2](phase-reports/phase-2.md) |
+| 3 | Modular deity figure system (multi-arm, hair, crowns) | 🟡 next | — | — |
 | 4 | Hands, fingers & mudras | ⏸ | — | — |
 | 5 | Accessory & object studio | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
@@ -69,17 +69,20 @@ anatomical joint frames (Phase 1); hair assets (Phase 3/5).
 
 ---
 
-## Phase 2 — Pose library & project persistence 🟡
+## Phase 2 — Pose library & project persistence ✅
 
 **Happy path:** load a standing preset, modify the arm, save the project, refresh, reopen and recover the exact pose.
 
 | Task | Status |
 |------|--------|
-| Versioned pose & project schema (Zod) | ⏸ |
-| Pose presets by category (Basic, Everyday, Athletic, Yoga, Dance, Martial arts) | ⏸ |
-| Apply preset (editable afterwards) | ⏸ |
-| Undo / redo | ⏸ |
-| Reset pose, mirror pose | ⏸ |
-| IndexedDB projects: named, list, rename, duplicate, delete, autosave, recovery | ⏸ |
-| JSON import / export (project + pose-only) with validation | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| Versioned pose & project schema (Zod) | ✅ |
+| Pose presets by category (Basic, Everyday, Athletic, Yoga, Dance, Martial arts) | ✅ |
+| Apply preset (editable afterwards) | ✅ |
+| Undo / redo | ✅ |
+| Reset pose, mirror pose | ✅ |
+| IndexedDB projects: named, list, rename, duplicate, delete, autosave, recovery | ✅ |
+| JSON import / export (project + pose-only) with validation | ✅ |
+| Tests + phase report + commit | ✅ |
+
+**Also delivered:** hips offset in pose data (kneel, sit, crouch), grounded presets and "Drop to floor", copy limb to the other side.
+**Open items:** multi-tab editing of the same project is last-write-wins; finger poses in presets are rough until Phase 4.

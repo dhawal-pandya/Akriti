@@ -9,7 +9,9 @@ import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore
 import { clayMaterial } from '../materials/figureMaterials';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
+import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
+import { registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { FigureManipulator, JointManipulator } from './Manipulators';
 import { TestHooks } from './TestHooks';
@@ -30,6 +32,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const gltf = useGLTF(bodyModelUrl(model));
   const invalidate = useThree((s) => s.invalidate);
   const pose = useFigureStore((s) => s.pose);
+  const hips = useFigureStore((s) => s.hips);
   const transform = useFigureStore((s) => s.transform);
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
   const select = useWorkspaceStore((s) => s.select);
@@ -69,7 +72,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   }, [meshes, originals, materialMode, model.materialRoles, invalidate]);
 
   useLayoutEffect(() => {
-    applyPose(binding, pose);
+    applyPose(binding, pose, hips);
     // Picking raycasts use the skinned bounds; let them recompute lazily (on tap only).
     // (three's runtime recomputes when these are null; its typings omit null.)
     for (const mesh of meshes) {
@@ -78,7 +81,23 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       m.boundingBox = null;
     }
     invalidate();
-  }, [binding, pose, meshes, invalidate]);
+  }, [binding, pose, hips, meshes, invalidate]);
+
+  // Geometry queries for pose actions (e.g. "drop to floor", grounded presets).
+  useEffect(() => {
+    const skinned = meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh);
+    return registerFigureRuntime({
+      groundedHipsY: (candidate, candidateHips) => {
+        applyPose(binding, candidate, [candidateHips[0], 0, candidateHips[2]]);
+        const lowest = lowestSkinnedPoint(root, skinned);
+        // Put the rendered skeleton back to the stored pose.
+        const current = useFigureStore.getState();
+        applyPose(binding, current.pose, current.hips);
+        root.updateMatrixWorld(true);
+        return -lowest;
+      },
+    });
+  }, [binding, meshes, root]);
 
   useEffect(() => {
     reportModelReady(binding.report);

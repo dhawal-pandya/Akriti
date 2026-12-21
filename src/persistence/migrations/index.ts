@@ -1,0 +1,92 @@
+import { getBodyModel } from '../../data/models/bodyModels';
+import {
+  describeIssues,
+  POSE_FORMAT,
+  POSE_VERSION,
+  poseDocumentSchema,
+  PROJECT_FORMAT,
+  PROJECT_VERSION,
+  projectDocumentSchema,
+  type PoseDocument,
+  type ProjectDocument,
+} from '../schemas';
+
+/**
+ * Reading documents from storage or files: format check → version migration →
+ * schema validation → asset check. Every failure is a DocumentError with a
+ * message fit to show the user; nothing here throws anything else.
+ */
+
+export type DocumentErrorKind = 'not-json' | 'wrong-format' | 'newer-version' | 'invalid' | 'missing-asset' | 'too-large';
+
+export class DocumentError extends Error {
+  constructor(
+    readonly kind: DocumentErrorKind,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DocumentError';
+  }
+}
+
+export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+
+export function parseJsonText(text: string): unknown {
+  if (text.length > MAX_IMPORT_BYTES) throw new DocumentError('too-large', 'The file is too large to be an Akriti document.');
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new DocumentError('not-json', 'The file is not valid JSON — it may be corrupted or not an Akriti file.');
+  }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Upgrades older project documents step by step to PROJECT_VERSION. Version 1
+ * is the first persisted format, so there are no steps yet; each future
+ * version adds `MIGRATIONS[n]` converting n → n+1.
+ */
+const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Record<string, unknown>> = {};
+
+function checkEnvelope(raw: unknown, format: string, current: number, noun: string): Record<string, unknown> {
+  if (!isObject(raw) || typeof raw.format !== 'string') {
+    throw new DocumentError('wrong-format', `This is not an Akriti ${noun} file.`);
+  }
+  if (raw.format !== format) {
+    const other = raw.format === PROJECT_FORMAT ? 'a project' : raw.format === POSE_FORMAT ? 'a pose' : 'a different kind of';
+    throw new DocumentError('wrong-format', `This file is ${other} file, not ${noun === 'project' ? 'a project' : 'a pose'}.`);
+  }
+  const version = raw.version;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    throw new DocumentError('invalid', `The ${noun} file has no valid version number.`);
+  }
+  if (version > current) {
+    throw new DocumentError('newer-version', `This ${noun} was saved by a newer version of Akriti (format ${version}; this app reads up to ${current}). Update Akriti to open it.`);
+  }
+  return raw;
+}
+
+export function parseProjectDocument(raw: unknown): ProjectDocument {
+  let doc = checkEnvelope(raw, PROJECT_FORMAT, PROJECT_VERSION, 'project');
+  for (let v = doc.version as number; v < PROJECT_VERSION; v++) {
+    const step = PROJECT_MIGRATIONS[v];
+    if (!step) throw new DocumentError('invalid', `No upgrade path from project format ${v}.`);
+    doc = step(doc);
+  }
+  const result = projectDocumentSchema.safeParse(doc);
+  if (!result.success) throw new DocumentError('invalid', `The project file is damaged or invalid:\n${describeIssues(result.error)}`);
+  for (const figure of result.data.figures) {
+    if (!getBodyModel(figure.bodyModelId)) {
+      throw new DocumentError('missing-asset', `The project uses a body model ("${figure.bodyModelId}") that this version of Akriti doesn't include.`);
+    }
+  }
+  return result.data;
+}
+
+export function parsePoseDocument(raw: unknown): PoseDocument {
+  const doc = checkEnvelope(raw, POSE_FORMAT, POSE_VERSION, 'pose');
+  const result = poseDocumentSchema.safeParse(doc);
+  if (!result.success) throw new DocumentError('invalid', `The pose file is damaged or invalid:\n${describeIssues(result.error)}`);
+  return result.data;
+}

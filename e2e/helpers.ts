@@ -44,3 +44,24 @@ export async function viewportCentre(page: Page) {
 export async function canvasSnapshot(page: Page): Promise<Buffer> {
   return page.locator('[data-testid="viewport"] canvas').screenshot();
 }
+
+/** Body model picker: in the top bar on wide screens, in the whole-figure inspector on phones. */
+export async function chooseBodyModel(page: Page, id: string) {
+  const top = page.getByTestId('body-model-select');
+  if (await top.isVisible()) {
+    await top.selectOption(id);
+    return;
+  }
+  if (!(await page.getByTestId('inspector').isVisible())) await page.getByTestId('inspector-toggle').click();
+  await page.getByTestId('select-figure').click();
+  await page.getByTestId('figure-body-model').selectOption(id);
+}
+
+/** Theme switch (top bar, all screen sizes). */
+export async function toggleTheme(page: Page) {
+  await page.getByTestId('theme-toggle').click();
+}
+
+export async function readJson<T>(page: Page, attr: string): Promise<T> {
+  return JSON.parse((await page.getByTestId('viewport').getAttribute(attr)) ?? 'null') as T;
+}

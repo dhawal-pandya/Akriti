@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
-import type { JointRotation, Pose } from '../types/pose';
+import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
 import { IDENTITY_TRANSFORM, type FigureTransform } from '../types/figure';
 
 export type ModelStatus = 'loading' | 'ready' | 'error';
@@ -14,6 +14,8 @@ export type ModelStatus = 'loading' | 'ready' | 'error';
 interface FigureState {
   bodyModelId: string;
   pose: Pose;
+  /** Hips offset from rest (metres, figure space) — part of the pose, not the placement. */
+  hips: Vec3;
   /** Whole-figure placement — never mixed with joint rotations. */
   transform: FigureTransform;
   modelStatus: ModelStatus;
@@ -22,6 +24,10 @@ interface FigureState {
 
   setBodyModel: (id: string) => void;
   setPose: (pose: Pose) => void;
+  /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
+  setPoseData: (data: PoseData) => void;
+  setHips: (hips: Vec3) => void;
+  /** Rest pose: no joint rotations, hips at rest. */
   resetPose: () => void;
   setJointRotation: (id: CanonicalJointId, rotation: JointRotation) => void;
   resetJoints: (ids: readonly CanonicalJointId[]) => void;
@@ -34,11 +40,10 @@ interface FigureState {
   reportModelError: (message: string) => void;
 }
 
-const isZero = (r: JointRotation) => r.x === 0 && r.y === 0 && r.z === 0;
-
 export const useFigureStore = create<FigureState>()((set) => ({
   bodyModelId: DEFAULT_BODY_MODEL_ID,
   pose: {},
+  hips: [0, 0, 0],
   transform: IDENTITY_TRANSFORM,
   modelStatus: 'loading',
   modelError: null,
@@ -49,13 +54,15 @@ export const useFigureStore = create<FigureState>()((set) => ({
     set((s) => (s.bodyModelId === id ? s : { bodyModelId: id, modelStatus: 'loading', modelError: null, rigReport: null }));
   },
   setPose: (pose) => set({ pose: structuredClone(pose) }),
-  resetPose: () => set({ pose: {} }),
+  setPoseData: (data) => set({ pose: structuredClone(data.joints), hips: [...data.hips] }),
+  setHips: (hips) => set({ hips: [...hips] }),
+  resetPose: () => set({ pose: {}, hips: [0, 0, 0] }),
 
   setJointRotation: (id, rotation) =>
     set((s) => {
       const pose = { ...s.pose };
       // Keep poses sparse: a joint at rest has no entry.
-      if (isZero(rotation)) delete pose[id];
+      if (isZeroRotation(rotation)) delete pose[id];
       else pose[id] = { x: rotation.x, y: rotation.y, z: rotation.z };
       return { pose };
     }),

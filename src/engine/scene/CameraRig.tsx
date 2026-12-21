@@ -42,6 +42,7 @@ export function CameraRig() {
   const getThree = useThree((s) => s.get);
   const resetToken = useWorkspaceStore((s) => s.cameraResetToken);
   const viewRequest = useWorkspaceStore((s) => s.viewRequest);
+  const cameraRequest = useWorkspaceStore((s) => s.cameraRequest);
   const mode = useWorkspaceStore((s) => s.mode);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -52,12 +53,13 @@ export function CameraRig() {
   /** Fits the figure into view along `direction`, centred on the figure's current position. */
   const framedState = (direction: [number, number, number]): CameraState => {
     const { width, height } = getThree().size;
-    const { bodyModelId, transform } = useFigureStore.getState();
+    const { bodyModelId, transform, hips } = useFigureStore.getState();
     const figureHeight = getBodyModel(bodyModelId)?.heightM ?? 1.8;
     const framed = frameSubject({
       height: figureHeight,
       width: figureHeight * 1.05, // T-pose arm span ≈ standing height
-      baseY: transform.position[1],
+      // Raised hips (jumps) lift the figure; crouches stay framed as standing height.
+      baseY: transform.position[1] + Math.max(0, hips[1]),
       aspect: width / height,
       fovDeg: CAMERA_FOV_DEG,
       direction,
@@ -108,6 +110,13 @@ export function CameraRig() {
     moveTo(framedState(viewDirection(viewRequest.view, rotation)), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on view requests only
   }, [viewRequest]);
+
+  // Exact camera restore (opening a saved project). Declared after the default
+  // framing so, on first mount, a pending restore wins.
+  useEffect(() => {
+    if (cameraRequest) moveTo(cameraRequest.state, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on restore requests only
+  }, [cameraRequest]);
 
   useFrame(() => {
     const t = transition.current;

@@ -22,6 +22,7 @@ export function JointList() {
   const selection = useWorkspaceStore((s) => s.selection);
   const select = useWorkspaceStore((s) => s.select);
   const pose = useFigureStore((s) => s.pose);
+  const hipsMoved = useFigureStore((s) => s.hips.some((v) => v !== 0));
   const selectedId = selection?.kind === 'joint' ? selection.jointId : null;
 
   const item = (active: boolean) =>
@@ -54,7 +55,7 @@ export function JointList() {
                   className={item(selectedId === id)}
                 >
                   <span className="truncate">{shortLabel(id)}</span>
-                  {pose[id] && <span aria-label="posed" className="ml-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
+                  {(pose[id] || (id === 'pelvis' && hipsMoved)) && <span aria-label="posed" className="ml-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
                 </button>
               </li>
             ))}

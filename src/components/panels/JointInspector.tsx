@@ -1,6 +1,6 @@
-import { CANONICAL_JOINT_MAP } from '../../engine/rigging/canonicalRig';
+import { CANONICAL_JOINT_MAP, mirrorJointId } from '../../engine/rigging/canonicalRig';
 import { getJointFrame } from '../../engine/rigging/jointFrames';
-import { resetJoint, resetLimb, setJointAxis } from '../../features/posing/poseActions';
+import { copyLimbToOther, dropToFloor, resetHips, resetJoint, resetLimb, setHipsAxis, setJointAxis } from '../../features/posing/poseActions';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { ZERO_ROTATION } from '../../types/pose';
@@ -12,6 +12,7 @@ export function JointInspector({ jointId }: { jointId: string }) {
   const def = CANONICAL_JOINT_MAP.get(jointId);
   const frame = getJointFrame(jointId);
   const hasChildren = jointId !== 'head';
+  const otherSide = mirrorJointId(jointId) !== jointId ? CANONICAL_JOINT_MAP.get(mirrorJointId(jointId)) : undefined;
 
   return (
     <section aria-label={`${def?.label ?? jointId} controls`} data-testid="joint-inspector" data-joint={jointId}>
@@ -54,6 +55,57 @@ export function JointInspector({ jointId }: { jointId: string }) {
           />
         ))}
       </div>
+      {otherSide && (
+        <button
+          type="button"
+          data-testid="copy-to-other-side"
+          onClick={() => copyLimbToOther(jointId)}
+          title={`Copy this ${hasChildren ? 'limb' : 'joint'} to the ${otherSide.side === 'L' ? 'left' : 'right'} side, mirrored`}
+          className="mt-3 h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover"
+        >
+          Copy to {otherSide.side === 'L' ? 'left' : 'right'} side
+        </button>
+      )}
+      {jointId === 'pelvis' && <HipsControls />}
     </section>
+  );
+}
+
+const HIPS_AXES = [
+  { index: 1, label: 'Up / down' },
+  { index: 2, label: 'Forward / back' },
+  { index: 0, label: 'Left / right' },
+] as const;
+
+/** Hips position: lets the body crouch, kneel or sit without moving the figure's placement. */
+function HipsControls() {
+  const hips = useFigureStore((s) => s.hips);
+  return (
+    <div className="mt-4 space-y-2 border-t border-line pt-3" data-testid="hips-controls">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-xs font-semibold text-fg-muted">Hips position</h4>
+        <div className="flex gap-1">
+          <button type="button" data-testid="drop-to-floor" onClick={dropToFloor} className="h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover" title="Move the hips so the lowest part of the body touches the floor">
+            Drop to floor
+          </button>
+          <button type="button" data-testid="reset-hips" onClick={resetHips} className="h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover">
+            Reset
+          </button>
+        </div>
+      </div>
+      {HIPS_AXES.map((a) => (
+        <AxisSlider
+          key={a.index}
+          testId={`hips-${a.index}`}
+          label={a.label}
+          unit="m"
+          step={0.01}
+          min={-1.5}
+          max={1.5}
+          value={hips[a.index]}
+          onChange={(v) => setHipsAxis(a.index, v)}
+        />
+      ))}
+    </div>
   );
 }

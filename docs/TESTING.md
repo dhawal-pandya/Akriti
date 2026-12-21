@@ -10,6 +10,35 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 2 coverage
+
+**Unit / component (Vitest: 146 tests in 17 files)**
+- `poseOps.test.ts`: mirror swaps sides and reflects centre joints and hips; it is an involution and never mutates its input. Copying a limb to the other side. **On the real rig:** a mirrored asymmetric pose (centre twists, hips offset) gives the exact reflection of every joint position, and the hips offset moves the whole body in figure space.
+- `poses.test.ts`: preset ids, categories and descriptions; every preset passes the pose schema and respects the anatomical limits; grounded presets carry a fallback height; traditional forms are labelled as approximations.
+- `historyStore.test.ts`: undo/redo order; slider bursts merge; a slow gizmo gesture stays one step; discrete actions get their own steps; presets, mirror, hips, placement and body model are all undoable; the redo branch is discarded after a new edit; loading isn't recorded; history is capped at 200 steps.
+- `documents.test.ts`: JSON round trip. Rejects non-JSON, oversized files, wrong format, project/pose mix-ups, newer versions, unknown joints, out-of-range values (with the JSON path), unknown fields, missing body models, and multi-figure files.
+- `projectService.test.ts` (fake-indexeddb): a new project isn't stored until edited; debounced autosave; **refresh recovers the exact pose, hips and camera**; name/list/reopen; duplicates share no state; deleting the open project; **export → import into an empty browser reproduces the composition**; importing an existing id makes a copy; invalid files leave the work untouched; pose import is one undo step.
+- `Phase2.test.tsx`: applied presets stay editable and the preset data is unchanged; reset and mirror via buttons and undo/redo; disabled states; keyboard shortcuts (but not in text fields); copy to the other side; hips controls; rename; Esc closes the dialog without deselecting.
+
+**E2E (`e2e/phase2.spec.ts`, real IndexedDB, real downloads and file choosers)**
+- **Happy path (desktop):** Neutral standing preset → raise the arm and bend the elbow → rename → autosave → reload → identical pose, hips and camera; no console errors.
+- Grounded kneeling preset measured on the mesh; switching body re-measures; drop to floor.
+- Undo/redo with buttons and keyboard; a slow gizmo drag undoes in one step.
+- Exported `.akriti.json` → **new browser context** → import → identical pose, hips and placement → survives a reload there too.
+- Broken project and future-version pose files show error notices and leave the pose unchanged.
+- Pose export → new project → pose import.
+- Duplicate, edit the original, reopen the copy unchanged.
+- **Mobile:** library sheet replaces the inspector sheet; the viewport stays above 40% of the screen; presets, undo and redo by tap; survives a reload.
+
+Totals: Vitest 146/146; Playwright 33 passed, 19 skipped (device-specific).
+
+### Regenerating preset fallback heights
+
+Grounded presets re-measure the hips height at runtime. The stored fallback
+(`FALLBACK_HIPS_Y` in `src/data/presets/poses.ts`) only matters without WebGL.
+After editing a grounded preset, apply it on the Masculine body and read
+`data-hips` on the viewport (with `?e2e`), then update the value.
+
 ## Phase 1 coverage
 
 **Unit / component (Vitest — 94 tests total)**
@@ -51,6 +80,16 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 - Portrait framing / bottom-sheet inspector on mobile.
 - WebGL unavailable → fallback, shell still usable.
 - Model 404 → readable error → switching model recovers.
+
+## Manual happy path (Phase 2)
+
+1. Open **Poses** → Basic → **Neutral standing**.
+2. Tap the left upper arm, raise it, and bend the elbow.
+3. Open the project menu, rename the project, and wait for **Saved**.
+4. Refresh the browser. The same project reopens with the exact pose.
+5. Try **Mirror**, **Reset pose**, undo and redo (buttons and Ctrl/⌘+Z).
+6. Project menu → **Export**, then open a private window → **Import project…**. The composition matches.
+7. Try Everyday → **Kneeling**: the knees rest on the floor.
 
 ## Manual happy path (Phase 1)
 

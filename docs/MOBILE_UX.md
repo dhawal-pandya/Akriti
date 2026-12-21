@@ -6,21 +6,20 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Akriti  आकृति · figure studio     [Model ▾] [☀] [Inspector]     │  top bar
-├───────────────────────────────────────────────┬──────────────────┤
-│ (Phase 1+: left library drawer)               │ Rig inspector    │
-│                                               │ (right sidebar,  │
-│                  3D viewport                  │  toggleable)     │
-│                                               │                  │
-│          [⟲ camera] [skeleton] [grid] [mat]   │                  │
-└───────────────────────────────────────────────┴──────────────────┘
+│ Akriti [▣ Project name ▾ · Saved]   [↶][↷] [Model▾][☀][Poses][Insp]│  top bar
+├────────────┬──────────────────────────────────┬──────────────────┤
+│ Poses      │                                  │ Inspector        │
+│ (left,     │           3D viewport            │ (right sidebar,  │
+│ toggleable)│                                  │  toggleable)     │
+│            │ [⟲][views][skel][grid][mat]      │                  │
+└────────────┴──────────────────────────────────┴──────────────────┘
 ```
 
 ### Mobile (< 768px)
 
 ```
 ┌──────────────────────────┐
-│ Akriti   [Model▾][☀][≡]  │  compact top bar
+│ [▣ Project ▾][↶][↷][☾][P][I]│  project + status, undo/redo, theme, poses, inspector
 ├──────────────────────────┤
 │                          │
 │       3D viewport        │  dominant, full-bleed
@@ -34,8 +33,11 @@
 └──────────────────────────┘
 ```
 
-Planned for later phases: undo/redo always visible in the top bar (Phase 2),
-a searchable asset drawer.
+Undo and redo are always in the top bar. On phones, the body picker lives in
+*Whole figure* (Inspector). Only one sheet
+(poses or inspector) is open at a time, so the viewport stays above 40% of
+the screen. Tapping a body part swaps the pose sheet for the inspector.
+Planned: a searchable asset drawer (Phase 5).
 
 ### Inspector placement
 

@@ -1,0 +1,140 @@
+import { create } from 'zustand';
+import type { FigureTransform } from '../types/figure';
+import type { Pose, Vec3 } from '../types/pose';
+import { useFigureStore } from './figureStore';
+
+/**
+ * Undo / redo for the composition (pose, hips, figure placement, body model).
+ *
+ * History is recorded by observing the figure store, not by each UI path, so
+ * every edit — gizmo, slider, preset, import — is undoable by construction.
+ * Steps are grouped:
+ *  - a gizmo drag is one step (explicit gesture begin/end);
+ *  - a burst of changes less than COALESCE_MS apart (a slider drag, number
+ *    spinner) is one step;
+ *  - discrete actions (presets, mirror, resets) call `markHistoryBoundary()`
+ *    so they always start a new step.
+ * Snapshots hold references, which is safe because store updates are immutable.
+ */
+
+export interface HistorySnapshot {
+  pose: Pose;
+  hips: Vec3;
+  transform: FigureTransform;
+  bodyModelId: string;
+}
+
+interface HistoryState {
+  past: HistorySnapshot[];
+  future: HistorySnapshot[];
+}
+
+export const HISTORY_LIMIT = 200;
+export const COALESCE_MS = 500;
+
+export const useHistoryStore = create<HistoryState>()(() => ({ past: [], future: [] }));
+
+let applying = false;
+let boundary = true;
+let lastChangeAt = 0;
+let gestureDepth = 0;
+let gestureFresh = false;
+
+const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
+  pose: s.pose,
+  hips: s.hips,
+  transform: s.transform,
+  bodyModelId: s.bodyModelId,
+});
+
+useFigureStore.subscribe((s, prev) => {
+  if (applying) return;
+  if (s.pose === prev.pose && s.hips === prev.hips && s.transform === prev.transform && s.bodyModelId === prev.bodyModelId) return;
+  const now = Date.now();
+  let push: boolean;
+  if (gestureDepth > 0) {
+    push = gestureFresh;
+    gestureFresh = false;
+  } else {
+    push = boundary || now - lastChangeAt > COALESCE_MS;
+  }
+  boundary = false;
+  lastChangeAt = now;
+  if (push) {
+    const { past } = useHistoryStore.getState();
+    useHistoryStore.setState({ past: [...past, snapshotOf(prev)].slice(-HISTORY_LIMIT), future: [] });
+  }
+});
+
+function restore(snap: HistorySnapshot) {
+  applying = true;
+  try {
+    const figure = useFigureStore.getState();
+    if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform });
+  } finally {
+    applying = false;
+    boundary = true;
+  }
+}
+
+export function undo(): boolean {
+  const { past, future } = useHistoryStore.getState();
+  const target = past.at(-1);
+  if (!target) return false;
+  const current = snapshotOf(useFigureStore.getState());
+  restore(target);
+  useHistoryStore.setState({ past: past.slice(0, -1), future: [current, ...future] });
+  return true;
+}
+
+export function redo(): boolean {
+  const { past, future } = useHistoryStore.getState();
+  const target = future[0];
+  if (!target) return false;
+  const current = snapshotOf(useFigureStore.getState());
+  restore(target);
+  useHistoryStore.setState({ past: [...past, current], future: future.slice(1) });
+  return true;
+}
+
+/** The next change starts a new undo step. */
+export function markHistoryBoundary(): void {
+  boundary = true;
+}
+
+/** Runs a discrete edit as exactly one undo step. */
+export function asHistoryStep(fn: () => void): void {
+  boundary = true;
+  fn();
+  boundary = true;
+}
+
+/** Everything between begin and end (e.g. one gizmo drag) is one undo step. */
+export function beginHistoryGesture(): void {
+  gestureDepth++;
+  if (gestureDepth === 1) gestureFresh = true;
+}
+
+export function endHistoryGesture(): void {
+  gestureDepth = Math.max(0, gestureDepth - 1);
+  if (gestureDepth === 0) boundary = true;
+}
+
+/** Forgets all steps (a different project was opened). */
+export function clearHistory(): void {
+  useHistoryStore.setState({ past: [], future: [] });
+  boundary = true;
+  gestureDepth = 0;
+}
+
+/** Applies state without recording a step (loading a project). */
+export function withoutHistory(fn: () => void): void {
+  applying = true;
+  try {
+    fn();
+  } finally {
+    applying = false;
+    boundary = true;
+  }
+}

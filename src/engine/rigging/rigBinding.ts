@@ -1,5 +1,5 @@
-import { Quaternion, type Bone, type Object3D } from 'three';
-import type { Pose } from '../../types/pose';
+import { Matrix3, Matrix4, Quaternion, Vector3, type Bone, type Object3D } from 'three';
+import { ZERO_VEC3, type Pose, type Vec3 } from '../../types/pose';
 import { CANONICAL_JOINTS, type CanonicalJointId } from './canonicalRig';
 import { hasJointFrame, jointRotationToQuaternion } from './jointFrames';
 import { normaliseBoneName, type RigMapping } from './rigMappings';
@@ -30,6 +30,8 @@ export interface RigBinding {
   rest: ReadonlyMap<CanonicalJointId, Quaternion>;
   /** Rest rotation of each bone's PARENT, relative to the figure root. */
   parentRestInRoot: ReadonlyMap<CanonicalJointId, Quaternion>;
+  /** Pelvis translation support: rest position and figure-space → parent-local mapping. */
+  hips: { bone: Bone; restPosition: Vector3; figureToParent: Matrix3 } | null;
   report: RigReport;
 }
 
@@ -82,6 +84,17 @@ export function bindRig(root: Object3D, mapping: RigMapping): RigBinding {
     }
   }
 
+  // Hips offsets are given in figure space; convert them once into the pelvis
+  // parent's local space (which may be rotated and scaled by the source file).
+  let hips: RigBinding['hips'] = null;
+  const pelvis = bones.get('pelvis');
+  if (pelvis?.parent) {
+    root.updateMatrixWorld(true);
+    const parentInRoot = new Matrix4().copy(root.matrixWorld).invert().multiply(pelvis.parent.matrixWorld);
+    const figureToParent = new Matrix3().setFromMatrix4(parentInRoot).invert();
+    hips = { bone: pelvis, restPosition: pelvis.position.clone(), figureToParent };
+  }
+
   const missingRequired: CanonicalJointId[] = [];
   const missingOptional: CanonicalJointId[] = [];
   for (const joint of CANONICAL_JOINTS) {
@@ -95,6 +108,7 @@ export function bindRig(root: Object3D, mapping: RigMapping): RigBinding {
     jointOfBone,
     rest,
     parentRestInRoot,
+    hips,
     report: {
       mappingId: mapping.id,
       totalBones: allBones.length,
@@ -109,6 +123,7 @@ export function bindRig(root: Object3D, mapping: RigMapping): RigBinding {
 
 const _q = new Quaternion();
 const _pInv = new Quaternion();
+const _v = new Vector3();
 
 /**
  * Sets every bound bone to its rest rotation plus the pose offset, where the
@@ -116,9 +131,11 @@ const _pInv = new Quaternion();
  *
  *   local = P⁻¹ · q · P · restLocal      (P = parent's rest rotation in figure space)
  *
- * Joints absent from the pose return to rest. Returns the number of bones written.
+ * Joints absent from the pose return to rest. `hips` moves the pelvis (and so
+ * the whole body) from its rest position, in figure space. Returns the number
+ * of bones written.
  */
-export function applyPose(binding: RigBinding, pose: Pose): number {
+export function applyPose(binding: RigBinding, pose: Pose, hips: Readonly<Vec3> = ZERO_VEC3): number {
   let written = 0;
   for (const [id, bone] of binding.bones) {
     const restQ = binding.rest.get(id);
@@ -133,6 +150,11 @@ export function applyPose(binding: RigBinding, pose: Pose): number {
       bone.quaternion.copy(restQ);
     }
     written++;
+  }
+  if (binding.hips) {
+    const { bone, restPosition, figureToParent } = binding.hips;
+    _v.set(hips[0], hips[1], hips[2]).applyMatrix3(figureToParent);
+    bone.position.copy(restPosition).add(_v);
   }
   return written;
 }

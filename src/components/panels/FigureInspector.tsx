@@ -1,4 +1,6 @@
 import { useFigureStore } from '../../store/figureStore';
+import { asHistoryStep } from '../../store/historyStore';
+import { BodyModelSelect } from '../controls/BodyModelSelect';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
@@ -26,11 +28,17 @@ export function FigureInspector() {
         <button
           type="button"
           data-testid="reset-figure"
-          onClick={resetTransform}
+          onClick={() => asHistoryStep(resetTransform)}
           className="h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover"
         >
           Reset placement
         </button>
+      </div>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="text-xs text-fg-muted" aria-hidden>
+          Body
+        </span>
+        <BodyModelSelect id="figure-body-model" testId="figure-body-model" />
       </div>
       <div className="mb-3">
         <Segmented

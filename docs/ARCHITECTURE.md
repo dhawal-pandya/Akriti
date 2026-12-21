@@ -62,27 +62,49 @@ The scene never owns composition state (ADR 0003).
   the store every frame, so limits are visible while dragging.
 - **Modes:** Camera / Edit (see MOBILE_UX.md). The gizmo shows only in Edit.
 
+## History, persistence and files (Phase 2)
+
+```
+figureStore ──subscribe──► historyStore (undo/redo snapshots, grouped)      ADR 0007
+     │   └────subscribe──► projectService autosave ─► projectRepository ─► IndexedDB
+workspaceStore (camera, grid, material) ──┘                                  ADR 0006
+files ─► parseJsonText ─► migrations (format → version → Zod → assets) ─► loadIntoStores
+```
+
+- `features/projects/projectDocument.ts` converts between stores and documents.
+- `features/projects/projectService.ts` handles boot and recovery, autosave,
+  new/open/rename/duplicate/delete, and import/export.
+- Grounded presets and "Drop to floor" query the mounted figure through
+  `engine/scene/figureRuntime.ts`. This is a read-only measurement of skinned
+  vertices; the result is written to state like any other edit.
+
 ## Source layout
 
 ```
 src/
 ├── app/                 App shell
 ├── components/
-│   ├── common/          ErrorBoundary, Icon, IconButton
-│   ├── controls/        AxisSlider, Segmented
+│   ├── common/          ErrorBoundary, Icon, IconButton, Button, NoticeToast, FilePicker
+│   ├── controls/        AxisSlider, Segmented, BodyModelSelect
+│   ├── dialogs/         ProjectsDialog
 │   ├── layout/          TopBar, WorkspaceViewport, ViewportControls, ViewportStatus, ModeSwitch, ViewsMenu
-│   └── panels/          InspectorPanel, JointInspector, FigureInspector, JointList, RigInfo
-├── features/posing/     poseActions: the single path for all joint edits (limits, reset limb)
+│   └── panels/          InspectorPanel, JointInspector (+ hips), FigureInspector, JointList, RigInfo, PoseLibraryPanel
+├── features/
+│   ├── posing/          poseActions (every edit path), poseOps (pure: mirror, copy limb)
+│   └── projects/        projectDocument, projectService (autosave, lifecycle, import/export)
+├── persistence/         schemas (Zod), database (IndexedDB), migrations, repositories/
+├── export/              download helper (JSON files)
 ├── engine/              Rendering & rig logic — no UI
 │   ├── camera/          framing.ts (fit subject to aspect), views.ts (named views)
 │   ├── picking/         jointPicking.ts (skin weights → canonical joint)
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
-│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding (pure three.js)
-│   └── scene/           Viewport, FigureModel, CameraRig, Manipulators (gizmos), TestHooks
-├── store/               figureStore, workspaceStore
+│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding (pure three.js)
+│   └── scene/           Viewport, FigureModel, CameraRig, Manipulators (gizmos), figureRuntime, TestHooks
+├── store/               figureStore, workspaceStore, historyStore, projectStore
 ├── data/
 │   ├── models/          body model catalogue (+ licence metadata)
+│   └── presets/         poses.ts: 27 pose presets in 6 categories
 └── types/               pose.ts, figure.ts
 scripts/prepare-assets.mjs   source glTF → optimised GLB
 public/models/               committed, optimised GLBs

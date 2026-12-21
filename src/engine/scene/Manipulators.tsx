@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Euler, MathUtils, Object3D, Quaternion, type Group, type Mesh } from 'three';
 import { setJoint } from '../../features/posing/poseActions';
+import { beginHistoryGesture, endHistoryGesture } from '../../store/historyStore';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { ZERO_ROTATION } from '../../types/pose';
@@ -82,7 +83,11 @@ export function JointManipulator({ binding }: { binding: RigBinding }) {
           space={space}
           size={GIZMO_SIZE}
           onObjectChange={handleChange}
-          onMouseDown={() => (gizmoPress.at = performance.now())}
+          onMouseDown={() => {
+            gizmoPress.at = performance.now();
+            beginHistoryGesture();
+          }}
+          onMouseUp={endHistoryGesture}
         />
       )}
     </>
@@ -131,7 +136,11 @@ export function FigureManipulator({ figure }: { figure: RefObject<Group | null> 
         space={gizmoMode === 'translate' ? 'world' : space}
         size={GIZMO_SIZE}
         onObjectChange={handleChange}
-        onMouseDown={() => (gizmoPress.at = performance.now())}
+        onMouseDown={() => {
+            gizmoPress.at = performance.now();
+            beginHistoryGesture();
+          }}
+          onMouseUp={endHistoryGesture}
       />
     </>
   );

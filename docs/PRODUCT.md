@@ -22,16 +22,22 @@ multi-armed deity forms, hand gestures (mudras) and held attributes.
   locally and export to portable files. No account, no server.
 - **Mobile is first-class.** Viewport-first layout and explicit gesture rules.
 
-## Current state (Phase 0)
+## Current state (Phase 2)
 
 What a user can do today:
-- Open the app and see a CC0, fully rigged human figure (masculine or feminine).
-- Orbit, pan and zoom with mouse or touch; reset the camera.
-- Toggle clay/textured material, skeleton overlay, grid, and light/dark theme.
-- Open the rig inspector to see the skeleton mapping and apply a test pose.
+- Pose a CC0, fully rigged human figure (masculine or feminine). Tap a body
+  part and use the rotation handles or anatomical sliders. Move the hips to
+  kneel, sit or crouch, and use "drop to floor".
+- Start from 27 pose presets (basic, everyday, athletic, yoga, dance,
+  martial arts). Every preset stays fully editable.
+- Undo/redo; reset or mirror the whole pose; copy a limb to the other side.
+- Named projects with autosave, recovered after a refresh. Duplicate, delete
+  and switch between projects.
+- Export or import whole projects and poses as JSON files that work in any browser.
+- Named camera views, Camera/Edit modes, light/dark theme, mobile layout.
 
-Not yet: joint posing UI, presets, saving, multiple arms, mudras, accessories,
-export. See [PHASES.md](PHASES.md).
+Not yet: multiple arms, mudras and finger posing, accessories, multiple
+figures, PNG/GLB export. See [PHASES.md](PHASES.md).
 
 ## Non-goals
 

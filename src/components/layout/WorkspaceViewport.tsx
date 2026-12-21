@@ -18,6 +18,7 @@ export function WorkspaceViewport() {
   const selection = useWorkspaceStore((s) => s.selection);
   const pose = useFigureStore((s) => s.pose);
   const transform = useFigureStore((s) => s.transform);
+  const hips = useFigureStore((s) => s.hips);
 
   return (
     <section
@@ -30,6 +31,7 @@ export function WorkspaceViewport() {
       data-selection={selection ? (selection.kind === 'joint' ? selection.jointId : 'figure') : ''}
       data-pose={JSON.stringify(pose)}
       data-figure-transform={JSON.stringify(transform)}
+      data-hips={JSON.stringify(hips)}
       className="relative min-h-0 min-w-0 flex-1 bg-viewport"
     >
       {webgl === 'none' ? (

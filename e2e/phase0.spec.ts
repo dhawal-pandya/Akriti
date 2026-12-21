@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { distance, openApp, readCamera, viewportCentre, waitForCameraChange } from './helpers';
+import { chooseBodyModel, distance, openApp, readCamera, toggleTheme, viewportCentre, waitForCameraChange } from './helpers';
 
 /**
  * Phase 0 acceptance tests (docs/TESTING.md). Run against a production build
@@ -34,7 +34,7 @@ test.describe('Phase 0 — foundation', () => {
       if (url.protocol.startsWith('http') && url.host !== 'localhost:4173') foreign.push(r.url());
     });
     await openApp(page);
-    await page.getByTestId('body-model-select').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
     expect(foreign).toEqual([]);
   });
@@ -50,9 +50,9 @@ test.describe('Phase 0 — foundation', () => {
 
   test('switches between body models', async ({ page }) => {
     await openApp(page);
-    await page.getByTestId('body-model-select').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-    await page.getByTestId('inspector-toggle').click();
+    if (!(await page.getByTestId('inspector').isVisible())) await page.getByTestId('inspector-toggle').click();
     await expect(page.getByTestId('rig-missing-required')).toHaveText('none');
   });
 
@@ -60,7 +60,7 @@ test.describe('Phase 0 — foundation', () => {
     await openApp(page);
     const html = page.locator('html');
     const wasDark = ((await html.getAttribute('class')) ?? '').includes('dark');
-    await page.getByTestId('theme-toggle').click();
+    await toggleTheme(page);
     await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/);
     await page.reload();
     await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/);
@@ -173,7 +173,7 @@ test.describe('Phase 0 — resilience', () => {
     });
     await page.goto('./');
     await expect(page.getByTestId('renderer-unavailable')).toBeVisible();
-    await page.getByTestId('theme-toggle').click();
+    await toggleTheme(page);
     await page.getByTestId('inspector-toggle').click();
     await expect(page.getByTestId('inspector')).toBeVisible();
   });
@@ -184,7 +184,7 @@ test.describe('Phase 0 — resilience', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'error');
     await expect(page.getByRole('alert')).toContainText('could not be loaded');
     // Choosing another model recovers.
-    await page.getByTestId('body-model-select').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
   });
 });

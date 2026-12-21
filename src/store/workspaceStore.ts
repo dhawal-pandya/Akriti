@@ -43,6 +43,18 @@ function readTheme(): Theme {
   }
 }
 
+const sameCamera = (a: CameraState, b: CameraState) =>
+  a.position.every((v, i) => v === b.position[i]) && a.target.every((v, i) => v === b.target[i]);
+
+/** Phone-sized layout (matches Tailwind's `md` breakpoint). */
+function isNarrow(): boolean {
+  try {
+    return !window.matchMedia('(min-width: 768px)').matches;
+  } catch {
+    return false;
+  }
+}
+
 function applyThemeClass(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
 }
@@ -65,6 +77,10 @@ interface WorkspaceState {
   cameraResetToken: number;
   /** A pending request to move the camera to a named view. */
   viewRequest: { view: CameraViewId; token: number } | null;
+  /** A pending request to restore an exact camera state (opening a project). */
+  cameraRequest: { state: CameraState; token: number } | null;
+  /** Pose library panel (left sidebar on desktop, sheet on mobile). */
+  libraryOpen: boolean;
   rendererStatus: RendererStatus;
 
   setTheme: (t: Theme) => void;
@@ -81,6 +97,8 @@ interface WorkspaceState {
   setCamera: (c: CameraState) => void;
   requestCameraReset: () => void;
   requestView: (view: CameraViewId) => void;
+  requestCamera: (state: CameraState) => void;
+  setLibraryOpen: (open: boolean) => void;
   setRendererStatus: (s: RendererStatus) => void;
 }
 
@@ -98,6 +116,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   camera: DEFAULT_CAMERA,
   cameraResetToken: 0,
   viewRequest: null,
+  cameraRequest: null,
+  libraryOpen: false,
   rendererStatus: 'ok',
 
   setTheme: (theme) => {
@@ -113,15 +133,20 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setMaterialMode: (materialMode) => set({ materialMode }),
   toggleSkeleton: () => set((s) => ({ showSkeleton: !s.showSkeleton })),
   toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
-  setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  // On narrow screens only one sheet is shown at a time, so the viewport stays dominant.
+  setInspectorOpen: (inspectorOpen) => set(inspectorOpen && isNarrow() ? { inspectorOpen, libraryOpen: false } : { inspectorOpen }),
+  setLibraryOpen: (libraryOpen) => set(libraryOpen && isNarrow() ? { libraryOpen, inspectorOpen: false } : { libraryOpen }),
   setMode: (mode) => set({ mode }),
   // Selecting something opens the inspector so its controls are reachable.
-  select: (selection) => set(selection ? { selection, inspectorOpen: true } : { selection }),
+  select: (selection) =>
+    set(selection ? { selection, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
   setGizmoSpace: (gizmoSpace) => set({ gizmoSpace }),
   setFigureGizmoMode: (figureGizmoMode) => set({ figureGizmoMode }),
   setLimitsEnabled: (limitsEnabled) => set({ limitsEnabled }),
-  setCamera: (camera) => set({ camera }),
+  setCamera: (camera) =>
+    set((s) => (sameCamera(s.camera, camera) ? s : { camera })),
   requestCameraReset: () => set((s) => ({ cameraResetToken: s.cameraResetToken + 1 })),
   requestView: (view) => set((s) => ({ viewRequest: { view, token: (s.viewRequest?.token ?? 0) + 1 } })),
+  requestCamera: (state) => set((s) => ({ camera: state, cameraRequest: { state, token: (s.cameraRequest?.token ?? 0) + 1 } })),
   setRendererStatus: (rendererStatus) => set({ rendererStatus }),
 }));

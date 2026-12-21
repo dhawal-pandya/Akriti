@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { blankProject } from '../features/projects/projectDocument';
+import { DocumentError, parseJsonText, parsePoseDocument, parseProjectDocument } from './migrations';
+import { CANONICAL_RIG_ID, POSE_FORMAT, PROJECT_FORMAT } from './schemas';
+
+const project = () => {
+  const doc = blankProject('Test');
+  doc.figures[0]!.pose = { joints: { 'upperArm.L': { x: 0, y: 10, z: -60 } }, hips: [0, -0.2, 0] };
+  return doc;
+};
+const pose = () => ({ format: POSE_FORMAT, version: 1, rig: CANONICAL_RIG_ID, pose: { joints: { head: { x: 5, y: 0, z: 0 } }, hips: [0, 0, 0] } });
+
+const kindOf = (fn: () => unknown) => {
+  try {
+    fn();
+  } catch (e) {
+    expect(e).toBeInstanceOf(DocumentError);
+    return { kind: (e as DocumentError).kind, message: (e as Error).message };
+  }
+  throw new Error('expected a DocumentError');
+};
+
+describe('project documents', () => {
+  it('round-trip through JSON unchanged', () => {
+    const doc = project();
+    expect(parseProjectDocument(parseJsonText(JSON.stringify(doc)))).toEqual(doc);
+  });
+
+  it('reject non-JSON and oversized input with readable messages', () => {
+    expect(kindOf(() => parseJsonText('{ not json')).kind).toBe('not-json');
+    expect(kindOf(() => parseJsonText('x'.repeat(6 * 1024 * 1024))).kind).toBe('too-large');
+  });
+
+  it('reject other files and pose files given as projects', () => {
+    expect(kindOf(() => parseProjectDocument({ hello: 1 })).kind).toBe('wrong-format');
+    expect(kindOf(() => parseProjectDocument([1, 2])).kind).toBe('wrong-format');
+    const r = kindOf(() => parseProjectDocument(pose()));
+    expect(r.kind).toBe('wrong-format');
+    expect(r.message).toMatch(/pose/);
+  });
+
+  it('reject files from a newer version instead of guessing', () => {
+    const r = kindOf(() => parseProjectDocument({ ...project(), version: 99 }));
+    expect(r.kind).toBe('newer-version');
+    expect(r.message).toMatch(/newer version/);
+  });
+
+  it('reject invalid transforms, unknown joints and unexpected fields, naming the path', () => {
+    const bad = project();
+    (bad.figures[0]!.pose.joints as Record<string, unknown>)['tail.L'] = { x: 0, y: 0, z: 0 };
+    const r = kindOf(() => parseProjectDocument(bad));
+    expect(r.kind).toBe('invalid');
+    expect(r.message).toMatch(/tail\.L/);
+
+    const huge = project();
+    huge.figures[0]!.transform.position = [1e9, 0, 0];
+    expect(kindOf(() => parseProjectDocument(huge)).message).toMatch(/figures\.0\.transform\.position\.0/);
+
+    const str = JSON.parse(JSON.stringify(project()));
+    str.figures[0].pose.joints['upperArm.L'].x = 'NaN';
+    expect(kindOf(() => parseProjectDocument(str)).kind).toBe('invalid');
+
+    expect(kindOf(() => parseProjectDocument({ ...project(), extra: true })).kind).toBe('invalid');
+  });
+
+  it('reject references to body models that are not available', () => {
+    const doc = project();
+    doc.figures[0]!.bodyModelId = 'missing-model';
+    const r = kindOf(() => parseProjectDocument(doc));
+    expect(r.kind).toBe('missing-asset');
+    expect(r.message).toMatch(/missing-model/);
+  });
+
+  it('reject multi-figure projects until multi-figure support exists (no silent data loss)', () => {
+    const doc = project();
+    doc.figures.push({ ...doc.figures[0]!, id: 'second' });
+    expect(kindOf(() => parseProjectDocument(doc)).message).toMatch(/one figure/);
+  });
+});
+
+describe('pose documents', () => {
+  it('accept a valid pose and reject one written for another rig', () => {
+    expect(parsePoseDocument(pose()).pose.joints.head).toEqual({ x: 5, y: 0, z: 0 });
+    expect(kindOf(() => parsePoseDocument({ ...pose(), rig: 'mixamo' })).message).toMatch(/different rig/);
+  });
+
+  it('reject a project file given as a pose', () => {
+    expect(kindOf(() => parsePoseDocument(project())).message).toMatch(/project/);
+  });
+
+  it('carries the format markers', () => {
+    expect(project().format).toBe(PROJECT_FORMAT);
+  });
+});
