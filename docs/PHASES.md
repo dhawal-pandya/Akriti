@@ -272,7 +272,7 @@ shapes then cost no hand-tuning.
 | Hand-solved per-body values replaced by declared contacts wherever the solver reproduces them; the rest kept as data | ⏸ |
 | **In-browser fitting** in a Web Worker: garland drape, grip and hand points, skull fit, measured on the live mesh. The stored fit files become a cache for the stock bodies. | ⏸ |
 | Test bodies in the pose lab (arms longer, head bigger, hands bigger, legs shorter) to prove the solver and the fitting before 5.5 exposes sliders | ⏸ |
-| Skin tones (clay and textured) | ⏸ |
+| **Skin colour,** two modes per figure. **Natural:** a slider from deep ebony to pale, through named stops, blended in a perceptual colour space so every point in between looks like real skin. **Custom:** any RGB value, from a colour picker or typed hex/RGB, for deity colours such as Krishna's or Vishnu's blue, or Kali's black. It works in clay and textured modes (in textured mode the skin texture is neutralised and tinted, keeping its detail). Extra arms match the body, and the brows, eyes and lips keep their own colours. Undoable and saved with the figure; older projects open with today's tone. | ⏸ |
 | No regressions: every preset, mudra and item re-rendered on both bodies (`audit:presets`, `audit:items`) and reviewed | ⏸ |
 | Tests + phase report + commit | ⏸ |
 
