@@ -15,7 +15,11 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 3.5 | Preset accuracy pass (every preset × both bodies) | ✅ complete | PASS — live | [phase-3.5](phase-reports/phase-3.5.md) |
 | 4 | Hands, fingers & mudras | ✅ complete | PASS — live | [phase-4](phase-reports/phase-4.md) |
 | 5 | Accessory & object studio | ✅ complete | PASS — live | [phase-5](phase-reports/phase-5.md) |
+| 5.3 | Body types & adaptive poses | ⏸ next | — | — |
+| 5.5 | Body sculpting (sections & builds) | ⏸ | — | — |
+| 5.8 | Hair studio | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
+| 6.5 | Action poses & starter scenes | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
 
 ---
@@ -204,13 +208,184 @@ contacts verified by tests on both bodies; per-body values stored as data.
 
 ---
 
+## Roadmap extension (planned 2026-12-22)
+
+Four phases were added after Phase 5 at the user's request: 5.3, 5.5, 5.8 and 6.5.
+Body types move forward from Phase 6 into 5.3.
+
+**Why this order:**
+
+- **5.3 first.** Every new body today means solving every pose, mudra and item
+  for it again. The 27 presets carry 49 hand-solved values for the feminine
+  body, and grips, hand points, skull, hair and garland fits are each solved
+  per body. Phase 5.3 makes poses adapt to the body they are on, and turns the
+  rest into a single command. Without that, more bodies (5.3), continuous
+  sculpting (5.5) and figures touching each other (6.5) are all impractical.
+- **5.5 builds on 5.3.** Sculpting changes proportions continuously, so
+  contacts must be re-solved at runtime (from 5.3). Garlands and grips must
+  be re-fitted in the browser; this phase moves that fitting into the app.
+- **5.8 reuses the in-browser fitting** from 5.5: hair re-drapes on the
+  posed, sculpted body.
+- **6.5 needs several figures (6),** weapons (5), wind-blown hair (5.8) and
+  the contact solver (5.3).
+
+Each phase still ends with tests, a manual happy path, a report, a commit
+and a live deploy.
+
+---
+
+## Phase 5.3 — Body types & adaptive poses ⏸ next
+
+**Goal:** more kinds of people, with several builds for both men and women,
+without solving every pose, mudra and item by hand for each new body.
+
+**Happy path:**
+
+1. Pick "Regular feminine" and apply Namaste, Tree and Running. The palms
+   meet, the sole stays on the thigh and the feet stay on the floor.
+2. Switch to "Superhero masculine". All three are still correct.
+3. Add a trishul. It sits in the fist.
+
+| Task | Status |
+|------|--------|
+| **Decide where the bodies come from (ADR):** see Body sources below. | ⏸ |
+| Body picker grouped by figure (masculine, feminine) and build, with a thumbnail for each | ⏸ |
+| Skin tone choice (clay and textured) | ⏸ |
+| **Contact-aware poses:** presets and mudras declare their contacts as data. Examples: palms together, sole on the inner thigh, foot flat on the floor, knee on the floor, hand on the knee, thumb tip to index tip. | ⏸ |
+| **Runtime contact solver:** after a preset or mudra is applied, it adjusts a few named joints until the contacts hold on the current body. It works on the real skinned mesh in the browser and is deterministic. The project stores the solved angles, so it reopens identically. | ⏸ |
+| Hand-solved per-body values replaced by declared contacts wherever the solver reproduces them; the rest kept as data | ⏸ |
+| **Body onboarding:** one command generates all per-body data: ground height, grip shape and hand points, skull fit, hair falls, garland fits | ⏸ |
+| Every preset, mudra and item rendered on every new body (`audit:presets`, `audit:items`), reviewed and fixed. Contact tests run for every body. | ⏸ |
+| Neutral (androgynous) figure: investigate (none of the candidate packs has one) and document the options | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Body sources:**
+
+- **Option A (recommended):** the Quaternius Universal Base Characters
+  *Source* tier. It costs $19.99, is still CC0, and uses the same rig and
+  mesh style as our current bodies. It adds Regular and Teen proportions,
+  masculine and feminine, for 6 bodies in all.
+- **Option B:** MakeHuman exports (CC0 output). They use a different rig and
+  mesh, so a new rig mapping, finger setup and more pipeline work.
+- **Option C (free):** builds made with the sculpting tools of 5.5 on the two
+  current bodies.
+
+**Win condition:**
+
+- At least two builds per gender are selectable: six with option A, or
+  builds from 5.5 with option C.
+- Every preset's and mudra's contacts hold on every body, under automated
+  tests.
+- Items, hair and garlands fit every body.
+- Existing projects open unchanged.
+
+**Risks:**
+
+- Teen and Regular hands differ, so grips must be re-solved. The onboarding
+  command solves them automatically.
+- A pose solved for one body must not drift when reopened. Projects keep
+  storing joint angles, never only a preset name.
+
+---
+
+## Phase 5.5 — Body sculpting (sections & builds) ⏸
+
+**Goal:** change body sections: a bigger head, bigger fists, longer arms,
+more muscle, a heavier build. The rig must keep working and items must
+still fit.
+
+**Happy path:**
+
+1. Raise Muscle, Head size and Hand size.
+2. Apply Namaste. The palms still meet.
+3. The crown and hair still sit on the head, the trishul still sits in the
+   bigger fist, and the garland drapes over the bigger chest.
+4. Save and reload. The body is the same.
+
+| Task | Status |
+|------|--------|
+| **Size and length sliders:** head size, neck length, shoulder width, chest, waist, hip width, arm length, hand (fist) size, leg length, foot size, overall height | ⏸ |
+| **Mass sliders:** muscle (arms, chest and back, legs), body weight, belly | ⏸ |
+| **Method (ADR), keeping the rig intact as the spec requires:** sizes scale a bone and everything below it uniformly (head, hands, feet), so joint angles stay valid. Lengths move a joint along its parent bone. Mass uses morph targets built from the mesh's own skin weights (region masks, offsets along the normal), run on the GPU. | ⏸ |
+| **Build presets per body:** Lean, Average, Athletic, Muscular, Heavy, Elder (proportions plus posture). Editable after applying. | ⏸ |
+| Left and right symmetric | ⏸ |
+| Extra arms take the figure's arm sculpt; each arm keeps its own length and scale | ⏸ |
+| **In-browser fitting (Web Worker):** garlands re-drape and grips re-solve when the body changes. Items on the head follow head size by themselves. | ⏸ |
+| Contacts re-solved (5.3) after a sculpt change, as one undo step | ⏸ |
+| **Project format v4:** `figure.body` = body model + sculpt values, with migration from v3 | ⏸ |
+| Slider limits that keep the mesh clean (no inverted or torn skin), tested on the mesh at both ends of every slider | ⏸ |
+| Pose-only files stay portable: they carry no sculpt, and contacts are re-solved on import | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:**
+
+- Every slider visibly changes the body.
+- Sculpting never changes joint angles, and sculpt and pose undo separately.
+- Preset contacts hold at the extremes of every slider.
+- Items, hair and garlands stay out of the skin at those extremes.
+- v4 files round-trip, and v3 files open unchanged.
+
+---
+
+## Phase 5.8 — Hair studio ⏸
+
+**Goal:** hair that looks like hair from every angle and falls with the pose.
+
+**"Dynamic" hair, three parts, all feasible in the browser:**
+
+1. **Strand rendering.** Thousands of thin strands grow from a few dozen
+   guide strands. Their highlight slides along the hair as the camera turns,
+   so the hair reads differently from every view, which a solid shell cannot.
+2. **Pose-aware drape.** The hair settles under real gravity each time the
+   pose changes. Bend forward and it falls forward; leap and it lifts. The
+   drape is computed once per pose in a background worker, then the hair
+   holds still. It is deterministic and saved with the project.
+3. **Wind (static).** A direction and strength blow the hair into a moment,
+   for action scenes or Nataraja's flying locks.
+
+**Not planned:** hair that keeps moving, or sways while the camera orbits.
+Orbiting does not move the figure, and continuous physics is a spec
+non-goal (§18). It can be revisited later.
+
+**Happy path:**
+
+1. Choose long open hair and bend the figure forward. The hair falls past
+   the face.
+2. Add wind from the left. The hair streams right.
+3. Change length and curl, and put a crown on. The hair sits under it.
+4. Orbit the camera. The highlights move and the hair looks full from
+   every side.
+5. Save and reload. The hair is identical.
+
+| Task | Status |
+|------|--------|
+| Guide-strand hair model: each style is guide strands rooted on the skull fit plus parameters, all stored as data | ⏸ |
+| **Strand renderer:** interpolated strands as instanced ribbons with anisotropic shading. Quality levels set the strand count by device, and the current solid hair is the fallback. | ⏸ |
+| **Pose-aware drape in a Web Worker:** world-space gravity, collision with the posed and sculpted body (head, neck, shoulders, chest, back, arms). Coarse while a joint is dragged, full on release. | ⏸ |
+| Controls: length, volume, curl and wave, parting, colour, flyaways, tie point | ⏸ |
+| Wind: direction and strength (static) | ⏸ |
+| **Styles:** short, long open, curly, ponytail, single or double braid, bun, jata (matted, coiled topknot), flowing locks (Nataraja-style), wild loose hair (Kali-style), hair under a crown | ⏸ |
+| Hair works with crowns and bands, sculpted heads and every body | ⏸ |
+| Saved with the project (style, parameters, wind) and reproducible; older projects map to the nearest new style | ⏸ |
+| Visual audit: every style on every body, in standing, bending, lying and leaping poses | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:**
+
+- In standing, bending, lying and leaping poses, no strand enters the body
+  and loose hair hangs with gravity in world space (automated tests).
+- Orbiting stays smooth (≥ 30 fps) on a mid-range phone at default quality.
+- The same project always produces the same hair.
+
+---
+
 ## Phase 6 — Advanced figure & scene composition ⏸
 
 **Happy path:** create a composition containing three figures, pose them independently, arrange them in the scene and view the result from several perspectives.
 
 | Task | Status |
 |------|--------|
-| Multiple body types (male, female, neutral; heights, proportions, builds) | ⏸ (masculine + feminine bodies exist since Phase 0) |
+| Body type and sculpt chosen per figure (bodies from 5.3, sculpting from 5.5) | ⏸ |
 | Figure duplication | ⏸ |
 | Up to three figures per composition | ⏸ |
 | Whole-figure transforms per figure | ⏸ (single figure done in Phase 1) |
@@ -221,9 +396,49 @@ contacts verified by tests on both bodies; per-body values stored as data.
 | Grid and floor controls | ⏸ (grid toggle exists) |
 | Orthographic and perspective views | ⏸ |
 | Measurement and angle guides | ⏸ |
+| Performance measured with three full figures (sculpt, strand hair, items) on a mid-range phone; this decides whether 6.5 may raise the figure limit | ⏸ |
 | Tests + phase report + commit | ⏸ |
 
 **Win condition:** up to three figures coexist; each keeps independent pose data; whole-figure transforms do not corrupt joint transforms; scene state persists; performance acceptable on supported mobile hardware.
+
+---
+
+## Phase 6.5 — Action poses & starter scenes ⏸
+
+**Goal:** ready-made multi-figure scenes to start a project from: fights with
+weapons, leaping attacks, and iconographic groups. Every part stays editable.
+
+**Happy path:**
+
+1. New project → **Start from a scene** → "Duel: leaping strike". One figure
+   is in mid-air with a raised sword; the other blocks with a shield.
+2. Change one figure's body, swap the sword for a gada and move the
+   defender. The block still meets the blade.
+3. Save as your own project. The template is unchanged.
+
+| Task | Status |
+|------|--------|
+| **Action pose library**, for every body: leaping overhead strike, mid-air kick, sword guard, overhead swing, spear or trishul thrust, bow draw (arrow nocked, string at the cheek), shield block, mace swing, two-handed ready stance, dodge, recoil or falling back, kneeling archer, fallen | ⏸ |
+| Airborne poses: the figure leaves the floor at a stored height | ⏸ |
+| Poses declare the items they hold and how (one hand, two hands) | ⏸ |
+| **Contacts between figures:** blade on shield, a hand gripping an arm, a foot on a fallen figure. Solved with the 5.3 solver across figures and verified by tests. | ⏸ |
+| **Starter scenes,** bundled as project data: sword duel, leaping attack, archer and spearman, three-way battle, one against two, victory over a fallen foe. Plus deity scenes inspired by documented iconography (e.g. Durga and Mahishasura, Nataraja with attendants), labelled "inspired by" and with sources. | ⏸ |
+| "Start from a scene" gallery with thumbnails, on desktop and mobile. It opens an editable copy and never changes the template. | ⏸ |
+| Scenes adapt when a figure's body or sculpt changes (contacts re-solved) | ⏸ |
+| Every scene rendered from several views, reviewed and fixed | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:**
+
+- Every scene opens on desktop and mobile.
+- Contacts hold within tolerance, including after body swaps.
+- Editing a scene never changes its template.
+- Scenes survive save, reload and export.
+- Phones stay usable with a full scene.
+
+**Open question:** how many figures. The spec allows up to three per
+composition. Larger battles need a higher limit, decided from the Phase 6
+performance measurements.
 
 ---
 
