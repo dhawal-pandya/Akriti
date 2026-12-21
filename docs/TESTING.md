@@ -10,6 +10,33 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 4 coverage (hands & mudras)
+
+- `src/data/mudras/mudras.contacts.test.ts` (node, real meshes, both bodies,
+  both hands): Chin / Jnana / Vitarka thumb and index tips within 6 mm; Abhaya
+  palm out and fingers up at shoulder height; Varada palm out, fingers down;
+  Vitarka at chest height; Chin palm up and Jnana palm down over the knee in
+  Easy seat; Anjali palms together; Dhyana palms up, right resting on left.
+- `src/features/posing/handActions.test.ts`: hand detection from a selected
+  joint; mudra application (fingers replaced, arm placed, one undo step,
+  placement optional, per-body values, two-handed, extra arms); copy hand
+  across sides and to extra arms, with/without wrist; reset; finger curl /
+  spread; limits; "My hands" save / list / apply / delete, survival across a
+  fresh connection, export → import into a fresh database, invalid files.
+- `e2e/phase4.spec.ts`: happy path (Abhaya on the right hand → curl a finger →
+  set one joint → copy to the left hand → autosave → reload → identical pose);
+  circle mudra closes thumb and index on the rendered skeleton; Anjali sets
+  both hands and undoes in one step; saved hand survives reload and applies to
+  an extra arm; touch flow from the bottom sheet.
+
+## Manual happy path (Phase 4)
+
+1. Open the inspector, choose Right arm → Wrist. The hand editor appears below the sliders.
+2. Tap **Abhaya**: the arm rises, palm out; the card shows the description and sources.
+3. Open **Fingers**, curl the little finger, tap ring joint 3 and set its curl.
+4. Open **Copy, reset & save**, choose Left hand, **Copy hand**.
+5. Wait for "Saved", refresh: both hands are exactly as left.
+
 ## Phase 3 coverage
 
 **Unit (Vitest: 171 tests in 19 files)**

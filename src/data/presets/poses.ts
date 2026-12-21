@@ -1,5 +1,6 @@
 import type { JointRotation, Pose, PoseData } from '../../types/pose';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
+import { fist, flatHand, relaxedHand } from './handShapes';
 
 /**
  * Bundled pose presets — plain, deterministic data in canonical joint IDs
@@ -60,46 +61,6 @@ function both(base: string, rot: R): Pose {
 }
 function side(base: string, s: 'L' | 'R', rot: R): Pose {
   return { [`${base}.${s}`]: r(rot) };
-}
-
-const FINGERS = ['index', 'middle', 'ring', 'pinky'] as const;
-
-/** Softly curled, natural resting hand. */
-function relaxedHand(s: 'L' | 'R'): Pose {
-  const out: Pose = {};
-  FINGERS.forEach((f, i) => {
-    out[`${f}1.${s}`] = r({ z: 12 + i * 4 });
-    out[`${f}2.${s}`] = r({ z: 18 + i * 4 });
-    out[`${f}3.${s}`] = r({ z: 10 });
-  });
-  // Thumb resting beside the index finger (not splayed out as in the rest pose).
-  out[`thumb1.${s}`] = r({ y: -16, z: -22 });
-  out[`thumb2.${s}`] = r({ z: 4 });
-  out[`thumb3.${s}`] = r({ z: 6 });
-  return out;
-}
-
-/** Closed fist, thumb wrapped across the middle phalanges of index and middle fingers. */
-function fist(s: 'L' | 'R'): Pose {
-  const out: Pose = {};
-  for (const f of FINGERS) {
-    out[`${f}1.${s}`] = r({ z: 85 });
-    out[`${f}2.${s}`] = r({ z: 100 });
-    out[`${f}3.${s}`] = r({ z: 65 });
-  }
-  out[`thumb1.${s}`] = r({ x: -45, y: -40, z: 34 });
-  out[`thumb2.${s}`] = r({ z: -30 });
-  return out;
-}
-
-/** Flat hand, fingers together (pataka-like flat palm). */
-function flatHand(s: 'L' | 'R'): Pose {
-  const out: Pose = {};
-  for (const f of FINGERS) out[`${f}1.${s}`] = r({ z: 2 });
-  // Thumb along the edge of the index finger, in the plane of the palm.
-  out[`thumb1.${s}`] = r({ x: -5, y: -14, z: -22 });
-  out[`thumb2.${s}`] = r({ z: -15 });
-  return out;
 }
 
 const hands = (left: (s: 'L' | 'R') => Pose, right: (s: 'L' | 'R') => Pose = left): Pose => ({ ...left('L'), ...right('R') });

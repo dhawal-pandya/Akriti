@@ -1,5 +1,5 @@
 import { ASSET_CATEGORIES, ASSET_MAP, ASSETS } from '../../data/assets/catalogue';
-import { addAttachment, setAttachmentVisible } from '../../features/accessories/attachmentActions';
+import { addAttachment, deleteAttachment, setAttachmentVisible } from '../../features/accessories/attachmentActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -41,6 +41,16 @@ export function ItemsTab() {
                   className="h-9 rounded-md px-2 text-xs text-fg-muted hover:bg-surface-hover"
                 >
                   {a.visible ? 'Hide' : 'Show'}
+                </button>
+                <button
+                  type="button"
+                  data-testid={`item-remove-${i}`}
+                  aria-label={`Remove ${ASSET_MAP.get(a.assetId)?.name ?? 'item'}`}
+                  title="Remove from the figure (undo brings it back)"
+                  onClick={() => deleteAttachment(a.id)}
+                  className="h-9 w-9 rounded-md text-base text-fg-muted hover:bg-surface-hover hover:text-danger"
+                >
+                  ×
                 </button>
               </li>
             ))}

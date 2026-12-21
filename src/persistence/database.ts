@@ -1,12 +1,15 @@
 /**
  * Minimal promise wrapper over IndexedDB (no dependency). One database,
- * versioned schema upgrades in `upgrade()`. Project documents are stored as
- * plain JSON-compatible objects keyed by project id.
+ * versioned schema upgrades in `upgrade()`. Records are plain JSON-compatible
+ * objects:
+ *  - v1 `projects`: project documents keyed by project id;
+ *  - v2 `hands`: the user's saved hand configurations keyed by id.
  */
 
 export const DB_NAME = 'akriti';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 export const PROJECTS_STORE = 'projects';
+export const HANDS_STORE = 'hands';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -14,6 +17,9 @@ function upgrade(db: IDBDatabase, oldVersion: number) {
   if (oldVersion < 1) {
     const store = db.createObjectStore(PROJECTS_STORE, { keyPath: 'id' });
     store.createIndex('updatedAt', 'updatedAt');
+  }
+  if (oldVersion < 2) {
+    db.createObjectStore(HANDS_STORE, { keyPath: 'id' });
   }
 }
 

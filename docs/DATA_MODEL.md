@@ -204,10 +204,44 @@ semantics. A pose applies to any body mapped onto that rig.
 `src/data/presets/poses.ts`: `{ id, name, category, description, note?, pose: PoseData, ground }`.
 Applying a preset copies its data into the figure, so the preset itself is never mutated.
 
+## Hand shape (side-less)
+
+`src/data/presets/handShapes.ts`: `HandShape = Record<base, JointRotation>` keyed
+by side-less base names (`index1` … `pinky3`, `thumb1` … `thumb3`, optionally
+`hand` for the wrist). Joint values are anatomical and side-symmetric (ADR 0005),
+so one shape fits the left hand, the right hand and any extra arm's hand; it is
+written as `${base}.${side}` into the figure pose or the limb's pose.
+
+## Mudra (bundled data)
+
+`src/data/mudras/mudras.ts`: `{ id, name, sanskrit?, group: 'mudra'|'basic',
+description, distinguish?, hands: 'one'|'both', intendedHand, placementNote?,
+shape, arm?, armRight?, shapeRight?, bodies?, sources[] }`. `arm` is a side-less
+shoulder/elbow/wrist placement (`upperArm`, `forearm`, `hand`); for two-handed
+mudras `arm` is the left arm and `armRight` the right. `bodies[bodyId]`
+overrides shape and placements per body, like presets (`mudraVariant()`).
+
+Applying a mudra writes ordinary pose data: every finger joint of the hand is
+replaced (joints the shape leaves out go back to rest), and with "place the arm"
+the arm joints are set too. Projects store the resulting rotations, not a mudra
+id, so a hand edited after applying a mudra saves exactly as shown.
+
+## Saved hand (`akriti.hands`, version 1)
+
+```jsonc
+{ "format": "akriti.hands", "version": 1,
+  "hands": [{ "id": "…", "name": "My chin", "createdAt": "…",
+              "shape": { "hand": {…}, "index1": {…}, … } }] }
+```
+
+Shapes may only contain wrist, finger and thumb joints. Importing skips hands
+whose id is already present.
+
 ## Storage
 
 | Where | What |
 |---|---|
 | IndexedDB `akriti` → `projects` (key `id`) | full project documents (validated before every write) |
+| IndexedDB `akriti` → `hands` (key `id`, since DB version 2) | saved hand configurations ("My hands") |
 | LocalStorage `akriti.theme` | theme preference |
 | LocalStorage `akriti.lastProjectId` | project to reopen after a refresh |

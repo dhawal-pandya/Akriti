@@ -5,10 +5,12 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  ExtrudeGeometry,
   Group,
   LatheGeometry,
   Mesh,
   MeshStandardMaterial,
+  Shape,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
@@ -54,6 +56,26 @@ function part(geometry: BufferGeometry, material: Material, position: [number, n
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
+}
+
+/**
+ * A crescent: the outer disc minus a disc shifted upwards, so it is thickest
+ * at the bottom and tapers to two horns pointing up (the moon in Shiva's
+ * hair). Lies in the XY plane, facing +Z, centred on its depth.
+ */
+function crescentGeometry(outer = 0.045, inner = 0.0411, shift = 0.0081, depth = 0.007): BufferGeometry {
+  // Where the two circles cross: the horn tips.
+  const hornY = (outer * outer - inner * inner + shift * shift) / (2 * shift);
+  const hornX = Math.sqrt(outer * outer - hornY * hornY);
+  const shape = new Shape();
+  const a = Math.atan2(hornY, hornX);
+  shape.absarc(0, 0, outer, a, Math.PI - a, true); // underside, right horn → left horn
+  const b = Math.atan2(hornY - shift, -hornX);
+  shape.absarc(0, shift, inner, b, 3 * Math.PI - b, false); // inner edge back to the right horn
+  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0015, bevelSegments: 2, curveSegments: 32 });
+  // Origin just above the belly, so the mount point sits it on the skull.
+  g.translate(0, outer - 0.018, -depth / 2);
+  return g;
 }
 
 const group = (...children: Object3D[]) => {
@@ -111,7 +133,7 @@ const BUILDERS: Record<string, () => Group> = {
 
   headband: () => group(part(new TorusGeometry(0.1, 0.008, 8, 36), ASSET_MATERIALS.gold, [0, 0.135, 0.008], [Math.PI / 2 + 0.17, 0, 0], [1, 1.1, 1])),
 
-  'crescent-moon': () => group(part(new TorusGeometry(0.045, 0.011, 10, 28, Math.PI * 1.15), ASSET_MATERIALS.ivory, [0, 0, 0], [0, 0, -0.07 * Math.PI])),
+  'crescent-moon': () => group(part(crescentGeometry(), ASSET_MATERIALS.ivory)),
 
   trishul: () => {
     const g = group(

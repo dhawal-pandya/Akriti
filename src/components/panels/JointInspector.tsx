@@ -7,6 +7,8 @@ import { ZERO_ROTATION } from '../../types/pose';
 import { AxisSlider } from '../controls/AxisSlider';
 import { jointRefLabel } from '../../features/figures/labels';
 import { ArmMountControls } from './ArmMountControls';
+import { handOfJoint } from '../../features/posing/handActions';
+import { HandEditor } from './HandEditor';
 
 export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: string }) {
   const rotation = useFigureStore((s) => (limbId ? s.limbs.find((l) => l.id === limbId)?.pose[jointId] : s.pose[jointId])) ?? ZERO_ROTATION;
@@ -20,6 +22,7 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
   if (limbId && !limb) return null;
   const label = jointRefLabel({ jointId, limbId }, limbs);
   const isArmRoot = Boolean(limb) && jointId === `upperArm.${limb!.side}`;
+  const hand = handOfJoint({ jointId, limbId });
 
   return (
     <section aria-label={`${label} controls`} data-testid="joint-inspector" data-joint={jointId} data-limb={limbId ?? ''}>
@@ -73,6 +76,7 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
           Copy to {otherSide.side === 'L' ? 'left' : 'right'} side
         </button>
       )}
+      {hand && <HandEditor key={`${hand.limbId ?? ''}/${hand.side}`} hand={hand} selectedJointId={jointId} />}
       {jointId === 'pelvis' && !limbId && <HipsControls />}
       {limb && isArmRoot && <ArmMountControls limbId={limb.id} />}
       {limb && !isArmRoot && (

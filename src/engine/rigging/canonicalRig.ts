@@ -58,7 +58,7 @@ const SIDED: SidedTemplate[] = [
     [1, 2, 3].map(
       (n): SidedTemplate => ({
         base: `${f}${n}`,
-        label: `${FINGER_LABEL[f]} ${n}`,
+        label: `${FINGER_LABEL[f]} (${['base', 'middle', 'tip'][n - 1]} joint)`,
         parentBase: n === 1 ? 'hand' : `${f}${n - 1}`,
         group: 'hand',
         required: false,

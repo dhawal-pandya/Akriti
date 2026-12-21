@@ -56,7 +56,7 @@ const spine = (bend: [number, number], turn: number, tilt: number): JointFrameDe
 const finger = (curlMax: number): JointFrameDef => ({
   order: 'YZX',
   x: ax('Twist', -15, 15),
-  y: ax('Spread', -25, 25),
+  y: ax('Towards thumb / little finger', -25, 25),
   z: ax('Curl / extend', -20, curlMax, -1),
   selectable: false,
   display: ['z', 'y', 'x'],

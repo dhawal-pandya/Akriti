@@ -13,8 +13,8 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 2 | Pose library & project persistence | ✅ complete | PASS — live | [phase-2](phase-reports/phase-2.md) |
 | 3 | Modular deity figure system (multi-arm, hair, crowns) | ✅ complete | PASS — live | [phase-3](phase-reports/phase-3.md) |
 | 3.5 | Preset accuracy pass (every preset × both bodies) | ✅ complete | PASS — live | [phase-3.5](phase-reports/phase-3.5.md) |
-| 4 | Hands, fingers & mudras | 🟡 next | — | — |
-| 5 | Accessory & object studio | ⏸ | — | — |
+| 4 | Hands, fingers & mudras | ✅ complete | PASS — live | [phase-4](phase-reports/phase-4.md) |
+| 5 | Accessory & object studio | 🟡 next | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
 
@@ -148,29 +148,32 @@ contacts verified by tests on both bodies; per-body values stored as data.
 
 ---
 
-## Phase 4 — Hands, fingers & mudras 🟡 next
+## Phase 4 — Hands, fingers & mudras ✅
 
 **Happy path:** select a hand, apply Abhaya Mudra, adjust individual fingers, mirror the gesture to another hand and save the composition.
 
 | Task | Status |
 |------|--------|
-| Finger-level rigging exposed for every hand (natural and extra arms) | ⏸ |
-| Individual finger controls (curl / spread / twist per joint) | ⏸ |
-| Thumb articulation | ⏸ |
-| Wrist controls in the hand editor | ⏸ |
-| Mudra data schema (name, description, hand config, finger rotations, wrist, intended hand, source) | ⏸ |
-| Mudra preset library — starter set: Abhaya, Varada, Anjali, Chin, Jnana, Dhyana, Vitarka (sourced, similar gestures distinguished) | ⏸ |
-| Apply a mudra to any compatible hand, then edit it | ⏸ |
-| Mirror a mudra to another hand | ⏸ |
-| Hand pose reset | ⏸ |
-| Save custom hand configurations | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| Finger-level rigging exposed for every hand (natural and extra arms): hand editor appears when a wrist or finger joint is selected | ✅ |
+| Individual finger controls: per-joint curl / towards thumb–little finger / twist sliders and gizmo; per-finger curl %; spread | ✅ |
+| Thumb articulation (3 joints; curl, across palm, twist) | ✅ |
+| Wrist controls in the hand editor (wrist sliders + "Wrist" joint button) | ✅ |
+| Mudra data schema: name, Sanskrit, description, how it differs, hand shape, arm/wrist placement, intended hand, one/both hands, per-body overrides, sources (ADR 0009) | ✅ |
+| Starter mudra library: Abhaya, Varada, Anjali, Chin, Jnana, Dhyana, Vitarka (sourced; Chin/Jnana naming disagreement stated) + basic shapes Relaxed, Flat, Fist, Grip | ✅ |
+| Apply a mudra to any hand (optionally with its customary arm placement), then edit it | ✅ |
+| Mirror / copy a hand to any other hand (with or without the wrist) | ✅ |
+| Hand pose reset (fingers only, or fingers + wrist) | ✅ |
+| Save custom hand configurations ("My hands", IndexedDB v2) + export / import as a file | ✅ |
+| Mudras solved and verified on both bodies' real meshes (`mudras.contacts.test.ts`) | ✅ |
+| Tests + phase report + commit | ✅ |
 
-**Win condition:** individual finger joints are controllable; mudras produce reproducible hand configurations; mudras apply to different hands; mudras survive save/load; users can save their own hand configurations.
+**Also delivered:** readable finger joint names ("Right ring finger (tip joint)"); remove button on every item row; crescent moon rebuilt as a true tapering crescent, horns up, on the figure's left.
+**Win condition:** PASS — see [phase-4 report](phase-reports/phase-4.md).
+**Open items:** fingers are picked from the hand editor, not by tapping the mesh (too small to hit reliably); Dhyana's thumbs-touching (Buddhist) variant not built in; mudra library is a starter set.
 
 ---
 
-## Phase 5 — Accessory & object studio ⏸
+## Phase 5 — Accessory & object studio 🟡 next
 
 **Happy path:** create a multi-armed figure, add a crown, hairstyle, garland, skull bowl and trident, assign objects to hands and adjust their placements.
 
@@ -179,7 +182,9 @@ contacts verified by tests on both bodies; per-body values stored as data.
 | Asset catalogue UI: searchable, categorised asset drawer (desktop + mobile) | ⏸ |
 | Crowns and hair variants (expanded; possibly CC0 Quaternius hair) | ⏸ |
 | Necklaces, rudraksha malas, mund malas (torso/neck mounts that drape) | ⏸ |
-| Tridents, damarus, bow and arrow, swords, lotus, kapala, other initial props | ⏸ |
+| Tridents, damarus, bow and arrow, swords, lotus, kapala, other initial props (also: gada, shankha, parashu, vajra, ankusha, pasha, shield, spear) | ⏸ |
+| Resize handle on the figure (scale gizmo), alongside the Size slider | ⏸ |
+| Visual audit of every item on both bodies (fit, grip, placement) | ⏸ |
 | Attach / detach (into the scene) / move / rotate / scale / duplicate / delete / visibility | ⏸ (attach, move, rotate, scale, duplicate, delete, visibility done in Phase 3; detach to scene pending) |
 | Independent scene placement of objects | ⏸ |
 | Lazy loading of file-based assets | ⏸ |

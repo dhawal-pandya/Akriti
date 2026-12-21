@@ -50,7 +50,7 @@ describe('canonical rig', () => {
     expect(CANONICAL_JOINT_MAP.get('upperArm.L')?.label).toBe('Left shoulder');
     expect(CANONICAL_JOINT_MAP.get('forearm.R')?.label).toBe('Right elbow');
     expect(CANONICAL_JOINT_MAP.get('shin.L')?.label).toBe('Left knee');
-    expect(CANONICAL_JOINT_MAP.get('pinky2.R')?.label).toBe('Right little finger 2');
+    expect(CANONICAL_JOINT_MAP.get('pinky2.R')?.label).toBe('Right little finger (middle joint)');
   });
 
   it('mirrors joint IDs across sides and leaves centre joints alone', () => {
