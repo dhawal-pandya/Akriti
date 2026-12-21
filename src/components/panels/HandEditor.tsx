@@ -71,7 +71,7 @@ function MudraPicker({ hand }: { hand: HandRef }) {
   const mudras = MUDRAS.filter((m) => m.group === 'mudra');
   const basics = MUDRAS.filter((m) => m.group === 'basic');
   const apply = (m: MudraDefinition) => {
-    if (m.group === 'basic') applyHandShape(hand, m.shape);
+    if (m.group === 'basic' && !(placeArm && m.arm)) applyHandShape(hand, m.shape);
     else applyMudra(hand, m, { placeArm });
     setShown(m);
   };
@@ -103,7 +103,7 @@ function MudraPicker({ hand }: { hand: HandRef }) {
   );
 }
 
-function MudraInfo({ mudra, placeArm }: { mudra: MudraDefinition; placeArm: boolean }) {
+export function MudraInfo({ mudra, placeArm }: { mudra: MudraDefinition; placeArm: boolean }) {
   return (
     <div className="space-y-1.5 rounded-md bg-surface-raised p-2 text-xs text-fg-muted" data-testid="mudra-info">
       <p className="text-sm font-semibold text-fg">
@@ -217,7 +217,7 @@ function HandActions({ hand, limbs }: { hand: HandRef; limbs: ReturnType<typeof 
   );
 }
 
-function MyHands({ hand }: { hand: HandRef }) {
+export function MyHands({ hand }: { hand: HandRef }) {
   const { hands, loaded, error } = useHandLibrary();
   const [name, setName] = useState('');
   const [status, setStatus] = useState<string | null>(null);

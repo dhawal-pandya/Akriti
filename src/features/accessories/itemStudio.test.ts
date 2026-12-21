@@ -1,0 +1,189 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ASSET_MAP, ASSETS, HAND_POINTS, defaultTransform, searchAssets } from '../../data/assets/catalogue';
+import { BODY_MODELS } from '../../data/models/bodyModels';
+import { GRIP_SHAPE, GRIP_SHAPES, holdingHand } from '../../data/presets/handShapes';
+import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
+import { parseJsonText, parseProjectDocument } from '../../persistence/migrations';
+import { PROJECT_VERSION } from '../../persistence/schemas';
+import { useFigureStore } from '../../store/figureStore';
+import { clearHistory, redo, undo } from '../../store/historyStore';
+import { useProjectStore } from '../../store/projectStore';
+import '../../store/selectionGuard';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+import { captureProject, loadIntoStores } from '../projects/projectDocument';
+import {
+  addAttachment,
+  attachToJoint,
+  deleteAttachment,
+  detachToScene,
+  duplicateAttachment,
+  findItem,
+  missingAssetCount,
+  resetAttachmentTransform,
+  setAttachmentTransform,
+  setAttachmentVisible,
+  switchBodyModel,
+} from './attachmentActions';
+
+const initialFigure = useFigureStore.getState();
+const initialWorkspace = useWorkspaceStore.getState();
+
+beforeEach(() => {
+  useFigureStore.setState(initialFigure, true);
+  useWorkspaceStore.setState(initialWorkspace, true);
+  clearHistory();
+});
+
+const fig = () => useFigureStore.getState();
+
+describe('asset catalogue (Phase 5)', () => {
+  it('every asset builds on every body, with metadata, licence and a default per mount', () => {
+    for (const asset of ASSETS) {
+      expect(asset.licence, asset.id).toBeTruthy();
+      expect(asset.description, asset.id).toBeTruthy();
+      for (const m of asset.mounts) expect(asset.defaults[m], `${asset.id} ${m}`).toBeDefined();
+      for (const body of BODY_MODELS) expect(instantiateAsset(asset.source, body.id).missing, `${asset.id} on ${body.id}`).toBe(false);
+    }
+  });
+
+  it('has the Phase 5 library: weapons, garlands, hair and headwear', () => {
+    for (const id of ['bow', 'arrow', 'sword', 'shield', 'gada', 'parashu', 'vajra', 'ankusha', 'pasha', 'spear', 'shankha', 'pustaka', 'kalasha', 'necklace', 'rudraksha-mala', 'flower-garland', 'mund-mala', 'serpent', 'hair-bun', 'hair-braid', 'karanda-mukuta', 'peacock-feather'])
+      expect(ASSET_MAP.has(id), id).toBe(true);
+  });
+
+  it('search matches names, Sanskrit tags and deities, ignoring case and accents', () => {
+    expect(searchAssets('TRISHUL').map((a) => a.id)).toContain('trishul');
+    expect(searchAssets('kali').map((a) => a.id)).toContain('mund-mala');
+    expect(searchAssets('vishnu').map((a) => a.id)).toEqual(expect.arrayContaining(['chakra', 'shankha', 'gada', 'lotus']));
+    expect(searchAssets('crown').map((a) => a.id)).toEqual(expect.arrayContaining(['crown-mukut', 'karanda-mukuta']));
+    expect(searchAssets('zzz')).toEqual([]);
+    expect(searchAssets('  ')).toHaveLength(ASSETS.length);
+  });
+
+  it('places held items at each body’s grip point, mirrored on the right hand', () => {
+    const trishul = ASSET_MAP.get('trishul')!;
+    for (const body of BODY_MODELS) {
+      const l = defaultTransform(trishul, 'hand.L', body.id);
+      const r = defaultTransform(trishul, 'hand.R', body.id);
+      expect(l.position).toEqual(HAND_POINTS[body.id]!.grip);
+      expect(r.position).toEqual([-l.position[0], l.position[1], l.position[2]]);
+    }
+    // The two bodies' hands differ, so their grip points do.
+    expect(HAND_POINTS['ubc-male']!.grip).not.toEqual(HAND_POINTS['ubc-female']!.grip);
+    // Open-hand items sit on the palm, the chakra on the fingertip.
+    expect(defaultTransform(ASSET_MAP.get('kapala')!, 'hand.L', 'ubc-female').position[0]).toBeCloseTo(HAND_POINTS['ubc-female']!.palm[0] + 0.005);
+    expect(defaultTransform(ASSET_MAP.get('chakra')!, 'hand.L', 'ubc-male').position[0]).toBeGreaterThan(HAND_POINTS['ubc-male']!.tip[0]);
+  });
+});
+
+describe('item actions (Phase 5)', () => {
+  it('resize, hide, duplicate and remove are undoable', () => {
+    const id = addAttachment('sword', { jointId: 'hand.R' })!;
+    setAttachmentTransform(id, { scale: 1.6 });
+    expect(fig().attachments[0]!.transform.scale).toBe(1.6);
+    setAttachmentVisible(id, false);
+    expect(fig().attachments[0]!.visible).toBe(false);
+    const copy = duplicateAttachment(id)!;
+    expect(fig().attachments.map((a) => a.id)).toEqual([id, copy]);
+    deleteAttachment(id);
+    expect(fig().attachments.map((a) => a.id)).toEqual([copy]);
+    undo();
+    expect(fig().attachments.map((a) => a.id)).toEqual([id, copy]);
+  });
+
+  it('detaches an item into the scene and attaches it back, each one undo step', () => {
+    const id = addAttachment('trishul', { jointId: 'hand.L' })!;
+    detachToScene(id);
+    expect(fig().attachments).toEqual([]);
+    expect(fig().sceneObjects).toHaveLength(1);
+    expect(findItem(id)?.kind).toBe('scene');
+    expect(useWorkspaceStore.getState().selection).toEqual({ kind: 'attachment', id });
+
+    // Free items move, rotate, resize, hide; reset stands them upright where they are.
+    setAttachmentTransform(id, { position: [1, 0.5, -0.2], rotation: [10, 20, 30], scale: 2 });
+    resetAttachmentTransform(id);
+    expect(fig().sceneObjects[0]!.transform).toEqual({ position: [1, 0.5, -0.2], rotation: [0, 0, 0], scale: 1 });
+
+    attachToJoint(id, { jointId: 'hand.R' });
+    expect(fig().sceneObjects).toEqual([]);
+    expect(fig().attachments[0]).toMatchObject({ id, target: { jointId: 'hand.R' } });
+    expect(fig().attachments[0]!.transform).toEqual(defaultTransform(ASSET_MAP.get('trishul')!, 'hand.R', fig().bodyModelId));
+    undo();
+    expect(findItem(id)?.kind).toBe('scene');
+    undo();
+    undo();
+    undo();
+    expect(findItem(id)?.kind).toBe('attached');
+    redo();
+    expect(findItem(id)?.kind).toBe('scene');
+  });
+
+  it('duplicates and removes free items, and counts their missing assets', () => {
+    const id = addAttachment('lotus', { jointId: 'hand.L' })!;
+    detachToScene(id);
+    const copy = duplicateAttachment(id)!;
+    expect(fig().sceneObjects.map((o) => o.id)).toEqual([id, copy]);
+    useFigureStore.setState({ sceneObjects: fig().sceneObjects.map((o) => (o.id === copy ? { ...o, assetId: 'gone' } : o)) });
+    expect(missingAssetCount()).toBe(1);
+    deleteAttachment(copy);
+    expect(missingAssetCount()).toBe(0);
+  });
+
+  it('a gripped item closes the hand in that body’s grip; an open-hand item cups it', () => {
+    switchBodyModel('ubc-female');
+    addAttachment('gada', { jointId: 'hand.L' });
+    expect(fig().pose['middle2.L']).toEqual(holdingHand('L', 'ubc-female')['middle2.L']);
+    addAttachment('kalasha', { jointId: 'hand.R' });
+    expect(fig().pose['middle1.R']!.z).toBeLessThan(30);
+  });
+
+  it('switching body refits held items and grips left at their defaults, but not edited ones; one undo step', () => {
+    const held = addAttachment('trishul', { jointId: 'hand.L' })!;
+    const moved = addAttachment('sword', { jointId: 'hand.R' })!;
+    setAttachmentTransform(moved, { position: [0.2, 0, 0] });
+    switchBodyModel('ubc-female');
+    const t = (id: string) => fig().attachments.find((a) => a.id === id)!.transform;
+    expect(t(held)).toEqual(defaultTransform(ASSET_MAP.get('trishul')!, 'hand.L', 'ubc-female'));
+    expect(t(moved).position).toEqual([0.2, 0, 0]);
+    expect(fig().pose['ring3.L']).toEqual(holdingHand('L', 'ubc-female')['ring3.L']);
+    expect(GRIP_SHAPES['ubc-female']).not.toEqual(GRIP_SHAPE);
+    undo();
+    expect(fig().bodyModelId).toBe('ubc-male');
+    expect(t(held)).toEqual(defaultTransform(ASSET_MAP.get('trishul')!, 'hand.L', 'ubc-male'));
+  });
+});
+
+describe('project format v3 (scene objects)', () => {
+  it('round-trips free items; loading restores them', () => {
+    const id = addAttachment('shield', { jointId: 'hand.L' })!;
+    detachToScene(id);
+    addAttachment('crown-mukut');
+    const t = '2026-01-01T00:00:00.000Z';
+    useProjectStore.setState({ id: 'p1', name: 'Studio', createdAt: t, updatedAt: t, figureId: 'f1' });
+    const doc = captureProject();
+    expect(doc.version).toBe(PROJECT_VERSION);
+    expect(doc.scene.objects).toHaveLength(1);
+    const parsed = parseProjectDocument(parseJsonText(JSON.stringify(doc)));
+    expect(parsed).toEqual(doc);
+    useFigureStore.setState(initialFigure, true);
+    loadIntoStores(parsed, { persisted: true, restoreCamera: false });
+    expect(fig().sceneObjects).toEqual(doc.scene.objects);
+    expect(fig().attachments).toEqual(doc.figures[0]!.attachments);
+  });
+
+  it('rejects an id used by both an attachment and a scene object', () => {
+    const id = addAttachment('shield', { jointId: 'hand.L' })!;
+    const doc = captureProject();
+    doc.scene.objects = [{ id, assetId: 'shield', transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 }, visible: true }];
+    expect(() => parseProjectDocument(parseJsonText(JSON.stringify(doc)))).toThrow(/unique|duplicate/i);
+  });
+
+  it('upgrades version-2 files (no scene objects)', () => {
+    const doc = captureProject() as unknown as { version: number; scene: Record<string, unknown> };
+    doc.version = 2;
+    delete doc.scene.objects;
+    const parsed = parseProjectDocument(parseJsonText(JSON.stringify(doc)));
+    expect(parsed.version).toBe(PROJECT_VERSION);
+    expect(parsed.scene.objects).toEqual([]);
+  });
+});

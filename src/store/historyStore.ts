@@ -1,11 +1,11 @@
 import { create } from 'zustand';
-import type { Attachment, FigureTransform, LimbInstance } from '../types/figure';
+import type { Attachment, FigureTransform, LimbInstance, SceneObject } from '../types/figure';
 import type { Pose, Vec3 } from '../types/pose';
 import { useFigureStore } from './figureStore';
 
 /**
  * Undo / redo for the composition (pose, hips, placement, body model,
- * additional arms and attachments).
+ * additional arms, attachments and scene objects).
  *
  * History is recorded by observing the figure store, not by each UI path, so
  * every edit — gizmo, slider, preset, import — is undoable by construction.
@@ -25,6 +25,7 @@ export interface HistorySnapshot {
   bodyModelId: string;
   limbs: LimbInstance[];
   attachments: Attachment[];
+  sceneObjects: SceneObject[];
 }
 
 interface HistoryState {
@@ -50,6 +51,7 @@ const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
   bodyModelId: s.bodyModelId,
   limbs: s.limbs,
   attachments: s.attachments,
+  sceneObjects: s.sceneObjects,
 });
 
 useFigureStore.subscribe((s, prev) => {
@@ -60,7 +62,8 @@ useFigureStore.subscribe((s, prev) => {
     s.transform === prev.transform &&
     s.bodyModelId === prev.bodyModelId &&
     s.limbs === prev.limbs &&
-    s.attachments === prev.attachments
+    s.attachments === prev.attachments &&
+    s.sceneObjects === prev.sceneObjects
   )
     return;
   const now = Date.now();
@@ -84,7 +87,7 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments });
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects });
   } finally {
     applying = false;
     boundary = true;

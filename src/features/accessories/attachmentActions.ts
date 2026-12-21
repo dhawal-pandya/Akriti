@@ -1,10 +1,11 @@
 import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
-import { fingerJointIds, holdingHand } from '../../data/presets/handShapes';
+import { cuppedHand, fingerJointIds, holdingHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
 import { asHistoryStep } from '../../store/historyStore';
 import { showNotice } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
-import type { Attachment, AttachmentTransform, JointRef } from '../../types/figure';
+import { getFigureRuntime } from '../../engine/scene/figureRuntime';
+import type { Attachment, AttachmentTransform, JointRef, SceneObject } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 import { createId } from '../projects/projectDocument';
 
@@ -16,6 +17,7 @@ import { createId } from '../projects/projectDocument';
 /** Joints (base and extra arms) offering a mount point, in display order. */
 export function mountTargets(mount: MountPoint): JointRef[] {
   if (mount === 'head') return [{ jointId: 'head' }];
+  if (mount === 'chest') return [{ jointId: 'spine3' }];
   const { limbs } = useFigureStore.getState();
   return [
     { jointId: 'hand.R' },
@@ -56,7 +58,7 @@ export function addAttachment(assetId: string, target?: JointRef): string | null
   if (!asset) return null;
   const to = target ?? chooseTarget(asset);
   if (!to) return null;
-  const item: Attachment = { id: createId(), assetId, target: { ...to }, transform: defaultTransform(asset, to.jointId), visible: true };
+  const item: Attachment = { id: createId(), assetId, target: { ...to }, transform: defaultTransform(asset, to.jointId, useFigureStore.getState().bodyModelId), visible: true };
   asHistoryStep(() => {
     const store = useFigureStore.getState();
     if (asset.category === 'hair') {
@@ -64,19 +66,24 @@ export function addAttachment(assetId: string, target?: JointRef): string | null
       for (const a of old) store.removeAttachment(a.id);
     }
     store.addAttachment(item);
-    if (mountOfJoint(to.jointId) === 'hand' && asset.defaults.hand && assetId !== 'kapala' && assetId !== 'chakra') closeHand(to);
+    if (mountOfJoint(to.jointId) === 'hand') shapeHandFor(asset, to);
   });
   useWorkspaceStore.getState().select({ kind: 'attachment', id: item.id });
   return item.id;
 }
 
-/** Curls a hand's fingers around a held object, unless the fingers are already posed. */
-function closeHand(target: JointRef): void {
+/**
+ * Shapes a hand for the item it now holds (the asset's `hold` style: closed
+ * round it, or open beneath it), unless the fingers are already posed.
+ */
+function shapeHandFor(asset: AssetDef, target: JointRef): void {
+  const hold = asset.hold ?? 'grip';
+  if (hold === 'none') return;
   const side = target.jointId.endsWith('.R') ? 'R' : 'L';
   const store = useFigureStore.getState();
   const current: Pose = target.limbId ? (store.limbs.find((l) => l.id === target.limbId)?.pose ?? {}) : store.pose;
   if (fingerJointIds(side).some((id) => current[id])) return;
-  const grip = holdingHand(side);
+  const grip = hold === 'grip' ? holdingHand(side, store.bodyModelId) : cuppedHand(side);
   if (target.limbId) {
     for (const [id, r] of Object.entries(grip)) store.setLimbJointRotation(target.limbId, id, r!);
   } else {
@@ -89,53 +96,128 @@ export function retargetAttachment(id: string, target: JointRef): void {
   const a = useFigureStore.getState().attachments.find((x) => x.id === id);
   const asset = a && ASSET_MAP.get(a.assetId);
   if (!a) return;
-  const transform = asset ? defaultTransform(asset, target.jointId) : a.transform;
+  const transform = asset ? defaultTransform(asset, target.jointId, useFigureStore.getState().bodyModelId) : a.transform;
   asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { target: { ...target }, transform }));
 }
 
+/** An item by id: attached to the figure, or standing in the scene. */
+export function findItem(id: string): { kind: 'attached'; item: Attachment } | { kind: 'scene'; item: SceneObject } | null {
+  const s = useFigureStore.getState();
+  const a = s.attachments.find((x) => x.id === id);
+  if (a) return { kind: 'attached', item: a };
+  const o = s.sceneObjects.find((x) => x.id === id);
+  return o ? { kind: 'scene', item: o } : null;
+}
+
+function patchItem(id: string, patch: Partial<Pick<Attachment, 'transform' | 'visible'>>): void {
+  const found = findItem(id);
+  if (!found) return;
+  const store = useFigureStore.getState();
+  if (found.kind === 'attached') store.updateAttachment(id, patch);
+  else store.updateSceneObject(id, patch);
+}
+
 export function duplicateAttachment(id: string): string | null {
-  const a = useFigureStore.getState().attachments.find((x) => x.id === id);
-  if (!a) return null;
-  const copy: Attachment = { ...structuredClone(a), id: createId() };
-  copy.transform.position = [a.transform.position[0], round(a.transform.position[1] + 0.03), a.transform.position[2]];
-  asHistoryStep(() => useFigureStore.getState().addAttachment(copy));
+  const found = findItem(id);
+  if (!found) return null;
+  const a = found.item;
+  const copy = { ...structuredClone(a), id: createId() };
+  // Offset the copy a little so it is visible next to the original.
+  copy.transform.position = found.kind === 'attached'
+    ? [a.transform.position[0], round(a.transform.position[1] + 0.03), a.transform.position[2]]
+    : [round(a.transform.position[0] + 0.15), a.transform.position[1], a.transform.position[2]];
+  asHistoryStep(() => {
+    if (found.kind === 'attached') useFigureStore.getState().addAttachment(copy as Attachment);
+    else useFigureStore.getState().addSceneObject(copy as SceneObject);
+  });
   useWorkspaceStore.getState().select({ kind: 'attachment', id: copy.id });
   return copy.id;
 }
 
 export function deleteAttachment(id: string): void {
-  asHistoryStep(() => useFigureStore.getState().removeAttachment(id));
+  const found = findItem(id);
+  if (!found) return;
+  asHistoryStep(() => {
+    if (found.kind === 'attached') useFigureStore.getState().removeAttachment(id);
+    else useFigureStore.getState().removeSceneObject(id);
+  });
 }
 
 export function setAttachmentVisible(id: string, visible: boolean): void {
-  asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { visible }));
+  asHistoryStep(() => patchItem(id, { visible }));
 }
 
 /** Continuous edit (slider / field), coalesced into one undo step. */
 export function setAttachmentTransform(id: string, patch: Partial<AttachmentTransform>): void {
-  const a = useFigureStore.getState().attachments.find((x) => x.id === id);
-  if (!a) return;
-  useFigureStore.getState().updateAttachment(id, { transform: { ...a.transform, ...patch } });
+  const found = findItem(id);
+  if (!found) return;
+  patchItem(id, { transform: { ...found.item.transform, ...patch } });
 }
 
 export function setAttachmentAxis(id: string, field: 'position' | 'rotation', axis: 0 | 1 | 2, value: number): void {
-  const a = useFigureStore.getState().attachments.find((x) => x.id === id);
-  if (!a || !Number.isFinite(value)) return;
-  const v = [...a.transform[field]] as Vec3;
+  const found = findItem(id);
+  if (!found || !Number.isFinite(value)) return;
+  const v = [...found.item.transform[field]] as Vec3;
   v[axis] = value;
   setAttachmentTransform(id, { [field]: v });
 }
 
 export function resetAttachmentTransform(id: string): void {
-  const a = useFigureStore.getState().attachments.find((x) => x.id === id);
-  const asset = a && ASSET_MAP.get(a.assetId);
-  if (!a || !asset) return;
-  asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { transform: defaultTransform(asset, a.target.jointId) }));
+  const found = findItem(id);
+  const asset = found && ASSET_MAP.get(found.item.assetId);
+  if (!found || !asset) return;
+  if (found.kind === 'scene') {
+    // Upright, original size, where it stands.
+    const t: AttachmentTransform = { position: [found.item.transform.position[0], found.item.transform.position[1], found.item.transform.position[2]], rotation: [0, 0, 0], scale: 1 };
+    asHistoryStep(() => useFigureStore.getState().updateSceneObject(id, { transform: t }));
+    return;
+  }
+  const a = found.item;
+  asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { transform: defaultTransform(asset, a.target.jointId, useFigureStore.getState().bodyModelId) }));
+}
+
+/**
+ * Detaches an item from the body into the scene, keeping it exactly where it
+ * is (its current world placement). Without the renderer (no WebGL) it is
+ * placed in front of the figure at chest height.
+ */
+export function detachToScene(id: string): void {
+  const found = findItem(id);
+  if (!found || found.kind !== 'attached') return;
+  const world = getFigureRuntime()?.attachmentWorld?.(id) ?? { position: [0.4, 1.0, 0.3] as Vec3, rotation: [0, 0, 0] as Vec3, scale: found.item.transform.scale };
+  const object: SceneObject = { id, assetId: found.item.assetId, transform: world, visible: found.item.visible };
+  asHistoryStep(() => {
+    const store = useFigureStore.getState();
+    store.removeAttachment(id);
+    store.addSceneObject(object);
+  });
+  useWorkspaceStore.getState().select({ kind: 'attachment', id });
+}
+
+/** Attaches a scene item to a joint, at that joint's default placement for the asset. */
+export function attachToJoint(id: string, target: JointRef): void {
+  const found = findItem(id);
+  if (!found) return;
+  if (found.kind === 'attached') {
+    retargetAttachment(id, target);
+    return;
+  }
+  const asset = ASSET_MAP.get(found.item.assetId);
+  const transform = asset ? defaultTransform(asset, target.jointId, useFigureStore.getState().bodyModelId) : found.item.transform;
+  const item: Attachment = { id, assetId: found.item.assetId, target: { ...target }, transform, visible: found.item.visible };
+  asHistoryStep(() => {
+    const store = useFigureStore.getState();
+    store.removeSceneObject(id);
+    store.addAttachment(item);
+    if (asset && mountOfJoint(target.jointId) === 'hand') shapeHandFor(asset, target);
+  });
+  useWorkspaceStore.getState().select({ kind: 'attachment', id });
 }
 
 /** Items whose asset this version of Akriti does not have (kept, shown as placeholders). */
 export function missingAssetCount(): number {
-  return useFigureStore.getState().attachments.filter((a) => !ASSET_MAP.has(a.assetId)).length;
+  const { attachments, sceneObjects } = useFigureStore.getState();
+  return [...attachments, ...sceneObjects].filter((a) => !ASSET_MAP.has(a.assetId)).length;
 }
 
 export function warnAboutMissingAssets(): void {
@@ -144,3 +226,41 @@ export function warnAboutMissingAssets(): void {
 }
 
 const round = (n: number) => Math.round(n * 10000) / 10000 + 0;
+
+// ---- body switch -------------------------------------------------------------
+
+const sameTransform = (a: AttachmentTransform, b: AttachmentTransform) =>
+  a.scale === b.scale && a.position.every((v, i) => Math.abs(v - b.position[i]!) < 1e-6) && a.rotation.every((v, i) => Math.abs(v - b.rotation[i]!) < 1e-6);
+
+const isShape = (pose: Pose, shape: Pose) =>
+  Object.entries(shape).every(([id, r]) => {
+    const p = pose[id];
+    return p && Math.abs(p.x - r!.x) < 1e-6 && Math.abs(p.y - r!.y) < 1e-6 && Math.abs(p.z - r!.z) < 1e-6;
+  });
+
+/**
+ * Changes the figure's body, as one undo step. Hand-held items still at their
+ * default placement move to the new body's grip point, and hands still in the
+ * old body's Grip shape take the new body's Grip, so held objects stay in the
+ * fist. Anything the user has adjusted is left as it is.
+ */
+export function switchBodyModel(bodyModelId: string): void {
+  const store = useFigureStore.getState();
+  const from = store.bodyModelId;
+  if (from === bodyModelId) return;
+  asHistoryStep(() => {
+    const s = useFigureStore.getState();
+    const attachments = s.attachments.map((a) => {
+      const asset = ASSET_MAP.get(a.assetId);
+      if (!asset || mountOfJoint(a.target.jointId) !== 'hand') return a;
+      return sameTransform(a.transform, defaultTransform(asset, a.target.jointId, from)) ? { ...a, transform: defaultTransform(asset, a.target.jointId, bodyModelId) } : a;
+    });
+    const regrip = (pose: Pose, side: 'L' | 'R'): Pose => (isShape(pose, holdingHand(side, from)) ? { ...pose, ...holdingHand(side, bodyModelId) } : pose);
+    s.setBodyModel(bodyModelId);
+    useFigureStore.setState({
+      attachments,
+      pose: regrip(regrip(s.pose, 'L'), 'R'),
+      limbs: s.limbs.map((l) => ({ ...l, pose: regrip(l.pose, l.side) })),
+    });
+  });
+}

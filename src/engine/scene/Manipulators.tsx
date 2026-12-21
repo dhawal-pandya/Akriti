@@ -10,6 +10,7 @@ import { ZERO_ROTATION } from '../../types/pose';
 import { jointRotationToQuaternion, quaternionToJointRotation } from '../rigging/jointFrames';
 import type { JointHandle } from '../rigging/limbRig';
 import { anchorWorld, type FigureParts } from './figureParts';
+import { sceneObjectNodes } from './SceneObjects';
 
 const COARSE_POINTER = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 /** Larger handles on touch screens; TransformControls sizes in screen space. */
@@ -108,11 +109,15 @@ const _pos = new Vector3();
 const _scale = new Vector3();
 const _rot = new Quaternion();
 
-/** Move / rotate gizmo for the selected attachment, in its joint's frame. */
+/**
+ * Move / rotate / resize gizmo for the selected item: an attachment (in its
+ * joint's frame) or an object standing in the scene (world frame). Resizing
+ * is uniform: the handle dragged furthest sets the size.
+ */
 export function AttachmentManipulator({ parts }: { parts: FigureParts }) {
   const selection = useWorkspaceStore((s) => s.selection);
   const mode = useWorkspaceStore((s) => s.mode);
-  const gizmoMode = useWorkspaceStore((s) => s.figureGizmoMode);
+  const gizmoMode = useWorkspaceStore((s) => s.itemGizmoMode);
   const space = useWorkspaceStore((s) => s.gizmoSpace);
   const invalidate = useThree((s) => s.invalidate);
   const proxy = useMemo(() => new Object3D(), []);
@@ -121,32 +126,58 @@ export function AttachmentManipulator({ parts }: { parts: FigureParts }) {
 
   useEffect(() => invalidate(), [active, gizmoMode, invalidate]);
 
+  /** The rendered object and the frame its transform is expressed in (null = world). */
+  const locate = (itemId: string): { object: Object3D; anchor: Matrix4 | null; scale: number; attached: boolean } | null => {
+    const store = useFigureStore.getState();
+    const a = store.attachments.find((x) => x.id === itemId);
+    if (a) {
+      const item = parts.items.get(itemId);
+      if (!item?.anchor.parent || !anchorWorld(parts, itemId, _anchor)) return null;
+      return { object: item.object, anchor: _anchor, scale: a.transform.scale, attached: true };
+    }
+    const o = store.sceneObjects.find((x) => x.id === itemId);
+    const node = sceneObjectNodes.get(itemId);
+    return o && node ? { object: node, anchor: null, scale: o.transform.scale, attached: false } : null;
+  };
+
   useFrame(() => {
     if (!active || !id) return;
-    const item = parts.items.get(id);
-    if (!item?.anchor.parent) return;
-    item.object.updateWorldMatrix(true, false);
-    item.object.matrixWorld.decompose(proxy.position, proxy.quaternion, _scale);
+    const found = locate(id);
+    if (!found) return;
+    found.object.updateWorldMatrix(true, false);
+    found.object.matrixWorld.decompose(proxy.position, proxy.quaternion, _scale);
+    proxy.scale.setScalar(gizmoMode === 'scale' ? found.scale : 1);
     proxy.updateMatrixWorld();
   });
 
   const handleChange = () => {
-    if (!id || !anchorWorld(parts, id, _anchor)) return;
-    const a = useFigureStore.getState().attachments.find((x) => x.id === id);
-    if (!a) return;
-    // proxy (world, unscaled) → anchor-local position / rotation.
-    _local.compose(proxy.position, proxy.quaternion, _scale.setScalar(1)).premultiply(_anchor.invert());
-    _local.decompose(_pos, _rot, _scale);
-    _euler.setFromQuaternion(_rot, 'XYZ');
+    if (!id) return;
+    const found = locate(id);
+    if (!found) return;
     const r4 = (n: number) => Math.round(n * 10000) / 10000 + 0;
     const r1 = (n: number) => Math.round(n * 10) / 10 + 0;
-    useFigureStore.getState().updateAttachment(id, {
-      transform: {
-        position: [r4(_pos.x), r4(_pos.y), r4(_pos.z)],
-        rotation: [r1(MathUtils.radToDeg(_euler.x)), r1(MathUtils.radToDeg(_euler.y)), r1(MathUtils.radToDeg(_euler.z))],
-        scale: a.transform.scale,
-      },
-    });
+    const store = useFigureStore.getState();
+    const current = found.attached ? store.attachments.find((x) => x.id === id)!.transform : store.sceneObjects.find((x) => x.id === id)!.transform;
+    if (gizmoMode === 'scale') {
+      const s = found.scale;
+      const pick = [proxy.scale.x, proxy.scale.y, proxy.scale.z].reduce((best, v) => (Math.abs(v - s) > Math.abs(best - s) ? v : best), s);
+      const scale = Math.min(10, Math.max(0.05, r4(pick)));
+      if (found.attached) store.updateAttachment(id, { transform: { ...current, scale } });
+      else store.updateSceneObject(id, { transform: { ...current, scale } });
+      return;
+    }
+    // proxy (world, unscaled) → frame-local position / rotation.
+    _local.compose(proxy.position, proxy.quaternion, _scale.setScalar(1));
+    if (found.anchor) _local.premultiply(found.anchor.invert());
+    _local.decompose(_pos, _rot, _scale);
+    _euler.setFromQuaternion(_rot, 'XYZ');
+    const transform = {
+      position: [r4(_pos.x), r4(_pos.y), r4(_pos.z)] as [number, number, number],
+      rotation: [r1(MathUtils.radToDeg(_euler.x)), r1(MathUtils.radToDeg(_euler.y)), r1(MathUtils.radToDeg(_euler.z))] as [number, number, number],
+      scale: current.scale,
+    };
+    if (found.attached) store.updateAttachment(id, { transform });
+    else store.updateSceneObject(id, { transform });
   };
 
   if (!active) return null;
@@ -156,7 +187,7 @@ export function AttachmentManipulator({ parts }: { parts: FigureParts }) {
       <TransformControls
         object={proxy}
         mode={gizmoMode}
-        space={space}
+        space={gizmoMode === 'scale' ? 'local' : space}
         size={GIZMO_SIZE * 0.8}
         onObjectChange={handleChange}
         onMouseDown={startGesture}

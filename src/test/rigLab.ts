@@ -8,7 +8,7 @@
  * Coordinates are figure space at the figure's rest placement: metres,
  * +X = figure's left, +Y up, +Z = facing direction, floor at y = 0 once grounded.
  */
-import { Vector3, type SkinnedMesh } from 'three';
+import { Matrix3, Vector3, type SkinnedMesh } from 'three';
 import { getBodyModel } from '../data/models/bodyModels';
 import { lowestSkinnedPoint } from '../engine/rigging/grounding';
 import { applyPose, bindRig, type RigBinding } from '../engine/rigging/rigBinding';
@@ -36,6 +36,11 @@ export interface Lab {
   lowest(): number;
   /** Skinned vertices mostly weighted to a joint, in figure space (for contact checks). */
   vertsOf(jointId: string, minWeight?: number): Vector3[];
+  /**
+   * Skin points with their outward normals, for signed distances. Valid in the
+   * rest pose only (`set({}, …)`), where skinned and bind geometry coincide.
+   */
+  restSurfaceOf(jointId: string, minWeight?: number): { p: Vector3; n: Vector3 }[];
 }
 
 const cache = new Map<string, Promise<Lab>>();
@@ -111,6 +116,16 @@ async function build(bodyId: string): Promise<Lab> {
     return vertexIndices(jointId, minWeight).map((v) => body.getVertexPosition(v, new Vector3()).applyMatrix4(body.matrixWorld));
   }
 
+  function restSurfaceOf(jointId: string, minWeight = 0.5) {
+    root.updateMatrixWorld(true);
+    const normals = body.geometry.getAttribute('normal');
+    const nm = new Matrix3().getNormalMatrix(body.matrixWorld);
+    return vertexIndices(jointId, minWeight).map((v) => ({
+      p: body.getVertexPosition(v, new Vector3()).applyMatrix4(body.matrixWorld),
+      n: new Vector3().fromBufferAttribute(normals, v).applyMatrix3(nm).normalize(),
+    }));
+  }
+
   const lab: Lab = {
     bodyId,
     binding,
@@ -134,6 +149,7 @@ async function build(bodyId: string): Promise<Lab> {
     },
     lowest: () => lowestSkinnedPoint(root, meshes),
     vertsOf,
+    restSurfaceOf,
   };
   return lab;
 }

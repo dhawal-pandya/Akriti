@@ -34,3 +34,4 @@ npm-debug.log*
 *.swp
 .claude/settings.local.json
 audit-out/
+audit-items/

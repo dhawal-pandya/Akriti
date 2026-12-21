@@ -6,6 +6,7 @@ import { useFigureStore } from '../../store/figureStore';
 import { CAMERA_FOV_DEG, DEFAULT_CAMERA, useWorkspaceStore } from '../../store/workspaceStore';
 import { CameraRig } from './CameraRig';
 import { FigureModel } from './FigureModel';
+import { SceneObjects } from './SceneObjects';
 import { gizmoPress } from './Manipulators';
 
 const THEME_SCENE = {
@@ -113,6 +114,7 @@ export function Viewport() {
           </Suspense>
         </ModelErrorBoundary>
       )}
+      <SceneObjects />
 
       <CameraRig />
     </Canvas>

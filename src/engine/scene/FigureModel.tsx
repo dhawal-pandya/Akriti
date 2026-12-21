@@ -1,12 +1,12 @@
 import { useGLTF } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { MathUtils, SkeletonHelper, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { Euler, MathUtils, Quaternion, SkeletonHelper, Vector3, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
-import { clayMaterial } from '../materials/figureMaterials';
+import { clayMaterial, texturedMaterial } from '../materials/figureMaterials';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
@@ -66,7 +66,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const skinnedMeshes = useMemo(() => meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh), [meshes]);
   const bodyMesh = useMemo(() => findBodyMesh(skinnedMeshes, binding), [skinnedMeshes, binding]);
   // Additional arms and attachments: built against this figure's rest rig.
-  const parts = useMemo(() => new FigureParts(binding, bodyMesh), [binding, bodyMesh]);
+  const parts = useMemo(() => new FigureParts(binding, bodyMesh, model.id), [binding, bodyMesh, model.id]);
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
 
@@ -75,7 +75,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       const original = originals.get(mesh);
       if (!original) continue;
       const role = model.materialRoles[original.name];
-      mesh.material = materialMode === 'clay' && role ? clayMaterial(role) : original;
+      mesh.material = materialMode === 'clay' && role ? clayMaterial(role) : texturedMaterial(role, original);
     }
     invalidate();
   }, [meshes, originals, materialMode, model.materialRoles, invalidate]);
@@ -118,8 +118,25 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         root.updateMatrixWorld(true);
         return -lowest;
       },
+      attachmentWorld: (id) => {
+        const item = parts.items.get(id);
+        if (!item?.anchor.parent) return null;
+        item.object.updateWorldMatrix(true, false);
+        const p = new Vector3();
+        const q = new Quaternion();
+        const sc = new Vector3();
+        item.object.matrixWorld.decompose(p, q, sc);
+        const e = new Euler().setFromQuaternion(q, 'XYZ');
+        const r4 = (n: number) => Math.round(n * 1e4) / 1e4 + 0;
+        const r1 = (n: number) => Math.round(n * 10) / 10 + 0;
+        return {
+          position: [r4(p.x), r4(p.y), r4(p.z)],
+          rotation: [r1(MathUtils.radToDeg(e.x)), r1(MathUtils.radToDeg(e.y)), r1(MathUtils.radToDeg(e.z))],
+          scale: r4(sc.x),
+        };
+      },
     });
-  }, [binding, skinnedMeshes, root]);
+  }, [binding, skinnedMeshes, root, parts]);
 
   useEffect(() => {
     reportModelReady(binding.report);

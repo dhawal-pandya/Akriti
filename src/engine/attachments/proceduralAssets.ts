@@ -1,15 +1,11 @@
 import {
   BoxGeometry,
-  CapsuleGeometry,
   CatmullRomCurve3,
   ConeGeometry,
   CylinderGeometry,
-  DoubleSide,
   ExtrudeGeometry,
   Group,
   LatheGeometry,
-  Mesh,
-  MeshStandardMaterial,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -17,9 +13,14 @@ import {
   Vector2,
   Vector3,
   type BufferGeometry,
-  type Material,
-  type Object3D,
 } from 'three';
+import { ASSET_MATERIALS, group, part } from './assetKit';
+import { HAIR_BUILDERS } from './hairBuilders';
+import { HEADWEAR_BUILDERS } from './headwearBuilders';
+import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
+import { WEAPON_BUILDERS } from './weaponBuilders';
+
+export { ASSET_MATERIALS };
 
 /**
  * Procedural attachment assets (Phase 3 starter set). Each builder returns a
@@ -30,33 +31,6 @@ import {
  * Builders run once per asset; instances are clones sharing geometry and the
  * shared materials below (cheap, few draw calls).
  */
-
-const mat = (color: string, roughness: number, metalness = 0, side?: typeof DoubleSide): MeshStandardMaterial =>
-  new MeshStandardMaterial({ color, roughness, metalness, ...(side ? { side } : {}) });
-
-export const ASSET_MATERIALS = {
-  hair: mat('#2b221d', 0.85, 0, DoubleSide),
-  gold: mat('#c9a24a', 0.35, 0.75, DoubleSide),
-  steel: mat('#aeb4bd', 0.3, 0.8),
-  wood: mat('#6b4a2b', 0.7),
-  ivory: mat('#ece4cf', 0.5),
-  bone: mat('#ddd2b8', 0.6, 0, DoubleSide),
-  skin: mat('#b98a62', 0.6),
-  lotus: mat('#e59ab4', 0.55, 0, DoubleSide),
-  leaf: mat('#3f7a3a', 0.7),
-  yellow: mat('#e6c44a', 0.5),
-  missing: new MeshStandardMaterial({ color: '#d9468f', roughness: 0.6, wireframe: true }),
-};
-
-function part(geometry: BufferGeometry, material: Material, position: [number, number, number] = [0, 0, 0], rotation: [number, number, number] = [0, 0, 0], scale?: [number, number, number]) {
-  const m = new Mesh(geometry, material);
-  m.position.set(...position);
-  m.rotation.set(...rotation);
-  if (scale) m.scale.set(...scale);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
-}
 
 /**
  * A crescent: the outer disc minus a disc shifted upwards, so it is thickest
@@ -78,62 +52,11 @@ function crescentGeometry(outer = 0.045, inner = 0.0411, shift = 0.0081, depth =
   return g;
 }
 
-const group = (...children: Object3D[]) => {
-  const g = new Group();
-  g.add(...children);
-  return g;
-};
-
-const DEG = Math.PI / 180;
-
-/** Hair cap over the skull, tilted back so it clears the forehead and covers the occiput. */
-function hairCap(thetaLength = 0.56 * Math.PI) {
-  return part(new SphereGeometry(0.108, 32, 16, 0, Math.PI * 2, 0, thetaLength), ASSET_MATERIALS.hair, [0, 0.104, 0.004], [-30 * DEG, 0, 0], [1.03, 1.05, 1.16]);
-}
-
 const BUILDERS: Record<string, () => Group> = {
-  'hair-short': () => group(hairCap()),
-
-  'hair-long': () =>
-    group(
-      hairCap(),
-      // Open half-tube down the back, flaring slightly.
-      part(new CylinderGeometry(0.1, 0.125, 0.34, 24, 1, true, Math.PI - 1.75, 3.5), ASSET_MATERIALS.hair, [0, -0.06, -0.025], [-8 * DEG, 0, 0]),
-    ),
-
-  'hair-jata': () => {
-    const g = group(hairCap(0.6 * Math.PI));
-    // Coiled topknot: stacked rings narrowing upwards.
-    const rings: [number, number, number][] = [
-      [0.052, 0.022, 0.215],
-      [0.045, 0.021, 0.245],
-      [0.036, 0.019, 0.272],
-      [0.025, 0.016, 0.295],
-    ];
-    for (const [r, tube, y] of rings) g.add(part(new TorusGeometry(r, tube, 10, 28), ASSET_MATERIALS.hair, [0, y, -0.01], [Math.PI / 2, 0, 0]));
-    g.add(part(new SphereGeometry(0.022, 14, 10), ASSET_MATERIALS.hair, [0, 0.312, -0.01]));
-    // Locks falling down the back.
-    for (let i = -2; i <= 2; i++) {
-      g.add(part(new CapsuleGeometry(0.012, 0.24, 4, 8), ASSET_MATERIALS.hair, [i * 0.03, -0.04, -0.095 + Math.abs(i) * 0.008], [-12 * DEG, 0, i * 4 * DEG]));
-    }
-    return g;
-  },
-
-  'crown-mukut': () =>
-    group(
-      // Tapering body over an oval head, band at the hairline, stepped top and finial.
-      part(new CylinderGeometry(0.056, 0.094, 0.16, 28, 1, true), ASSET_MATERIALS.gold, [0, 0.215, 0.012], [0, 0, 0], [1, 1, 1.12]),
-      part(new TorusGeometry(0.095, 0.01, 8, 36), ASSET_MATERIALS.gold, [0, 0.14, 0.012], [Math.PI / 2, 0, 0], [1, 1.12, 1]),
-      part(new TorusGeometry(0.057, 0.007, 8, 32), ASSET_MATERIALS.gold, [0, 0.295, 0.012], [Math.PI / 2, 0, 0], [1, 1.12, 1]),
-      part(new CylinderGeometry(0.03, 0.05, 0.035, 20), ASSET_MATERIALS.gold, [0, 0.313, 0.012]),
-      part(new ConeGeometry(0.02, 0.075, 16), ASSET_MATERIALS.gold, [0, 0.367, 0.012]),
-      // Front medallion.
-      part(new CylinderGeometry(0.026, 0.026, 0.007, 20), ASSET_MATERIALS.gold, [0, 0.205, 0.1], [Math.PI / 2 - 0.24, 0, 0]),
-    ),
-
-  headband: () => group(part(new TorusGeometry(0.1, 0.008, 8, 36), ASSET_MATERIALS.gold, [0, 0.135, 0.008], [Math.PI / 2 + 0.17, 0, 0], [1, 1.1, 1])),
-
   'crescent-moon': () => group(part(crescentGeometry(), ASSET_MATERIALS.ivory)),
+
+  'peacock-feather': peacockFeather,
+  ...WEAPON_BUILDERS,
 
   trishul: () => {
     const g = group(
@@ -222,19 +145,26 @@ const BUILDERS: Record<string, () => Group> = {
 
 const MISSING = () => group(part(new BoxGeometry(0.08, 0.08, 0.08), ASSET_MATERIALS.missing));
 
+/** Builders whose shape is fitted to the wearer's body (chest ornaments). */
+const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = { ...ORNAMENT_BUILDERS, ...HAIR_BUILDERS, ...HEADWEAR_BUILDERS };
+
 const cache = new Map<string, Group>();
 
-/** A new instance of an asset (geometry shared with other instances). Unknown sources give a visible placeholder. */
-export function instantiateAsset(source: string | undefined): { object: Group; missing: boolean } {
+/**
+ * A new instance of an asset (geometry shared with other instances). Fitted
+ * assets are built for `bodyModelId`. Unknown sources give a visible placeholder.
+ */
+export function instantiateAsset(source: string | undefined, bodyModelId?: string): { object: Group; missing: boolean } {
   const key = source?.startsWith('procedural:') ? source.slice('procedural:'.length) : '';
-  const builder = BUILDERS[key];
-  const cacheKey = builder ? key : '__missing__';
+  const plain = BUILDERS[key];
+  const fitted = FITTED_BUILDERS[key];
+  const cacheKey = fitted ? `${key}@${bodyModelId ?? ''}` : plain ? key : '__missing__';
   let proto = cache.get(cacheKey);
   if (!proto) {
-    proto = (builder ?? MISSING)();
+    proto = fitted ? fitted(bodyModelId) : (plain ?? MISSING)();
     cache.set(cacheKey, proto);
   }
-  return { object: proto.clone(), missing: !builder };
+  return { object: proto.clone(), missing: !plain && !fitted };
 }
 
-export const PROCEDURAL_BUILDERS = Object.keys(BUILDERS);
+export const PROCEDURAL_BUILDERS = [...Object.keys(BUILDERS), ...Object.keys(FITTED_BUILDERS)];

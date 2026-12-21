@@ -10,6 +10,55 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 5 coverage (accessory & object studio)
+
+- `src/data/assets/itemFits.test.ts` (node, real meshes, both bodies):
+  - each body's Grip wraps a 14 mm shaft at its grip point: the palm and
+    every finger's middle and tip phalanges touch within 4 mm, and nothing
+    enters the shaft by more than 1.5 mm;
+  - the Grip arm placement holds a shaft upright with the forearm forward,
+    and the Cupped placement turns the palm up;
+  - hair built on the skull fit never cuts into the skin.
+- `src/data/assets/garlandFits.test.ts`: every garland on every body keeps
+  clear of the skin along 200 samples of its curve and reaches its depth.
+  `garlandFits.generate.test.ts` and `skullFits.generate.test.ts` fail when
+  the stored fits drift from a fresh fit.
+- `src/features/accessories/itemStudio.test.ts`:
+  - catalogue: every item builds on every body, with metadata and defaults;
+  - search by name, tag or deity, ignoring case and accents;
+  - per-body grip, palm and fingertip placement, mirrored on the right hand;
+  - resize, hide, duplicate and remove, all undoable;
+  - detach to the scene and attach again (one undo step each); free items
+    are reset upright where they stand, and their missing assets counted;
+  - Grip and Cupped hand shaping;
+  - body switch refits default-placed items and grips, but not edited ones,
+    in one undo step;
+  - project v3 round-trip with scene objects; duplicate ids across
+    attachments and scene objects rejected; v2 files upgraded.
+- `e2e/phase5.spec.ts`:
+  - happy path: four extra arms → search and add a crown, jata and mund mala
+    → kapala and trishul to two extra arms (the hand closes) → resize → the
+    Resize gizmo → detach to the scene (stays in place) → move it → add a
+    sword, remove it with ×, undo/redo → reload restores everything → attach
+    the trishul to a hand again;
+  - Mudras library tab: Grip with its arm placement;
+  - touch: search, add and remove with taps.
+- `npm run audit:items` (dev server running) renders every item on both
+  bodies from front, side and two close-ups, the hand posed for how the
+  item is held. It reports a lost WebGL context.
+
+## Manual happy path (Phase 5)
+
+1. **Arms** tab: **Add pair**. **Items** tab: search "crown", add the Mukut;
+   add Jata hair and the Mund mala.
+2. **Arms** tab: select the first extra arm. **Items**: add the Kapala. Select
+   the second extra arm, add the Trishul: that hand closes round the shaft.
+3. Tap the trishul row. Drag **Size**, or choose **Resize** and drag the
+   handle on the figure.
+4. Set **Attached to** to "Free in the scene": the trishul stays where it was
+   and can be moved anywhere. Set it back to a hand: it returns to the grip.
+5. Wait for "Saved", refresh: everything is restored.
+
 ## Phase 4 coverage (hands & mudras)
 
 - `src/data/mudras/mudras.contacts.test.ts` (node, real meshes, both bodies,

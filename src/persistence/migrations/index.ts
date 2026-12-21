@@ -56,6 +56,8 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
       ? doc.figures.map((f) => (isObject(f) ? { ...f, limbs: f.limbs ?? [], attachments: f.attachments ?? [] } : f))
       : doc.figures,
   }),
+  // v2 → v3: the scene gains independently placed objects (none in v2 files).
+  2: (doc) => ({ ...doc, version: 3, scene: isObject(doc.scene) ? { ...doc.scene, objects: doc.scene.objects ?? [] } : doc.scene }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */

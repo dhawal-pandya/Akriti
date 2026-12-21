@@ -17,8 +17,12 @@ export class FigureParts {
   readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean }>();
   private readonly baseAnchors = new Map<string, Quaternion>();
 
-  constructor(binding: RigBinding, body: SkinnedMesh | null) {
+  /** Body model these parts are built for (fitted assets are shaped to it). */
+  readonly bodyModelId: string | undefined;
+
+  constructor(binding: RigBinding, body: SkinnedMesh | null, bodyModelId?: string) {
     this.binding = binding;
+    this.bodyModelId = bodyModelId;
     this.templates = {
       L: body ? buildArmTemplate(binding, body, 'L') : null,
       R: body ? buildArmTemplate(binding, body, 'R') : null,
@@ -95,7 +99,7 @@ export class FigureParts {
         item = undefined;
       }
       if (!item) {
-        const { object, missing } = instantiateAsset(ASSET_MAP.get(a.assetId)?.source);
+        const { object, missing } = instantiateAsset(ASSET_MAP.get(a.assetId)?.source, this.bodyModelId);
         const anchor = new Object3D();
         anchor.name = `attachment-anchor:${a.id}`;
         object.name = `attachment:${a.id}`;

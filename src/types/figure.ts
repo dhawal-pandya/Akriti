@@ -67,5 +67,17 @@ export interface Attachment {
   visible: boolean;
 }
 
+/**
+ * A catalogue asset standing on its own in the scene (detached from any body):
+ * transform in world space (metres, degrees XYZ). Ids share one namespace with
+ * attachments, so an item keeps its id when it is detached or re-attached.
+ */
+export interface SceneObject {
+  id: string;
+  assetId: string;
+  transform: AttachmentTransform;
+  visible: boolean;
+}
+
 export const refKey = (ref: JointRef) => (ref.limbId ? `${ref.limbId}/${ref.jointId}` : ref.jointId);
 export const sameRef = (a: JointRef, b: JointRef) => a.jointId === b.jointId && (a.limbId ?? null) === (b.limbId ?? null);

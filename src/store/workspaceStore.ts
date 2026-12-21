@@ -13,7 +13,9 @@ export type RendererStatus = 'ok' | 'unsupported' | 'lost' | 'failed';
 export type InteractionMode = 'camera' | 'edit';
 export type GizmoSpace = 'local' | 'world';
 export type FigureGizmoMode = 'translate' | 'rotate';
-export type LibraryTab = 'poses' | 'arms' | 'items';
+/** Item gizmo: move, rotate or resize (uniform). */
+export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
+export type LibraryTab = 'poses' | 'mudras' | 'arms' | 'items';
 
 /** A joint of the base rig (no `limbId`) or of an additional arm; the whole figure; or an attached item. */
 export type Selection =
@@ -75,6 +77,7 @@ interface WorkspaceState {
   selection: Selection;
   gizmoSpace: GizmoSpace;
   figureGizmoMode: FigureGizmoMode;
+  itemGizmoMode: ItemGizmoMode;
   /** Anatomical joint limits on/off (off allows any rotation for artistic poses). */
   limitsEnabled: boolean;
   /** Last settled camera state (updated once camera motion stops). */
@@ -100,6 +103,7 @@ interface WorkspaceState {
   select: (s: Selection) => void;
   setGizmoSpace: (s: GizmoSpace) => void;
   setFigureGizmoMode: (m: FigureGizmoMode) => void;
+  setItemGizmoMode: (m: ItemGizmoMode) => void;
   setLimitsEnabled: (on: boolean) => void;
   setCamera: (c: CameraState) => void;
   requestCameraReset: () => void;
@@ -120,6 +124,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   selection: null,
   gizmoSpace: 'local',
   figureGizmoMode: 'translate',
+  itemGizmoMode: 'translate',
   limitsEnabled: true,
   camera: DEFAULT_CAMERA,
   cameraResetToken: 0,
@@ -152,6 +157,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
     set(selection ? { selection, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
   setGizmoSpace: (gizmoSpace) => set({ gizmoSpace }),
   setFigureGizmoMode: (figureGizmoMode) => set({ figureGizmoMode }),
+  setItemGizmoMode: (itemGizmoMode) => set({ itemGizmoMode }),
   setLimitsEnabled: (limitsEnabled) => set({ limitsEnabled }),
   setCamera: (camera) =>
     set((s) => (sameCamera(s.camera, camera) ? s : { camera })),

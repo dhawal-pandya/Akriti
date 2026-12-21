@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "assets:prepare": "node scripts/prepare-assets.mjs",
-    "audit:presets": "node scripts/audit-presets.mjs"
+    "audit:presets": "node scripts/audit-presets.mjs",
+    "audit:items": "node scripts/audit-items.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

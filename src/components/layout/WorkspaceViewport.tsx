@@ -29,6 +29,7 @@ export function WorkspaceViewport() {
   const hips = useFigureStore((s) => s.hips);
   const limbs = useFigureStore((s) => s.limbs);
   const attachments = useFigureStore((s) => s.attachments);
+  const sceneObjects = useFigureStore((s) => s.sceneObjects);
 
   return (
     <section
@@ -44,6 +45,7 @@ export function WorkspaceViewport() {
       data-hips={JSON.stringify(hips)}
       data-limbs={JSON.stringify(limbs)}
       data-attachments={JSON.stringify(attachments)}
+      data-scene-objects={JSON.stringify(sceneObjects)}
       className="relative min-h-0 min-w-0 flex-1 bg-viewport"
     >
       {webgl === 'none' ? (

@@ -78,24 +78,55 @@ export const FLAT_SHAPE: HandShape = (() => {
   return out;
 })();
 
-/** Fingers wrapped around a shaft of a few centimetres (trishul, damaru waist, lotus stem). */
-export const GRIP_SHAPE: HandShape = (() => {
+/**
+ * Fingers wrapped round a shaft of about 28 mm (a trishul, gada or sword
+ * handle). Solved per body against the skinned hand: the palm and every
+ * phalanx touch a 14 mm-radius cylinder without entering it, the thumb tip
+ * closing over the other side. The cylinder's axis is the body's grip point
+ * (`HAND_POINTS` in the asset catalogue), where held items are placed.
+ */
+const gripShape = (fingers: [number, number, number][], thumb: [number, number, number, number, number]): HandShape => {
   const out: HandShape = {};
   FINGERS.forEach((f, i) => {
-    out[`${f}1`] = r({ z: 70 + i * 3 });
-    out[`${f}2`] = r({ z: 85 });
-    out[`${f}3`] = r({ z: 50 });
+    const [a, b, c] = fingers[i]!;
+    out[`${f}1`] = r({ z: a });
+    out[`${f}2`] = r({ z: b });
+    out[`${f}3`] = r({ z: c });
   });
-  out.thumb1 = r({ x: 25, y: 25, z: 30 });
-  out.thumb2 = r({ z: 35 });
-  out.thumb3 = r({ z: 30 });
+  out.thumb1 = r({ x: thumb[0], y: thumb[1], z: thumb[2] });
+  out.thumb2 = r({ z: thumb[3] });
+  out.thumb3 = r({ z: thumb[4] });
+  return out;
+};
+
+/** Grip on the default (masculine) body. */
+export const GRIP_SHAPE: HandShape = gripShape([[64, 54, 59], [66, 73, 47], [57, 70, 55], [13, 77, 21]], [45, 47, -17, 7, 17]);
+
+/** Grip per body (the feminine hand is smaller, so its fingers close further). */
+export const GRIP_SHAPES: Partial<Record<string, HandShape>> = {
+  'ubc-female': gripShape([[70, 63, 44], [76, 61, 68], [60, 83, 0], [31, 73, 51]], [45, 28, -6, 2, 18]),
+};
+
+export const gripShapeFor = (bodyModelId?: string): HandShape => (bodyModelId && GRIP_SHAPES[bodyModelId]) || GRIP_SHAPE;
+
+/** Open hand, palm slightly hollowed and fingers gently raised: cradles a bowl or pot on the palm. */
+export const CUP_SHAPE: HandShape = (() => {
+  const out: HandShape = {};
+  FINGERS.forEach((f, i) => {
+    out[`${f}1`] = r({ y: (i - 1.5) * 2, z: 18 });
+    out[`${f}2`] = r({ z: 22 });
+    out[`${f}3`] = r({ z: 12 });
+  });
+  out.thumb1 = r({ x: -5, y: -10, z: 5 });
+  out.thumb2 = r({ z: 10 });
   return out;
 })();
 
+export const cuppedHand = (side: Side): Pose => shapeOnSide(CUP_SHAPE, side);
 export const relaxedHand = (side: Side): Pose => shapeOnSide(RELAXED_SHAPE, side);
 export const fist = (side: Side): Pose => shapeOnSide(FIST_SHAPE, side);
 export const flatHand = (side: Side): Pose => shapeOnSide(FLAT_SHAPE, side);
-export const holdingHand = (side: Side): Pose => shapeOnSide(GRIP_SHAPE, side);
+export const holdingHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(gripShapeFor(bodyModelId), side);
 
 /** Ids of the finger joints of a hand. */
 export function fingerJointIds(side: Side): string[] {

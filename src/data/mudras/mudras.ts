@@ -1,6 +1,6 @@
 import type { JointRotation } from '../../types/pose';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
-import { FIST_SHAPE, FLAT_SHAPE, GRIP_SHAPE, RELAXED_SHAPE, shapeFromSide, type HandShape } from '../presets/handShapes';
+import { CUP_SHAPE, FIST_SHAPE, FLAT_SHAPE, GRIP_SHAPE, GRIP_SHAPES, RELAXED_SHAPE, shapeFromSide, type HandShape } from '../presets/handShapes';
 import { POSE_PRESET_MAP, presetPoseData } from '../presets/poses';
 
 /**
@@ -251,10 +251,36 @@ export const MUDRAS: readonly MudraDefinition[] = [
   },
 
   // Basic hand shapes (not mudras): starting points for custom hands.
+  {
+    id: 'cupped',
+    name: 'Cupped',
+    group: 'basic',
+    description:
+      'Open hand, palm slightly hollowed, for carrying a kapala, kalasha or flame on the palm. Its arm placement turns the palm up: elbow at the side, forearm forward.',
+    hands: 'one',
+    intendedHand: 'either',
+    shape: CUP_SHAPE,
+    // Solved on both bodies: forearm forward, palm facing straight up, wrist straight.
+    arm: arm({ x: -32, y: 27, z: -80 }, { x: -90, y: 91 }, { x: -8, y: 0, z: -8 }),
+    sources: [],
+  },
   { id: 'relaxed', name: 'Relaxed', group: 'basic', description: 'Fingers softly curled, thumb resting beside the index finger.', hands: 'one', intendedHand: 'either', shape: RELAXED_SHAPE, sources: [] },
   { id: 'flat', name: 'Flat', group: 'basic', description: 'Palm flat, fingers together, thumb along the index finger.', hands: 'one', intendedHand: 'either', shape: FLAT_SHAPE, sources: [] },
   { id: 'fist', name: 'Fist', group: 'basic', description: 'Closed fist, thumb wrapped across the index and middle fingers.', hands: 'one', intendedHand: 'either', shape: FIST_SHAPE, sources: [] },
-  { id: 'grip', name: 'Grip', group: 'basic', description: 'Fingers wrapped around a shaft of a few centimetres (trishul, damaru, lotus stem).', hands: 'one', intendedHand: 'either', shape: GRIP_SHAPE, sources: [] },
+  {
+    id: 'grip',
+    name: 'Grip',
+    group: 'basic',
+    description:
+      'Fingers wrapped around a shaft of a few centimetres (trishul, gada, lotus stem). Its arm placement holds a staff upright: elbow at the side, forearm forward, thumb on top.',
+    hands: 'one',
+    intendedHand: 'either',
+    shape: GRIP_SHAPE,
+    // Solved on both bodies: forearm forward and level, the held shaft vertical, wrist straight.
+    arm: arm({ x: -53, y: 45, z: -80 }, { x: -6, y: 88 }, { x: 0, y: -7, z: 0 }),
+    bodies: { 'ubc-female': { shape: GRIP_SHAPES['ubc-female']! } },
+    sources: [],
+  },
 ];
 
 export const MUDRA_MAP: ReadonlyMap<string, MudraDefinition> = new Map(MUDRAS.map((m) => [m.id, m]));

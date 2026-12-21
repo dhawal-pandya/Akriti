@@ -10,7 +10,7 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 export const POSE_VERSION = 2;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
@@ -135,9 +135,22 @@ export const figureDocumentSchema = z
     });
   });
 
+export const sceneObjectSchema = z.strictObject({
+  id,
+  assetId: z.string().min(1).max(100),
+  transform: z.strictObject({
+    position: vec3(-50, 50, 'Object position'),
+    rotation: vec3(-360, 360, 'Object rotation'),
+    scale: finite(0.01, 20, 'Object scale'),
+  }),
+  visible: z.boolean(),
+});
+
 export const sceneDocumentSchema = z.strictObject({
   showGrid: z.boolean(),
   materialMode: z.enum(['clay', 'textured']),
+  /** Items standing in the scene on their own (since version 3). */
+  objects: z.array(sceneObjectSchema).max(MAX_ATTACHMENTS_IN_FILE),
 });
 
 export const projectDocumentSchema = z.strictObject({
@@ -151,6 +164,13 @@ export const projectDocumentSchema = z.strictObject({
   figures: z.array(figureDocumentSchema).min(1, 'A project needs a figure').max(1, 'This version of Akriti supports one figure per project'),
   scene: sceneDocumentSchema,
   camera: cameraStateSchema,
+}).superRefine((doc, ctx) => {
+  // Items keep their id when detached / re-attached: ids are unique across both lists.
+  const seen = new Set(doc.figures.flatMap((f) => f.attachments.map((a) => a.id)));
+  doc.scene.objects.forEach((o, i) => {
+    if (seen.has(o.id)) ctx.addIssue({ code: 'custom', path: ['scene', 'objects', i, 'id'], message: 'Duplicate item id' });
+    seen.add(o.id);
+  });
 });
 
 export const poseDocumentSchema = z.strictObject({

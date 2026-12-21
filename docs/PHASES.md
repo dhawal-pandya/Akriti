@@ -14,7 +14,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 3 | Modular deity figure system (multi-arm, hair, crowns) | ✅ complete | PASS — live | [phase-3](phase-reports/phase-3.md) |
 | 3.5 | Preset accuracy pass (every preset × both bodies) | ✅ complete | PASS — live | [phase-3.5](phase-reports/phase-3.5.md) |
 | 4 | Hands, fingers & mudras | ✅ complete | PASS — live | [phase-4](phase-reports/phase-4.md) |
-| 5 | Accessory & object studio | 🟡 next | — | — |
+| 5 | Accessory & object studio | ✅ complete | PASS — live | [phase-5](phase-reports/phase-5.md) |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
 
@@ -173,24 +173,34 @@ contacts verified by tests on both bodies; per-body values stored as data.
 
 ---
 
-## Phase 5 — Accessory & object studio 🟡 next
+## Phase 5 — Accessory & object studio ✅
 
 **Happy path:** create a multi-armed figure, add a crown, hairstyle, garland, skull bowl and trident, assign objects to hands and adjust their placements.
 
 | Task | Status |
 |------|--------|
-| Asset catalogue UI: searchable, categorised asset drawer (desktop + mobile) | ⏸ |
-| Crowns and hair variants (expanded; possibly CC0 Quaternius hair) | ⏸ |
-| Necklaces, rudraksha malas, mund malas (torso/neck mounts that drape) | ⏸ |
-| Tridents, damarus, bow and arrow, swords, lotus, kapala, other initial props (also: gada, shankha, parashu, vajra, ankusha, pasha, shield, spear) | ⏸ |
-| Resize handle on the figure (scale gizmo), alongside the Size slider | ⏸ |
-| Visual audit of every item on both bodies (fit, grip, placement) | ⏸ |
-| Attach / detach (into the scene) / move / rotate / scale / duplicate / delete / visibility | ⏸ (attach, move, rotate, scale, duplicate, delete, visibility done in Phase 3; detach to scene pending) |
-| Independent scene placement of objects | ⏸ |
-| Lazy loading of file-based assets | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| Asset catalogue UI: searchable (names, Sanskrit names, deities), categorised; on desktop and in the mobile drawer | ✅ |
+| Crowns and hair variants: + karanda mukuta, peacock feather, bun, braid. All hair and headwear fitted to each body's measured skull (natural hairline; long hair draped over the back) | ✅ |
+| Necklace, rudraksha mala, flower garland, mund mala, serpent: chest mount, draped on each body's mesh (never cutting the skin) | ✅ |
+| Trishul, damaru, bow, arrow, sword, lotus, kapala, chakra + gada, shankha, parashu, vajra, ankusha, pasha, shield, spear, pustaka, kalasha (33 items) | ✅ |
+| Resize handle on the figure (Move / Rotate / Resize gizmo), Size slider first | ✅ |
+| Visual audit of every item on both bodies (`npm run audit:items`): grips solved per body so shafts sit in the fist; bow string faces the archer; shield faces out; chakra stands on the fingertip; open-hand items on a cupped palm | ✅ |
+| Attach / detach (into the scene) / move / rotate / scale / duplicate / delete / visibility | ✅ |
+| Independent scene placement of objects (project v3 `scene.objects`, undoable, saved, exported) | ✅ |
+| Lazy loading of file-based assets | n/a: every item is procedural and built on first use; no file-based items yet |
+| Tests + phase report + commit | ✅ |
 
-**Win condition:** assets can be independently manipulated; attachment transforms remain stable; objects are correctly restored after import; the asset library is data-driven; new compatible assets can be added without changing the core posing engine.
+**Also delivered:**
+- **Mudras library tab:** apply any mudra or basic shape to any hand.
+- **New basic shapes with arm placements:** Grip (shaft upright) and Cupped (palm up).
+- **Body switch refits held items** and grips still at their defaults.
+- **Eyebrows** near-black in both material modes.
+
+**Win condition:** PASS. See the [phase-5 report](phase-reports/phase-5.md).
+
+**Open items:**
+- Hair and garlands are fitted in the rest pose. They follow their joint rigidly, so a strongly bent head or torso can make long hair or a long garland cut into the body.
+- Items on a resized extra arm keep their real size, but their offset is not scaled.
 
 ---
 

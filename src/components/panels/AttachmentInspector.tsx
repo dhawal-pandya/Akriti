@@ -1,10 +1,11 @@
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import {
+  attachToJoint,
   compatibleTargets,
   deleteAttachment,
+  detachToScene,
   duplicateAttachment,
   resetAttachmentTransform,
-  retargetAttachment,
   setAttachmentAxis,
   setAttachmentTransform,
   setAttachmentVisible,
@@ -29,17 +30,25 @@ const ROTATION_AXES = [
 
 const small = 'h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover';
 
-/** Placement of one attached item, relative to the joint it follows. */
+const SCENE = '__scene__';
+
+/**
+ * Placement of one item: attached to a joint (transform relative to the joint,
+ * follows it) or standing free in the scene (world transform).
+ */
 export function AttachmentInspector({ id }: { id: string }) {
-  const item = useFigureStore((s) => s.attachments.find((a) => a.id === id));
+  const attached = useFigureStore((s) => s.attachments.find((a) => a.id === id));
+  const free = useFigureStore((s) => s.sceneObjects.find((o) => o.id === id));
   const limbs = useFigureStore((s) => s.limbs);
-  const gizmoMode = useWorkspaceStore((s) => s.figureGizmoMode);
-  const setGizmoMode = useWorkspaceStore((s) => s.setFigureGizmoMode);
+  const gizmoMode = useWorkspaceStore((s) => s.itemGizmoMode);
+  const setGizmoMode = useWorkspaceStore((s) => s.setItemGizmoMode);
+  const item = attached ?? free;
   if (!item) return null;
   const asset = ASSET_MAP.get(item.assetId);
-  const targets = asset ? compatibleTargets(asset) : [item.target];
-  if (!targets.some((t) => refKey(t) === refKey(item.target))) targets.unshift(item.target);
+  const targets = asset ? compatibleTargets(asset) : attached ? [attached.target] : [];
+  if (attached && !targets.some((t) => refKey(t) === refKey(attached.target))) targets.unshift(attached.target);
   const { transform } = item;
+  const range = attached ? 0.6 : 3;
 
   return (
     <section aria-label="Item controls" data-testid="attachment-inspector" data-attachment={id}>
@@ -52,13 +61,17 @@ export function AttachmentInspector({ id }: { id: string }) {
         </button>
       </div>
       <label className="mb-3 flex items-center justify-between gap-2 text-xs text-fg-muted">
-        Attached to
+        {attached ? 'Attached to' : 'Placed'}
         <select
           data-testid="item-target"
-          value={refKey(item.target)}
+          value={attached ? refKey(attached.target) : SCENE}
           onChange={(e) => {
+            if (e.target.value === SCENE) {
+              detachToScene(id);
+              return;
+            }
             const t = targets.find((x) => refKey(x) === e.target.value);
-            if (t) retargetAttachment(id, t);
+            if (t) attachToJoint(id, t);
           }}
           className="h-8 max-w-[11rem] rounded-md border border-line bg-surface px-2 text-xs text-fg"
         >
@@ -67,6 +80,7 @@ export function AttachmentInspector({ id }: { id: string }) {
               {jointRefLabel(t, limbs)}
             </option>
           ))}
+          <option value={SCENE}>Free in the scene (detached)</option>
         </select>
       </label>
       <div className="mb-3">
@@ -77,10 +91,21 @@ export function AttachmentInspector({ id }: { id: string }) {
           options={[
             { value: 'translate', label: 'Move', testId: 'item-gizmo-move' },
             { value: 'rotate', label: 'Rotate', testId: 'item-gizmo-rotate' },
+            { value: 'scale', label: 'Resize', testId: 'item-gizmo-scale' },
           ]}
         />
       </div>
       <div className="space-y-2">
+        <AxisSlider
+          testId="item-scale"
+          label="Size"
+          unit="×"
+          step={0.01}
+          min={0.1}
+          max={5}
+          value={transform.scale}
+          onChange={(v) => Number.isFinite(v) && v > 0 && setAttachmentTransform(id, { scale: v })}
+        />
         {POSITION_AXES.map((a) => (
           <AxisSlider
             key={`p${a.i}`}
@@ -88,8 +113,8 @@ export function AttachmentInspector({ id }: { id: string }) {
             label={a.label}
             unit="m"
             step={0.005}
-            min={-0.6}
-            max={0.6}
+            min={-range}
+            max={range}
             value={transform.position[a.i]}
             onChange={(v) => setAttachmentAxis(id, 'position', a.i, v)}
           />
@@ -105,16 +130,7 @@ export function AttachmentInspector({ id }: { id: string }) {
             onChange={(v) => setAttachmentAxis(id, 'rotation', a.i, v)}
           />
         ))}
-        <AxisSlider
-          testId="item-scale"
-          label="Size"
-          unit="×"
-          step={0.01}
-          min={0.2}
-          max={3}
-          value={transform.scale}
-          onChange={(v) => Number.isFinite(v) && v > 0 && setAttachmentTransform(id, { scale: v })}
-        />
+
       </div>
       <div className="mt-3 flex flex-wrap gap-1">
         <button type="button" data-testid="item-toggle-visible" onClick={() => setAttachmentVisible(id, !item.visible)} className={small}>

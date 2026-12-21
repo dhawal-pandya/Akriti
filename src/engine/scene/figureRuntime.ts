@@ -1,3 +1,4 @@
+import type { AttachmentTransform } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 
 /**
@@ -13,6 +14,8 @@ export interface FigureRuntime {
    * on the floor, keeping the hips' X/Z offset.
    */
   groundedHipsY: (pose: Pose, hips: Readonly<Vec3>) => number;
+  /** Where an attached item is in the world right now (for detaching it in place). */
+  attachmentWorld?: (id: string) => AttachmentTransform | null;
 }
 
 let current: FigureRuntime | null = null;

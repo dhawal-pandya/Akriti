@@ -3,7 +3,7 @@ import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
-import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance } from '../types/figure';
+import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject } from '../types/figure';
 
 export type ModelStatus = 'loading' | 'ready' | 'error';
 
@@ -22,6 +22,8 @@ interface FigureState {
   limbs: LimbInstance[];
   /** Catalogue assets attached to joints (hair, headwear, held objects). */
   attachments: Attachment[];
+  /** Items placed in the scene on their own (detached from the body). */
+  sceneObjects: SceneObject[];
   modelStatus: ModelStatus;
   modelError: string | null;
   rigReport: RigReport | null;
@@ -49,6 +51,9 @@ interface FigureState {
   updateAttachment: (id: string, patch: Partial<Omit<Attachment, 'id'>>) => void;
   removeAttachment: (id: string) => void;
   setAttachments: (attachments: Attachment[]) => void;
+  addSceneObject: (object: SceneObject) => void;
+  updateSceneObject: (id: string, patch: Partial<Omit<SceneObject, 'id'>>) => void;
+  removeSceneObject: (id: string) => void;
   resetTransform: () => void;
 
   /** Called by the renderer to report load results. */
@@ -64,6 +69,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   transform: IDENTITY_TRANSFORM,
   limbs: [],
   attachments: [],
+  sceneObjects: [],
   modelStatus: 'loading',
   modelError: null,
   rigReport: null,
@@ -138,6 +144,9 @@ export const useFigureStore = create<FigureState>()((set) => ({
   updateAttachment: (id, patch) => set((s) => ({ attachments: s.attachments.map((a) => (a.id === id ? { ...a, ...structuredClone(patch) } : a)) })),
   removeAttachment: (id) => set((s) => ({ attachments: s.attachments.filter((a) => a.id !== id) })),
   setAttachments: (attachments) => set({ attachments: structuredClone(attachments) }),
+  addSceneObject: (object) => set((s) => ({ sceneObjects: [...s.sceneObjects, structuredClone(object)] })),
+  updateSceneObject: (id, patch) => set((s) => ({ sceneObjects: s.sceneObjects.map((o) => (o.id === id ? { ...o, ...structuredClone(patch) } : o)) })),
+  removeSceneObject: (id) => set((s) => ({ sceneObjects: s.sceneObjects.filter((o) => o.id !== id) })),
 
   reportModelLoading: () => set({ modelStatus: 'loading', modelError: null }),
   reportModelReady: (report) => set({ modelStatus: 'ready', rigReport: report, modelError: null }),

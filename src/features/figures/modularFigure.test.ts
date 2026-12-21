@@ -185,8 +185,10 @@ describe('project format v2', () => {
     v1.version = 1;
     delete v1.figures[0]!.limbs;
     delete v1.figures[0]!.attachments;
+    delete (v1.scene as Record<string, unknown>).objects;
     const doc = parseProjectDocument(v1);
-    expect(doc.version).toBe(2);
+    expect(doc.version).toBe(3);
+    expect(doc.scene.objects).toEqual([]);
     expect(doc.figures[0]!.limbs).toEqual([]);
     expect(doc.figures[0]!.attachments).toEqual([]);
   });

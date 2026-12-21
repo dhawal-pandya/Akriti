@@ -2,16 +2,18 @@ import { useWorkspaceStore, type LibraryTab } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
 import { ArmsTab } from './ArmsTab';
 import { ItemsTab } from './ItemsTab';
+import { MudrasTab } from './MudrasTab';
 import { PosesTab } from './PoseLibraryPanel';
 
 const TABS: { id: LibraryTab; label: string }[] = [
   { id: 'poses', label: 'Poses' },
+  { id: 'mudras', label: 'Mudras' },
   { id: 'arms', label: 'Arms' },
   { id: 'items', label: 'Items' },
 ];
 
 /**
- * The library: poses, the figure's arms, and attachable items. Left sidebar on
+ * The library: poses, mudras, the figure's arms, and attachable items. Left sidebar on
  * desktop, bottom sheet on mobile (one sheet at a time — docs/MOBILE_UX.md).
  */
 export function LibraryPanel() {
@@ -38,7 +40,7 @@ export function LibraryPanel() {
               aria-selected={tab === t.id}
               data-testid={`library-tab-${t.id}`}
               onClick={() => setTab(t.id)}
-              className={`h-11 border-b-2 px-3 text-sm font-semibold ${
+              className={`h-11 border-b-2 px-2.5 text-sm font-semibold ${
                 tab === t.id ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'
               }`}
             >
@@ -49,6 +51,7 @@ export function LibraryPanel() {
         <IconButton icon="close" label="Close library" onClick={() => setOpen(false)} />
       </div>
       {tab === 'poses' && <PosesTab />}
+      {tab === 'mudras' && <MudrasTab />}
       {tab === 'arms' && <ArmsTab />}
       {tab === 'items' && <ItemsTab />}
     </aside>

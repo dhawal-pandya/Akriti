@@ -40,34 +40,82 @@ Result: ~20 MB of source → ~0.8 MB per model.
    maps all required joints with the correct hierarchy and has the declared
    material names.
 
-## Attachable assets (Phase 3)
+## Attachable assets (Phases 3 and 5)
 
-The starter catalogue (`src/data/assets/catalogue.ts`) holds 11 items:
+The catalogue (`src/data/assets/catalogue.ts`) holds 33 items:
 
-- Hair: short, long, jata.
-- Headwear: mukut, headband, crescent moon.
-- Held objects: trishul, damaru, lotus, chakra, kapala.
+- **Hair:** short, long, jata, bun, braid.
+- **Headwear:** mukut, karanda mukuta, headband, crescent moon, peacock feather.
+- **Garlands & ornaments (chest):** necklace, rudraksha mala, flower garland,
+  mund mala, serpent.
+- **Weapons:** trishul, chakra, bow, arrow, sword, shield, gada, parashu,
+  vajra, ankusha, pasha, spear.
+- **Held objects:** damaru, lotus, kapala, shankha, pustaka, kalasha.
 
-They are **procedural**: built at runtime from three.js primitives in
-`src/engine/attachments/proceduralAssets.ts`, original to Akriti, with no
-files to ship and no licence obligations. Each entry records its source,
-mounts, defaults, licence and description
-([ADR 0008](decisions/0008-attachments-and-asset-catalogue.md)).
+They are **procedural**: built at runtime from three.js primitives, original
+to Akriti, with no files to ship and no licence obligations. Builders live in
+`src/engine/attachments/`:
 
-**Adding an asset:**
+| File | Contents |
+|------|----------|
+| `assetKit.ts` | shared materials and helpers |
+| `proceduralAssets.ts` | the registry; plain items |
+| `weaponBuilders.ts` | weapons and held objects |
+| `ornamentBuilders.ts` | garlands, feather |
+| `hairBuilders.ts` | hair |
+| `headwearBuilders.ts` | crowns and bands |
+
+A prototype is built the first time an item is used, per body for fitted
+items, and cloned for each instance
+([ADR 0008](decisions/0008-attachments-and-asset-catalogue.md),
+[ADR 0010](decisions/0010-fitted-items-and-scene-objects.md)).
+
+**Frames.** Held items: origin where the fist closes, +Y along the shaft.
+Flat parts (blades, the bow) lie in the item's XY plane.
+
+### Fitted items: regenerating the fits
+
+Garlands, hair, crowns and bands are shaped to each body from data measured
+on that body's mesh in the pose lab:
+
+- **Garlands** are draped as bead chains under gravity
+  (`src/test/garlandDrape.ts`).
+- **The skull** is measured as a radius grid (`src/test/skullMeasure.ts`).
+- **Long hair** is draped as strands (`src/test/hairDrape.ts`).
+
+After changing a body model or a drape, regenerate and re-check:
+
+```sh
+AKRITI_WRITE_FITS=1 npx vitest run src/data/assets/garlandFits.generate.test.ts src/data/assets/skullFits.generate.test.ts
+npx vitest run src/data/assets
+```
+
+Without `AKRITI_WRITE_FITS`, the generate tests fail when the stored data no
+longer matches a fresh fit.
+
+The Grip shape and `HAND_POINTS` were solved together per body (see
+`itemFits.test.ts`). A new body needs its own solve, otherwise the default
+body's values are used.
+
+### Adding an asset
 
 1. Add a builder (or, later, a GLB source).
 2. Add a catalogue entry with a default transform per mount point. Author it
-   for the left side; the right side is mirrored automatically.
+   for the left side; the right side is mirrored automatically. For hand
+   items, give it as an offset from the grip point (or `handPoint`), and set
+   `hold` if it is not gripped.
+3. Run `npm run audit:items` with the dev server running. It renders the item
+   on every body from four views into `audit-items/` (git-ignored). Look at it.
 
-Unit tests fail if an entry has no geometry, licence or defaults. No engine
-code changes.
+Unit tests fail if an entry has no geometry on some body, or no licence or
+defaults. No engine code changes.
 
 Extra arms need no asset at all: they are cut from the body mesh at runtime
 (ADR 0004).
 
 ## Not yet included
 
-Quaternius hair assets (in the same pack, rigged to the head bone) are CC0.
-They are a candidate for the Phase 5 asset library, replacing or adding to the
-procedural hair.
+- File-based (GLB) items. Every item is procedural and built on first use, so
+  there is nothing to lazy-load yet.
+- Quaternius hair assets (in the same pack, rigged to the head bone) are CC0.
+  They remain a candidate if the procedural hair proves too plain.

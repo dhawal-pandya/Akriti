@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Vector3 } from 'three';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
+import { sceneObjectNodes } from './SceneObjects';
 
 export interface AkritiE2EHooks {
   /** Client (CSS pixel) coordinates of a joint, or null if unknown/behind camera. */
@@ -11,14 +12,14 @@ export interface AkritiE2EHooks {
   projectBetween: (a: string, b: string, t: number) => { x: number; y: number } | null;
   /** World position of a joint (`id` or `limbId/id`). */
   jointWorld: (id: string) => [number, number, number] | null;
-  /** World position of an attachment's object, or null when it is not in the scene. */
+  /** World position of an item's object (attached or free in the scene), or null when it is not in the scene. */
   attachmentWorld: (id: string) => [number, number, number] | null;
   /** Client coordinates of an attachment's object. */
   projectAttachment: (id: string) => { x: number; y: number } | null;
   /** Ids of the extra-arm rigs currently in the scene, and whether each is shown. */
   limbRigs: () => { id: string; visible: boolean }[];
-  /** Points the camera at a joint from `offset` (world metres), for close-up audits. */
-  lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
+  /** Points the camera at a joint (moved by `shift`) from `offset` (world metres), for close-up audits. */
+  lookAtJoint: (id: string, offset: [number, number, number], shift?: [number, number, number]) => boolean;
 }
 
 declare global {
@@ -51,7 +52,9 @@ export function TestHooks({ parts }: { parts: FigureParts }) {
     };
     const itemPos = (id: string) => {
       const item = parts.items.get(id);
-      return item?.anchor.parent ? item.object.getWorldPosition(new Vector3()) : null;
+      if (item?.anchor.parent) return item.object.getWorldPosition(new Vector3());
+      const free = sceneObjectNodes.get(id);
+      return free?.parent ? free.getWorldPosition(new Vector3()) : null;
     };
     window.__akritiE2E = {
       projectJoint: (id) => {
@@ -70,10 +73,10 @@ export function TestHooks({ parts }: { parts: FigureParts }) {
         return p ? toClient(p) : null;
       },
       limbRigs: () => [...parts.rigs].map(([id, rig]) => ({ id, visible: rig.socket.visible })),
-      lookAtJoint: (id, offset) => {
+      lookAtJoint: (id, offset, shift = [0, 0, 0]) => {
         const p = pos(id);
         if (!p) return false;
-        const target = p.toArray() as [number, number, number];
+        const target = p.add(new Vector3(...shift)).toArray() as [number, number, number];
         useWorkspaceStore.getState().requestCamera({ target, position: [target[0] + offset[0], target[1] + offset[1], target[2] + offset[2]] });
         return true;
       },
