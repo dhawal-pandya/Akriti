@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:pages": "BASE_PATH=/akriti/ npm run build",
+    "build:pages": "BASE_PATH=/Akriti/ npm run build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",

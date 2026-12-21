@@ -19,7 +19,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // Opt-in (SOURCEMAP=true) so deployed builds stay lean: maps add ~5 MB.
+    sourcemap: process.env.SOURCEMAP === 'true',
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {

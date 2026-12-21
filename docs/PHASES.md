@@ -8,7 +8,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 
 | # | Phase | Status | Win condition | Report |
 |---|-------|--------|---------------|--------|
-| 0 | Foundation & technical validation | ✅ complete (hosting deferred) | PASS — Pages deploy deferred by decision | [phase-0](phase-reports/phase-0.md) |
+| 0 | Foundation & technical validation | ✅ complete | PASS — live Pages deploy pending first push | [phase-0](phase-reports/phase-0.md) |
 | 1 | Core posing engine | ⏸ | — | — |
 | 2 | Pose library & project persistence | ⏸ | — | — |
 | 3 | Modular deity figure system (multi-arm, hair, crowns) | ⏸ | — | — |
@@ -38,7 +38,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | Vitest + React Testing Library unit tests | ✅ |
 | Playwright e2e (desktop + mobile, under `/akriti/` subpath) | ✅ |
 | Subpath-ready build (`BASE_PATH`) | ✅ |
-| GitHub Pages workflow | ⏸ deferred by decision (after a few phases) |
+| GitHub Pages workflow → `gh-pages` branch (build files only, single orphan commit) | ✅ written & simulated locally; first run pending push |
 | Docs: PRODUCT, ARCHITECTURE, DATA_MODEL, ASSET_PIPELINE, MOBILE_UX, TESTING, DEPLOYMENT, ADRs | ✅ |
 | Phase report + Git commit | ✅ |
 

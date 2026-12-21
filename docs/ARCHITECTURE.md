@@ -91,4 +91,4 @@ docs/                        this documentation + ADRs
 
 `vite.config.ts` reads `BASE_PATH` (default `/`). All runtime asset URLs are
 built from `import.meta.env.BASE_URL`, so the same code runs at a domain root
-or under a subpath. See [DEPLOYMENT.md](DEPLOYMENT.md).
+or under a subpath. Sourcemaps are opt-in (`SOURCEMAP=true`). See [DEPLOYMENT.md](DEPLOYMENT.md).

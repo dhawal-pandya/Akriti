@@ -2,7 +2,7 @@
 
 ```text
 PHASE: 0 — Foundation and technical validation
-STATUS: COMPLETE (GitHub Pages hosting deferred by product decision; subpath build verified locally)
+STATUS: COMPLETE (Pages workflow in place; live deployment pending first push to GitHub)
 ```
 
 ## Implemented
@@ -19,6 +19,7 @@ STATUS: COMPLETE (GitHub Pages hosting deferred by product decision; subpath bui
 - Failure handling: no-WebGL fallback, renderer error boundary, context-loss overlay, model-load error overlay with recovery.
 - Code splitting: shell ~76 KB gzip; 3D stack lazy-loaded (~271 KB gzip).
 - Subpath-ready build (`BASE_PATH`), exercised by every e2e run.
+- GitHub Actions workflow publishing only `dist/` to `gh-pages` as a single orphan commit per deploy; sourcemaps excluded.
 - Docs: PRODUCT, ARCHITECTURE, DATA_MODEL, ASSET_PIPELINE, MOBILE_UX, PHASES, TESTING, DEPLOYMENT; ADRs 0001–0004 (0004 = proposed multi-arm design).
 
 ## Tests
@@ -37,7 +38,7 @@ Verified manually (screenshots at 1280×800 dark/light and Pixel 7 light/dark) a
 | Criterion | Result |
 |---|---|
 | Production build succeeds | **PASS** |
-| GitHub Pages deployment works under a repository subpath | **DEFERRED** (user decision 2026-12-21). Subpath build + serving verified locally in e2e; no Pages workflow yet |
+| GitHub Pages deployment works under a repository subpath | **PENDING FIRST PUSH**: subpath build + serving verified in e2e; `gh-pages` workflow written and its publish step simulated locally (build-only files, single commit); not yet run on GitHub |
 | Human model loads | **PASS** |
 | Camera can orbit, pan and zoom | **PASS** (mouse + emulated touch) |
 | No backend or runtime API dependency | **PASS** (e2e asserts zero foreign-origin requests) |
