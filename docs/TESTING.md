@@ -114,10 +114,29 @@ Totals: Vitest 146/146; Playwright 33 passed, 19 skipped (device-specific).
 
 ### Regenerating preset fallback heights
 
-Grounded presets re-measure the hips height at runtime. The stored fallback
-(`FALLBACK_HIPS_Y` in `src/data/presets/poses.ts`) only matters without WebGL.
-After editing a grounded preset, apply it on the Masculine body and read
-`data-hips` on the viewport (with `?e2e`), then update the value.
+Grounded presets re-measure the hips height at runtime; `FALLBACK_HIPS_Y` in
+`src/data/presets/poses.ts` (per preset, per body) only matters without WebGL.
+`poses.contacts.test.ts` measures every grounded preset on every body; if a
+preset changes it fails and prints the measured table as JSON — paste it in.
+
+## Phase 3.5 coverage (preset accuracy)
+
+- **Pose lab** `src/test/rigLab.ts`: each bundled GLB's skeleton *and skinned
+  mesh* in Node; measures palm surface/normal/finger direction, sole heights
+  (heel, toe, inner, outer), knee height, distance to skin, lowest point.
+- `poses.contacts.test.ts` (both bodies): fallback hips match the mesh;
+  prayer palms flat together at the sternum; tree palms joined above the head
+  and sole on the inner thigh; feet flat where the pose stands; knees on the
+  floor (kneeling, kneel on one knee), lunge back knee low, easy seat sits on
+  the floor; hands on thighs / knees / hips; running toe-off and knee drive.
+- `poses.test.ts`: schema and anatomical limits checked on every body's merged
+  values; overrides only name known bodies and merge over the base.
+- e2e `phase3-5.spec.ts`: prayer applies each body's own values and the hands
+  meet on both.
+- **Visual audit:** `npm run audit:presets [outDir] [filter,filter] [baseUrl]`
+  (dev server running) renders each preset on both bodies from front, side,
+  ¾ and both-hand close-ups into `<outDir>/<preset>.png` plus `metrics.json`.
+  Review every sheet after changing presets.
 
 ## Phase 1 coverage
 

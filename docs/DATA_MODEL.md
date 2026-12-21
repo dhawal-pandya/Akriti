@@ -59,6 +59,14 @@ The hips offset lets a pose kneel, sit or crouch without touching the
 figure's placement ([ADR 0007](decisions/0007-undo-history-and-hips.md)).
 Presets, pose files, mirroring and undo all work on `PoseData`.
 
+**Pose presets** (`src/data/presets/poses.ts`) are bundled data: `pose`
+(authored on the default body) plus optional `bodies: { [bodyModelId]: Pose }`
+joint overrides, merged by `presetPoseData(preset, bodyModelId)` when applied.
+Bodies differ in proportions, so contact poses (palms together, hands on
+thighs) need per-body values. Grounded presets also store a fallback hips
+height per body (`FALLBACK_HIPS_Y`). Applying a preset copies plain
+`PoseData` into the figure; saved projects never reference presets.
+
 **Mirror:** side joints swap L↔R with values unchanged (they are
 side-symmetric). Centre joints keep X and negate Y and Z. Hips X is negated.
 

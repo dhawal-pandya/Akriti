@@ -107,7 +107,9 @@ const BASE_FRAMES: Record<string, JointFrameDef> = {
   upperArm: {
     order: 'YZX',
     x: ax('Twist', -90, 90),
-    y: ax('Swing forward / back', -45, 130, -1),
+    // Back limit −90 (not −45): with the arm lowered, a pure backward swing
+    // (running, walking) needs y = −90; −45 only suits the raised T-pose arm.
+    y: ax('Swing forward / back', -90, 130, -1),
     z: ax('Raise / lower', -100, 110),
     selectable: true,
     display: ['z', 'y', 'x'],
@@ -133,7 +135,9 @@ const BASE_FRAMES: Record<string, JointFrameDef> = {
   thigh: {
     order: 'XZY',
     x: ax('Swing forward / back', -30, 125, -1),
-    y: ax('Twist', -45, 45),
+    // External rotation (+) to 60°: a flexed hip turns out that far, which
+    // cross-legged and lotus-type seats need; internal rotation stays 45°.
+    y: ax('Twist', -45, 60),
     z: ax('Out / in', -30, 70),
     selectable: true,
     display: ['x', 'z', 'y'],

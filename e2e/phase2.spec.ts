@@ -42,7 +42,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
 
     await applyPreset(page, 'basic', 'basic.neutral-standing');
     const preset = await pose(page);
-    expect(preset['upperArm.L']).toEqual({ x: 0, y: 6, z: -80 });
+    expect(preset['upperArm.L']).toEqual({ x: -1, y: 1, z: -87 });
 
     // Modify the arm (the preset is ordinary editable data).
     await page.getByTestId('inspector-toggle').click();
@@ -67,7 +67,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await expect(page.getByTestId('project-name')).toHaveText('Raised arm study');
     await expect.poll(() => pose(page)).toEqual(saved);
     expect(await hips(page)).toEqual(savedHips);
-    expect(saved['upperArm.L']).toEqual({ x: 0, y: 6, z: 35 });
+    expect(saved['upperArm.L']).toEqual({ x: -1, y: 1, z: 35 });
     await expect.poll(() => readJson(page, 'data-camera')).toEqual(savedCamera);
     expect(errors).toEqual([]);
   });

@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import { Vector3 } from 'three';
+import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 
 export interface AkritiE2EHooks {
@@ -16,6 +17,8 @@ export interface AkritiE2EHooks {
   projectAttachment: (id: string) => { x: number; y: number } | null;
   /** Ids of the extra-arm rigs currently in the scene, and whether each is shown. */
   limbRigs: () => { id: string; visible: boolean }[];
+  /** Points the camera at a joint from `offset` (world metres), for close-up audits. */
+  lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
 }
 
 declare global {
@@ -67,6 +70,13 @@ export function TestHooks({ parts }: { parts: FigureParts }) {
         return p ? toClient(p) : null;
       },
       limbRigs: () => [...parts.rigs].map(([id, rig]) => ({ id, visible: rig.socket.visible })),
+      lookAtJoint: (id, offset) => {
+        const p = pos(id);
+        if (!p) return false;
+        const target = p.toArray() as [number, number, number];
+        useWorkspaceStore.getState().requestCamera({ target, position: [target[0] + offset[0], target[1] + offset[1], target[2] + offset[2]] });
+        return true;
+      },
     };
     return () => {
       delete window.__akritiE2E;

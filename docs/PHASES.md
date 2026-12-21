@@ -12,8 +12,8 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 1 | Core posing engine | ✅ complete | PASS — live | [phase-1](phase-reports/phase-1.md) |
 | 2 | Pose library & project persistence | ✅ complete | PASS — live | [phase-2](phase-reports/phase-2.md) |
 | 3 | Modular deity figure system (multi-arm, hair, crowns) | ✅ complete | PASS — live | [phase-3](phase-reports/phase-3.md) |
-| 3.5 | Preset accuracy pass (every preset × both bodies) | 🟡 next — resume here | — | — |
-| 4 | Hands, fingers & mudras | ⏸ | — | — |
+| 3.5 | Preset accuracy pass (every preset × both bodies) | ✅ complete | PASS — live | [phase-3.5](phase-reports/phase-3.5.md) |
+| 4 | Hands, fingers & mudras | 🟡 next | — | — |
 | 5 | Accessory & object studio | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
@@ -116,40 +116,39 @@ anatomical joint frames (Phase 1); hair assets (Phase 3/5).
 
 ---
 
-## Phase 3.5 — Preset accuracy pass 🟡 next (resume here)
+## Phase 3.5 — Preset accuracy pass ✅
 
-**Why:** many presets look slightly wrong. Some, like namaste, need different
-values on the masculine and feminine bodies, because their proportions differ
-(shoulder width, arm length, chest depth). Every preset must be checked
-individually on both bodies.
+**Why:** many presets looked slightly wrong (running not athletic, tree arms
+in a ballet pose, namaste palms apart on the feminine body). Every preset is
+now authored to a written description and **solved on each body's real mesh**
+(contacts measured on the skin), then checked visually from five views.
 
-**Happy path:** apply each of the 27 presets on the masculine body and on the
-feminine body, view it from front, side and ¾, and it looks right. Where they
-are required, contacts actually happen: palms touch, feet are on the floor,
-legs cross.
+**Happy path:** apply each of the 27 presets on the masculine and the feminine
+body, view it from front, side and ¾ plus hand close-ups: it looks right, and
+contacts happen (palms touch, feet flat, knees on the floor, legs cross).
 
 | Task | Status |
 |------|--------|
-| Audit tooling: render every preset × both bodies × front / side / ¾ into one sheet per preset, plus measurements (palm-to-palm distance, foot heights, hand height). Script drafted: `audit.mjs` in the session scratchpad; move it into the repo (`scripts/`) | 🟡 drafted |
-| Support per-body preset values: a preset can override joints per body model (e.g. `bodyOverrides: { 'ubc-female': { … } }`), with the schema and tests updated | ⏸ |
-| **Namaste / prayer:** palms meet on both bodies (masculine and feminine need different shoulder and elbow values) | ⏸ |
-| Basic: T-pose, A-pose, neutral standing, relaxed standing — check on both bodies | ⏸ |
-| Everyday: walking, sitting, crouching, bending, kneeling — check on both bodies | ⏸ |
-| Athletic: running, jumping / star jump, squatting, lunge, side stretch — check on both bodies | ⏸ |
-| Yoga: meditation, tree, warrior, other asanas — check on both bodies (balance, foot placement) | ⏸ |
-| Dance: tribhanga (legs cross), aramandi, chowk, others — check on both bodies | ⏸ |
-| Martial arts: stances, guard, kicks, punches — check on both bodies | ⏸ |
-| Hand shapes in presets (relaxed hand, fist): no fingers through the palm, no stray thumb | ⏸ |
-| Automated checks: contact tests on the real meshes for both bodies (e.g. palms within N cm in namaste; grounded presets' lowest point at the floor) | ⏸ |
-| Re-render all sheets, get user sign-off, then commit and push | ⏸ |
+| Audit tooling: `npm run audit:presets` renders every preset × both bodies × front / side / ¾ / both hands, plus measurements | ✅ |
+| Pose lab (`src/test/rigLab.ts`): real skeleton + skinned mesh in Node — palm surface/normal, sole heights, knee height, skin distance | ✅ |
+| Per-body preset values: `bodies` overrides merged by `presetPoseData()`; applied with the current body | ✅ |
+| Namaste / prayer: palms flat together at the sternum on both bodies | ✅ |
+| Basic: T, A, neutral (arms hang, palms to thighs), relaxed (real contrapposto) | ✅ |
+| Everyday: walking (sagittal arm swing, heel strike / toe-off), sitting (hands on thighs), crouching (forearms on knees), kneeling (knees + feet tops on floor), kneel on one knee (forearm across knee), bending (hip hinge) | ✅ |
+| Athletic: running (lean, knee drive, toe-off, 90° elbows), star jump, squat (thighs parallel, heels down, arms level), lunge (hands on hips, back knee low), side stretch | ✅ |
+| Yoga: tree (palms joined overhead, sole on inner thigh), warrior II (back foot flat, turned in), easy seat (sitting on the floor, shins crossed), prayer | ✅ |
+| Dance: aramandi (heels together), chowk, tribhanga (legs crossed, three bends, flute arms), contemporary reach | ✅ |
+| Martial: horse stance (fists chambered palms up), guard, front kick, straight punch (centreline, straight wrist) | ✅ |
+| Hand shapes: fist thumb wraps the fingers; relaxed and flat thumbs lie by the index | ✅ |
+| Automated contact tests on both bodies (`poses.contacts.test.ts`) + per-body fallback hips | ✅ |
+| Re-render all sheets, commit and push | ✅ |
 
-**Win condition:** all 27 presets reviewed on both bodies with no visible
-errors; required contacts verified by tests on both bodies; per-body values
-stored as data.
+**Win condition:** PASS — all 27 presets reviewed on both bodies; required
+contacts verified by tests on both bodies; per-body values stored as data.
 
 ---
 
-## Phase 4 — Hands, fingers & mudras ⏸
+## Phase 4 — Hands, fingers & mudras 🟡 next
 
 **Happy path:** select a hand, apply Abhaya Mudra, adjust individual fingers, mirror the gesture to another hand and save the composition.
 

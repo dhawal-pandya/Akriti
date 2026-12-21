@@ -6,6 +6,7 @@ interface AkritiE2EHooks {
   limbRigs: () => { id: string; visible: boolean }[];
   projectJoint: (id: string) => { x: number; y: number } | null;
   projectBetween: (a: string, b: string, t: number) => { x: number; y: number } | null;
+  lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
 }
 
 interface Window {

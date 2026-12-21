@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { POSE_PRESET_MAP } from '../data/presets/poses';
+import { DEFAULT_BODY_MODEL_ID } from '../data/models/bodyModels';
+import { POSE_PRESET_MAP, presetPoseData } from '../data/presets/poses';
 import { useFigureStore } from '../store/figureStore';
 import { clearHistory } from '../store/historyStore';
 import { useProjectStore } from '../store/projectStore';
@@ -30,15 +31,17 @@ describe('pose library', () => {
     await u.click(screen.getByTestId('pose-category-everyday'));
     await u.click(screen.getByTestId('preset-everyday.kneeling'));
     const preset = POSE_PRESET_MAP.get('everyday.kneeling')!;
-    expect(useFigureStore.getState().pose).toEqual(preset.pose.joints);
-    expect(useFigureStore.getState().hips).toEqual(preset.pose.hips);
+    const data = presetPoseData(preset, DEFAULT_BODY_MODEL_ID);
+    const shin = preset.pose.joints['shin.L']!.x;
+    expect(useFigureStore.getState().pose).toEqual(data.joints);
+    expect(useFigureStore.getState().hips).toEqual(data.hips);
 
     // Edit the applied pose through the inspector.
     act(() => useWorkspaceStore.getState().select({ kind: 'joint', jointId: 'shin.L' }));
     const field = within(screen.getByTestId('axis-x')).getByRole('spinbutton');
     fireEvent.change(field, { target: { value: '45' } });
     expect(useFigureStore.getState().pose['shin.L']!.x).toBe(45);
-    expect(preset.pose.joints['shin.L']!.x).toBe(90);
+    expect(preset.pose.joints['shin.L']!.x).toBe(shin);
   });
 
   it('reset and mirror act on the whole pose and are undoable from the top bar', async () => {

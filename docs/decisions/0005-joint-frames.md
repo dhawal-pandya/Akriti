@@ -52,3 +52,13 @@ limits were unreadable.
   dragging the gizmo (gimbal); the resulting pose is identical, only slider
   values jump. Acceptable for Phase 1; revisit if users report confusion.
 - Limits are artistic approximations, not clinical ranges.
+
+## Amendment (Phase 3.5)
+
+Two limits were widened after solving presets on the real meshes:
+
+- **Shoulder swing back −45° → −90°.** With the arm lowered, swing is the
+  azimuth of the arm, so a pure backward swing (running, walking) needs −90°;
+  −45° only suited the raised T-pose arm.
+- **Hip external rotation 45° → 60°** (internal stays 45°). A flexed hip turns
+  out that far; cross-legged and lotus-type seats need it.

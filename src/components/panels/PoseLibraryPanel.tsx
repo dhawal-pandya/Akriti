@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { POSE_CATEGORIES, POSE_PRESETS, type PosePresetCategory } from '../../data/presets/poses';
+import { POSE_CATEGORIES, POSE_PRESETS, presetPoseData, type PosePresetCategory } from '../../data/presets/poses';
 import { applyPoseData, mirrorWholePose, resetWholePose } from '../../features/posing/poseActions';
 import { exportPoseFile, importPoseText } from '../../features/projects/projectService';
 import { Button } from '../common/Button';
 import { pickJsonFile } from '../common/FilePicker';
+import { useFigureStore } from '../../store/figureStore';
 
 /**
  * Poses tab: whole-pose actions and bundled presets. Applying a preset copies
@@ -65,7 +66,8 @@ export function PosesTab() {
               type="button"
               data-testid={`preset-${p.id}`}
               onClick={() => {
-                applyPoseData(p.pose, { ground: p.ground });
+                // Per-body values: contacts (palms together, hands on thighs) depend on proportions.
+                applyPoseData(presetPoseData(p, useFigureStore.getState().bodyModelId), { ground: p.ground });
                 setLastApplied(p.id);
               }}
               className={`w-full rounded-md px-3 py-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent ${
