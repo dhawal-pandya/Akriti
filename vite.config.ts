@@ -1,0 +1,44 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+/**
+ * BASE_PATH lets the same build run at a domain root ("/") or under a
+ * GitHub Pages repository subpath ("/<repo>/"). It must start and end with "/".
+ */
+function resolveBase(): string {
+  const raw = process.env.BASE_PATH?.trim();
+  if (!raw) return '/';
+  const withLeading = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+export default defineConfig({
+  base: resolveBase(),
+  plugins: [react(), tailwindcss()],
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: {
+        // Keep the large, rarely-changing 3D stack in its own cacheable chunk.
+        manualChunks(id: string) {
+          // React must be its own chunk, or it gets hoisted into "three" and
+          // forces the whole 3D stack to download before the shell paints.
+          if (/node_modules\/(react|react-dom|scheduler|zustand)\//.test(id)) return 'react';
+          if (/node_modules\//.test(id) && /node_modules\/(three|three-stdlib|@react-three|camera-controls|maath|meshline|troika-[^/]+|@monogrid)\//.test(id)) return 'three';
+          return undefined;
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    globals: false,
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,mjs}'],
+    css: false,
+  },
+});

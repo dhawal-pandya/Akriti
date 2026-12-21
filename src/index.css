@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Theme tokens. Both themes are kept low-chroma and warm-neutral so the
+ * figure — not the chrome — carries visual weight (docs/MOBILE_UX.md §Theme).
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+  --font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  --color-surface: var(--ak-surface);
+  --color-surface-raised: var(--ak-surface-raised);
+  --color-surface-hover: var(--ak-surface-hover);
+  --color-surface-active: var(--ak-surface-active);
+  --color-viewport: var(--ak-viewport);
+  --color-line: var(--ak-line);
+  --color-fg: var(--ak-fg);
+  --color-fg-muted: var(--ak-fg-muted);
+  --color-fg-subtle: var(--ak-fg-subtle);
+  --color-accent: var(--ak-accent);
+  --color-accent-fg: var(--ak-accent-fg);
+  --color-danger: var(--ak-danger);
+}
+
+:root {
+  --ak-surface: #f6f4f1;
+  --ak-surface-raised: #ffffff;
+  --ak-surface-hover: #ebe7e2;
+  --ak-surface-active: #e3ddd5;
+  --ak-viewport: #e8e5e0;
+  --ak-line: #d9d3cb;
+  --ak-fg: #1f1c19;
+  --ak-fg-muted: #57504a;
+  --ak-fg-subtle: #857c73;
+  --ak-accent: #9a5b12;
+  --ak-accent-fg: #ffffff;
+  --ak-danger: #b42318;
+  color-scheme: light;
+}
+
+.dark {
+  --ak-surface: #161514;
+  --ak-surface-raised: #211f1e;
+  --ak-surface-hover: #2a2826;
+  --ak-surface-active: #34302c;
+  --ak-viewport: #1f1e1d;
+  --ak-line: #2f2c29;
+  --ak-fg: #eeeae5;
+  --ak-fg-muted: #b3aca4;
+  --ak-fg-subtle: #80786f;
+  --ak-accent: #e0b56e;
+  --ak-accent-fg: #1b1a19;
+  --ak-danger: #f97066;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--ak-surface);
+  -webkit-font-smoothing: antialiased;
+  /* Prevent pull-to-refresh / overscroll from hijacking viewport gestures. */
+  overscroll-behavior: none;
+}

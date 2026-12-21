@@ -1,0 +1,61 @@
+import { lazy, Suspense, useMemo } from 'react';
+import { detectWebGL } from '../../engine/rendering/webgl';
+import { useFigureStore } from '../../store/figureStore';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+import { ErrorBoundary } from '../common/ErrorBoundary';
+import { ViewportControls } from './ViewportControls';
+import { ViewportStatus } from './ViewportStatus';
+
+// The 3D stack is code-split so the shell paints before three.js downloads.
+const Viewport = lazy(() => import('../../engine/scene/Viewport').then((m) => ({ default: m.Viewport })));
+
+export function WorkspaceViewport() {
+  const webgl = useMemo(() => detectWebGL(), []);
+  const modelStatus = useFigureStore((s) => s.modelStatus);
+  const camera = useWorkspaceStore((s) => s.camera);
+
+  return (
+    <section
+      aria-label="3D viewport"
+      data-testid="viewport"
+      data-webgl={webgl}
+      data-model-status={modelStatus}
+      data-camera={JSON.stringify(camera)}
+      className="relative min-h-0 min-w-0 flex-1 bg-viewport"
+    >
+      {webgl === 'none' ? (
+        <RendererUnavailable reason="Your browser or device does not support WebGL, which Akriti needs to display 3D figures." />
+      ) : (
+        <ErrorBoundary
+          onError={() => useWorkspaceStore.getState().setRendererStatus('failed')}
+          fallback={(err, reset) => (
+            <RendererUnavailable reason={`The 3D renderer failed to start: ${err.message}`} onRetry={reset} />
+          )}
+        >
+          <Suspense fallback={null}>
+            <Viewport />
+          </Suspense>
+          <ViewportStatus />
+          <ViewportControls />
+        </ErrorBoundary>
+      )}
+    </section>
+  );
+}
+
+function RendererUnavailable({ reason, onRetry }: { reason: string; onRetry?: () => void }) {
+  return (
+    <div role="alert" data-testid="renderer-unavailable" className="flex h-full items-center justify-center p-6">
+      <div className="max-w-md space-y-2 text-center">
+        <p className="text-base font-medium text-fg">3D view unavailable</p>
+        <p className="text-sm text-fg-muted">{reason}</p>
+        <p className="text-sm text-fg-subtle">Try enabling hardware acceleration or opening Akriti in a current browser.</p>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="mt-2 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
+            Try again
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
