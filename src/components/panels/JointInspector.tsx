@@ -5,26 +5,33 @@ import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { ZERO_ROTATION } from '../../types/pose';
 import { AxisSlider } from '../controls/AxisSlider';
+import { jointRefLabel } from '../../features/figures/labels';
+import { ArmMountControls } from './ArmMountControls';
 
-export function JointInspector({ jointId }: { jointId: string }) {
-  const rotation = useFigureStore((s) => s.pose[jointId]) ?? ZERO_ROTATION;
+export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: string }) {
+  const rotation = useFigureStore((s) => (limbId ? s.limbs.find((l) => l.id === limbId)?.pose[jointId] : s.pose[jointId])) ?? ZERO_ROTATION;
+  const limbs = useFigureStore((s) => s.limbs);
+  const select = useWorkspaceStore((s) => s.select);
+  const limb = limbId ? limbs.find((l) => l.id === limbId) : undefined;
   const limitsEnabled = useWorkspaceStore((s) => s.limitsEnabled);
-  const def = CANONICAL_JOINT_MAP.get(jointId);
   const frame = getJointFrame(jointId);
   const hasChildren = jointId !== 'head';
-  const otherSide = mirrorJointId(jointId) !== jointId ? CANONICAL_JOINT_MAP.get(mirrorJointId(jointId)) : undefined;
+  const otherSide = !limbId && mirrorJointId(jointId) !== jointId ? CANONICAL_JOINT_MAP.get(mirrorJointId(jointId)) : undefined;
+  if (limbId && !limb) return null;
+  const label = jointRefLabel({ jointId, limbId }, limbs);
+  const isArmRoot = Boolean(limb) && jointId === `upperArm.${limb!.side}`;
 
   return (
-    <section aria-label={`${def?.label ?? jointId} controls`} data-testid="joint-inspector" data-joint={jointId}>
+    <section aria-label={`${label} controls`} data-testid="joint-inspector" data-joint={jointId} data-limb={limbId ?? ''}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-fg" data-testid="selected-joint-label">
-          {def?.label ?? jointId}
+          {label}
         </h3>
         <div className="flex gap-1">
           <button
             type="button"
             data-testid="reset-joint"
-            onClick={() => resetJoint(jointId)}
+            onClick={() => resetJoint(jointId, limbId)}
             className="h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover"
           >
             Reset joint
@@ -33,7 +40,7 @@ export function JointInspector({ jointId }: { jointId: string }) {
             <button
               type="button"
               data-testid="reset-limb"
-              onClick={() => resetLimb(jointId)}
+              onClick={() => resetLimb(jointId, limbId)}
               title="Reset this joint and everything below it"
               className="h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover"
             >
@@ -51,7 +58,7 @@ export function JointInspector({ jointId }: { jointId: string }) {
             value={rotation[axis]}
             min={limitsEnabled ? frame[axis].min : -180}
             max={limitsEnabled ? frame[axis].max : 180}
-            onChange={(v) => setJointAxis(jointId, axis, v)}
+            onChange={(v) => setJointAxis(jointId, axis, v, limbId)}
           />
         ))}
       </div>
@@ -66,7 +73,18 @@ export function JointInspector({ jointId }: { jointId: string }) {
           Copy to {otherSide.side === 'L' ? 'left' : 'right'} side
         </button>
       )}
-      {jointId === 'pelvis' && <HipsControls />}
+      {jointId === 'pelvis' && !limbId && <HipsControls />}
+      {limb && isArmRoot && <ArmMountControls limbId={limb.id} />}
+      {limb && !isArmRoot && (
+        <button
+          type="button"
+          data-testid="select-arm-mount"
+          onClick={() => select({ kind: 'joint', jointId: `upperArm.${limb.side}`, limbId: limb.id })}
+          className="mt-3 h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover"
+        >
+          Shoulder placement…
+        </button>
+      )}
     </section>
   );
 }

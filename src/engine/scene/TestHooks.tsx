@@ -1,13 +1,21 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import { Vector3 } from 'three';
-import type { RigBinding } from '../rigging/rigBinding';
+import type { FigureParts } from './figureParts';
 
 export interface AkritiE2EHooks {
   /** Client (CSS pixel) coordinates of a joint, or null if unknown/behind camera. */
   projectJoint: (id: string) => { x: number; y: number } | null;
   /** Client coordinates of a point a fraction of the way from joint `a` to joint `b`. */
   projectBetween: (a: string, b: string, t: number) => { x: number; y: number } | null;
+  /** World position of a joint (`id` or `limbId/id`). */
+  jointWorld: (id: string) => [number, number, number] | null;
+  /** World position of an attachment's object, or null when it is not in the scene. */
+  attachmentWorld: (id: string) => [number, number, number] | null;
+  /** Client coordinates of an attachment's object. */
+  projectAttachment: (id: string) => { x: number; y: number } | null;
+  /** Ids of the extra-arm rigs currently in the scene, and whether each is shown. */
+  limbRigs: () => { id: string; visible: boolean }[];
 }
 
 declare global {
@@ -22,7 +30,7 @@ const ENABLED = typeof location !== 'undefined' && new URLSearchParams(location.
  * Read-only hooks for Playwright, installed only when the URL has `?e2e`.
  * They let tests tap real body parts on screen instead of guessing pixels.
  */
-export function TestHooks({ binding }: { binding: RigBinding }) {
+export function TestHooks({ parts }: { parts: FigureParts }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
 
@@ -34,7 +42,14 @@ export function TestHooks({ binding }: { binding: RigBinding }) {
       const rect = gl.domElement.getBoundingClientRect();
       return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
     };
-    const pos = (id: string) => binding.bones.get(id)?.getWorldPosition(new Vector3()) ?? null;
+    const pos = (key: string) => {
+      const [limbId, jointId] = key.includes('/') ? key.split('/') : [undefined, key];
+      return parts.resolve({ jointId: jointId!, limbId })?.bone.getWorldPosition(new Vector3()) ?? null;
+    };
+    const itemPos = (id: string) => {
+      const item = parts.items.get(id);
+      return item?.anchor.parent ? item.object.getWorldPosition(new Vector3()) : null;
+    };
     window.__akritiE2E = {
       projectJoint: (id) => {
         const p = pos(id);
@@ -45,11 +60,18 @@ export function TestHooks({ binding }: { binding: RigBinding }) {
         const pb = pos(b);
         return pa && pb ? toClient(pa.lerp(pb, t)) : null;
       },
+      jointWorld: (id) => (pos(id)?.toArray() as [number, number, number] | undefined) ?? null,
+      attachmentWorld: (id) => (itemPos(id)?.toArray() as [number, number, number] | undefined) ?? null,
+      projectAttachment: (id) => {
+        const p = itemPos(id);
+        return p ? toClient(p) : null;
+      },
+      limbRigs: () => [...parts.rigs].map(([id, rig]) => ({ id, visible: rig.socket.visible })),
     };
     return () => {
       delete window.__akritiE2E;
     };
-  }, [binding, camera, gl]);
+  }, [parts, camera, gl]);
 
   return null;
 }

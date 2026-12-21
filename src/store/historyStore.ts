@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import type { FigureTransform } from '../types/figure';
+import type { Attachment, FigureTransform, LimbInstance } from '../types/figure';
 import type { Pose, Vec3 } from '../types/pose';
 import { useFigureStore } from './figureStore';
 
 /**
- * Undo / redo for the composition (pose, hips, figure placement, body model).
+ * Undo / redo for the composition (pose, hips, placement, body model,
+ * additional arms and attachments).
  *
  * History is recorded by observing the figure store, not by each UI path, so
  * every edit — gizmo, slider, preset, import — is undoable by construction.
@@ -22,6 +23,8 @@ export interface HistorySnapshot {
   hips: Vec3;
   transform: FigureTransform;
   bodyModelId: string;
+  limbs: LimbInstance[];
+  attachments: Attachment[];
 }
 
 interface HistoryState {
@@ -45,11 +48,21 @@ const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
   hips: s.hips,
   transform: s.transform,
   bodyModelId: s.bodyModelId,
+  limbs: s.limbs,
+  attachments: s.attachments,
 });
 
 useFigureStore.subscribe((s, prev) => {
   if (applying) return;
-  if (s.pose === prev.pose && s.hips === prev.hips && s.transform === prev.transform && s.bodyModelId === prev.bodyModelId) return;
+  if (
+    s.pose === prev.pose &&
+    s.hips === prev.hips &&
+    s.transform === prev.transform &&
+    s.bodyModelId === prev.bodyModelId &&
+    s.limbs === prev.limbs &&
+    s.attachments === prev.attachments
+  )
+    return;
   const now = Date.now();
   let push: boolean;
   if (gestureDepth > 0) {
@@ -71,7 +84,7 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform });
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments });
   } finally {
     applying = false;
     boundary = true;

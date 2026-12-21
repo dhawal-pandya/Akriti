@@ -72,7 +72,7 @@ export function TopBar({ onOpenProjects }: { onOpenProjects: () => void }) {
         />
         <IconButton
           icon="library"
-          label={libraryOpen ? 'Close pose library' : 'Open pose library'}
+          label={libraryOpen ? 'Close library' : 'Open library (poses, arms, items)'}
           active={libraryOpen}
           onClick={() => setLibraryOpen(!libraryOpen)}
           data-testid="library-toggle"

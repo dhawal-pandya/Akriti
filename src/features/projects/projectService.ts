@@ -7,6 +7,7 @@ import { clearHistory, withoutHistory } from '../../store/historyStore';
 import { showNotice, useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { downloadJson, fileStem } from '../../export/download';
+import { warnAboutMissingAssets } from '../accessories/attachmentActions';
 import { applyPoseData } from '../posing/poseActions';
 import { blankProject, capturePose, captureProject, createId, loadIntoStores, nowIso } from './projectDocument';
 
@@ -116,13 +117,22 @@ function openDocument(doc: ProjectDocument, options: { persisted: boolean; resto
   cameraDirty = false;
   clearHistory();
   if (!storageAvailable) useProjectStore.setState({ status: 'unavailable' });
+  warnAboutMissingAssets();
 }
 
 function installAutosave() {
   if (installed) return;
   installed = true;
   useFigureStore.subscribe((s, prev) => {
-    if (s.pose !== prev.pose || s.hips !== prev.hips || s.transform !== prev.transform || s.bodyModelId !== prev.bodyModelId) markDirty(true);
+    if (
+      s.pose !== prev.pose ||
+      s.hips !== prev.hips ||
+      s.transform !== prev.transform ||
+      s.bodyModelId !== prev.bodyModelId ||
+      s.limbs !== prev.limbs ||
+      s.attachments !== prev.attachments
+    )
+      markDirty(true);
   });
   useWorkspaceStore.subscribe((s, prev) => {
     if (s.showGrid !== prev.showGrid || s.materialMode !== prev.materialMode) markDirty(true);
@@ -280,8 +290,12 @@ export async function importProjectText(text: string): Promise<boolean> {
 export function importPoseText(text: string): boolean {
   try {
     const doc = parsePoseDocument(parseJsonText(text));
-    applyPoseData(doc.pose);
-    showNotice('info', doc.name ? `Applied pose “${doc.name}”.` : 'Pose applied.');
+    const skipped = applyPoseData(doc.pose, { limbPoses: doc.limbPoses });
+    const name = doc.name ? `pose “${doc.name}”` : 'pose';
+    showNotice(
+      'info',
+      skipped > 0 ? `Applied ${name}. ${skipped} arm pose${skipped === 1 ? '' : 's'} had no matching arm on this figure and ${skipped === 1 ? 'was' : 'were'} skipped.` : `Applied ${name}.`,
+    );
     return true;
   } catch (e) {
     showNotice('error', e instanceof DocumentError ? e.message : `Couldn't read the file. ${errorMessage(e)}`);

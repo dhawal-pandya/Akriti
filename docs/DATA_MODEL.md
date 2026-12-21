@@ -1,7 +1,7 @@
 # Akriti — Data Model
 
-Only what exists is documented here. The versioned project schema (Zod) is
-Phase 2.
+Only what exists is documented here. The Zod schemas in
+`src/persistence/schemas.ts` are the authority; this page explains them.
 
 ## Canonical joint
 
@@ -70,6 +70,56 @@ interface FigureTransform { position: [x, y, z]; rotation: [x, y, z] } // metres
 Whole-figure placement, stored separately from the pose and never mixed with
 joint rotations.
 
+## Additional arms (`figure.limbs`)
+
+```ts
+interface LimbInstance {
+  id: string; template: 'arm'; side: 'L' | 'R';
+  attach: { parentJoint: 'spine3' | 'spine2' | 'spine1';
+            offset: [out, up, forward];        // metres, from the natural shoulder
+            rotation: [twist, swing, raise];   // degrees, upper-arm axes (ADR 0005 table)
+            scale: number };                   // arm length/proportion, 0.25–3
+  visible: boolean;
+  pose: Pose;   // only this side's arm-chain ids: upperArm.L … pinky3.L
+}
+```
+
+Attach values are side-symmetric, like pose values. Mirroring flips `side`
+and re-keys `pose` L↔R; nothing else changes. Pose values on an extra arm mean
+the same as on a natural arm, measured in the arm's mounted frame
+([ADR 0004](decisions/0004-multi-arm-architecture.md)).
+
+Display names are derived, not stored: "Left arm 2", "Left arm 3"… in list
+order per side (the natural arm is 1).
+
+## Attachments (`figure.attachments`)
+
+```ts
+interface Attachment {
+  id: string; assetId: string;                     // catalogue id, e.g. 'trishul'
+  target: { jointId: string; limbId?: string };    // a base joint, or a joint of an extra arm
+  transform: { position: Vec3 /* m */; rotation: Vec3 /* °, XYZ */; scale: number };
+  visible: boolean;
+}
+```
+
+The transform is in the joint's attachment frame: figure axes carried by the
+joint, origin at the joint, turned by the mount on extra arms
+([ADR 0008](decisions/0008-attachments-and-asset-catalogue.md)).
+
+On read, every reference must resolve:
+
+- ids are unique;
+- `limbId` names an arm in the same figure;
+- `jointId` belongs to that arm's side.
+
+Unknown `assetId`s are kept and drawn as placeholders.
+
+## Asset catalogue entry (bundled data)
+
+`src/data/assets/catalogue.ts`:
+`{ id, name, category: 'hair' | 'headwear' | 'handheld', source: 'procedural:<builder>', mounts: ('head' | 'hand')[], defaults: { [mount]: transform (left side) }, licence, description }`.
+
 ## Body model catalogue entry
 
 ```ts
@@ -97,17 +147,23 @@ interface CameraState { position: [x, y, z]; target: [x, y, z] }
 Written to `workspaceStore.camera` when camera motion settles; saved with the
 project and restored exactly on open.
 
-## Project document (`akriti.project`, version 1)
+## Project document (`akriti.project`, version 2)
 
 ```jsonc
 {
-  "format": "akriti.project", "version": 1,
+  "format": "akriti.project", "version": 2,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
   "figures": [{                          // exactly one until Phase 6
     "id": "uuid", "bodyModelId": "ubc-male",
     "transform": { "position": [0,0,0], "rotation": [0,30,0] },
-    "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] }
+    "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
+    "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
+                "attach": { "parentJoint": "spine3", "offset": [-0.012,0.012,-0.035], "rotation": [0,-6,28], "scale": 1 },
+                "pose": { "forearm.L": { "x": 0, "y": 90, "z": 0 } } }],
+    "attachments": [{ "id": "uuid-b", "assetId": "trishul", "visible": true,
+                      "target": { "jointId": "hand.L", "limbId": "uuid-a" },
+                      "transform": { "position": [0.085,-0.035,0], "rotation": [90,0,0], "scale": 1 } }]
   }],
   "scene": { "showGrid": true, "materialMode": "clay" },
   "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }
@@ -118,13 +174,20 @@ Limits enforced on read: angles within ±360°, hips within ±3 m, position
 within ±100 m, only canonical joint ids, no unknown fields, and known body
 models. See [ADR 0006](decisions/0006-project-format-and-persistence.md).
 
-## Pose document (`akriti.pose`, version 1)
+**Versions:** v1 (Phase 2) files have no `limbs` or `attachments`. They are
+upgraded on read by adding empty arrays (`PROJECT_MIGRATIONS[1]`).
+
+## Pose document (`akriti.pose`, version 2)
 
 ```jsonc
-{ "format": "akriti.pose", "version": 1, "rig": "akriti.canonical.v1",
+{ "format": "akriti.pose", "version": 2, "rig": "akriti.canonical.v1",
   "name": "Front kick", "sourceBodyModelId": "ubc-male",
-  "pose": { "joints": { … }, "hips": [0, 0.018, 0] } }
+  "pose": { "joints": { … }, "hips": [0, 0.018, 0] },
+  "limbPoses": { "uuid-a": { "forearm.L": { … } } } }   // optional: extra-arm poses by limb id
 ```
+On import, `limbPoses` apply to arms with the same id. A pose for an arm on
+the other side is mirrored onto it, and poses for arms the figure doesn't have
+are skipped with a notice. v1 pose files load unchanged.
 `rig` identifies the target rig: canonical joint ids with ADR 0005 axis
 semantics. A pose applies to any body mapped onto that rig.
 

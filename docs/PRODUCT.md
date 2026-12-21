@@ -22,7 +22,7 @@ multi-armed deity forms, hand gestures (mudras) and held attributes.
   locally and export to portable files. No account, no server.
 - **Mobile is first-class.** Viewport-first layout and explicit gesture rules.
 
-## Current state (Phase 2)
+## Current state (Phase 3)
 
 What a user can do today:
 - Pose a CC0, fully rigged human figure (masculine or feminine). Tap a body
@@ -35,9 +35,21 @@ What a user can do today:
   and switch between projects.
 - Export or import whole projects and poses as JSON files that work in any browser.
 - Named camera views, Camera/Edit modes, light/dark theme, mobile layout.
+- **Multi-armed figures:** add arms in pairs or singly, or pick 4 / 6 / 8 arms
+  in one tap. Place each arm's shoulder (position, angle, length, which part
+  of the torso it follows). Pose every arm independently, hide arms, and mirror
+  them to the other side.
+- **Hair, headwear and held objects:** short, long and jata hair; mukut crown,
+  headband and crescent moon; trishul, damaru, lotus, chakra and kapala.
+  Attach them to the head or any hand, including the extra arms. They follow
+  the limb as it moves, and you can move, rotate, resize, hide, duplicate or
+  re-attach them.
+- All of it is saved, undoable, mirrored with the pose and carried in exported
+  files.
 
-Not yet: multiple arms, mudras and finger posing, accessories, multiple
-figures, PNG/GLB export. See [PHASES.md](PHASES.md).
+Not yet: mudras and finger-level posing, the full accessory library (garlands,
+malas, bow, sword…), multiple figures, PNG/GLB export. See
+[PHASES.md](PHASES.md).
 
 ## Non-goals
 

@@ -10,6 +10,86 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 3 coverage
+
+**Unit (Vitest: 171 tests in 19 files)**
+
+`limbRig.test.ts` runs on the **real GLB skeleton and body mesh**. The test
+loader now rebuilds skinned meshes.
+
+- Arm templates are cut for both sides, with normalised chain weights and a
+  fitted shoulder cap.
+- With the default mount, the extra arm coincides with the natural arm:
+  bones, and skinned vertices to 1 mm, on a posed torso.
+- Identical pose values give identical results on extra and natural arms.
+- A mount angle equals the same shoulder pose, and the elbow still hinges.
+- Offset translates the arm; scale lengthens it about the shoulder.
+- A right arm with the same values is the mirror of the left one.
+- Arms follow the chest.
+
+`modularFigure.test.ts`:
+
+- **Arms:**
+  - add, pair, 4/6/8 arrangements and remove, with stable ids and symmetric
+    placement;
+  - the 16-arm cap;
+  - extra-arm poses are independent of the natural arm and of each other;
+  - reset pose keeps arm placement;
+  - mirror an arm to the other side.
+- **Attachments:**
+  - target choice (head; the selected arm's hand; a free hand);
+  - grip on held objects;
+  - hair replaces hair;
+  - removing an arm removes its items and the stale selection, and undo/redo
+    restore them;
+  - retarget re-places the item, with right-side defaults mirrored;
+  - every catalogue asset has geometry, licence and defaults.
+- **Mirroring:** whole-figure mirror flips arms and items and is an
+  involution.
+- **Format v2:**
+  - round trip, plus load into the stores;
+  - v1 → v2 upgrade;
+  - dangling or inconsistent references rejected with messages: missing arm,
+    wrong-arm joint, wrong-side pose keys, duplicate ids, bad scale, NaN;
+  - unknown assets are kept;
+  - pose files carry extra-arm poses, and v1 pose files still load.
+
+**E2E (`e2e/phase3.spec.ts`)**
+
+- **Happy path (desktop):**
+  1. Add four arms (6 in total) and arrange one by offset and angle.
+  2. Pose an extra arm's elbow: the natural arm and the other arms don't move
+     (world positions).
+  3. A gizmo drag on an extra-arm shoulder.
+  4. Tap an extra arm on screen: it selects that arm.
+  5. Attach a trishul to the extra arm and a crown to the head.
+  6. Move the arm: the trishul keeps its offset from the hand (to 0.1 mm).
+  7. Autosave → reload: arms, poses, placement, items and world positions are
+     identical.
+  8. Export → new browser context → import: identical. No console errors.
+- Removing an arm removes what it held; undo restores both.
+- 8-arm arrangement, arm visibility (the rig is hidden), hair replacement,
+  first-free-hand targeting, whole-figure mirror of arms and items,
+  arrangement back to 2 with an undo notice.
+- **Mobile:** arrangement, the shoulder-placement slider and adding a chakra
+  to the selected extra arm, all by touch.
+
+Totals: Vitest 171/171; Playwright 37 passed, 23 skipped (each spec runs only
+in its own viewport).
+
+## Manual happy path (Phase 3)
+
+1. Open **Library → Arms** → tap **4**. Then **Add pair**: six arms.
+2. Tap **Left arm 3**. In the inspector, under **Shoulder placement**, lower
+   it (Up/down, Raise/lower).
+3. Tap an extra arm's forearm on the figure, or use the joint list ("Left arm
+   2 → Elbow"). Bend it. Only that arm moves.
+4. With that arm selected, open **Items** → **Trishul**. The hand closes
+   around it. Add **Mukut**, **Jata** and **Crescent moon**.
+5. Rotate the arm's shoulder: the trishul moves with the hand.
+6. Refresh. Everything is restored. Export, then import in a private window:
+   identical.
+
 ## Phase 2 coverage
 
 **Unit / component (Vitest: 146 tests in 17 files)**

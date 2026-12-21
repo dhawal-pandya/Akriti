@@ -2,42 +2,26 @@ import { useState } from 'react';
 import { POSE_CATEGORIES, POSE_PRESETS, type PosePresetCategory } from '../../data/presets/poses';
 import { applyPoseData, mirrorWholePose, resetWholePose } from '../../features/posing/poseActions';
 import { exportPoseFile, importPoseText } from '../../features/projects/projectService';
-import { useWorkspaceStore } from '../../store/workspaceStore';
 import { Button } from '../common/Button';
 import { pickJsonFile } from '../common/FilePicker';
-import { IconButton } from '../common/IconButton';
 
 /**
- * Pose library: whole-pose actions and bundled presets. Applying a preset
- * copies its data into the figure (one undo step); it stays fully editable.
- * Left sidebar on desktop, bottom sheet on mobile.
+ * Poses tab: whole-pose actions and bundled presets. Applying a preset copies
+ * its data into the figure (one undo step); it stays fully editable.
  */
-export function PoseLibraryPanel() {
-  const open = useWorkspaceStore((s) => s.libraryOpen);
-  const setOpen = useWorkspaceStore((s) => s.setLibraryOpen);
+export function PosesTab() {
   const [category, setCategory] = useState<PosePresetCategory>('basic');
   const [lastApplied, setLastApplied] = useState<string | null>(null);
-
-  if (!open) return null;
   const presets = POSE_PRESETS.filter((p) => p.category === category);
 
   return (
-    <aside
-      data-testid="pose-library"
-      aria-label="Pose library"
-      className="order-last flex max-h-[52%] shrink-0 flex-col rounded-t-xl border-t border-line bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.25)] md:order-first md:max-h-none md:w-72 md:rounded-none md:border-t-0 md:border-r md:shadow-none"
-    >
-      <div className="flex items-center justify-between border-b border-line px-4 py-0.5">
-        <h2 className="text-sm font-semibold text-fg">Poses</h2>
-        <IconButton icon="close" label="Close pose library" onClick={() => setOpen(false)} />
-      </div>
-
+    <>
       <div className="shrink-0 space-y-2 border-b border-line px-4 py-3">
         <div className="flex flex-wrap gap-1.5">
           <Button data-testid="reset-pose" onClick={resetWholePose} title="All joints and the hips back to rest">
             Reset pose
           </Button>
-          <Button data-testid="mirror-pose" onClick={mirrorWholePose} title="Swap left and right">
+          <Button data-testid="mirror-pose" onClick={mirrorWholePose} title="Swap left and right (arms and items too)">
             Mirror
           </Button>
           <Button data-testid="export-pose" onClick={exportPoseFile} title="Download this pose as a .pose.json file">
@@ -95,6 +79,6 @@ export function PoseLibraryPanel() {
           </li>
         ))}
       </ul>
-    </aside>
+    </>
   );
 }

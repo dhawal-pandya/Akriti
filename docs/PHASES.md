@@ -11,8 +11,8 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 0 | Foundation & technical validation | ✅ complete | PASS — live at [dhawal-pandya.github.io/Akriti](https://dhawal-pandya.github.io/Akriti/) | [phase-0](phase-reports/phase-0.md) |
 | 1 | Core posing engine | ✅ complete | PASS — live | [phase-1](phase-reports/phase-1.md) |
 | 2 | Pose library & project persistence | ✅ complete | PASS — live | [phase-2](phase-reports/phase-2.md) |
-| 3 | Modular deity figure system (multi-arm, hair, crowns) | 🟡 next | — | — |
-| 4 | Hands, fingers & mudras | ⏸ | — | — |
+| 3 | Modular deity figure system (multi-arm, hair, crowns) | ✅ complete | PASS — live | [phase-3](phase-reports/phase-3.md) |
+| 4 | Hands, fingers & mudras | 🟡 next | — | — |
 | 5 | Accessory & object studio | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
@@ -86,3 +86,114 @@ anatomical joint frames (Phase 1); hair assets (Phase 3/5).
 
 **Also delivered:** hips offset in pose data (kneel, sit, crouch), grounded presets and "Drop to floor", copy limb to the other side.
 **Open items:** multi-tab editing of the same project is last-write-wins; finger poses in presets are rough until Phase 4.
+
+---
+
+## Phase 3 — Modular deity figure system ✅
+
+**Happy path:** start with one human figure, add four additional arms, arrange them around the torso, give them independent poses, and attach different objects.
+
+| Task | Status |
+|------|--------|
+| Modular limb architecture: `LimbInstance` data, stable ids, `{jointId, limbId?}` joint references (ADR 0004) | ✅ |
+| Additional arm attachments: arm cut from the body mesh, cloned skeleton per arm, socket under a torso bone, shoulder cap | ✅ |
+| Configurable arm count: add pair / left / right, one-tap 2·4·6·8 fan, remove one or all, runtime cap 16 | ✅ |
+| Shoulder attachment transforms: torso joint, offset, mount angle, length (side-symmetric) | ✅ |
+| Independent additional-arm rigging and posing (gizmo, sliders, joint list, tap on figure) | ✅ |
+| Arm visibility (hidden arms are not pickable) | ✅ |
+| Additional-hand attachment: full hand on every extra arm; held objects close the hand | ✅ |
+| Modular hairstyles: short, long, jata | ✅ |
+| Headwear and crowns: mukut, headband, crescent moon | ✅ |
+| Initial accessory attachment system: attach / move / rotate / resize / hide / duplicate / delete / re-attach (ADR 0008) | ✅ |
+| Starter held objects: trishul, damaru, lotus, chakra, kapala | ✅ |
+| Project format v2 + v1→v2 upgrade; reference validation; pose files carry extra-arm poses | ✅ |
+| Undo/redo, autosave, whole-figure mirror cover arms and items | ✅ |
+| Library tabs Poses / Arms / Items; arm-mount and item inspectors; mobile flow | ✅ |
+| Tests (real-rig unit, domain, e2e happy path desktop + mobile) + phase report + commit | ✅ |
+
+**Open items:** faint seam / rounded cap at the shoulder join; extra arms ignored by "Drop to floor"; finger UI (Phase 4); draping garlands and richer props (Phase 5).
+
+---
+
+## Phase 4 — Hands, fingers & mudras 🟡 next
+
+**Happy path:** select a hand, apply Abhaya Mudra, adjust individual fingers, mirror the gesture to another hand and save the composition.
+
+| Task | Status |
+|------|--------|
+| Finger-level rigging exposed for every hand (natural and extra arms) | ⏸ |
+| Individual finger controls (curl / spread / twist per joint) | ⏸ |
+| Thumb articulation | ⏸ |
+| Wrist controls in the hand editor | ⏸ |
+| Mudra data schema (name, description, hand config, finger rotations, wrist, intended hand, source) | ⏸ |
+| Mudra preset library — starter set: Abhaya, Varada, Anjali, Chin, Jnana, Dhyana, Vitarka (sourced, similar gestures distinguished) | ⏸ |
+| Apply a mudra to any compatible hand, then edit it | ⏸ |
+| Mirror a mudra to another hand | ⏸ |
+| Hand pose reset | ⏸ |
+| Save custom hand configurations | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:** individual finger joints are controllable; mudras produce reproducible hand configurations; mudras apply to different hands; mudras survive save/load; users can save their own hand configurations.
+
+---
+
+## Phase 5 — Accessory & object studio ⏸
+
+**Happy path:** create a multi-armed figure, add a crown, hairstyle, garland, skull bowl and trident, assign objects to hands and adjust their placements.
+
+| Task | Status |
+|------|--------|
+| Asset catalogue UI: searchable, categorised asset drawer (desktop + mobile) | ⏸ |
+| Crowns and hair variants (expanded; possibly CC0 Quaternius hair) | ⏸ |
+| Necklaces, rudraksha malas, mund malas (torso/neck mounts that drape) | ⏸ |
+| Tridents, damarus, bow and arrow, swords, lotus, kapala, other initial props | ⏸ |
+| Attach / detach (into the scene) / move / rotate / scale / duplicate / delete / visibility | ⏸ (attach, move, rotate, scale, duplicate, delete, visibility done in Phase 3; detach to scene pending) |
+| Independent scene placement of objects | ⏸ |
+| Lazy loading of file-based assets | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:** assets can be independently manipulated; attachment transforms remain stable; objects are correctly restored after import; the asset library is data-driven; new compatible assets can be added without changing the core posing engine.
+
+---
+
+## Phase 6 — Advanced figure & scene composition ⏸
+
+**Happy path:** create a composition containing three figures, pose them independently, arrange them in the scene and view the result from several perspectives.
+
+| Task | Status |
+|------|--------|
+| Multiple body types (male, female, neutral; heights, proportions, builds) | ⏸ (masculine + feminine bodies exist since Phase 0) |
+| Figure duplication | ⏸ |
+| Up to three figures per composition | ⏸ |
+| Whole-figure transforms per figure | ⏸ (single figure done in Phase 1) |
+| Multi-figure selection | ⏸ |
+| Scene object hierarchy (outline) | ⏸ |
+| More lighting presets | ⏸ |
+| Background controls | ⏸ |
+| Grid and floor controls | ⏸ (grid toggle exists) |
+| Orthographic and perspective views | ⏸ |
+| Measurement and angle guides | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:** up to three figures coexist; each keeps independent pose data; whole-figure transforms do not corrupt joint transforms; scene state persists; performance acceptable on supported mobile hardware.
+
+---
+
+## Phase 7 — Export & finishing ⏸
+
+**Happy path:** build a deity composition, save it, export a PNG, export a GLB, open the exported project in a fresh browser session and reproduce the original scene.
+
+| Task | Status |
+|------|--------|
+| High-quality PNG export | ⏸ |
+| Transparent-background export | ⏸ |
+| GLB / glTF export (figure, arms, accessories, transforms) | ⏸ |
+| Complete project export | ⏸ (JSON export since Phase 2) |
+| Pose-only export | ⏸ (since Phase 2; extra-arm poses since Phase 3) |
+| Import validation improvements | ⏸ |
+| Asset portability improvements (user-imported assets) | ⏸ |
+| Export settings | ⏸ |
+| Polish: mobile usability, loading states, error handling, empty states, accessibility, performance, visual consistency | ⏸ |
+| Tests + phase report + commit | ⏸ |
+
+**Win condition:** exports are valid; imported projects reproduce the original composition; no required backend; all core workflows work on desktop and mobile; GitHub Pages deployment succeeds.

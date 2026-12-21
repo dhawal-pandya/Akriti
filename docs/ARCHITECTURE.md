@@ -12,7 +12,7 @@
 | 3D helpers | @react-three/drei | 10.7 |
 | Styling | Tailwind CSS | 4.3 |
 | State | Zustand | 5.1 |
-| Validation | Zod | 4.6 (installed for Phase 2 schemas; not yet used) |
+| Validation | Zod | 4.6 |
 | Unit / component tests | Vitest + React Testing Library | 5.1 / 16.3 |
 | E2E | Playwright | 1.66 |
 | Asset pipeline (dev only) | glTF-Transform + sharp | 4.5 / 0.35 |
@@ -78,6 +78,29 @@ files ─► parseJsonText ─► migrations (format → version → Zod → ass
   `engine/scene/figureRuntime.ts`. This is a read-only measurement of skinned
   vertices; the result is written to state like any other edit.
 
+## Modular figure: extra arms and attachments (Phase 3)
+
+```
+figureStore.limbs / .attachments (plain data)
+        │
+FigureModel ─► FigureParts (engine/scene/figureParts.ts)
+                 ├─ arm templates (L, R) cut from the body mesh      limbRig.ts · ADR 0004
+                 ├─ LimbRig per arm: socket under a torso bone → cloned bone chain → SkinnedMesh + shoulder cap
+                 ├─ attachment anchors under bones (base or extra-arm) → procedural asset instance   ADR 0008
+                 └─ resolve({jointId, limbId?}) → { bone, P, anchor }  — one handle type for gizmo, picking, tests
+```
+
+- `syncLimbs` and `syncAttachments` reconcile the scene with the store after
+  every change: create, update and dispose. Arm geometry is shared per side.
+- The gizmo (`JointManipulator`) works on any joint handle. A separate
+  `AttachmentManipulator` moves or rotates items in their joint's frame.
+- `store/selectionGuard.ts` clears a selection whose arm or item disappeared
+  (undo, load, removal).
+- Domain operations: `features/figures/limbActions.ts` for arms (add, pair,
+  fan arrangements, cap, mirror, copy the natural arm's pose) and
+  `features/accessories/attachmentActions.ts` for items (target choice,
+  retarget, duplicate, grip). Each is one undo step.
+
 ## Source layout
 
 ```
@@ -88,8 +111,11 @@ src/
 │   ├── controls/        AxisSlider, Segmented, BodyModelSelect
 │   ├── dialogs/         ProjectsDialog
 │   ├── layout/          TopBar, WorkspaceViewport, ViewportControls, ViewportStatus, ModeSwitch, ViewsMenu
-│   └── panels/          InspectorPanel, JointInspector (+ hips), FigureInspector, JointList, RigInfo, PoseLibraryPanel
+│   └── panels/          InspectorPanel, JointInspector (+ hips, arm mount), ArmMountControls, AttachmentInspector,
+│                        FigureInspector, JointList (+ extra arms), RigInfo, LibraryPanel (Poses / Arms / Items tabs)
 ├── features/
+│   ├── figures/         limbActions (extra arms), labels
+│   ├── accessories/     attachmentActions (items)
 │   ├── posing/          poseActions (every edit path), poseOps (pure: mirror, copy limb)
 │   └── projects/        projectDocument, projectService (autosave, lifecycle, import/export)
 ├── persistence/         schemas (Zod), database (IndexedDB), migrations, repositories/
@@ -99,12 +125,14 @@ src/
 │   ├── picking/         jointPicking.ts (skin weights → canonical joint)
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
-│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding (pure three.js)
-│   └── scene/           Viewport, FigureModel, CameraRig, Manipulators (gizmos), figureRuntime, TestHooks
-├── store/               figureStore, workspaceStore, historyStore, projectStore
+│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig (pure three.js)
+│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials)
+│   └── scene/           Viewport, FigureModel, figureParts, CameraRig, Manipulators (gizmos), figureRuntime, TestHooks
+├── store/               figureStore, workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
 │   ├── models/          body model catalogue (+ licence metadata)
-│   └── presets/         poses.ts: 27 pose presets in 6 categories
+│   ├── assets/          catalogue.ts: attachable assets (hair, headwear, held objects)
+│   └── presets/         poses.ts: 27 pose presets in 6 categories; handShapes.ts
 └── types/               pose.ts, figure.ts
 scripts/prepare-assets.mjs   source glTF → optimised GLB
 public/models/               committed, optimised GLBs

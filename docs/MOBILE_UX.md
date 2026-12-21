@@ -6,11 +6,11 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Akriti [▣ Project name ▾ · Saved]   [↶][↷] [Model▾][☀][Poses][Insp]│  top bar
+│ Akriti [▣ Project name ▾ · Saved]   [↶][↷] [Model▾][☀][Lib][Insp] │  top bar
 ├────────────┬──────────────────────────────────┬──────────────────┤
-│ Poses      │                                  │ Inspector        │
-│ (left,     │           3D viewport            │ (right sidebar,  │
-│ toggleable)│                                  │  toggleable)     │
+│ Library    │                                  │ Inspector        │
+│ Poses|Arms │           3D viewport            │ (right sidebar,  │
+│ |Items     │                                  │  toggleable)     │
 │            │ [⟲][views][skel][grid][mat]      │                  │
 └────────────┴──────────────────────────────────┴──────────────────┘
 ```
@@ -19,7 +19,7 @@
 
 ```
 ┌──────────────────────────┐
-│ [▣ Project ▾][↶][↷][☾][P][I]│  project + status, undo/redo, theme, poses, inspector
+│ [▣ Project ▾][↶][↷][☾][L][I]│  project + status, undo/redo, theme, library, inspector
 ├──────────────────────────┤
 │                          │
 │       3D viewport        │  dominant, full-bleed
@@ -34,10 +34,28 @@
 ```
 
 Undo and redo are always in the top bar. On phones, the body picker lives in
-*Whole figure* (Inspector). Only one sheet
-(poses or inspector) is open at a time, so the viewport stays above 40% of
-the screen. Tapping a body part swaps the pose sheet for the inspector.
-Planned: a searchable asset drawer (Phase 5).
+*Whole figure* (Inspector).
+
+- Only one sheet (library or inspector) is open at a time, so the viewport
+  stays above 40% of the screen.
+- Tapping a body part, an extra arm or an item swaps the library sheet for the
+  inspector.
+- Planned: a searchable asset drawer (Phase 5).
+
+### Library tabs (Phase 3)
+
+- **Poses:** whole-pose actions and presets.
+- **Arms:** one-tap 2 / 4 / 6 / 8 arrangements, plus *Add pair / left /
+  right*. Each extra arm is a row with *Hide* and *Remove* buttons; tapping
+  the row selects that arm's shoulder. These are large targets, so arms don't
+  have to be picked out of a crowded fan on a small screen.
+- **Items:** what the figure wears and holds (tap to select, *Hide*), then the
+  catalogue by category. Tapping an asset adds it to the head, or to the
+  selected arm's hand, otherwise the next free hand.
+
+Extra arms also appear in the inspector's joint list as their own sections
+("Left arm 2": Shoulder / Elbow / Wrist), so every joint is reachable without
+precise taps.
 
 ### Inspector placement
 
@@ -45,6 +63,11 @@ Planned: a searchable asset drawer (Phase 5).
   so the figure stays fully visible while posing.
 - Controls for the current selection are **pinned** at the top of the
   inspector; the joint list, settings and model info scroll beneath.
+- An extra arm's shoulder shows its pose sliders first, then **Shoulder
+  placement**: hangs from, offset, angle, length, and hide / mirror / remove.
+- A selected item shows its attach target, a Move/Rotate gizmo mode, and
+  position, rotation and size sliders. The Edit-mode gizmo moves the item
+  directly on the figure.
 
 ## Modes and gestures
 

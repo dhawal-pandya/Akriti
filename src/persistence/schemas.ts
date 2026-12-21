@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isCanonicalJointId } from '../engine/rigging/canonicalRig';
+import { armChainIds, isCanonicalJointId } from '../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 /**
@@ -10,8 +10,8 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 1;
-export const POSE_VERSION = 1;
+export const PROJECT_VERSION = 2;
+export const POSE_VERSION = 2;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
  * in (canonical joint IDs + ADR 0005 joint frames). Any body model mapped onto
@@ -57,12 +57,83 @@ export const cameraStateSchema = z.strictObject({
 const isoDate = z.iso.datetime({ offset: true, error: 'Expected an ISO date-time' });
 const id = z.string().min(1).max(100);
 
-export const figureDocumentSchema = z.strictObject({
-  id,
-  bodyModelId: z.string().min(1).max(100),
-  transform: figureTransformSchema,
-  pose: poseDataSchema,
+/** Sanity limit for files, not a product limit (the app's runtime cap is lower; see ADR 0004). */
+export const MAX_LIMBS_IN_FILE = 64;
+export const MAX_ATTACHMENTS_IN_FILE = 256;
+
+const side = z.enum(['L', 'R']);
+
+export const limbAttachSchema = z.strictObject({
+  parentJoint: z.enum(['spine1', 'spine2', 'spine3']),
+  offset: vec3(-1, 1, 'Arm offset'),
+  rotation: vec3(-180, 180, 'Arm angle'),
+  scale: finite(0.25, 3, 'Arm scale'),
 });
+
+const ARM_CHAIN = { L: new Set(armChainIds('L')), R: new Set(armChainIds('R')) };
+
+export const limbInstanceSchema = z
+  .strictObject({
+    id,
+    template: z.literal('arm'),
+    side,
+    attach: limbAttachSchema,
+    visible: z.boolean(),
+    pose: poseSchema,
+  })
+  .superRefine((limb, ctx) => {
+    for (const key of Object.keys(limb.pose)) {
+      if (!ARM_CHAIN[limb.side].has(key)) {
+        ctx.addIssue({ code: 'custom', path: ['pose', key], message: `"${key}" is not a joint of a ${limb.side === 'L' ? 'left' : 'right'} arm` });
+      }
+    }
+  });
+
+export const jointRefSchema = z.strictObject({
+  jointId: z.string().refine(isCanonicalJointId, { error: (i) => `Unknown joint "${String(i.input)}"` }),
+  limbId: id.optional(),
+});
+
+export const attachmentSchema = z.strictObject({
+  id,
+  assetId: z.string().min(1).max(100),
+  target: jointRefSchema,
+  transform: z.strictObject({
+    position: vec3(-5, 5, 'Attachment position'),
+    rotation: vec3(-360, 360, 'Attachment rotation'),
+    scale: finite(0.01, 20, 'Attachment scale'),
+  }),
+  visible: z.boolean(),
+});
+
+export const figureDocumentSchema = z
+  .strictObject({
+    id,
+    bodyModelId: z.string().min(1).max(100),
+    transform: figureTransformSchema,
+    pose: poseDataSchema,
+    limbs: z.array(limbInstanceSchema).max(MAX_LIMBS_IN_FILE),
+    attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS_IN_FILE),
+  })
+  .superRefine((figure, ctx) => {
+    // Every reference must resolve: unique ids, attachment targets exist.
+    const limbIds = new Set<string>();
+    figure.limbs.forEach((l, i) => {
+      if (limbIds.has(l.id)) ctx.addIssue({ code: 'custom', path: ['limbs', i, 'id'], message: 'Duplicate limb id' });
+      limbIds.add(l.id);
+    });
+    const attachmentIds = new Set<string>();
+    figure.attachments.forEach((a, i) => {
+      if (attachmentIds.has(a.id)) ctx.addIssue({ code: 'custom', path: ['attachments', i, 'id'], message: 'Duplicate attachment id' });
+      attachmentIds.add(a.id);
+      const limb = a.target.limbId ? figure.limbs.find((l) => l.id === a.target.limbId) : undefined;
+      if (a.target.limbId && !limb) {
+        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: 'Attached to an arm that does not exist' });
+      } else if (limb && !ARM_CHAIN[limb.side].has(a.target.jointId)) {
+        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: `"${a.target.jointId}" is not a joint of that arm` });
+      }
+    });
+  });
 
 export const sceneDocumentSchema = z.strictObject({
   showGrid: z.boolean(),
@@ -90,6 +161,8 @@ export const poseDocumentSchema = z.strictObject({
   /** Body model the pose was made on (informational — poses apply to any canonical body). */
   sourceBodyModelId: z.string().max(100).optional(),
   pose: poseDataSchema,
+  /** Poses of additional arms, by limb id; applied to arms with the same id. */
+  limbPoses: z.record(id, poseSchema).optional(),
 });
 
 export type ProjectDocument = z.infer<typeof projectDocumentSchema>;

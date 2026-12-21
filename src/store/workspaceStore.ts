@@ -13,8 +13,14 @@ export type RendererStatus = 'ok' | 'unsupported' | 'lost' | 'failed';
 export type InteractionMode = 'camera' | 'edit';
 export type GizmoSpace = 'local' | 'world';
 export type FigureGizmoMode = 'translate' | 'rotate';
+export type LibraryTab = 'poses' | 'arms' | 'items';
 
-export type Selection = { kind: 'joint'; jointId: CanonicalJointId } | { kind: 'figure' } | null;
+/** A joint of the base rig (no `limbId`) or of an additional arm; the whole figure; or an attached item. */
+export type Selection =
+  | { kind: 'joint'; jointId: CanonicalJointId; limbId?: string }
+  | { kind: 'figure' }
+  | { kind: 'attachment'; id: string }
+  | null;
 
 export interface CameraState {
   position: [number, number, number];
@@ -79,8 +85,9 @@ interface WorkspaceState {
   viewRequest: { view: CameraViewId; token: number } | null;
   /** A pending request to restore an exact camera state (opening a project). */
   cameraRequest: { state: CameraState; token: number } | null;
-  /** Pose library panel (left sidebar on desktop, sheet on mobile). */
+  /** Library panel — poses, arms, items (left sidebar on desktop, sheet on mobile). */
   libraryOpen: boolean;
+  libraryTab: LibraryTab;
   rendererStatus: RendererStatus;
 
   setTheme: (t: Theme) => void;
@@ -99,6 +106,7 @@ interface WorkspaceState {
   requestView: (view: CameraViewId) => void;
   requestCamera: (state: CameraState) => void;
   setLibraryOpen: (open: boolean) => void;
+  setLibraryTab: (tab: LibraryTab) => void;
   setRendererStatus: (s: RendererStatus) => void;
 }
 
@@ -118,6 +126,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   viewRequest: null,
   cameraRequest: null,
   libraryOpen: false,
+  libraryTab: 'poses',
   rendererStatus: 'ok',
 
   setTheme: (theme) => {
@@ -136,6 +145,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   // On narrow screens only one sheet is shown at a time, so the viewport stays dominant.
   setInspectorOpen: (inspectorOpen) => set(inspectorOpen && isNarrow() ? { inspectorOpen, libraryOpen: false } : { inspectorOpen }),
   setLibraryOpen: (libraryOpen) => set(libraryOpen && isNarrow() ? { libraryOpen, inspectorOpen: false } : { libraryOpen }),
+  setLibraryTab: (libraryTab) => set({ libraryTab }),
   setMode: (mode) => set({ mode }),
   // Selecting something opens the inspector so its controls are reachable.
   select: (selection) =>

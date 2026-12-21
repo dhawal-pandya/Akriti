@@ -1,4 +1,5 @@
-import { CANONICAL_JOINTS, mirrorJointId, type CanonicalJointId } from '../../engine/rigging/canonicalRig';
+import { jointAndDescendants, mirrorJointId, type CanonicalJointId } from '../../engine/rigging/canonicalRig';
+import type { Attachment, LimbInstance } from '../../types/figure';
 import type { JointRotation, Pose, PoseData } from '../../types/pose';
 
 /**
@@ -31,13 +32,7 @@ export function mirrorPoseData(data: PoseData): PoseData {
 }
 
 /** The joint and every canonical descendant (e.g. shoulder → elbow, wrist, fingers). */
-export function limbJointIds(id: CanonicalJointId): CanonicalJointId[] {
-  const out = [id];
-  for (let i = 0; i < out.length; i++) {
-    for (const j of CANONICAL_JOINTS) if (j.parent === out[i]) out.push(j.id);
-  }
-  return out;
-}
+export const limbJointIds = jointAndDescendants;
 
 /**
  * Copies one side's limb (the joint and its descendants) onto the other side,
@@ -72,4 +67,36 @@ export function plainPose(pose: Pose): Record<string, JointRotation> {
   const out: Record<string, JointRotation> = {};
   for (const [id, r] of Object.entries(pose)) if (r) out[id] = { x: r.x, y: r.y, z: r.z };
   return out;
+}
+
+// ---- whole-figure mirroring (ADR 0004, 0008) -------------------------------------
+
+/** A limb's attach values are side-symmetric, so mirroring flips its side and re-keys its pose. */
+export function mirrorLimb(limb: LimbInstance): LimbInstance {
+  return { ...limb, side: limb.side === 'L' ? 'R' : 'L', pose: mirrorPose(limb.pose) };
+}
+
+const neg = (n: number) => (n === 0 ? 0 : -n);
+
+/** Reflects an attachment: target joint swaps side, transform is reflected across the mid-plane. */
+export function mirrorAttachment(a: Attachment): Attachment {
+  const { position: [px, py, pz], rotation: [rx, ry, rz], scale } = a.transform;
+  return {
+    ...a,
+    target: { ...a.target, jointId: mirrorJointId(a.target.jointId) },
+    transform: { position: [neg(px), py, pz], rotation: [rx, neg(ry), neg(rz)], scale },
+  };
+}
+
+export interface FigurePoseState {
+  joints: Pose;
+  hips: PoseData['hips'];
+  limbs: LimbInstance[];
+  attachments: Attachment[];
+}
+
+/** The mirror image of the whole figure: base pose, hips, additional arms and attachments. */
+export function mirrorFigure(state: FigurePoseState): FigurePoseState {
+  const { joints, hips } = mirrorPoseData({ joints: state.joints, hips: state.hips });
+  return { joints, hips, limbs: state.limbs.map(mirrorLimb), attachments: state.attachments.map(mirrorAttachment) };
 }

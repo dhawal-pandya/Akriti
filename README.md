@@ -3,7 +3,7 @@
 A browser-based 3D posing and composition studio for human figures and Hindu
 deity representations. Runs entirely in the browser: no backend, no account.
 
-> **Status:** Phase 2 complete (posing, presets, projects). Live: https://dhawal-pandya.github.io/Akriti/ · See [docs/PHASES.md](docs/PHASES.md).
+> **Status:** Phase 3 complete (posing, presets, projects, multi-arm figures, hair/headwear/held objects). Live: https://dhawal-pandya.github.io/Akriti/ · See [docs/PHASES.md](docs/PHASES.md).
 
 ## Quick start
 

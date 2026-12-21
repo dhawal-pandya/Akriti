@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { detectWebGL } from '../../engine/rendering/webgl';
 import { useFigureStore } from '../../store/figureStore';
-import { useWorkspaceStore } from '../../store/workspaceStore';
+import { useWorkspaceStore, type Selection } from '../../store/workspaceStore';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { ModeSwitch } from './ModeSwitch';
 import { ViewportControls } from './ViewportControls';
@@ -9,6 +9,14 @@ import { ViewportStatus } from './ViewportStatus';
 
 // The 3D stack is code-split so the shell paints before three.js downloads.
 const Viewport = lazy(() => import('../../engine/scene/Viewport').then((m) => ({ default: m.Viewport })));
+
+/** `jointId`, `limbId/jointId`, `figure` or `attachment:id` (read by e2e tests). */
+function selectionKey(selection: Selection): string {
+  if (!selection) return '';
+  if (selection.kind === 'joint') return selection.limbId ? `${selection.limbId}/${selection.jointId}` : selection.jointId;
+  if (selection.kind === 'attachment') return `attachment:${selection.id}`;
+  return 'figure';
+}
 
 export function WorkspaceViewport() {
   const webgl = useMemo(() => detectWebGL(), []);
@@ -19,6 +27,8 @@ export function WorkspaceViewport() {
   const pose = useFigureStore((s) => s.pose);
   const transform = useFigureStore((s) => s.transform);
   const hips = useFigureStore((s) => s.hips);
+  const limbs = useFigureStore((s) => s.limbs);
+  const attachments = useFigureStore((s) => s.attachments);
 
   return (
     <section
@@ -28,10 +38,12 @@ export function WorkspaceViewport() {
       data-model-status={modelStatus}
       data-camera={JSON.stringify(camera)}
       data-mode={mode}
-      data-selection={selection ? (selection.kind === 'joint' ? selection.jointId : 'figure') : ''}
+      data-selection={selectionKey(selection)}
       data-pose={JSON.stringify(pose)}
       data-figure-transform={JSON.stringify(transform)}
       data-hips={JSON.stringify(hips)}
+      data-limbs={JSON.stringify(limbs)}
+      data-attachments={JSON.stringify(attachments)}
       className="relative min-h-0 min-w-0 flex-1 bg-viewport"
     >
       {webgl === 'none' ? (

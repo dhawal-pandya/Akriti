@@ -30,6 +30,8 @@ export interface RigBinding {
   rest: ReadonlyMap<CanonicalJointId, Quaternion>;
   /** Rest rotation of each bone's PARENT, relative to the figure root. */
   parentRestInRoot: ReadonlyMap<CanonicalJointId, Quaternion>;
+  /** Rest matrix of each bone relative to the figure root ("figure space" at rest). */
+  restInRoot: ReadonlyMap<CanonicalJointId, Matrix4>;
   /** Pelvis translation support: rest position and figure-space → parent-local mapping. */
   hips: { bone: Bone; restPosition: Vector3; figureToParent: Matrix3 } | null;
   report: RigReport;
@@ -67,10 +69,13 @@ export function bindRig(root: Object3D, mapping: RigMapping): RigBinding {
   const jointOfBone = new Map<Bone, CanonicalJointId>();
   const rest = new Map<CanonicalJointId, Quaternion>();
   const parentRestInRoot = new Map<CanonicalJointId, Quaternion>();
+  const restInRoot = new Map<CanonicalJointId, Matrix4>();
   const mapped: RigReport['mapped'] = [];
   const unmapped: string[] = [];
 
   const allBones = collectBones(root);
+  root.updateMatrixWorld(true);
+  const rootInverse = new Matrix4().copy(root.matrixWorld).invert();
   for (const bone of allBones) {
     const id = lookup.get(normaliseBoneName(bone.name));
     if (id && !bones.has(id)) {
@@ -78,6 +83,7 @@ export function bindRig(root: Object3D, mapping: RigMapping): RigBinding {
       jointOfBone.set(bone, id);
       rest.set(id, bone.quaternion.clone());
       parentRestInRoot.set(id, rotationInRoot(bone.parent, root));
+      restInRoot.set(id, new Matrix4().multiplyMatrices(rootInverse, bone.matrixWorld));
       mapped.push({ id, sourceName: bone.name });
     } else {
       unmapped.push(bone.name);
@@ -108,6 +114,7 @@ export function bindRig(root: Object3D, mapping: RigMapping): RigBinding {
     jointOfBone,
     rest,
     parentRestInRoot,
+    restInRoot,
     hips,
     report: {
       mappingId: mapping.id,

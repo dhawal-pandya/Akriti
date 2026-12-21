@@ -107,3 +107,17 @@ export function mirrorJointId(id: CanonicalJointId): CanonicalJointId {
   if (id.endsWith('.R')) return `${id.slice(0, -2)}.L`;
   return id;
 }
+
+/** The joint and every canonical descendant, parents before children. */
+export function jointAndDescendants(id: CanonicalJointId): CanonicalJointId[] {
+  const out = [id];
+  for (let i = 0; i < out.length; i++) {
+    for (const j of CANONICAL_JOINTS) if (j.parent === out[i]) out.push(j.id);
+  }
+  return out;
+}
+
+/** Joints an additional arm owns: upper arm down to the finger tips (the attach socket replaces the clavicle). */
+export function armChainIds(side: 'L' | 'R'): CanonicalJointId[] {
+  return jointAndDescendants(`upperArm.${side}`);
+}

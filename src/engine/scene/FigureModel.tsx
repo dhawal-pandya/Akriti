@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { MathUtils, SkeletonHelper, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
@@ -13,7 +13,8 @@ import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
 import { registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
-import { FigureManipulator, JointManipulator } from './Manipulators';
+import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
+import { FigureParts, findBodyMesh } from './figureParts';
 import { TestHooks } from './TestHooks';
 
 interface FigureModelProps {
@@ -34,6 +35,8 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const pose = useFigureStore((s) => s.pose);
   const hips = useFigureStore((s) => s.hips);
   const transform = useFigureStore((s) => s.transform);
+  const limbs = useFigureStore((s) => s.limbs);
+  const attachments = useFigureStore((s) => s.attachments);
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
   const select = useWorkspaceStore((s) => s.select);
   const groupRef = useRef<Group>(null);
@@ -60,6 +63,12 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   }, [gltf.scene]);
 
   const binding = useMemo(() => bindRig(root, mapping), [root, mapping]);
+  const skinnedMeshes = useMemo(() => meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh), [meshes]);
+  const bodyMesh = useMemo(() => findBodyMesh(skinnedMeshes, binding), [skinnedMeshes, binding]);
+  // Additional arms and attachments: built against this figure's rest rig.
+  const parts = useMemo(() => new FigureParts(binding, bodyMesh), [binding, bodyMesh]);
+  useEffect(() => () => parts.dispose(), [parts]);
+  const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
 
   useLayoutEffect(() => {
     for (const mesh of meshes) {
@@ -80,12 +89,25 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       m.boundingSphere = null;
       m.boundingBox = null;
     }
+    parts.markBoundsDirty();
     invalidate();
-  }, [binding, pose, hips, meshes, invalidate]);
+  }, [binding, pose, hips, meshes, parts, invalidate]);
+
+  // Runs after the material effect above, so extra arms get the body's current material.
+  useLayoutEffect(() => {
+    const material = (bodyMesh?.material as Material | undefined) ?? clayMaterial('skin');
+    if (parts.syncLimbs(limbs, material)) bumpParts();
+    invalidate();
+  }, [parts, limbs, bodyMesh, materialMode, invalidate]);
+
+  useLayoutEffect(() => {
+    parts.syncAttachments(attachments, limbs);
+    invalidate();
+  }, [parts, partsVersion, attachments, limbs, invalidate]);
 
   // Geometry queries for pose actions (e.g. "drop to floor", grounded presets).
   useEffect(() => {
-    const skinned = meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh);
+    const skinned = skinnedMeshes;
     return registerFigureRuntime({
       groundedHipsY: (candidate, candidateHips) => {
         applyPose(binding, candidate, [candidateHips[0], 0, candidateHips[2]]);
@@ -97,7 +119,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         return -lowest;
       },
     });
-  }, [binding, meshes, root]);
+  }, [binding, skinnedMeshes, root]);
 
   useEffect(() => {
     reportModelReady(binding.report);
@@ -111,10 +133,30 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   useEffect(() => () => skeletonHelper.dispose(), [skeletonHelper]);
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    const mesh = e.object as SkinnedMesh;
-    if (!mesh.isSkinnedMesh || !e.face) return;
+    // Raycasts ignore visibility: take the nearest hit on something actually shown.
+    const hit = e.intersections.find((i) => isShown(i.object));
+    if (!hit) return;
     e.stopPropagation();
-    const id = pickJointFromFace(mesh.geometry, mesh.skeleton, e.face, binding.jointOfBone, isSelectableJoint);
+    for (let o: Object3D | null = hit.object; o; o = o.parent) {
+      const attachmentId = o.userData.attachmentId as string | undefined;
+      if (attachmentId) {
+        select({ kind: 'attachment', id: attachmentId });
+        return;
+      }
+    }
+    const limbId = hit.object.userData.limbId as string | undefined;
+    const mesh = hit.object as SkinnedMesh;
+    if (limbId) {
+      const rig = parts.rigs.get(limbId);
+      if (!rig) return;
+      const id = mesh.isSkinnedMesh && hit.face
+        ? pickJointFromFace(mesh.geometry, mesh.skeleton, hit.face, rig.jointOfBone, isSelectableJoint)
+        : (hit.object.userData.jointId as string | undefined);
+      if (id) select({ kind: 'joint', jointId: id, limbId });
+      return;
+    }
+    if (!mesh.isSkinnedMesh || !hit.face) return;
+    const id = pickJointFromFace(mesh.geometry, mesh.skeleton, hit.face, binding.jointOfBone, isSelectableJoint);
     if (id) select({ kind: 'joint', jointId: id });
   };
 
@@ -131,9 +173,15 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         <primitive object={root} />
       </group>
       {showSkeleton && <primitive object={skeletonHelper} />}
-      <JointManipulator binding={binding} />
+      <JointManipulator parts={parts} version={partsVersion} />
+      <AttachmentManipulator parts={parts} />
       <FigureManipulator figure={groupRef} />
-      <TestHooks binding={binding} />
+      <TestHooks parts={parts} />
     </>
   );
+}
+
+function isShown(o: Object3D | null): boolean {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
 }

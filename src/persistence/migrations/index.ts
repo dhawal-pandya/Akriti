@@ -47,7 +47,21 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * is the first persisted format, so there are no steps yet; each future
  * version adds `MIGRATIONS[n]` converting n → n+1.
  */
-const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Record<string, unknown>> = {};
+const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Record<string, unknown>> = {
+  // v1 → v2: figures gain additional limbs and attachments (none in v1 files).
+  1: (doc) => ({
+    ...doc,
+    version: 2,
+    figures: Array.isArray(doc.figures)
+      ? doc.figures.map((f) => (isObject(f) ? { ...f, limbs: f.limbs ?? [], attachments: f.attachments ?? [] } : f))
+      : doc.figures,
+  }),
+};
+
+/** v1 pose files are v2 files without additional-arm poses. */
+const POSE_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Record<string, unknown>> = {
+  1: (doc) => ({ ...doc, version: 2 }),
+};
 
 function checkEnvelope(raw: unknown, format: string, current: number, noun: string): Record<string, unknown> {
   if (!isObject(raw) || typeof raw.format !== 'string') {
@@ -85,7 +99,12 @@ export function parseProjectDocument(raw: unknown): ProjectDocument {
 }
 
 export function parsePoseDocument(raw: unknown): PoseDocument {
-  const doc = checkEnvelope(raw, POSE_FORMAT, POSE_VERSION, 'pose');
+  let doc = checkEnvelope(raw, POSE_FORMAT, POSE_VERSION, 'pose');
+  for (let v = doc.version as number; v < POSE_VERSION; v++) {
+    const step = POSE_MIGRATIONS[v];
+    if (!step) throw new DocumentError('invalid', `No upgrade path from pose format ${v}.`);
+    doc = step(doc);
+  }
   const result = poseDocumentSchema.safeParse(doc);
   if (!result.success) throw new DocumentError('invalid', `The pose file is damaged or invalid:\n${describeIssues(result.error)}`);
   return result.data;

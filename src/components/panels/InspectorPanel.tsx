@@ -2,6 +2,7 @@ import { enforceLimits } from '../../features/posing/poseActions';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
 import { Segmented } from '../controls/Segmented';
+import { AttachmentInspector } from './AttachmentInspector';
 import { FigureInspector } from './FigureInspector';
 import { JointInspector } from './JointInspector';
 import { JointList } from './JointList';
@@ -45,7 +46,8 @@ export function InspectorPanel() {
 
       {/* Controls for the current selection stay pinned; the list scrolls beneath. */}
       <div className="max-h-[60%] shrink-0 overflow-y-auto overscroll-contain border-b border-line px-4 py-3">
-        {selection?.kind === 'joint' && <JointInspector jointId={selection.jointId} />}
+        {selection?.kind === 'joint' && <JointInspector key={`${selection.limbId ?? ''}/${selection.jointId}`} jointId={selection.jointId} limbId={selection.limbId} />}
+        {selection?.kind === 'attachment' && <AttachmentInspector id={selection.id} />}
         {selection?.kind === 'figure' && <FigureInspector />}
         {!selection && (
           <p className="text-sm text-fg-muted" data-testid="selection-hint">

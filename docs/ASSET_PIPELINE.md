@@ -40,7 +40,34 @@ Result: ~20 MB of source → ~0.8 MB per model.
    maps all required joints with the correct hierarchy and has the declared
    material names.
 
+## Attachable assets (Phase 3)
+
+The starter catalogue (`src/data/assets/catalogue.ts`) holds 11 items:
+
+- Hair: short, long, jata.
+- Headwear: mukut, headband, crescent moon.
+- Held objects: trishul, damaru, lotus, chakra, kapala.
+
+They are **procedural**: built at runtime from three.js primitives in
+`src/engine/attachments/proceduralAssets.ts`, original to Akriti, with no
+files to ship and no licence obligations. Each entry records its source,
+mounts, defaults, licence and description
+([ADR 0008](decisions/0008-attachments-and-asset-catalogue.md)).
+
+**Adding an asset:**
+
+1. Add a builder (or, later, a GLB source).
+2. Add a catalogue entry with a default transform per mount point. Author it
+   for the left side; the right side is mirrored automatically.
+
+Unit tests fail if an entry has no geometry, licence or defaults. No engine
+code changes.
+
+Extra arms need no asset at all: they are cut from the body mesh at runtime
+(ADR 0004).
+
 ## Not yet included
 
-Quaternius hair assets (in the same pack, rigged to the head bone) are a
-natural fit for Phase 3/5 and are already CC0.
+Quaternius hair assets (in the same pack, rigged to the head bone) are CC0.
+They are a candidate for the Phase 5 asset library, replacing or adding to the
+procedural hair.
