@@ -31,16 +31,15 @@ Four layers are kept distinct, as the spec requires:
 | Pose data | `Pose = Partial<Record<CanonicalJointId, {x,y,z}>>` | `{ "forearm.L": { x: 70, y: 0, z: 0 } }` |
 
 Pose values are **offsets from the rest pose** in degrees, so `applyPose` is
-idempotent and "reset joint" means "delete the key".
+idempotent and "reset joint" means "delete the key". Their axis semantics are
+defined by [ADR 0005](0005-joint-frames.md).
 
 ## Consequences
 
 - Unit tests validate the bundled GLBs against the canonical hierarchy (each
   mapped bone's nearest mapped ancestor must be its canonical parent).
-- Rotation axes are currently the **source bone's local axes**. Phase 1 adds a
-  per-joint *joint frame* (anatomical flex/abduct/twist axes and limits) between
-  pose data and bone rotation. Phase 0 findings for the UBC rig: forearm/shin
-  local +X = flexion; forearm local Y = twist; thigh −X = hip flexion;
-  upperArm.L −Z lowers the arm from T-pose.
+- ~~Rotation axes are the source bone's local axes.~~ Superseded in Phase 1 by
+  [ADR 0005](0005-joint-frames.md): rotations are anatomical, side-symmetric
+  values about figure-space axes.
 - Additional arms (ADR 0004) extend pose keys with a limb-instance prefix
   rather than adding canonical joints.

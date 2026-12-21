@@ -3,6 +3,7 @@ import { detectWebGL } from '../../engine/rendering/webgl';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { ErrorBoundary } from '../common/ErrorBoundary';
+import { ModeSwitch } from './ModeSwitch';
 import { ViewportControls } from './ViewportControls';
 import { ViewportStatus } from './ViewportStatus';
 
@@ -13,6 +14,10 @@ export function WorkspaceViewport() {
   const webgl = useMemo(() => detectWebGL(), []);
   const modelStatus = useFigureStore((s) => s.modelStatus);
   const camera = useWorkspaceStore((s) => s.camera);
+  const mode = useWorkspaceStore((s) => s.mode);
+  const selection = useWorkspaceStore((s) => s.selection);
+  const pose = useFigureStore((s) => s.pose);
+  const transform = useFigureStore((s) => s.transform);
 
   return (
     <section
@@ -21,6 +26,10 @@ export function WorkspaceViewport() {
       data-webgl={webgl}
       data-model-status={modelStatus}
       data-camera={JSON.stringify(camera)}
+      data-mode={mode}
+      data-selection={selection ? (selection.kind === 'joint' ? selection.jointId : 'figure') : ''}
+      data-pose={JSON.stringify(pose)}
+      data-figure-transform={JSON.stringify(transform)}
       className="relative min-h-0 min-w-0 flex-1 bg-viewport"
     >
       {webgl === 'none' ? (
@@ -36,6 +45,7 @@ export function WorkspaceViewport() {
             <Viewport />
           </Suspense>
           <ViewportStatus />
+          <ModeSwitch />
           <ViewportControls />
         </ErrorBoundary>
       )}

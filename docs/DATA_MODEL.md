@@ -31,11 +31,32 @@ IDs name the bone segment; labels name the joint the user perceives.
 type Pose = Partial<Record<CanonicalJointId, { x: number; y: number; z: number }>>;
 ```
 
-- Degrees, XYZ Euler order, **offset from the rig's rest pose**.
-- Missing key ⇒ joint at rest. `{}` is the rest pose.
-- Currently axes are the bone's local axes; Phase 1 introduces anatomical
-  joint frames (the stored format will gain a version field before any pose is
-  persisted, in Phase 2).
+- Degrees, **offset from the rig's rest pose**, sparse (a joint at rest has no key; `{}` is the rest pose).
+- **Anatomical and side-symmetric** ([ADR 0005](decisions/0005-joint-frames.md)):
+  each axis has a per-joint meaning and positive direction, identical on L and R.
+
+| Joint | x | y | z |
+|---|---|---|---|
+| pelvis | Tilt forward / back | Turn left / right | Lean left / right |
+| spine1–3, neck, head | Bend forward / back | Turn left / right | Tilt left / right |
+| clavicle | Twist | Forward / back | Shrug up / down |
+| upperArm (shoulder) | Twist | Swing forward / back | Raise / lower |
+| forearm (elbow) | Twist | Bend / straighten | Side bend |
+| hand (wrist) | Twist | Tilt towards thumb / little finger | Flex / extend |
+| thigh (hip) | Swing forward / back | Twist | Out / in |
+| shin (knee) | Bend / straighten | Twist | Side bend |
+| foot (ankle) | Point / flex | Turn out / in | Roll |
+| fingers | Twist | Spread | Curl / extend |
+
+Limits per axis live in `src/engine/rigging/jointFrames.ts`.
+
+## Figure transform
+
+```ts
+interface FigureTransform { position: [x, y, z]; rotation: [x, y, z] } // metres, degrees (XYZ)
+```
+Whole-figure placement, stored separately from the pose and never mixed with
+joint rotations.
 
 ## Body model catalogue entry
 

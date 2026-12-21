@@ -27,29 +27,46 @@
 │   (figure auto-framed    │
 │    to fit portrait)      │
 │                          │
-│  [⟲][skel][grid][mat]    │  floating, thumb-reachable
+│ [Camera|Edit]            │  mode switch, top-left
+│  [⟲][views][skel][grid][mat] │  floating, thumb-reachable
 ├──────────────────────────┤
-│ ▔▔ Inspector sheet ▔▔▔▔  │  bottom sheet, ≤ 60% height, when opened
+│ ▔▔ Inspector sheet ▔▔▔▔  │  below the viewport, ≤ 52% height, when opened
 └──────────────────────────┘
 ```
 
-Planned for later phases: Camera/Edit mode switch as a floating control,
-undo/redo always visible in the top bar, a searchable asset drawer.
+Planned for later phases: undo/redo always visible in the top bar (Phase 2),
+a searchable asset drawer.
 
-## Gestures (current)
+### Inspector placement
 
-| Input | Action |
-|---|---|
-| Mouse left-drag | Orbit |
-| Mouse right-drag | Pan |
-| Wheel / middle-drag | Zoom |
-| One-finger drag | Orbit |
-| Two-finger pinch / drag | Zoom + pan |
+- Desktop: right sidebar. Mobile: a sheet **below** the viewport (not over it),
+  so the figure stays fully visible while posing.
+- Controls for the current selection are **pinned** at the top of the
+  inspector; the joint list, settings and model info scroll beneath.
+
+## Modes and gestures
+
+An explicit **Camera / Edit** switch (top-left of the viewport) decides what a
+one-finger drag does, so camera and joint gestures never compete.
+
+| Input | Camera mode | Edit mode |
+|---|---|---|
+| Tap on figure | Select joint | Select joint |
+| Tap on empty space | Deselect | Deselect |
+| One-finger drag | Orbit | **Only** the gizmo (no camera movement) |
+| Two-finger pinch / drag | Zoom + pan | Zoom + rotate |
+| Mouse left-drag | Orbit | Gizmo if grabbed, otherwise orbit |
+| Mouse right-drag / wheel | Pan / zoom | Pan / zoom |
+| Esc | Deselect | Deselect |
+
+Selection never requires Edit mode: sliders work in either mode, and the joint
+list gives precise selection on small screens. Gizmo handles are larger on
+coarse pointers.
 
 The canvas sets `touch-action: none` and the page sets
 `overscroll-behavior: none` so browser scrolling/pull-to-refresh do not steal
-gestures. Phase 1 adds an explicit **Camera / Edit** mode so joint dragging
-and camera gestures never compete.
+gestures. Inspector sliders use `touch-action: pan-y` so a vertical swipe still scrolls
+the sheet.
 
 ## Touch targets & safe areas
 

@@ -1,9 +1,20 @@
 import { create } from 'zustand';
+import type { CameraViewId } from '../engine/camera/views';
+import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 
 export type Theme = 'light' | 'dark';
 export type MaterialMode = 'clay' | 'textured';
 /** unsupported: no WebGL; lost: context lost at runtime; failed: renderer threw. */
 export type RendererStatus = 'ok' | 'unsupported' | 'lost' | 'failed';
+/**
+ * camera: one-finger drag orbits; no gizmo.
+ * edit: gizmo shown; one-finger drag only manipulates (touch); two fingers move the camera.
+ */
+export type InteractionMode = 'camera' | 'edit';
+export type GizmoSpace = 'local' | 'world';
+export type FigureGizmoMode = 'translate' | 'rotate';
+
+export type Selection = { kind: 'joint'; jointId: CanonicalJointId } | { kind: 'figure' } | null;
 
 export interface CameraState {
   position: [number, number, number];
@@ -42,10 +53,18 @@ interface WorkspaceState {
   showSkeleton: boolean;
   showGrid: boolean;
   inspectorOpen: boolean;
-  /** Last settled camera state (updated when an orbit/pan/zoom gesture ends). */
+  mode: InteractionMode;
+  selection: Selection;
+  gizmoSpace: GizmoSpace;
+  figureGizmoMode: FigureGizmoMode;
+  /** Anatomical joint limits on/off (off allows any rotation for artistic poses). */
+  limitsEnabled: boolean;
+  /** Last settled camera state (updated once camera motion stops). */
   camera: CameraState;
-  /** Incremented to ask the viewport to return the camera to its default. */
+  /** Incremented to ask the viewport to frame the figure from the default angle. */
   cameraResetToken: number;
+  /** A pending request to move the camera to a named view. */
+  viewRequest: { view: CameraViewId; token: number } | null;
   rendererStatus: RendererStatus;
 
   setTheme: (t: Theme) => void;
@@ -54,8 +73,14 @@ interface WorkspaceState {
   toggleSkeleton: () => void;
   toggleGrid: () => void;
   setInspectorOpen: (open: boolean) => void;
+  setMode: (m: InteractionMode) => void;
+  select: (s: Selection) => void;
+  setGizmoSpace: (s: GizmoSpace) => void;
+  setFigureGizmoMode: (m: FigureGizmoMode) => void;
+  setLimitsEnabled: (on: boolean) => void;
   setCamera: (c: CameraState) => void;
   requestCameraReset: () => void;
+  requestView: (view: CameraViewId) => void;
   setRendererStatus: (s: RendererStatus) => void;
 }
 
@@ -65,8 +90,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   showSkeleton: false,
   showGrid: true,
   inspectorOpen: false,
+  mode: 'camera',
+  selection: null,
+  gizmoSpace: 'local',
+  figureGizmoMode: 'translate',
+  limitsEnabled: true,
   camera: DEFAULT_CAMERA,
   cameraResetToken: 0,
+  viewRequest: null,
   rendererStatus: 'ok',
 
   setTheme: (theme) => {
@@ -83,7 +114,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   toggleSkeleton: () => set((s) => ({ showSkeleton: !s.showSkeleton })),
   toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  setMode: (mode) => set({ mode }),
+  // Selecting something opens the inspector so its controls are reachable.
+  select: (selection) => set(selection ? { selection, inspectorOpen: true } : { selection }),
+  setGizmoSpace: (gizmoSpace) => set({ gizmoSpace }),
+  setFigureGizmoMode: (figureGizmoMode) => set({ figureGizmoMode }),
+  setLimitsEnabled: (limitsEnabled) => set({ limitsEnabled }),
   setCamera: (camera) => set({ camera }),
   requestCameraReset: () => set((s) => ({ cameraResetToken: s.cameraResetToken + 1 })),
+  requestView: (view) => set((s) => ({ viewRequest: { view, token: (s.viewRequest?.token ?? 0) + 1 } })),
   setRendererStatus: (rendererStatus) => set({ rendererStatus }),
 }));

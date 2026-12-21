@@ -1,14 +1,18 @@
 import { useGLTF } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo } from 'react';
-import { SkeletonHelper, type Material, type Mesh, type Object3D } from 'three';
+import { useThree, type ThreeEvent } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { MathUtils, SkeletonHelper, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
-import type { MaterialMode } from '../../store/workspaceStore';
+import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
 import { clayMaterial } from '../materials/figureMaterials';
+import { pickJointFromFace } from '../picking/jointPicking';
+import { isSelectableJoint } from '../rigging/jointFrames';
 import { applyPose, bindRig } from '../rigging/rigBinding';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
+import { FigureManipulator, JointManipulator } from './Manipulators';
+import { TestHooks } from './TestHooks';
 
 interface FigureModelProps {
   model: BodyModelDef;
@@ -17,15 +21,19 @@ interface FigureModelProps {
 }
 
 /**
- * Renders one figure instance from store state. Reads pose data; never
- * writes it. The loaded glTF is cloned (SkeletonUtils) so several figures can
- * share one cached download while owning independent skeletons.
+ * Renders one figure instance from store state. Reads pose and transform;
+ * user edits flow back only through store actions. The loaded glTF is cloned
+ * (SkeletonUtils) so several figures can share one cached download while
+ * owning independent skeletons.
  */
 export function FigureModel({ model, materialMode, showSkeleton }: FigureModelProps) {
   const gltf = useGLTF(bodyModelUrl(model));
   const invalidate = useThree((s) => s.invalidate);
   const pose = useFigureStore((s) => s.pose);
+  const transform = useFigureStore((s) => s.transform);
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
+  const select = useWorkspaceStore((s) => s.select);
+  const groupRef = useRef<Group>(null);
 
   const mapping = RIG_MAPPINGS[model.rigMappingId];
   if (!mapping) throw new Error(`No rig mapping "${model.rigMappingId}" for model ${model.id}`);
@@ -37,8 +45,8 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     root.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
-      // Posed limbs can leave the rest-pose bounding sphere; skip culling
-      // rather than recomputing bounds every pose change (only ~3 meshes).
+      // Posed limbs can leave the rest-pose bounds; skip culling rather than
+      // recomputing bounds on every pose change (only ~3 meshes per figure).
       mesh.frustumCulled = false;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -62,8 +70,15 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
 
   useLayoutEffect(() => {
     applyPose(binding, pose);
+    // Picking raycasts use the skinned bounds; let them recompute lazily (on tap only).
+    // (three's runtime recomputes when these are null; its typings omit null.)
+    for (const mesh of meshes) {
+      const m = mesh as unknown as { boundingSphere: unknown; boundingBox: unknown };
+      m.boundingSphere = null;
+      m.boundingBox = null;
+    }
     invalidate();
-  }, [binding, pose, invalidate]);
+  }, [binding, pose, meshes, invalidate]);
 
   useEffect(() => {
     reportModelReady(binding.report);
@@ -76,10 +91,30 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   }, [root]);
   useEffect(() => () => skeletonHelper.dispose(), [skeletonHelper]);
 
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    const mesh = e.object as SkinnedMesh;
+    if (!mesh.isSkinnedMesh || !e.face) return;
+    e.stopPropagation();
+    const id = pickJointFromFace(mesh.geometry, mesh.skeleton, e.face, binding.jointOfBone, isSelectableJoint);
+    if (id) select({ kind: 'joint', jointId: id });
+  };
+
+  const [rx, ry, rz] = transform.rotation;
   return (
-    <group name={`figure:${model.id}`}>
-      <primitive object={root} />
+    <>
+      <group
+        ref={groupRef}
+        name={`figure:${model.id}`}
+        position={transform.position}
+        rotation={[MathUtils.degToRad(rx), MathUtils.degToRad(ry), MathUtils.degToRad(rz)]}
+        onClick={handleClick}
+      >
+        <primitive object={root} />
+      </group>
       {showSkeleton && <primitive object={skeletonHelper} />}
-    </group>
+      <JointManipulator binding={binding} />
+      <FigureManipulator figure={groupRef} />
+      <TestHooks binding={binding} />
+    </>
   );
 }

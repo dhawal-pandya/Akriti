@@ -2,7 +2,7 @@
 
 ```text
 PHASE: 0 — Foundation and technical validation
-STATUS: COMPLETE (Pages workflow in place; live deployment pending first push to GitHub)
+STATUS: COMPLETE — live at https://dhawal-pandya.github.io/Akriti/
 ```
 
 ## Implemented
@@ -38,7 +38,7 @@ Verified manually (screenshots at 1280×800 dark/light and Pixel 7 light/dark) a
 | Criterion | Result |
 |---|---|
 | Production build succeeds | **PASS** |
-| GitHub Pages deployment works under a repository subpath | **PENDING FIRST PUSH**: subpath build + serving verified in e2e; `gh-pages` workflow written and its publish step simulated locally (build-only files, single commit); not yet run on GitHub |
+| GitHub Pages deployment works under a repository subpath | **PASS**: workflow run succeeded; `gh-pages` holds one commit of build files only; https://dhawal-pandya.github.io/Akriti/ loads the figure with zero console errors (desktop + Pixel 7, verified in a real headless browser) |
 | Human model loads | **PASS** |
 | Camera can orbit, pan and zoom | **PASS** (mouse + emulated touch) |
 | No backend or runtime API dependency | **PASS** (e2e asserts zero foreign-origin requests) |

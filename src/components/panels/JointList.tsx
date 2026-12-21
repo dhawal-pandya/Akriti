@@ -1,0 +1,66 @@
+import { CANONICAL_JOINT_MAP } from '../../engine/rigging/canonicalRig';
+import { useFigureStore } from '../../store/figureStore';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+
+/** Body regions for the joint list (anatomical order, not file order). */
+const REGIONS: { label: string; joints: string[] }[] = [
+  { label: 'Torso & head', joints: ['pelvis', 'spine1', 'spine2', 'spine3', 'neck', 'head'] },
+  { label: 'Left arm', joints: ['clavicle.L', 'upperArm.L', 'forearm.L', 'hand.L'] },
+  { label: 'Right arm', joints: ['clavicle.R', 'upperArm.R', 'forearm.R', 'hand.R'] },
+  { label: 'Left leg', joints: ['thigh.L', 'shin.L', 'foot.L'] },
+  { label: 'Right leg', joints: ['thigh.R', 'shin.R', 'foot.R'] },
+];
+
+/** "Left shoulder" → "Shoulder" (the region heading already says which side). */
+function shortLabel(id: string): string {
+  const label = CANONICAL_JOINT_MAP.get(id)?.label.replace(/^(Left|Right) /, '') ?? id;
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Selecting from a list is precise on small screens and accessible by keyboard. */
+export function JointList() {
+  const selection = useWorkspaceStore((s) => s.selection);
+  const select = useWorkspaceStore((s) => s.select);
+  const pose = useFigureStore((s) => s.pose);
+  const selectedId = selection?.kind === 'joint' ? selection.jointId : null;
+
+  const item = (active: boolean) =>
+    `flex h-9 w-full items-center justify-between rounded-md px-2 text-left text-sm ${
+      active ? 'bg-surface-active text-accent' : 'text-fg hover:bg-surface-hover'
+    }`;
+
+  return (
+    <nav aria-label="Joints" className="space-y-3" data-testid="joint-list">
+      <button
+        type="button"
+        data-testid="select-figure"
+        aria-pressed={selection?.kind === 'figure'}
+        onClick={() => select({ kind: 'figure' })}
+        className={item(selection?.kind === 'figure')}
+      >
+        Whole figure
+      </button>
+      {REGIONS.map((region) => (
+        <div key={region.label}>
+          <h4 className="mb-1 px-2 text-xs font-medium uppercase tracking-wider text-fg-subtle">{region.label}</h4>
+          <ul className="grid grid-cols-2 gap-0.5">
+            {region.joints.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  data-testid={`joint-${id}`}
+                  aria-pressed={selectedId === id}
+                  onClick={() => select({ kind: 'joint', jointId: id })}
+                  className={item(selectedId === id)}
+                >
+                  <span className="truncate">{shortLabel(id)}</span>
+                  {pose[id] && <span aria-label="posed" className="ml-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}

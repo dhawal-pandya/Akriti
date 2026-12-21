@@ -1,0 +1,189 @@
+import { expect, test, type Page } from '@playwright/test';
+import { canvasSnapshot, readCamera, viewportCentre, waitForCameraChange } from './helpers';
+
+/**
+ * Phase 1 acceptance tests: the core posing engine on the real figure.
+ * `?e2e` installs read-only hooks that project joints to screen coordinates.
+ */
+
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('./?e2e');
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  await page.waitForFunction(() => !!window.__akritiE2E);
+  return errors;
+}
+
+const viewport = (page: Page) => page.getByTestId('viewport');
+const pose = async (page: Page) => JSON.parse((await viewport(page).getAttribute('data-pose')) ?? '{}');
+const between = (page: Page, a: string, b: string, t: number) =>
+  page.evaluate(([a, b, t]) => window.__akritiE2E!.projectBetween(a as string, b as string, t as number)!, [a, b, t] as const);
+const joint = (page: Page, id: string) => page.evaluate((id) => window.__akritiE2E!.projectJoint(id)!, id);
+
+test.describe('Phase 1 — posing (desktop)', () => {
+  test.skip(({ isMobile }) => isMobile, 'desktop pointer flow');
+
+  test('happy path: select shoulder on the figure, rotate it, bend the elbow and torso, view from another angle', async ({ page }) => {
+    const errors = await open(page);
+
+    // Select by clicking the actual mesh (skin-weight picking).
+    const upperArm = await between(page, 'upperArm.L', 'forearm.L', 0.5);
+    await page.mouse.click(upperArm.x, upperArm.y);
+    await expect(viewport(page)).toHaveAttribute('data-selection', 'upperArm.L');
+    await expect(page.getByTestId('selected-joint-label')).toHaveText('Left shoulder');
+
+    // Gizmo: drag from the centre (free rotation handle) in Edit mode.
+    await page.getByTestId('mode-edit').click();
+    const before = await canvasSnapshot(page);
+    const c = await joint(page, 'upperArm.L');
+    await page.mouse.move(c.x + 3, c.y + 3);
+    await page.mouse.down();
+    await page.mouse.move(c.x + 3, c.y + 90, { steps: 12 });
+    await page.mouse.up();
+    await expect.poll(async () => (await pose(page))['upperArm.L']).toBeTruthy();
+    await expect.poll(async () => (await canvasSnapshot(page)).equals(before)).toBe(false);
+
+    // Inspector sliders write the same state: lower the arm, bend the elbow, bend the torso.
+    await page.getByTestId('axis-z').getByRole('spinbutton').fill('-70');
+    await expect.poll(async () => (await pose(page))['upperArm.L'].z).toBe(-70);
+    await page.getByTestId('joint-forearm.L').click();
+    await page.getByTestId('axis-y').getByRole('spinbutton').fill('90');
+    await page.getByTestId('joint-spine2').click();
+    await page.getByTestId('axis-x').getByRole('spinbutton').fill('20');
+    const posed = await pose(page);
+    expect(posed['forearm.L']).toEqual({ x: 0, y: 90, z: 0 });
+    expect(posed.spine2).toEqual({ x: 20, y: 0, z: 0 });
+
+    // Another camera angle: the pose must not change.
+    const cam = await readCamera(page);
+    await page.getByTestId('views-toggle').click();
+    await page.getByTestId('view-left').click();
+    const left = await waitForCameraChange(page, cam);
+    expect(left.position[0]).toBeGreaterThan(2); // looking at the figure's left side (+X)
+    expect(Math.abs(left.position[2])).toBeLessThan(0.05);
+    expect(await pose(page)).toEqual(posed);
+
+    expect(errors).toEqual([]);
+  });
+
+  test('every named view moves the camera and preserves the pose', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('inspector-toggle').click();
+    await page.getByTestId('joint-head').click();
+    await page.getByTestId('axis-y').getByRole('spinbutton').fill('30');
+    const posed = await pose(page);
+    for (const view of ['front', 'back', 'right', 'top', 'bottom', 'front-left', 'front-right']) {
+      const cam = await readCamera(page);
+      await page.getByTestId('views-toggle').click();
+      await page.getByTestId(`view-${view}`).click();
+      const after = await waitForCameraChange(page, cam);
+      if (view === 'top') expect(after.position[1]).toBeGreaterThan(after.target[1] + 2);
+      if (view === 'bottom') expect(after.position[1]).toBeLessThan(after.target[1] - 2);
+      if (view === 'back') expect(after.position[2]).toBeLessThan(-2);
+      expect(await pose(page)).toEqual(posed);
+    }
+  });
+
+  test('reset joint and reset limb', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('inspector-toggle').click();
+    await page.getByTestId('joint-upperArm.R').click();
+    await page.getByTestId('axis-z').getByRole('spinbutton').fill('40');
+    await page.getByTestId('joint-forearm.R').click();
+    await page.getByTestId('axis-y').getByRole('spinbutton').fill('60');
+    await page.getByTestId('reset-joint').click();
+    expect(await pose(page)).toEqual({ 'upperArm.R': { x: 0, y: 0, z: 40 } });
+    await page.getByTestId('joint-forearm.R').click();
+    await page.getByTestId('axis-y').getByRole('spinbutton').fill('60');
+    await page.getByTestId('joint-upperArm.R').click();
+    await page.getByTestId('reset-limb').click();
+    expect(await pose(page)).toEqual({});
+  });
+
+  test('limits clamp; turning them off allows extreme poses', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('inspector-toggle').click();
+    await page.getByTestId('joint-shin.L').click();
+    await page.getByTestId('axis-x').getByRole('spinbutton').fill('170');
+    expect((await pose(page))['shin.L'].x).toBe(150);
+    await page.getByTestId('limits-toggle').uncheck();
+    await page.getByTestId('axis-x').getByRole('spinbutton').fill('170');
+    expect((await pose(page))['shin.L'].x).toBe(170);
+  });
+
+  test('whole-figure move/rotate does not change joint rotations', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('inspector-toggle').click();
+    await page.getByTestId('joint-neck').click();
+    await page.getByTestId('axis-x').getByRole('spinbutton').fill('15');
+    const posed = await pose(page);
+    await page.getByTestId('select-figure').click();
+    await page.getByTestId('figure-position-x').getByRole('spinbutton').fill('1');
+    await page.getByTestId('figure-rotation-y').getByRole('spinbutton').fill('90');
+    const t = JSON.parse((await viewport(page).getAttribute('data-figure-transform'))!);
+    expect(t).toEqual({ position: [1, 0, 0], rotation: [0, 90, 0] });
+    expect(await pose(page)).toEqual(posed);
+
+    // "Front" follows the figure: rotated 90° about Y, its front faces +X.
+    const cam = await readCamera(page);
+    await page.getByTestId('views-toggle').click();
+    await page.getByTestId('view-front').click();
+    const front = await waitForCameraChange(page, cam);
+    expect(front.position[0] - front.target[0]).toBeGreaterThan(2);
+    expect(front.target[0]).toBeCloseTo(1, 2);
+  });
+
+  test('clicking empty space deselects', async ({ page }) => {
+    await open(page);
+    const p = await between(page, 'thigh.R', 'shin.R', 0.5);
+    await page.mouse.click(p.x, p.y);
+    await expect(viewport(page)).toHaveAttribute('data-selection', 'thigh.R');
+    const { box } = await viewportCentre(page);
+    await page.mouse.click(box.x + 40, box.y + box.height / 2);
+    await expect(viewport(page)).toHaveAttribute('data-selection', '');
+  });
+});
+
+test.describe('Phase 1 — posing (touch)', () => {
+  test.skip(({ isMobile }) => !isMobile, 'touch flow');
+
+  test('tap selects a joint; in Edit mode one finger never moves the camera', async ({ page, context }) => {
+    await open(page);
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: { x: number; y: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, id) => ({ x: Math.round(p.x), y: Math.round(p.y), id })) });
+    const drag = async (from: { x: number; y: number }, dx: number) => {
+      await touch('touchStart', [from]);
+      for (let i = 1; i <= 10; i++) await touch('touchMove', [{ x: from.x + (i * dx) / 10, y: from.y }]);
+      await touch('touchEnd', []);
+    };
+
+    const knee = await between(page, 'shin.L', 'foot.L', 0.3);
+    await page.touchscreen.tap(knee.x, knee.y);
+    await expect(viewport(page)).toHaveAttribute('data-selection', 'shin.L');
+    await expect(page.getByTestId('inspector')).toBeVisible();
+
+    await page.getByTestId('mode-edit').tap();
+    const { box } = await viewportCentre(page);
+    const empty = { x: box.x + 30, y: box.y + 120 };
+    const cam = await readCamera(page);
+    await drag(empty, 150);
+    await page.waitForTimeout(400);
+    expect(await readCamera(page)).toEqual(cam);
+
+    // Camera mode: the same gesture orbits.
+    await page.getByTestId('mode-camera').tap();
+    await drag(empty, 150);
+    await waitForCameraChange(page, cam);
+  });
+
+  test('mobile inspector sliders pose the figure', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('inspector-toggle').tap();
+    await page.getByTestId('joint-upperArm.L').tap();
+    await page.getByTestId('axis-z').getByRole('spinbutton').fill('-75');
+    expect((await pose(page))['upperArm.L'].z).toBe(-75);
+  });
+});

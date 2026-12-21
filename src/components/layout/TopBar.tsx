@@ -43,7 +43,7 @@ export function TopBar() {
         />
         <IconButton
           icon="inspect"
-          label={inspectorOpen ? 'Close rig inspector' : 'Open rig inspector'}
+          label={inspectorOpen ? 'Close inspector' : 'Open inspector'}
           active={inspectorOpen}
           onClick={() => setInspectorOpen(!inspectorOpen)}
           data-testid="inspector-toggle"

@@ -8,9 +8,9 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 
 | # | Phase | Status | Win condition | Report |
 |---|-------|--------|---------------|--------|
-| 0 | Foundation & technical validation | ✅ complete | PASS — live Pages deploy pending first push | [phase-0](phase-reports/phase-0.md) |
-| 1 | Core posing engine | ⏸ | — | — |
-| 2 | Pose library & project persistence | ⏸ | — | — |
+| 0 | Foundation & technical validation | ✅ complete | PASS — live at [dhawal-pandya.github.io/Akriti](https://dhawal-pandya.github.io/Akriti/) | [phase-0](phase-reports/phase-0.md) |
+| 1 | Core posing engine | ✅ complete | PASS | [phase-1](phase-reports/phase-1.md) |
+| 2 | Pose library & project persistence | 🟡 next | — | — |
 | 3 | Modular deity figure system (multi-arm, hair, crowns) | ⏸ | — | — |
 | 4 | Hands, fingers & mudras | ⏸ | — | — |
 | 5 | Accessory & object studio | ⏸ | — | — |
@@ -38,27 +38,48 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | Vitest + React Testing Library unit tests | ✅ |
 | Playwright e2e (desktop + mobile, under `/akriti/` subpath) | ✅ |
 | Subpath-ready build (`BASE_PATH`) | ✅ |
-| GitHub Pages workflow → `gh-pages` branch (build files only, single orphan commit) | ✅ written & simulated locally; first run pending push |
+| GitHub Pages workflow → `gh-pages` branch (build files only, single orphan commit) | ✅ live, verified in a real browser |
 | Docs: PRODUCT, ARCHITECTURE, DATA_MODEL, ASSET_PIPELINE, MOBILE_UX, TESTING, DEPLOYMENT, ADRs | ✅ |
 | Phase report + Git commit | ✅ |
+
+**Live:** https://dhawal-pandya.github.io/Akriti/ (deploys on every push to `main`).
 
 **Open items carried forward:** test on a physical phone and in Safari/Firefox;
 anatomical joint frames (Phase 1); hair assets (Phase 3/5).
 
 ---
 
-## Phase 1 — Core posing engine (next)
+## Phase 1 — Core posing engine ✅
 
 **Happy path:** select a shoulder, rotate the arm, adjust an elbow, change the torso posture, inspect from another angle.
 
 | Task | Status |
 |------|--------|
-| Joint frames: anatomical axes + limits per canonical joint (relaxable) | ⏸ |
-| Joint selection (tap/click on figure + joint list) | ⏸ |
-| Rotation gizmo (direct manipulation) | ⏸ |
-| Inspector sliders (X/Y/Z), same pose state as gizmo | ⏸ |
-| Reset joint | ⏸ |
-| Whole-body position / rotation | ⏸ |
-| Camera view presets (front/back/left/right/top/bottom/¾, free) | ⏸ |
-| Camera / Edit mode switch (touch-safe) | ⏸ |
+| Joint frames: anatomical axes + limits per canonical joint (relaxable) | ✅ |
+| Joint selection (tap/click on figure + joint list) | ✅ |
+| Rotation gizmo (direct manipulation) | ✅ |
+| Inspector sliders (X/Y/Z), same pose state as gizmo | ✅ |
+| Reset joint | ✅ |
+| Whole-body position / rotation | ✅ |
+| Camera view presets (front/back/left/right/top/bottom/¾, free) | ✅ |
+| Camera / Edit mode switch (touch-safe) | ✅ |
+| Tests + phase report + commit | ✅ |
+
+**Open items:** fingers selectable (Phase 4); gimbal flip on gizmo near ±90°; focus-selected camera action; physical-device testing.
+
+---
+
+## Phase 2 — Pose library & project persistence 🟡
+
+**Happy path:** load a standing preset, modify the arm, save the project, refresh, reopen and recover the exact pose.
+
+| Task | Status |
+|------|--------|
+| Versioned pose & project schema (Zod) | ⏸ |
+| Pose presets by category (Basic, Everyday, Athletic, Yoga, Dance, Martial arts) | ⏸ |
+| Apply preset (editable afterwards) | ⏸ |
+| Undo / redo | ⏸ |
+| Reset pose, mirror pose | ⏸ |
+| IndexedDB projects: named, list, rename, duplicate, delete, autosave, recovery | ⏸ |
+| JSON import / export (project + pose-only) with validation | ⏸ |
 | Tests + phase report + commit | ⏸ |

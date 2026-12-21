@@ -44,15 +44,35 @@ describe('bindRig', () => {
 });
 
 describe('applyPose', () => {
-  it('applies offsets relative to rest orientation', () => {
-    const { group } = buildSkeleton(CHAIN);
+  it('rotates about figure axes: the world result does not depend on bone-local axis conventions', () => {
+    // Two rigs with identical rest WORLD orientations but different bone-local
+    // splits (a twist is moved between parent and child).
+    const a = buildSkeleton(CHAIN);
+    const b = buildSkeleton(CHAIN);
+    const twist = new Quaternion().setFromEuler(new Euler(0, MathUtils.degToRad(40), 0));
+    const upperB = b.bones[6]!; // upperarm_l
+    const foreB = b.bones[7]!; // lowerarm_l
+    upperB.quaternion.multiply(twist);
+    foreB.quaternion.premultiply(twist.clone().invert());
+
+    const ba = bindRig(a.group, UE_MANNEQUIN_MAPPING);
+    const bb = bindRig(b.group, UE_MANNEQUIN_MAPPING);
+    const pose = { 'forearm.L': { x: 20, y: 60, z: -10 } };
+    applyPose(ba, pose);
+    applyPose(bb, pose);
+    a.group.updateMatrixWorld(true);
+    b.group.updateMatrixWorld(true);
+
+    const qa = ba.bones.get('forearm.L')!.getWorldQuaternion(new Quaternion());
+    const qb = bb.bones.get('forearm.L')!.getWorldQuaternion(new Quaternion());
+    expect(qa.angleTo(qb)).toBeLessThan(1e-5);
+  });
+
+  it('builds a bone → joint reverse lookup', () => {
+    const { group, bones } = buildSkeleton(CHAIN);
     const binding = bindRig(group, UE_MANNEQUIN_MAPPING);
-    const rest = binding.rest.get('forearm.L')!.clone();
-
-    applyPose(binding, { 'forearm.L': { x: 90, y: 0, z: 0 } });
-
-    const expected = rest.clone().multiply(new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(90), 0, 0)));
-    expect(binding.bones.get('forearm.L')!.quaternion.angleTo(expected)).toBeLessThan(1e-6);
+    expect(binding.jointOfBone.get(bones[7]!)).toBe('forearm.L');
+    expect(binding.jointOfBone.get(bones[9]!)).toBeUndefined();
   });
 
   it('is idempotent — applying the same pose twice gives the same result', () => {

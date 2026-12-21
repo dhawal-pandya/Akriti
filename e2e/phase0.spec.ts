@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { canvasSnapshot, distance, openApp, readCamera, viewportCentre, waitForCameraChange } from './helpers';
+import { distance, openApp, readCamera, viewportCentre, waitForCameraChange } from './helpers';
 
 /**
  * Phase 0 acceptance tests (docs/TESTING.md). Run against a production build
@@ -47,18 +47,6 @@ test.describe('Phase 0 — foundation', () => {
     await expect(page.getByTestId('rig-missing-required')).toHaveText('none');
   });
 
-  test('applies a state-driven pose that visibly deforms the figure, and resets it', async ({ page }) => {
-    await openApp(page);
-    await page.getByTestId('inspector-toggle').click();
-    const rest = await canvasSnapshot(page);
-
-    await page.getByTestId('rig-check-toggle').click();
-    await expect(page.getByTestId('rig-check-toggle')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(async () => (await canvasSnapshot(page)).equals(rest)).toBe(false);
-
-    await page.getByTestId('rig-check-toggle').click();
-    await expect(page.getByTestId('rig-check-toggle')).toHaveAttribute('aria-pressed', 'false');
-  });
 
   test('switches between body models', async ({ page }) => {
     await openApp(page);
@@ -164,7 +152,7 @@ test.describe('Phase 0 — camera (touch)', () => {
     const viewport = page.viewportSize()!;
     expect(viewport.height).toBeGreaterThan(viewport.width);
     await page.getByTestId('inspector-toggle').click();
-    const sheet = await page.getByTestId('rig-inspector').boundingBox();
+    const sheet = await page.getByTestId('inspector').boundingBox();
     expect(sheet).not.toBeNull();
     expect(sheet!.width).toBeGreaterThanOrEqual(viewport.width - 1);
     expect(sheet!.y + sheet!.height).toBeGreaterThanOrEqual(viewport.height - 1);
@@ -187,7 +175,7 @@ test.describe('Phase 0 — resilience', () => {
     await expect(page.getByTestId('renderer-unavailable')).toBeVisible();
     await page.getByTestId('theme-toggle').click();
     await page.getByTestId('inspector-toggle').click();
-    await expect(page.getByTestId('rig-inspector')).toBeVisible();
+    await expect(page.getByTestId('inspector')).toBeVisible();
   });
 
   test('shows a readable error if the model file is missing', async ({ page }) => {

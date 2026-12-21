@@ -41,6 +41,27 @@ inline SVG icon set to avoid dependencies.
 
 The scene never owns composition state (ADR 0003).
 
+## Posing pipeline (Phase 1)
+
+```
+ slider / number field ─┐
+ gizmo (proxy object) ──┼─► poseActions.setJoint(id, rotation)
+ reset joint / limb ────┘        │  clamp to jointFrames limits (if enabled)
+                                 ▼
+                     figureStore.pose (anatomical degrees)
+                                 │
+                FigureModel ─► applyPose: local = P⁻¹ · q(anatomical→figure axes) · P · rest
+```
+
+- **Selection:** tapping the figure raycasts the skinned mesh (three skins
+  vertices during the raycast; cached bounds are cleared after each pose
+  change and recomputed only on tap). The hit triangle's skin weights choose
+  the joint; finger/toe hits resolve to the nearest selectable ancestor.
+- **Gizmo:** drei `TransformControls` drives an invisible proxy at the joint;
+  its world rotation is `parentWorld · P⁻¹ · q`. The proxy is re-synced from
+  the store every frame, so limits are visible while dragging.
+- **Modes:** Camera / Edit (see MOBILE_UX.md). The gizmo shows only in Edit.
+
 ## Source layout
 
 ```
@@ -48,19 +69,21 @@ src/
 ├── app/                 App shell
 ├── components/
 │   ├── common/          ErrorBoundary, Icon, IconButton
-│   ├── layout/          TopBar, WorkspaceViewport, ViewportControls, ViewportStatus
-│   └── panels/          RigInspectorPanel
+│   ├── controls/        AxisSlider, Segmented
+│   ├── layout/          TopBar, WorkspaceViewport, ViewportControls, ViewportStatus, ModeSwitch, ViewsMenu
+│   └── panels/          InspectorPanel, JointInspector, FigureInspector, JointList, RigInfo
+├── features/posing/     poseActions: the single path for all joint edits (limits, reset limb)
 ├── engine/              Rendering & rig logic — no UI
-│   ├── camera/          framing.ts (pure: fit subject to aspect)
+│   ├── camera/          framing.ts (fit subject to aspect), views.ts (named views)
+│   ├── picking/         jointPicking.ts (skin weights → canonical joint)
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
-│   ├── rigging/         canonicalRig, rigMappings, rigBinding (pure three.js)
-│   └── scene/           Viewport, FigureModel, CameraRig (R3F)
+│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding (pure three.js)
+│   └── scene/           Viewport, FigureModel, CameraRig, Manipulators (gizmos), TestHooks
 ├── store/               figureStore, workspaceStore
 ├── data/
 │   ├── models/          body model catalogue (+ licence metadata)
-│   └── presets/         rigCheckPose (Phase 0 validation only)
-└── types/               pose.ts
+└── types/               pose.ts, figure.ts
 scripts/prepare-assets.mjs   source glTF → optimised GLB
 public/models/               committed, optimised GLBs
 e2e/                         Playwright specs

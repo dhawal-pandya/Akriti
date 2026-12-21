@@ -1,5 +1,6 @@
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
+import { ViewsMenu } from './ViewsMenu';
 
 /** Floating viewport toolbar — reachable by thumb on mobile, unobtrusive on desktop. */
 export function ViewportControls() {
@@ -18,6 +19,7 @@ export function ViewportControls() {
       className="pointer-events-auto absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-line bg-surface/90 p-1 shadow-lg backdrop-blur"
     >
       <IconButton icon="reset" label="Reset camera" onClick={requestCameraReset} data-testid="camera-reset" />
+      <ViewsMenu />
       <IconButton icon="bones" label="Show skeleton" active={showSkeleton} onClick={toggleSkeleton} data-testid="skeleton-toggle" />
       <IconButton icon="grid" label="Show grid" active={showGrid} onClick={toggleGrid} data-testid="grid-toggle" />
       <IconButton

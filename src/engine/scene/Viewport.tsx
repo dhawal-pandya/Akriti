@@ -6,6 +6,7 @@ import { useFigureStore } from '../../store/figureStore';
 import { CAMERA_FOV_DEG, DEFAULT_CAMERA, useWorkspaceStore } from '../../store/workspaceStore';
 import { CameraRig } from './CameraRig';
 import { FigureModel } from './FigureModel';
+import { gizmoPress } from './Manipulators';
 
 const THEME_SCENE = {
   dark: { background: '#1f1e1d', cell: '#3a3734', section: '#57514b', shadow: 0.35 },
@@ -62,6 +63,10 @@ export function Viewport() {
         gl.domElement.addEventListener('webglcontextrestored', () => setRendererStatus('ok'));
       }}
       style={{ touchAction: 'none' }}
+      onPointerMissed={() => {
+        // A tap on empty space deselects — unless it was a press on a gizmo handle.
+        if (performance.now() - gizmoPress.at > 400) useWorkspaceStore.getState().select(null);
+      }}
       data-testid="viewport-canvas"
     >
       <color attach="background" args={[colors.background]} />

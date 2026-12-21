@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { MOUSE, TOUCH } from 'three';
+import { MOUSE, TOUCH, Vector3 } from 'three';
 import { getBodyModel } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import {
@@ -12,16 +12,28 @@ import {
   type CameraState,
 } from '../../store/workspaceStore';
 import { frameSubject } from '../camera/framing';
+import { viewDirection } from '../camera/views';
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const SETTLE_MS = 120;
+const TRANSITION_MS = 280;
+/** OrbitControls ignores unknown values: used to disable one-finger orbit in Edit mode. */
+const NO_TOUCH_ACTION = -1 as TOUCH;
+
+interface Transition {
+  fromPos: Vector3;
+  toPos: Vector3;
+  fromTarget: Vector3;
+  toTarget: Vector3;
+  start: number;
+}
 
 /**
- * Orbit / pan / zoom camera. Gesture mapping (see docs/MOBILE_UX.md):
- *  - mouse: left = orbit, right = pan, wheel/middle = zoom
- *  - touch: one finger = orbit, two fingers = pinch-zoom + pan
- * The settled camera state is written to the workspace store once motion
- * stops, so it can later be saved with a project.
+ * Orbit / pan / zoom camera and named views. Gesture mapping (docs/MOBILE_UX.md):
+ *  - Camera mode: one finger orbits; two fingers pinch-zoom + pan.
+ *  - Edit mode:   one finger is reserved for the gizmo; two fingers zoom + rotate.
+ *  - Mouse (both modes): left orbits (the gizmo wins when grabbed), right pans, wheel zooms.
+ * The settled camera state is written to the store once motion stops.
  */
 export function CameraRig() {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -29,45 +41,106 @@ export function CameraRig() {
   const invalidate = useThree((s) => s.invalidate);
   const getThree = useThree((s) => s.get);
   const resetToken = useWorkspaceStore((s) => s.cameraResetToken);
+  const viewRequest = useWorkspaceStore((s) => s.viewRequest);
+  const mode = useWorkspaceStore((s) => s.mode);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const transition = useRef<Transition | null>(null);
+  const firstFrame = useRef(true);
   useEffect(() => () => clearTimeout(settleTimer.current), []);
 
-  // Frame the figure on first mount and whenever a reset is requested — not on
-  // every resize, so a chosen view survives a device rotation.
-  useEffect(() => {
-    const c = controls.current;
-    if (!c) return;
+  /** Fits the figure into view along `direction`, centred on the figure's current position. */
+  const framedState = (direction: [number, number, number]): CameraState => {
     const { width, height } = getThree().size;
-    const figureHeight = getBodyModel(useFigureStore.getState().bodyModelId)?.heightM ?? 1.8;
+    const { bodyModelId, transform } = useFigureStore.getState();
+    const figureHeight = getBodyModel(bodyModelId)?.heightM ?? 1.8;
     const framed = frameSubject({
       height: figureHeight,
       width: figureHeight * 1.05, // T-pose arm span ≈ standing height
+      baseY: transform.position[1],
       aspect: width / height,
       fovDeg: CAMERA_FOV_DEG,
-      direction: DEFAULT_VIEW_DIRECTION,
+      direction,
     });
-    camera.position.set(...framed.position);
-    c.target.set(...framed.target);
-    c.update();
-    clearTimeout(settleTimer.current);
-    setCamera(framed);
-    invalidate();
-  }, [resetToken, camera, getThree, invalidate, setCamera]);
+    const [ox, , oz] = transform.position;
+    return {
+      position: [round(framed.position[0] + ox), framed.position[1], round(framed.position[2] + oz)],
+      target: [round(framed.target[0] + ox), framed.target[1], round(framed.target[2] + oz)],
+    };
+  };
 
-  // Record the camera once motion settles. Not on "end": damping keeps the
-  // camera moving after the gesture ends, and wheel zoom has no drag phase.
-  const handleChange = () => {
+  const moveTo = (state: CameraState, animate: boolean) => {
+    const c = controls.current;
+    if (!c) return;
+    if (!animate) {
+      transition.current = null;
+      camera.position.set(...state.position);
+      c.target.set(...state.target);
+      c.update();
+      clearTimeout(settleTimer.current);
+      setCamera(state);
+    } else {
+      // Drain any damping momentum left by the last gesture first; otherwise it
+      // keeps nudging the camera during and after the transition, and "reset"
+      // would not land exactly on the default view.
+      for (let i = 0; i < 120; i++) c.update();
+      transition.current = {
+        fromPos: camera.position.clone(),
+        toPos: new Vector3(...state.position),
+        fromTarget: c.target.clone(),
+        toTarget: new Vector3(...state.target),
+        start: performance.now(),
+      };
+    }
+    invalidate();
+  };
+
+  // Default framing on first mount (instant) and on "reset camera" (animated).
+  useEffect(() => {
+    moveTo(framedState(DEFAULT_VIEW_DIRECTION), !firstFrame.current);
+    firstFrame.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on reset requests only
+  }, [resetToken]);
+
+  useEffect(() => {
+    if (!viewRequest) return;
+    const rotation = useFigureStore.getState().transform.rotation;
+    moveTo(framedState(viewDirection(viewRequest.view, rotation)), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on view requests only
+  }, [viewRequest]);
+
+  useFrame(() => {
+    const t = transition.current;
+    const c = controls.current;
+    if (!t || !c) return;
+    const k = Math.min(1, (performance.now() - t.start) / TRANSITION_MS);
+    const e = 1 - (1 - k) ** 3; // ease-out cubic
+    camera.position.lerpVectors(t.fromPos, t.toPos, e);
+    c.target.lerpVectors(t.fromTarget, t.toTarget, e);
+    c.update();
+    if (k < 1) {
+      invalidate();
+    } else {
+      transition.current = null;
+      handleChange(); // record the final state
+    }
+  });
+
+  function handleChange() {
     clearTimeout(settleTimer.current);
     settleTimer.current = setTimeout(() => {
       const c = controls.current;
-      if (!c) return;
-      const state: CameraState = {
+      if (!c || transition.current) return;
+      setCamera({
         position: [round(camera.position.x), round(camera.position.y), round(camera.position.z)],
         target: [round(c.target.x), round(c.target.y), round(c.target.z)],
-      };
-      setCamera(state);
+      });
     }, SETTLE_MS);
+  }
+
+  // A user gesture cancels any running view transition.
+  const handleStart = () => {
+    transition.current = null;
   };
 
   return (
@@ -77,11 +150,11 @@ export function CameraRig() {
       target={DEFAULT_CAMERA.target}
       enableDamping
       dampingFactor={0.15}
-      minDistance={0.4}
+      minDistance={0.3}
       maxDistance={14}
-      maxPolarAngle={Math.PI * 0.98}
       mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
-      touches={{ ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
+      touches={mode === 'edit' ? { ONE: NO_TOUCH_ACTION, TWO: TOUCH.DOLLY_ROTATE } : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
+      onStart={handleStart}
       onChange={handleChange}
     />
   );
