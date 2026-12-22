@@ -59,6 +59,13 @@ Undo and redo are always in the top bar. On phones, the body picker lives in
   and *My bodies*. Sculpting never needs the viewport, so it works the same in
   the bottom sheet. The tab row scrolls sideways when it does not fit.
 
+- **Hair and flowing items** (Phase 5.8): selecting a hair item opens its
+  settings in the inspector: length, volume, curl, wave and flyaways
+  sliders, parting buttons, colour swatches and a custom colour. Wind and
+  Detail follow. Detail defaults to Low on touch screens (fewer strands);
+  Solid turns the drape off. Drapes run in a worker and only when the
+  composition changes, so orbiting stays smooth.
+
 Extra arms also appear in the inspector's joint list as their own sections
 ("Left arm 2": Shoulder / Elbow / Wrist), so every joint is reachable without
 precise taps.

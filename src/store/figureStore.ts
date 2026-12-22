@@ -5,7 +5,7 @@ import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
-import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour } from '../types/figure';
+import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR } from '../types/figure';
 import { normaliseSkin } from '../data/defaults/skinTones';
 
 export type ModelStatus = 'loading' | 'ready' | 'error';
@@ -31,6 +31,8 @@ interface FigureState {
   skin: SkinColour | null;
   /** Body shape on top of the base body (Phase 5.5); null = the stock body. */
   shape: BodyShape | null;
+  /** Wind on hair and flowing items (Phase 5.8); strength 0 = still air. */
+  wind: Wind;
   modelStatus: ModelStatus;
   modelError: string | null;
   rigReport: RigReport | null;
@@ -38,6 +40,7 @@ interface FigureState {
   setBodyModel: (id: string) => void;
   setSkin: (skin: SkinColour | null) => void;
   setShape: (shape: BodyShape | null) => void;
+  setWind: (wind: Wind) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
   setPoseData: (data: PoseData) => void;
@@ -81,6 +84,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   sceneObjects: [],
   skin: null,
   shape: null,
+  wind: STILL_AIR,
   modelStatus: 'loading',
   modelError: null,
   rigReport: null,
@@ -92,6 +96,10 @@ export const useFigureStore = create<FigureState>()((set) => ({
   setShape: (shape) => {
     const next = normaliseShape(shape);
     set((s) => (sameShape(s.shape, next) ? s : { shape: next }));
+  },
+  setWind: (wind) => {
+    const next: Wind = { direction: ((Math.round(wind.direction) % 360) + 360) % 360, strength: Math.min(1, Math.max(0, wind.strength)) };
+    set((s) => (s.wind.direction === next.direction && s.wind.strength === next.strength ? s : { wind: next }));
   },
   setBodyModel: (id) => {
     if (!getBodyModel(id)) throw new Error(`Unknown body model: ${id}`);

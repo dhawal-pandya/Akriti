@@ -3,6 +3,8 @@ import { CANONICAL_RIG_ID, POSE_FORMAT, POSE_VERSION, PROJECT_FORMAT, PROJECT_VE
 import { useFigureStore } from '../../store/figureStore';
 import { useProjectStore } from '../../store/projectStore';
 import { DEFAULT_CAMERA, useWorkspaceStore } from '../../store/workspaceStore';
+import { STILL_AIR } from '../../types/figure';
+import { defaultHairFor } from '../../data/assets/hairStyles';
 import { IDENTITY_TRANSFORM } from '../../types/figure';
 import { measureFigureContacts } from '../posing/contactActions';
 import { plainPose } from '../posing/poseOps';
@@ -43,12 +45,17 @@ export function captureProject(): ProjectDocument {
         attachments: structuredClone(f.attachments),
       },
     ],
-    scene: { showGrid: w.showGrid, materialMode: w.materialMode, objects: structuredClone(f.sceneObjects) },
+    scene: { showGrid: w.showGrid, materialMode: w.materialMode, objects: structuredClone(f.sceneObjects), wind: { ...f.wind } },
     camera: structuredClone(w.camera),
   };
 }
 
-/** A blank project document (rest pose, default body, default scene). */
+/** The default hair for a body, as an attachment (new figures are not bald). */
+export function defaultHair(bodyModelId: string): ProjectDocument['figures'][0]['attachments'][0] {
+  return { id: createId(), assetId: defaultHairFor(bodyModelId), target: { jointId: 'head' }, transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 }, visible: true };
+}
+
+/** A blank project document (rest pose, default body with its default hair, default scene). */
 export function blankProject(name = 'Untitled project'): ProjectDocument {
   const t = nowIso();
   return {
@@ -58,8 +65,8 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     name,
     createdAt: t,
     updatedAt: t,
-    figures: [{ id: createId(), bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [] }],
-    scene: { showGrid: true, materialMode: 'clay', objects: [] },
+    figures: [{ id: createId(), bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(DEFAULT_BODY_MODEL_ID)] }],
+    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR } },
     camera: structuredClone(DEFAULT_CAMERA),
   };
 }
@@ -81,6 +88,7 @@ export function loadIntoStores(doc: ProjectDocument, options: { persisted: boole
     sceneObjects: structuredClone(doc.scene.objects),
     skin: structuredClone(figure.skin),
     shape: structuredClone(figure.shape),
+    wind: { ...doc.scene.wind },
   });
   const w = useWorkspaceStore.getState();
   useWorkspaceStore.setState({ showGrid: doc.scene.showGrid, materialMode: doc.scene.materialMode, selection: null });

@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Euler, MathUtils, Quaternion, SkeletonHelper, Vector3, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { Euler, MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
@@ -27,6 +27,11 @@ import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
 import { FigureParts, findBodyMesh } from './figureParts';
 import { TestHooks } from './TestHooks';
+import { extractColliders, skinMatrices } from '../drape/bodyColliders';
+import { drapeAvailable } from '../drape/drapeClient';
+import { anchorMatrix, capsuleData, PIN_JOINTS } from '../drape/drapeFrames';
+import { DrapeScheduler } from '../drape/drapeScheduler';
+import type { SoftInstance } from './figureParts';
 
 interface FigureModelProps {
   model: BodyModelDef;
@@ -50,6 +55,8 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const attachments = useFigureStore((s) => s.attachments);
   const skinColour = useFigureStore((s) => skinHex(s.skin));
   const shape = useFigureStore((s) => s.shape);
+  const wind = useFigureStore((s) => s.wind);
+  const hairQuality = useWorkspaceStore((s) => s.hairQuality);
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
   const select = useWorkspaceStore((s) => s.select);
   const groupRef = useRef<Group>(null);
@@ -162,9 +169,10 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   );
 
   useLayoutEffect(() => {
+    parts.setHairQuality(hairQuality);
     parts.syncAttachments(attachments, limbs);
     invalidate();
-  }, [parts, partsVersion, fitsVersion, attachments, limbs, invalidate]);
+  }, [parts, partsVersion, fitsVersion, attachments, limbs, hairQuality, invalidate]);
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
   const probe = useMemo(() => {
@@ -288,6 +296,85 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       },
     });
   }, [binding, skinnedMeshes, root, parts, probe, collision, model.id, bodyKey, invalidate]);
+
+  // Hair and flowing items drape on the posed body (Phase 5.8), in the drape worker.
+  const drapeRef = useRef<DrapeScheduler | null>(null);
+  useEffect(() => {
+    if (!drapeAvailable()) return;
+    const restore = () => {
+      const s = useFigureStore.getState();
+      for (const l of s.limbs) parts.rigs.get(l.id)?.applyPose(l.pose);
+      applyPose(binding, s.pose, s.hips);
+      root.updateMatrixWorld(true);
+    };
+    const scheduler = new DrapeScheduler(
+      () => {
+        const items = parts.softItems();
+        if (!items.length) return null;
+        root.updateMatrixWorld(true);
+        const figInv = root.parent ? root.parent.matrixWorld.clone().invert() : new Matrix4();
+        const s = useFigureStore.getState();
+        const limbRigs = s.limbs.filter((l) => l.visible && parts.rigs.has(l.id)).map((l) => ({ id: l.id, side: l.side }));
+        const capsules = placeCapsules(
+          collision,
+          (group, id) => {
+            if (group === 'body') return binding.bones.has(id) ? probe.boneMatrix(id) : null;
+            const bone = parts.rigs.get(group)?.byId.get(id);
+            return bone ? probe.figureMatrixOf(bone) : null;
+          },
+          limbRigs,
+        );
+        const frames: Record<string, number[]> = {};
+        for (const id of PIN_JOINTS) {
+          const rest = binding.restInRoot.get(id);
+          if (rest) frames[id] = anchorMatrix(probe.boneMatrix(id), rest).elements.slice();
+        }
+        const down = new Vector3(0, -1, 0).transformDirection(figInv);
+        const a = MathUtils.degToRad(s.wind.direction);
+        const blow = new Vector3(Math.sin(a), 0, Math.cos(a)).transformDirection(figInv).multiplyScalar(s.wind.strength * 0.9);
+        const instances = new Map<string, SoftInstance>();
+        const reqItems = items.map(({ id, object, soft }) => {
+          instances.set(id, soft);
+          return { id, toFigure: new Matrix4().multiplyMatrices(figInv, object.matrixWorld).elements.slice(), plan: soft.plan };
+        });
+        return {
+          request: {
+            bodyKey,
+            skin: skinMatrices(probe),
+            capsules: capsuleData(capsules),
+            frames,
+            gravity: [down.x, down.y, down.z],
+            wind: [blow.x, blow.y, blow.z],
+            items: reqItems,
+          },
+          instances,
+          colliders: () => {
+            try {
+              return extractColliders(probe, bodyKey);
+            } finally {
+              restore();
+            }
+          },
+        };
+      },
+      (results, instances) => {
+        for (const r of results) {
+          const item = parts.items.get(r.id);
+          if (!item?.soft || item.soft !== instances.get(r.id)) continue;
+          item.soft.render.update(r.chains, r.strands);
+        }
+        invalidate();
+      },
+    );
+    drapeRef.current = scheduler;
+    return () => {
+      scheduler.dispose();
+      if (drapeRef.current === scheduler) drapeRef.current = null;
+    };
+  }, [parts, root, binding, probe, collision, bodyKey, invalidate]);
+  useEffect(() => {
+    drapeRef.current?.request();
+  }, [pose, hips, limbs, attachments, appliedShape, wind, hairQuality, transform, partsVersion, fitsVersion, bodyKey, probe]);
 
   // A reshaped body without fits gets them measured in the browser (debounced: a slider drag fits once, at the end).
   useEffect(() => {

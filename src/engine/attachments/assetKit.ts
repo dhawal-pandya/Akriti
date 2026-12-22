@@ -9,7 +9,7 @@ export const mat = (color: string, roughness: number, metalness = 0, side?: type
   new MeshStandardMaterial({ color, roughness, metalness, ...(side ? { side } : {}) });
 
 export const ASSET_MATERIALS = {
-  hair: mat('#2b221d', 0.85, 0, DoubleSide),
+  hair: Object.assign(mat('#2b221d', 0.85, 0, DoubleSide), { name: 'hair' }),
   gold: mat('#c9a24a', 0.35, 0.75, DoubleSide),
   steel: mat('#aeb4bd', 0.3, 0.8),
   wood: mat('#6b4a2b', 0.7),
@@ -62,6 +62,24 @@ export function tube(points: P3[], radius: number, material: Material, closed = 
   return part(new TubeGeometry(curve, segments, radius, radial, closed), material);
 }
 
+/** A tube narrowing from `radius` at the start to `radius × end` at the tip (locks, tails). */
+export function taperedTube(points: P3[], radius: number, end: number, material: Material, segments = 32, radial = 7) {
+  const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, 'centripetal');
+  const geometry = new TubeGeometry(curve, segments, radius, radial, false);
+  const pos = geometry.getAttribute('position');
+  const c = new Vector3();
+  for (let i = 0; i <= segments; i++) {
+    curve.getPointAt(i / segments, c);
+    const k = 1 + (end - 1) * (i / segments);
+    for (let j = 0; j <= radial; j++) {
+      const v = i * (radial + 1) + j;
+      pos.setXYZ(v, c.x + (pos.getX(v) - c.x) * k, c.y + (pos.getY(v) - c.y) * k, c.z + (pos.getZ(v) - c.z) * k);
+    }
+  }
+  geometry.computeVertexNormals();
+  return part(geometry, material);
+}
+
 /** Evenly spaced points along a smooth curve through `points`. */
 export function spaced(points: P3[], spacing: number, closed = false): { at: Vector3; tangent: Vector3 }[] {
   const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)), closed, 'centripetal');
@@ -72,4 +90,12 @@ export function spaced(points: P3[], spacing: number, closed = false): { at: Vec
     out.push({ at: curve.getPointAt(u), tangent: curve.getTangentAt(u) });
   }
   return out;
+}
+
+const hairMaterials = new Map<string, MeshStandardMaterial>();
+/** Hair material in a colour (shared per colour; never disposed). */
+export function hairMaterial(colour: string): MeshStandardMaterial {
+  let m = hairMaterials.get(colour);
+  if (!m) hairMaterials.set(colour, (m = Object.assign(mat(colour, 0.85, 0, DoubleSide), { name: 'hair' })));
+  return m;
 }

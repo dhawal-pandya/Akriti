@@ -11,6 +11,7 @@ interface AkritiE2EHooks {
   fitInBrowser: () => Promise<{ skull: number; garlands: number; hair: number; grip: number; palm: number; tip: number; timings: Record<string, number>; ms: number }>;
   /** Milliseconds the last contact solve took on the main thread. */
   lastSolveMs: () => number;
+  drapeStats: () => { coarse: number; full: number; failed: number; lastFullMs: number };
   lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
   attachmentWorldScale: (id: string) => number | null;
   body: () => { key: string; measured: boolean } | null;

@@ -1,0 +1,328 @@
+import { CylinderGeometry, Group, Object3D, SphereGeometry, TorusGeometry, type Mesh } from 'three';
+import { handPoints } from '../../data/assets/catalogue';
+import { GARLAND_KINDS, GARLAND_SPEC, garlandPath, type GarlandKind } from '../../data/assets/garlandFits';
+import { HAIR_STYLES, hairSettings, type HairStyle } from '../../data/assets/hairStyles';
+import { skullFit } from '../../data/assets/skullFits';
+import type { HairParams } from '../../types/figure';
+import { ASSET_MATERIALS as M, hairMaterial, part, spaced, taperedTube, tube } from '../attachments/assetKit';
+import { jataTopknot, scalp } from '../attachments/hairBuilders';
+import { GARLAND_OBJECTS } from '../attachments/ornamentBuilders';
+import { strandMesh } from '../attachments/strandHair';
+import { faceZone, hairGuides, strandLayout, type HairQuality } from './hairGuides';
+import type { StrandInput } from './strands';
+import type { SoftChainSpec } from './softChain';
+import { growStrands, strandPoints } from './strands';
+
+/**
+ * Soft parts of catalogue items (Phase 5.8), by builder key: what the drape
+ * engine settles (chains in the item's frame) and how the item is drawn from
+ * the result. Hair, garlands, ropes and cords all go through this one table:
+ * a new soft item is a new entry, no engine change.
+ */
+
+type P3 = [number, number, number];
+
+export interface SoftContext {
+  bodyKey: string;
+  /** Hair settings (hair items). */
+  hair?: HairParams;
+  /** A crown or band sits on the same head (hair grows below it). */
+  underCrown: boolean;
+  quality: HairQuality;
+  /** The hand the item is held in (held items). */
+  side: 'L' | 'R';
+}
+
+/** What the worker needs: plain data. */
+export interface SoftPlan {
+  chains: SoftChainSpec[];
+  strands: StrandInput | null;
+}
+
+export interface SoftRender {
+  object: Group;
+  /** Redraws from settled chains (item frame) and strands (item frame, or null). */
+  update: (chains: Float32Array[], strands: Float32Array | null) => void;
+  /** Frees the item's own geometry and materials. */
+  dispose: () => void;
+}
+
+export interface SoftDef {
+  plan: (ctx: SoftContext) => SoftPlan;
+  render: (ctx: SoftContext, plan: SoftPlan) => SoftRender;
+}
+
+const points = (a: Float32Array): P3[] => Array.from({ length: a.length / 3 }, (_, i) => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!]);
+const flat = (ps: P3[]) => new Float32Array(ps.flat());
+const pin = (rest: Float32Array, index: number, frame = 'item'): SoftChainSpec['pins'][number] => ({ index, frame, local: [rest[index * 3]!, rest[index * 3 + 1]!, rest[index * 3 + 2]!] });
+
+/** Clears and disposes a group's generated geometry (materials are shared). */
+function clear(g: Object3D) {
+  for (const c of [...g.children]) {
+    c.removeFromParent();
+    c.traverse((o) => (o as Mesh).geometry?.dispose?.());
+  }
+}
+
+/** A group whose content is rebuilt from the chains on every update. */
+function rebuilt(build: (chains: P3[][], strands: Float32Array | null) => Object3D[], plan: SoftPlan, fixed: Object3D[] = []): SoftRender {
+  const object = new Group();
+  const live = new Group();
+  object.add(...fixed, live);
+  const update = (chains: Float32Array[], strands: Float32Array | null) => {
+    clear(live);
+    live.add(...build(chains.map(points), strands));
+  };
+  update(
+    plan.chains.map((c) => c.rest),
+    null,
+  );
+  return { object, update, dispose: () => clear(live) };
+}
+
+/** Points resampled at equal spacing along a polyline (open). */
+function resample(ps: P3[], n: number): P3[] {
+  const at = spaced(ps, 1e-3);
+  const out: P3[] = [];
+  for (let i = 0; i < n; i++) {
+    const v = at[Math.round((i / (n - 1)) * (at.length - 1))]!.at;
+    out.push([v.x, v.y, v.z]);
+  }
+  return out;
+}
+
+// ---- garlands ---------------------------------------------------------------
+
+function garland(kind: GarlandKind): SoftDef {
+  return {
+    plan: ({ bodyKey }) => {
+      const loop = garlandPath(bodyKey, kind);
+      const rest = flat(loop);
+      const top = loop[0]![1];
+      const n = loop.length;
+      // What rests on the neck and shoulders stays with the chest; the rest hangs.
+      const pins: SoftChainSpec['pins'] = [];
+      loop.forEach((p, i) => {
+        const restsOnShoulders = p[2] < 0.02 && p[1] > top - 0.06;
+        const serpentBody = kind === 'serpent' && !(i > n * 0.25 && i < n * 0.44);
+        if (restsOnShoulders || serpentBody) pins.push(pin(rest, i));
+      });
+      return { chains: [{ rest, closed: true, radius: GARLAND_SPEC[kind].radius, bend: kind === 'serpent' ? 0.6 : 0.15, pins, pinsOutside: true }], strands: null };
+    },
+    render: (_ctx, plan) => rebuilt(([loop]) => [GARLAND_OBJECTS[kind](loop!)], plan),
+  };
+}
+
+// ---- hair -------------------------------------------------------------------
+
+function hairPlan(style: HairStyle, ctx: SoftContext): SoftPlan {
+  const fit = skullFit(ctx.bodyKey);
+  const params = hairSettings(style.id, ctx.hair);
+  const guides = hairGuides(fit, style, params, ctx.underCrown);
+  const layout = strandLayout(fit, style, guides, ctx.quality);
+  const length = style.length * params.length;
+  const n = guides.chains[0]!.rest.length / 3;
+  return {
+    chains: guides.chains,
+    strands: layout
+      ? {
+          layout,
+          params,
+          length,
+          tieIndex: guides.tieIndex,
+          centre: fit.centre,
+          // About 1.5 cm a drawn segment; finer for curls (a few segments a turn).
+          subdiv: Math.max(1, Math.round(length / (n - 1) / (0.015 * (1 - 0.6 * params.curl)))),
+          face: faceZone(fit),
+          partX: guides.parting ?? 0,
+        }
+      : null,
+  };
+}
+
+
+function hair(style: HairStyle): SoftDef {
+  return {
+    plan: (ctx) => hairPlan(style, ctx),
+    render: (ctx, plan) => {
+      const fit = skullFit(ctx.bodyKey);
+      const params = hairSettings(style.id, ctx.hair);
+      const material = hairMaterial(params.colour);
+      if (style.render === 'strands' && plan.strands) {
+        const s = plan.strands;
+        const n = strandPoints(plan.chains[0]!.rest.length / 3, s.subdiv);
+        const widths = new Float32Array(s.layout.count).map((_, i) => s.layout.rand[i * 3 + 2]!);
+        const ribbons = strandMesh(s.layout.count, n, style.width, widths, params.colour);
+        const object = new Group();
+        object.add(scalp(fit, { extra: style.extra, crown: 0.006 + params.volume * 0.008 }, material), ribbons.mesh);
+        // Until the first drape arrives: strands grown on the rest guides (no collision).
+        const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+        const grow = (chains: Float32Array[]) => {
+          const g = growStrands(s, chains.map((c) => Float64Array.from(c)), identity, null);
+          return Float32Array.from(g);
+        };
+        ribbons.update(grow(plan.chains.map((c) => c.rest)));
+        return {
+          object,
+          update: (chains, strands) => ribbons.update(strands ?? grow(chains)),
+          dispose: () => {
+            object.traverse((o) => (o as Mesh).geometry?.dispose?.());
+            (ribbons.mesh.material as { dispose: () => void }).dispose();
+          },
+        };
+      }
+      if (style.render === 'braids') {
+        const lobe = new SphereGeometry(style.width, 10, 8);
+        return rebuilt(
+          (chains) =>
+            chains.flatMap((c) => {
+              const out: Object3D[] = [];
+              const segs = spaced(c, style.width * 1.1);
+              segs.forEach(({ at }, i) => {
+                const k = 1 - (i / segs.length) * 0.45;
+                const o = part(lobe, material, [at.x + (i % 2 ? 0.006 : -0.006) * k, at.y, at.z], [0, 0, (i % 2 ? 1 : -1) * 0.44], [k * 1.15, k * 0.8, k]);
+                out.push(o);
+              });
+              const tip = c.at(-1)!;
+              out.push(part(new CylinderGeometry(style.width * 0.55, style.width * 0.15, 0.04, 10), material, [tip[0], tip[1] - 0.02, tip[2]]));
+              return out;
+            }),
+          plan,
+          [scalp(fit, {}, material)],
+        );
+      }
+      // Locks: thick tapering ropes (jata keeps its coiled topknot).
+      const fixed = style.id === 'hair-jata' ? [jataTopknot(fit, material)] : [scalp(fit, { extra: style.extra ?? 4 }, material)];
+      return rebuilt((chains) => chains.map((c) => taperedTube(c, style.width, 0.35, material)), plan, fixed);
+    },
+  };
+}
+
+// ---- ropes and cords ----------------------------------------------------------
+
+const PASHA_TAIL: P3[] = [
+  [0, 0.1, 0],
+  [0.005, 0.05, 0],
+  [0, 0, 0],
+  [-0.01, -0.08, 0.01],
+  [0.01, -0.2, 0.02],
+  [0.02, -0.34, 0.02],
+];
+
+const pasha: SoftDef = {
+  plan: () => {
+    const rest = flat(resample(PASHA_TAIL, 16));
+    // Held in the fist: the top of the tail is fixed, the end hangs.
+    return { chains: [{ rest, closed: false, radius: 0.008, bend: 0.35, pins: [0, 1, 2, 3, 4].map((i) => pin(rest, i)) }], strands: null };
+  },
+  render: (_ctx, plan) => {
+    const loop: P3[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const a = -Math.PI / 2 + (i / 16) * Math.PI * 2;
+      loop.push([Math.cos(a) * 0.09, 0.2 + Math.sin(a) * 0.1, Math.sin(a * 2) * 0.01]);
+    }
+    const knot = part(new TorusGeometry(0.012, 0.006, 6, 12), M.rope, [0, 0.1, 0], [Math.PI / 2, 0, 0]);
+    return rebuilt(([tail]) => [tube(tail!, 0.006, M.rope, false, 32)], plan, [tube(loop, 0.006, M.rope, true, 64), knot]);
+  },
+};
+
+/** The damaru's two cords, tied at its waist, each with a striking bead. */
+const damaru: SoftDef = {
+  plan: () => ({
+    chains: [1, -1].map((side) => {
+      const rest = flat(Array.from({ length: 8 }, (_, i): P3 => [side * (0.016 + i * 0.009), -0.004 * i, 0]));
+      return { rest, closed: false, radius: 0.004, bend: 0.1, pins: [pin(rest, 0)] };
+    }),
+    strands: null,
+  }),
+  render: (_ctx, plan) => {
+    const bead = new SphereGeometry(0.008, 10, 8);
+    const drum = [
+      part(new CylinderGeometry(0.05, 0.012, 0.065, 24), M.wood, [0, 0.0325, 0]),
+      part(new CylinderGeometry(0.012, 0.05, 0.065, 24), M.wood, [0, -0.0325, 0]),
+      part(new CylinderGeometry(0.051, 0.051, 0.004, 24), M.ivory, [0, 0.066, 0]),
+      part(new CylinderGeometry(0.051, 0.051, 0.004, 24), M.ivory, [0, -0.066, 0]),
+      part(new TorusGeometry(0.014, 0.004, 6, 16), M.gold, [0, 0, 0], [Math.PI / 2, 0, 0]),
+    ];
+    return rebuilt((chains) => chains.flatMap((c) => [tube(c, 0.0018, M.rope, false, 16, 4), part(bead, M.ivory, c.at(-1)!)]), plan, drum);
+  },
+};
+
+/** A japa mala hanging from the hand: a loop of beads draped over the fingers. */
+const japaMala: SoftDef = {
+  plan: () => {
+    const n = 54;
+    // A long narrow loop below the palm, its top over the fingers.
+    const rest = flat(Array.from({ length: n }, (_, i): P3 => {
+      const a = (i / n) * Math.PI * 2;
+      return [0.03 * Math.sin(a), 0.012 - 0.12 * (1 - Math.cos(a)), 0.018 * Math.sin(a * 2)];
+    }));
+    return { chains: [{ rest, closed: true, radius: 0.006, bend: 0.05, pins: [pin(rest, 0), pin(rest, 1), pin(rest, n - 1)] }], strands: null };
+  },
+  render: (_ctx, plan) => {
+    const bead = new SphereGeometry(0.0055, 8, 6);
+    return rebuilt(
+      ([loop]) => {
+        const g = new Group();
+        g.add(tube(loop!, 0.0012, M.rope, true, 80, 4));
+        for (const { at } of spaced(loop!, 0.012, true)) g.add(part(bead, M.rudraksha, [at.x, at.y, at.z]));
+        const low = loop!.reduce((a, b) => (b[1] < a[1] ? b : a));
+        g.add(part(new SphereGeometry(0.009, 10, 8), M.rudraksha, low));
+        return [g];
+      },
+      plan,
+    );
+  },
+};
+
+/** A flower garland held between the two hands. */
+const heldGarland: SoftDef = {
+  plan: ({ bodyKey, side }) => {
+    const n = 40;
+    const other = side === 'L' ? 'R' : 'L';
+    const grip = handPoints(bodyKey).grip;
+    // The other end in the other hand's grip (mirrored for the right hand).
+    const end: P3 = [other === 'R' ? -grip[0] : grip[0], grip[1], grip[2]];
+    const rest = flat(Array.from({ length: n }, (_, i): P3 => [0, -0.25 * Math.sin((i / (n - 1)) * Math.PI), (i / (n - 1)) * 0.5]));
+    return {
+      chains: [
+        {
+          rest,
+          closed: false,
+          radius: 0.016,
+          bend: 0.15,
+          pins: [
+            { index: 0, frame: 'item', local: [0, 0, 0] },
+            { index: n - 1, frame: `joint:hand.${other}`, local: end },
+          ],
+          betweenPins: true,
+        },
+      ],
+      strands: null,
+    };
+  },
+  render: (_ctx, plan) => {
+    const flower = new SphereGeometry(0.015, 10, 8);
+    return rebuilt(
+      ([c]) => {
+        const g = new Group();
+        g.add(tube(c!, 0.004, M.leaf, false, 60, 4));
+        spaced(c!, 0.024).forEach(({ at }, i) => g.add(part(flower, i % 6 === 0 ? M.hibiscus : M.marigold, [at.x, at.y, at.z], [0, 0, 0], [1, 0.75, 1])));
+        return [g];
+      },
+      plan,
+    );
+  },
+};
+
+export const SOFT_DEFS: Record<string, SoftDef> = {
+  ...Object.fromEntries(GARLAND_KINDS.map((k) => [k, garland(k)])),
+  ...Object.fromEntries(Object.values(HAIR_STYLES).map((s) => [s.id, hair(s)])),
+  pasha,
+  damaru,
+  'japa-mala': japaMala,
+  'held-garland': heldGarland,
+};
+
+/** The builder key of a catalogue source (`procedural:<key>`). */
+export const softKey = (source: string | undefined) => (source?.startsWith('procedural:') ? source.slice(11) : '');

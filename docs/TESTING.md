@@ -10,6 +10,47 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 5.8 coverage (hair & flowing items)
+
+- `src/engine/drape/drape.test.ts` (node, real meshes, both bodies):
+  - six hair styles, rudraksha, mund mala and flower garland draped in
+    standing, bending, kneeling, front kick and star jump. No chain point is
+    more than 4 mm inside the posed skin. No drawn strand point is more than
+    1 cm inside (creases, see ADR 0013);
+  - the same input gives the same drape, byte for byte;
+  - wind along +X moves the hair tips more than 3 cm that way;
+  - gravity along the figure's +Z (lying face down) moves them forward more
+    than 5 cm.
+- `src/features/accessories/hairAndWind.test.ts`:
+  - default hair for each body, and the swap on a body change only while
+    untouched;
+  - hair settings over style defaults, with undo and reset;
+  - every soft catalogue item has a soft definition with a finite plan;
+  - wind is clamped, undoable, and saved and loaded (v6);
+  - v5 files open in still air;
+  - invalid hair or wind is rejected.
+- `e2e/phase58.spec.ts`:
+  - desktop: a new figure has hair; long hair and a rudraksha drape, and
+    drape again on Bending (the full drape arrives, none fail); hair
+    settings, wind, undo/redo, autosave and reload; Solid detail;
+  - desktop: default hair follows the feminine body; a held garland and a
+    japa mala drape;
+  - mobile: hair controls by touch; Low detail by default on a touch screen.
+
+## Manual happy path (Phase 5.8)
+
+1. A new project: the figure has short hair. Items → Long hair and Rudraksha
+   mala.
+2. Poses → Everyday → Bending: the hair falls past the face and the mala
+   hangs away from the chest.
+3. Select the hair: set Length 140 %, Curl 40 %, a colour. In Wind, set
+   Strength 60 % and Direction 90°: hair and mala stream to the figure's
+   left.
+4. Items → Japa mala: it hangs from the hand.
+5. Orbit: the hair is full from every side, and nothing re-drapes while
+   orbiting.
+6. Reload: everything is identical.
+
 ## Phase 5.5 coverage (body types & sculpting)
 
 - `src/engine/rigging/bodyShape.test.ts` (node, real meshes, both bodies).

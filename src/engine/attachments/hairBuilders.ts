@@ -1,4 +1,4 @@
-import { BufferGeometry, CapsuleGeometry, ConeGeometry, Float32BufferAttribute, SphereGeometry, TorusGeometry, type Group } from 'three';
+import { BufferGeometry, CapsuleGeometry, ConeGeometry, Float32BufferAttribute, Group, SphereGeometry, TorusGeometry } from 'three';
 import { HAIR_FALL_EXTRA, hairFall } from '../../data/assets/hairFalls';
 import { hairDepth, hairline, skullFit, skullPoint, skullRadius, type SkullFit } from '../../data/assets/skullFits';
 import { ASSET_MATERIALS as M, DEG, group, part, spaced } from './assetKit';
@@ -65,10 +65,40 @@ function fallGeometry(strands: [number, number, number][][]): BufferGeometry {
   return g;
 }
 
-const scalp = (fit: SkullFit, options: ScalpOptions = {}) => part(scalpGeometry(fit, options), M.hair);
+export const scalp = (fit: SkullFit, options: ScalpOptions = {}, material = M.hair) => part(scalpGeometry(fit, options), material);
 
 /** Height of the hair's crown above the head joint. */
 const crownTop = (fit: SkullFit, crown = 0.012) => fit.centre[1] + skullRadius(fit, 0, 0) + crown;
+
+/** Jata's scalp and coiled topknot (its locks are separate: rigid here, draped in Phase 5.8). */
+export function jataTopknot(fit: SkullFit, material = M.hair): Group {
+  const g = group(scalp(fit, { extra: 8, crown: 0.014 }, material));
+  // Coiled topknot on the crown: stacked rings narrowing upwards.
+  const base = crownTop(fit, 0.014) - 0.004;
+  const rings: [number, number, number][] = [
+    [0.052, 0.022, 0],
+    [0.045, 0.021, 0.03],
+    [0.036, 0.019, 0.057],
+    [0.025, 0.016, 0.08],
+  ];
+  for (const [r, t, y] of rings) g.add(part(new TorusGeometry(r, t, 10, 28), material, [0, base + y, fit.centre[2] - 0.02], [Math.PI / 2, 0, 0]));
+  g.add(part(new SphereGeometry(0.022, 14, 10), material, [0, base + 0.097, fit.centre[2] - 0.02]));
+  return g;
+}
+
+/** Locks radiating from the head (solid fallback for the flowing locks). */
+function radiating(fit: SkullFit, count: number, length: number, lift: number) {
+  const g = new Group();
+  for (let i = 0; i < count; i++) {
+    const phi = 90 + (i * 180) / (count - 1);
+    for (const side of [1, -1]) {
+      const at = skullPoint(fit, 85, side * phi, 0.01);
+      const lock = part(new CapsuleGeometry(0.009, length, 4, 8), M.hair, [at[0] + side * Math.sin((phi * Math.PI) / 180) * length * 0.5, at[1] + lift, at[2] + Math.cos((phi * Math.PI) / 180) * length * 0.5], [0, 0, side * (Math.PI / 2 - lift * 3)]);
+      g.add(lock);
+    }
+  }
+  return g;
+}
 
 export const HAIR_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
   'hair-short': (body) => group(scalp(skullFit(body))),
@@ -77,17 +107,7 @@ export const HAIR_BUILDERS: Record<string, (bodyModelId: string | undefined) => 
 
   'hair-jata': (body) => {
     const fit = skullFit(body);
-    const g = group(scalp(fit, { extra: 8, crown: 0.014 }));
-    // Coiled topknot on the crown: stacked rings narrowing upwards.
-    const base = crownTop(fit, 0.014) - 0.004;
-    const rings: [number, number, number][] = [
-      [0.052, 0.022, 0],
-      [0.045, 0.021, 0.03],
-      [0.036, 0.019, 0.057],
-      [0.025, 0.016, 0.08],
-    ];
-    for (const [r, t, y] of rings) g.add(part(new TorusGeometry(r, t, 10, 28), M.hair, [0, base + y, fit.centre[2] - 0.02], [Math.PI / 2, 0, 0]));
-    g.add(part(new SphereGeometry(0.022, 14, 10), M.hair, [0, base + 0.097, fit.centre[2] - 0.02]));
+    const g = jataTopknot(fit);
     // Locks falling down the back from the nape.
     for (let i = -2; i <= 2; i++) {
       const top = skullPoint(fit, hairline(180 + i * 12, 8) - 10, 180 + i * 12, 0.012);
@@ -130,4 +150,28 @@ export const HAIR_BUILDERS: Record<string, (bodyModelId: string | undefined) => 
     g.add(part(new ConeGeometry(0.012, 0.04, 10), M.hair, [tip[0], tip[1] - 0.02, tip[2]], [Math.PI, 0, 0]));
     return g;
   },
+
+  // Solid fallbacks for the Phase 5.8 strand styles (drawn as strands at any quality but Solid).
+  'hair-curly': (body) => group(scalp(skullFit(body), { extra: 8, crown: 0.035, edge: 0.02 })),
+  'hair-wild': (body) => group(scalp(skullFit(body), { extra: HAIR_FALL_EXTRA }), part(fallGeometry(hairFall(body)), M.hair)),
+  'hair-ponytail': (body) => {
+    const fit = skullFit(body);
+    const tie = skullPoint(fit, 84, 180, 0.02);
+    return group(scalp(fit), part(new CapsuleGeometry(0.02, 0.3, 4, 10), M.hair, [tie[0], tie[1] - 0.17, tie[2] - 0.03], [-10 * DEG, 0, 0]));
+  },
+  'hair-braids': (body) => {
+    const fit = skullFit(body);
+    const g = group(scalp(fit));
+    for (const side of [1, -1]) {
+      const top = skullPoint(fit, hairline(side * 128) - 6, side * 128, 0.016);
+      g.add(part(new CapsuleGeometry(0.016, 0.36, 4, 10), M.hair, [top[0], top[1] - 0.2, top[2]], [0, 0, 0]));
+    }
+    return g;
+  },
+  'hair-locks': (body) => {
+    const fit = skullFit(body);
+    return group(scalp(fit, { extra: 4 }), radiating(fit, 6, 0.32, 0.03));
+  },
 };
+
+export { fallGeometry, crownTop };

@@ -16,6 +16,10 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { refKey } from '../../types/figure';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
+import { SoftItemControls } from './SoftItemControls';
+import { SOFT_DEFS, softKey } from '../../engine/drape/softParts';
+
+const isSoft = (source: string | undefined) => softKey(source) in SOFT_DEFS;
 
 const POSITION_AXES = [
   { i: 1, label: 'Up / down' },
@@ -143,6 +147,7 @@ export function AttachmentInspector({ id }: { id: string }) {
           Delete
         </button>
       </div>
+      {attached && isSoft(asset?.source) && <SoftItemControls item={attached} />}
     </section>
   );
 }

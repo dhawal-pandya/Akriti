@@ -1,7 +1,22 @@
-import { Matrix4, Object3D, Quaternion, Vector3, type Material, type SkinnedMesh } from 'three';
+import { Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type SkinnedMesh } from 'three';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import type { Attachment, JointRef, LimbInstance } from '../../types/figure';
 import { instantiateAsset } from '../attachments/proceduralAssets';
+import { hairMaterial } from '../attachments/assetKit';
+import { HAIR_STYLES, hairSettings } from '../../data/assets/hairStyles';
+import { drapeAvailable } from '../drape/drapeClient';
+import type { HairQuality } from '../drape/hairGuides';
+import { SOFT_DEFS, softKey, type SoftContext, type SoftPlan, type SoftRender } from '../drape/softParts';
+
+/** A soft item's per-instance build (Phase 5.8): what to drape and how to redraw it. */
+export interface SoftInstance {
+  key: string;
+  plan: SoftPlan;
+  render: SoftRender;
+}
+
+/** Headwear that sits on the hair (the hair grows below it). */
+const CROWNS = new Set(['crown-mukut', 'karanda-mukuta', 'headband']);
 import { buildArmTemplate, LimbRig, type ArmTemplate, type JointHandle } from '../rigging/limbRig';
 import type { RigBinding } from '../rigging/rigBinding';
 
@@ -14,7 +29,9 @@ export class FigureParts {
   readonly binding: RigBinding;
   readonly templates: Record<'L' | 'R', ArmTemplate | null>;
   readonly rigs = new Map<string, LimbRig>();
-  readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean }>();
+  readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean; soft?: SoftInstance }>();
+  /** How soft items are drawn ('solid': the static shapes, no drape). */
+  hairQuality: HairQuality = 'medium';
   private readonly baseAnchors = new Map<string, Quaternion>();
 
   /** Body these parts' items are built for (fitted assets are shaped to it): the body id, or `<id>~<shape>`. */
@@ -90,24 +107,57 @@ export class FigureParts {
     const live = new Set(attachments.map((a) => a.id));
     for (const [id, item] of this.items) {
       if (!live.has(id)) {
-        item.anchor.removeFromParent();
+        this.drop(item);
         this.items.delete(id);
       }
     }
+    const crowned = attachments.some((a) => a.visible && !a.target.limbId && a.target.jointId === 'head' && CROWNS.has(a.assetId));
     for (const a of attachments) {
       let item = this.items.get(a.id);
-      if (item && item.assetId !== a.assetId) {
-        item.anchor.removeFromParent();
+      const source = ASSET_MAP.get(a.assetId)?.source;
+      const soft = this.hairQuality !== 'solid' && drapeAvailable() ? SOFT_DEFS[softKey(source)] : undefined;
+      const limb = a.target.limbId ? limbs.find((l) => l.id === a.target.limbId) : undefined;
+      const ctx: SoftContext = {
+        bodyKey: this.bodyModelId ?? '',
+        hair: a.hair,
+        underCrown: crowned && a.target.jointId === 'head',
+        quality: this.hairQuality,
+        side: limb ? limb.side : a.target.jointId.endsWith('.R') ? 'R' : 'L',
+      };
+      // A soft item is built for its settings; a change of settings builds it again.
+      const buildKey = JSON.stringify([a.assetId, soft ? ctx : null, a.hair?.colour ?? null]);
+      if (item && item.object.userData.buildKey !== buildKey) {
+        this.drop(item);
         item = undefined;
       }
       if (!item) {
-        const { object, missing } = instantiateAsset(ASSET_MAP.get(a.assetId)?.source, this.bodyModelId);
+        let object: Object3D;
+        let missing = false;
+        let instance: SoftInstance | undefined;
+        if (soft) {
+          const plan = soft.plan(ctx);
+          const render = soft.render(ctx, plan);
+          object = render.object;
+          instance = { key: softKey(source), plan, render };
+        } else {
+          ({ object, missing } = instantiateAsset(source, this.bodyModelId));
+          // Solid hair takes its colour too.
+          const style = HAIR_STYLES[a.assetId];
+          if (a.hair?.colour || style) {
+            const m = hairMaterial(hairSettings(a.assetId, a.hair).colour);
+            object.traverse((o) => {
+              const mesh = o as Mesh;
+              if (mesh.isMesh && (mesh.material as Material).name === 'hair') mesh.material = m;
+            });
+          }
+        }
+        object.userData.buildKey = buildKey;
         const anchor = new Object3D();
         anchor.name = `attachment-anchor:${a.id}`;
         object.name = `attachment:${a.id}`;
         object.userData.attachmentId = a.id;
         anchor.add(object);
-        item = { anchor, object, assetId: a.assetId, missing };
+        item = { anchor, object, assetId: a.assetId, missing, soft: instance };
         this.items.set(a.id, item);
       }
       const handle = this.resolve(a.target);
@@ -117,7 +167,6 @@ export class FigureParts {
       }
       if (item.anchor.parent !== handle.bone) handle.bone.add(item.anchor);
       item.anchor.quaternion.copy(handle.anchor).invert();
-      const limb = a.target.limbId ? limbs.find((l) => l.id === a.target.limbId) : undefined;
       // Held objects keep their real size on a lengthened/shortened arm.
       item.anchor.scale.setScalar(limb ? 1 / limb.attach.scale : 1);
       const { position, rotation, scale } = a.transform;
@@ -138,14 +187,34 @@ export class FigureParts {
 
   /** Drops every built item, so the next sync builds them again (new fits for the body arrived). */
   rebuildItems(): void {
-    for (const item of this.items.values()) item.anchor.removeFromParent();
+    for (const item of this.items.values()) this.drop(item);
     this.items.clear();
+  }
+
+  /** Sets how soft items are drawn; they are built again on the next sync. */
+  setHairQuality(quality: HairQuality): boolean {
+    if (quality === this.hairQuality) return false;
+    this.hairQuality = quality;
+    return true;
+  }
+
+  /** Soft items attached and shown, for the drape. */
+  softItems(): { id: string; object: Object3D; soft: SoftInstance }[] {
+    const out: { id: string; object: Object3D; soft: SoftInstance }[] = [];
+    for (const [id, item] of this.items) if (item.soft && item.anchor.parent && item.object.visible) out.push({ id, object: item.object, soft: item.soft });
+    return out;
+  }
+
+  /** Removes an item; a soft item's own geometry is freed (catalogue items share theirs). */
+  private drop(item: { anchor: Object3D; soft?: SoftInstance }): void {
+    item.anchor.removeFromParent();
+    if (item.soft) item.soft.render.dispose();
   }
 
   dispose(): void {
     for (const rig of this.rigs.values()) rig.dispose();
     this.rigs.clear();
-    for (const item of this.items.values()) item.anchor.removeFromParent();
+    for (const item of this.items.values()) this.drop(item);
     this.items.clear();
     this.templates.L?.geometry.dispose();
     this.templates.R?.geometry.dispose();

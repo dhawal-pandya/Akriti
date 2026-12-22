@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SHAPE_PARAM_MAP } from '../data/bodies/shapeParams';
 import type { ShapeParamId } from '../types/bodyShape';
+import { HAIR_RANGES } from '../data/assets/hairStyles';
 import { armChainIds, isCanonicalJointId } from '../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../engine/rigging/jointFrames';
 
@@ -12,7 +13,7 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 5;
+export const PROJECT_VERSION = 6;
 export const POSE_VERSION = 3;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
@@ -106,7 +107,23 @@ export const attachmentSchema = z.strictObject({
     scale: finite(0.01, 20, 'Attachment scale'),
   }),
   visible: z.boolean(),
+  /** Hair settings (since version 6, hair items only). */
+  hair: z
+    .strictObject({
+      length: finite(HAIR_RANGES.length[0], HAIR_RANGES.length[1], 'Hair length').optional(),
+      volume: finite(0, 1, 'Hair volume').optional(),
+      curl: finite(0, 1, 'Hair curl').optional(),
+      wave: finite(0, 1, 'Hair wave').optional(),
+      parting: z.enum(['centre', 'left', 'right', 'none']).optional(),
+      colour: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Hair colour must be #rrggbb').optional(),
+      flyaways: finite(0, 1, 'Flyaways').optional(),
+      tie: finite(0, 1, 'Tie height').optional(),
+    })
+    .optional(),
 });
+
+/** Wind on hair and flowing items (since version 6). */
+export const windSchema = z.strictObject({ direction: finite(0, 360, 'Wind direction'), strength: finite(0, 1, 'Wind strength') });
 
 /** Skin colour (since version 4); null = none chosen. */
 export const skinColourSchema = z.discriminatedUnion('mode', [
@@ -173,6 +190,8 @@ export const sceneDocumentSchema = z.strictObject({
   materialMode: z.enum(['clay', 'textured']),
   /** Items standing in the scene on their own (since version 3). */
   objects: z.array(sceneObjectSchema).max(MAX_ATTACHMENTS_IN_FILE),
+  /** Wind (since version 6). */
+  wind: windSchema,
 });
 
 export const projectDocumentSchema = z.strictObject({

@@ -104,10 +104,11 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
     await page.getByTestId('asset-trishul').click();
     await page.getByTestId('asset-crown-mukut').click();
     let its = await items(page);
-    expect(its.map((i) => i.assetId)).toEqual(['trishul', 'crown-mukut']);
-    expect(its[0]!.target).toEqual({ jointId: 'hand.L', limbId: l2.id });
-    expect(its[1]!.target).toEqual({ jointId: 'head' });
-    const trishul = its[0]!.id;
+    // (A new figure starts with its default hair.)
+    expect(its.map((i) => i.assetId)).toEqual(['hair-short', 'trishul', 'crown-mukut']);
+    expect(its[1]!.target).toEqual({ jointId: 'hand.L', limbId: l2.id });
+    expect(its[2]!.target).toEqual({ jointId: 'head' });
+    const trishul = its[1]!.id;
     await expect.poll(() => itemWorld(page, trishul)).not.toBeNull();
 
     // The object stays attached when its parent limb moves.
@@ -213,8 +214,8 @@ test.describe('Phase 3 — mobile', () => {
     await expect.poll(async () => (await limbs(page))[1]!.attach.rotation[2]).toBe(40);
     await openTab(page, 'items', true);
     await page.getByTestId('asset-chakra').tap();
-    const its = await items(page);
-    expect(its[0]!.target.limbId).toBe((await limbs(page))[1]!.id);
+    const chakra = (await items(page)).find((i) => i.assetId === 'chakra');
+    expect(chakra!.target.limbId).toBe((await limbs(page))[1]!.id);
     await expect(page.getByTestId('attachment-inspector')).toBeVisible();
     expect(errors).toEqual([]);
   });

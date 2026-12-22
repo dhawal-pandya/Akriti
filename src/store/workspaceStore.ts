@@ -43,6 +43,21 @@ export const CAMERA_FOV_DEG = 35;
 
 const THEME_KEY = 'akriti.theme';
 const GIZMO_PLACEMENT_KEY = 'akriti.gizmoPlacement';
+const HAIR_QUALITY_KEY = 'akriti.hairQuality';
+
+/** How hair and flowing items are drawn (Phase 5.8): strand counts, or solid shapes without drape. */
+export type HairQualityPref = 'low' | 'medium' | 'high' | 'solid';
+
+function readHairQuality(): HairQualityPref {
+  try {
+    const saved = localStorage.getItem(HAIR_QUALITY_KEY);
+    if (saved === 'low' || saved === 'medium' || saved === 'high' || saved === 'solid') return saved;
+    // Phones and touch tablets: fewer strands.
+    return window.matchMedia?.('(pointer: coarse)').matches ? 'low' : 'medium';
+  } catch {
+    return 'medium';
+  }
+}
 
 function readGizmoPlacement(): GizmoPlacement {
   try {
@@ -92,6 +107,8 @@ interface WorkspaceState {
   itemGizmoMode: ItemGizmoMode;
   /** Anatomical joint limits on/off (off allows any rotation for artistic poses). */
   limitsEnabled: boolean;
+  hairQuality: HairQualityPref;
+  setHairQuality: (q: HairQualityPref) => void;
   /** Last settled camera state (updated once camera motion stops). */
   camera: CameraState;
   /** Incremented to ask the viewport to frame the figure from the default angle. */
@@ -143,6 +160,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   figureGizmoMode: 'translate',
   itemGizmoMode: 'translate',
   limitsEnabled: true,
+  hairQuality: readHairQuality(),
   camera: DEFAULT_CAMERA,
   cameraResetToken: 0,
   viewRequest: null,
@@ -185,6 +203,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setFigureGizmoMode: (figureGizmoMode) => set({ figureGizmoMode }),
   setItemGizmoMode: (itemGizmoMode) => set({ itemGizmoMode }),
   setLimitsEnabled: (limitsEnabled) => set({ limitsEnabled }),
+  setHairQuality: (hairQuality) => {
+    try {
+      localStorage.setItem(HAIR_QUALITY_KEY, hairQuality);
+    } catch {
+      /* storage unavailable — applies for this session */
+    }
+    set({ hairQuality });
+  },
   setCamera: (camera) =>
     set((s) => (sameCamera(s.camera, camera) ? s : { camera })),
   requestCameraReset: () => set((s) => ({ cameraResetToken: s.cameraResetToken + 1 })),

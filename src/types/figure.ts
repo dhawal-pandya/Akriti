@@ -65,7 +65,39 @@ export interface Attachment {
   target: JointRef;
   transform: AttachmentTransform;
   visible: boolean;
+  /** Hair settings (Phase 5.8, hair items only); missing values use the style's defaults. */
+  hair?: HairParams;
 }
+
+/** How a head of hair is grown and draped (Phase 5.8). */
+export interface HairParams {
+  /** Multiplier on the style’s length (0.2–2.5). */
+  length?: number;
+  /** 0 flat … 1 full. */
+  volume?: number;
+  /** 0 straight … 1 tight curls. */
+  curl?: number;
+  /** 0 straight … 1 deep waves. */
+  wave?: number;
+  parting?: 'centre' | 'left' | 'right' | 'none';
+  /** sRGB `#rrggbb`. */
+  colour?: string;
+  /** 0 neat … 1 wild loose strands. */
+  flyaways?: number;
+  /** Where a ponytail is tied: 0 high on the crown … 1 at the nape. */
+  tie?: number;
+}
+
+/** Static wind (Phase 5.8): a frozen moment, for hair and flowing items. */
+export interface Wind {
+  /** Direction the wind blows towards, degrees about the vertical: 0 = +Z (towards the default camera), 90 = +X. */
+  direction: number;
+  /** 0 calm … 1 strong (pushes as hard as gravity pulls). */
+  strength: number;
+}
+
+/** No wind (the default). */
+export const STILL_AIR: Wind = { direction: 90, strength: 0 };
 
 /**
  * A catalogue asset standing on its own in the scene (detached from any body):

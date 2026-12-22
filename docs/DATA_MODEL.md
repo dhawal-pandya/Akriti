@@ -108,8 +108,24 @@ interface Attachment {
   target: { jointId: string; limbId?: string };    // a base joint, or a joint of an extra arm
   transform: { position: Vec3 /* m */; rotation: Vec3 /* °, XYZ */; scale: number };
   visible: boolean;
+  hair?: HairParams;                               // hair items only (Phase 5.8)
+}
+
+interface HairParams {                             // every field optional: missing = the style's default
+  length?: number;    // 0.2–2.5 × the style's length
+  volume?: number;    // 0–1
+  curl?: number;      // 0–1
+  wave?: number;      // 0–1
+  parting?: 'centre' | 'left' | 'right' | 'none';
+  colour?: string;    // #rrggbb
+  flyaways?: number;  // 0–1
+  tie?: number;       // 0–1, tie height of tied styles
 }
 ```
+
+Hair settings change how the hair is grown and draped
+([ADR 0013](decisions/0013-hair-and-flowing-items.md)); the drape itself is
+never saved, because it is recomputed from the composition.
 
 The transform is in the joint's attachment frame: figure axes carried by the
 joint, origin at the joint, turned by the mount on extra arms
@@ -225,11 +241,11 @@ interface CameraState { position: [x, y, z]; target: [x, y, z] }
 Written to `workspaceStore.camera` when camera motion settles; saved with the
 project and restored exactly on open.
 
-## Project document (`akriti.project`, version 5)
+## Project document (`akriti.project`, version 6)
 
 ```jsonc
 {
-  "format": "akriti.project", "version": 5,
+  "format": "akriti.project", "version": 6,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
   "figures": [{                          // exactly one until Phase 6
@@ -243,11 +259,15 @@ project and restored exactly on open.
                 "pose": { "forearm.L": { "x": 0, "y": 90, "z": 0 } } }],
     "attachments": [{ "id": "uuid-b", "assetId": "trishul", "visible": true,
                       "target": { "jointId": "hand.L", "limbId": "uuid-a" },
-                      "transform": { "position": [0.104,-0.0375,0.007], "rotation": [90,0,0], "scale": 1 } }]
+                      "transform": { "position": [0.104,-0.0375,0.007], "rotation": [90,0,0], "scale": 1 } },
+                    { "id": "uuid-d", "assetId": "hair-long", "visible": true, "target": { "jointId": "head" },
+                      "transform": { "position": [0,0,0], "rotation": [0,0,0], "scale": 1 },
+                      "hair": { "length": 1.4, "curl": 0.3, "colour": "#3b2417" } }]
   }],
   "scene": { "showGrid": true, "materialMode": "clay",
              "objects": [{ "id": "uuid-c", "assetId": "shield", "visible": true,
-                           "transform": { "position": [0.4,1.0,0.3], "rotation": [0,0,0], "scale": 1 } }] },
+                           "transform": { "position": [0.4,1.0,0.3], "rotation": [0,0,0], "scale": 1 } }],
+             "wind": { "direction": 90, "strength": 0.5 } },
   "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }
 }
 ```
@@ -261,6 +281,18 @@ upgraded on read by adding empty arrays (`PROJECT_MIGRATIONS[1]`). v2 (Phase 3�
 files have no `scene.objects`; `PROJECT_MIGRATIONS[2]` adds an empty list.
 v3 (Phase 5) files have no `skin`; `PROJECT_MIGRATIONS[3]` sets it to `null`.
 v4 (Phase 5.3) files have no `shape`; `PROJECT_MIGRATIONS[4]` sets it to `null`.
+v5 (Phase 5.5) files have no `scene.wind`; `PROJECT_MIGRATIONS[5]` sets still air
+(`{ direction: 90, strength: 0 }`). `attachment.hair` is optional, so v5 hair
+keeps its style's defaults.
+
+**Wind** (`scene.wind`, Phase 5.8): `direction` in degrees about the vertical
+(0 blows towards +Z, the default camera; 90 towards +X, the figure's left),
+`strength` 0–1 (1 pushes as hard as gravity pulls). It acts on every hair and
+flowing item. It is undoable and saved; 0 is still air.
+
+**New projects** start with default hair on the figure (`hair-short` on the
+masculine body, `hair-long` on the feminine). Switching body swaps it while it
+is still the untouched default.
 
 **Skin colour** (`figure.skin`): `null` means none chosen (neutral clay, or
 the body's own texture). `natural` holds a tone from 0 (deep ebony) to 1
@@ -380,3 +412,4 @@ id is already present.
 | IndexedDB `akriti` → `bodies` (key `id`, since DB version 3) | saved body shapes ("My bodies") |
 | LocalStorage `akriti.theme` | theme preference |
 | LocalStorage `akriti.lastProjectId` | project to reopen after a refresh |
+| LocalStorage `akriti.hairQuality` | hair detail: `solid` \| `low` \| `medium` \| `high` (default: low on touch screens, medium elsewhere) |

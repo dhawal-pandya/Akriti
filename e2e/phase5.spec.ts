@@ -160,11 +160,12 @@ test.describe('Phase 5 — items on touch', () => {
     await openTab(page, 'items', true);
     await page.getByTestId('item-search').fill('vajra');
     await page.getByTestId('asset-vajra').tap();
-    await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['vajra']);
+    // (A new figure starts with its default hair.)
+    await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short', 'vajra']);
     // Adding selects the item (its controls open); back to the list to remove it.
     await openTab(page, 'items', true);
-    await page.getByTestId('item-remove-0').tap();
-    await expect.poll(() => items(page)).toEqual([]);
+    await page.getByTestId('item-remove-1').tap();
+    await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short']);
     expect(errors).toEqual([]);
   });
 });

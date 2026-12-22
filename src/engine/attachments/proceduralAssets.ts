@@ -19,6 +19,7 @@ import { HAIR_BUILDERS } from './hairBuilders';
 import { HEADWEAR_BUILDERS } from './headwearBuilders';
 import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
 import { WEAPON_BUILDERS } from './weaponBuilders';
+import { SOFT_DEFS } from '../drape/softParts';
 
 export { ASSET_MATERIALS };
 
@@ -146,7 +147,20 @@ const BUILDERS: Record<string, () => Group> = {
 const MISSING = () => group(part(new BoxGeometry(0.08, 0.08, 0.08), ASSET_MATERIALS.missing));
 
 /** Builders whose shape is fitted to the wearer's body (chest ornaments). */
-const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = { ...ORNAMENT_BUILDERS, ...HAIR_BUILDERS, ...HEADWEAR_BUILDERS };
+/** Soft-only items drawn in their rest shape (no drape: solid quality, or no Web Workers). */
+const restShape = (key: string) => (bodyModelId: string | undefined) => {
+  const ctx = { bodyKey: bodyModelId ?? '', underCrown: false, quality: 'solid' as const, side: 'L' as const };
+  const def = SOFT_DEFS[key]!;
+  return def.render(ctx, def.plan(ctx)).object;
+};
+
+const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
+  ...ORNAMENT_BUILDERS,
+  ...HAIR_BUILDERS,
+  ...HEADWEAR_BUILDERS,
+  'japa-mala': restShape('japa-mala'),
+  'held-garland': restShape('held-garland'),
+};
 
 const cache = new Map<string, Group>();
 

@@ -134,7 +134,8 @@ function installAutosave() {
       s.attachments !== prev.attachments ||
       s.sceneObjects !== prev.sceneObjects ||
       s.skin !== prev.skin ||
-      s.shape !== prev.shape
+      s.shape !== prev.shape ||
+      s.wind !== prev.wind
     )
       markDirty(true);
   });

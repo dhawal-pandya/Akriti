@@ -70,6 +70,8 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
     version: 5,
     figures: Array.isArray(doc.figures) ? doc.figures.map((f) => (isObject(f) ? { ...f, shape: f.shape ?? null } : f)) : doc.figures,
   }),
+  // v5 → v6: the scene gains wind (still air in v5 files); hair settings are optional.
+  5: (doc) => ({ ...doc, version: 6, scene: isObject(doc.scene) ? { ...doc.scene, wind: doc.scene.wind ?? { direction: 90, strength: 0 } } : doc.scene }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */

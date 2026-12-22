@@ -162,6 +162,40 @@ change. They are re-solved when the reshaped body is live, in the same undo
 step. Sculpting is its own undo step: the history store puts a boundary
 between shape and non-shape changes.
 
+## Hair and flowing items (Phase 5.8)
+
+[ADR 0013](decisions/0013-hair-and-flowing-items.md). Everything that hangs
+or flows is a **soft item**: its catalogue builder has an entry in
+`engine/drape/softParts.ts`. The entry gives the chains to settle (rest
+shape in the item's frame, pins, stiffness, clearance) and how to redraw the
+item from settled chains.
+
+- `FigureParts` builds soft items per instance (`plan` + `render`); other
+  items are cloned from the asset cache. Changing hair settings, the detail
+  setting, or putting a crown on the head builds the item again.
+- `FigureModel` owns a `DrapeScheduler`. Every change of pose, shape, items,
+  wind, detail or figure placement asks for a drape. A coarse one runs at
+  most every 100 ms, one in flight; a full one runs 250 ms after the last
+  change. A snapshot reads, in figure space:
+  - every skeleton bone's matrix;
+  - the posed collision capsules (extra arms included);
+  - the hands' anchor frames, for pins in the other hand;
+  - world gravity and wind;
+  - each soft item's frame.
+- `drape.worker.ts` keeps each body key's skin subsample (sent once,
+  extracted at rest through the probe) and runs `solveDrape`:
+  1. skin the subsample;
+  2. settle each chain (`solveChain`);
+  3. grow hair strands between the settled guides (`growStrands`);
+  4. send everything back in each item's frame (transferable buffers).
+  Stale results are dropped. A result for an item that has since been
+  rebuilt is ignored.
+- Hair strands render as camera-facing ribbons with a Kajiya–Kay shader
+  (`engine/attachments/strandHair.ts`), lit from the studio's key and fill
+  directions: one draw call per head.
+- Without Web Workers, or at Solid detail, soft items draw their static
+  shapes.
+
 ## Source layout
 
 ```
@@ -187,9 +221,10 @@ src/
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
 │   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig, bodyProbe, bodyShape (pure three.js)
-│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials)
+│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader)
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
+│   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
 │   └── scene/           Viewport, FigureModel, figureParts, CameraRig, Manipulators (gizmos), CornerGizmo, liveView, figureRuntime, TestHooks
 ├── store/               figureStore, workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
@@ -214,6 +249,9 @@ docs/                        this documentation + ADRs
 - **DPR capped at 2**, 1024² shadow map, PCF shadows, single shadow-casting light.
 - **Shared materials** across figures; glTF loaded once and cloned per figure
   (`SkeletonUtils.clone`) so future multi-figure scenes share GPU buffers.
+- **Drapes off the main thread**, only when the composition changes (never
+  on orbit); coarse while dragging, full when idle. Hair detail by device
+  (Low on touch screens).
 - **Frustum culling disabled on skinned meshes** (only 3 per figure) so
   posed limbs outside the rest-pose bounds never vanish.
 

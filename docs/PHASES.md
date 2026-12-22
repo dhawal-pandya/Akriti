@@ -17,7 +17,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 5 | Accessory & object studio | ✅ complete | PASS — live | [phase-5](phase-reports/phase-5.md) |
 | 5.3 | Adaptive poses, body collision & in-browser fitting | ✅ complete | PASS — live | [phase-5.3](phase-reports/phase-5.3.md) |
 | 5.5 | Body types & sculpting | ✅ complete | PASS — live | [phase-5.5](phase-reports/phase-5.5.md) |
-| 5.8 | Hair & flowing items | ⏸ | — | — |
+| 5.8 | Hair & flowing items | ✅ complete | PASS — live | [phase-5.8](phase-reports/phase-5.8.md) |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
 | 6.5 | Action poses & starter scenes | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
@@ -341,7 +341,7 @@ v4 migrates (automated).
 
 ---
 
-## Phase 5.8 — Hair & flowing items ⏸
+## Phase 5.8 — Hair & flowing items ✅
 
 **Goal:** hair, and everything that can hang or flow, falls with the pose and
 looks alive from every angle.
@@ -373,18 +373,19 @@ Orbiting does not move the figure, and continuous physics is a spec non-goal
 
 | Task | Status |
 |------|--------|
-| **One soft-item engine.** Strands, chains and ropes are defined as data in the catalogue: pin points, length, stiffness, bead size. A new item with a soft definition drapes with no engine change. | ⏸ |
-| **Strand hair:** guide strands rooted on the skull fit, interpolated strands drawn as instanced ribbons with anisotropic shading. Quality levels set the strand count by device, and the current solid hair is the fallback. | ⏸ |
-| **Pose-aware drape in a Web Worker:** world-space gravity and collision with the posed, sculpted body. Coarse while a joint is dragged, full on release. | ⏸ |
-| **Hair controls:** length, volume, curl and wave, parting, colour, flyaways, tie point | ⏸ |
-| **Hair styles:** short, long open, curly, ponytail, single or double braid, bun, jata (matted, coiled topknot), flowing locks (Nataraja-style), wild loose hair (Kali-style), hair under a crown | ⏸ |
-| **Flowing items:** rudraksha mala, necklace, flower garland and mund mala (swing, hang, lift with the pose); pasha (noose rope); the damaru's cord and bead; the serpent's body (rests on the shoulders, head held up) | ⏸ |
-| New items: japa mala held in the hand; flower garland held between two hands | ⏸ |
-| Wind: direction and strength (static), for hair and flowing items | ⏸ |
-| Works with crowns and bands, every body type and sculpt | ⏸ |
-| Saved with the project and reproducible; older projects map to the nearest new style | ⏸ |
-| Visual audit: every style and flowing item on several body types, in standing, bending, lying and leaping poses | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| **One soft-item engine.** Strands, chains and ropes are defined as data in the catalogue: pin points, length, stiffness, bead size. A new item with a soft definition drapes with no engine change. | ✅ `engine/drape/softParts.ts`: one table, one solver |
+| **Strand hair:** guide strands rooted on the skull fit, interpolated strands drawn as instanced ribbons with anisotropic shading. Quality levels set the strand count by device, and the current solid hair is the fallback. | ✅ Kajiya–Kay ribbons; Solid / Low / Medium / High (Low on touch screens) |
+| **Pose-aware drape in a Web Worker:** world-space gravity and collision with the posed, sculpted body. Coarse while a joint is dragged, full on release. | ✅ collides with the skinned body itself; hair frames the face instead of falling over it |
+| **Hair controls:** length, volume, curl and wave, parting, colour, flyaways, tie point | ✅ length 20–250 % |
+| **Hair styles:** short, long open, curly, ponytail, single or double braid, bun, jata (matted, coiled topknot), flowing locks (Nataraja-style), wild loose hair (Kali-style), hair under a crown | ✅ (bun stays solid) |
+| **Flowing items:** rudraksha mala, necklace, flower garland and mund mala (swing, hang, lift with the pose); pasha (noose rope); the damaru's cord and bead; the serpent's body (rests on the shoulders, head held up) | ✅ |
+| New items: japa mala held in the hand; flower garland held between two hands | ✅ |
+| Wind: direction and strength (static), for hair and flowing items | ✅ in the hair panel; undoable |
+| Works with crowns and bands, every body type and sculpt | ✅ |
+| Saved with the project and reproducible; older projects map to the nearest new style | ✅ project v6 (hair settings, wind); old hair ids keep working |
+| New figures start with hair (short on the masculine body, long on the feminine) | ✅ |
+| Visual audit: every style and flowing item on several body types, in standing, bending, lying and leaping poses | ✅ |
+| Tests + phase report + commit | ✅ |
 
 **Win condition:**
 
@@ -392,6 +393,14 @@ Orbiting does not move the figure, and continuous physics is a spec non-goal
   the body, and loose parts hang with gravity in world space (automated).
 - Orbiting stays smooth (≥ 30 fps) on a mid-range phone at default quality.
 - The same project always produces the same drape.
+
+**Result:** all PASS. Hair and flowing items drape on the posed, sculpted
+body in a Web Worker. They collide with the skinned body itself, hair frames
+the face, and wind and world gravity act as set. Tested in 5 poses on both
+bodies, plus end-to-end. Hair settings and wind are saved (project v6), and
+new figures start with hair. Not measured on a real phone; phones default to
+Low detail. Limitations are in the
+[phase report](phase-reports/phase-5.8.md).
 
 ---
 

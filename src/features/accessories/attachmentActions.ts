@@ -2,11 +2,12 @@ import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
 import { cuppedHand, fingerJointIds, holdingHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
+import { defaultHairFor } from '../../data/assets/hairStyles';
 import { asHistoryStep } from '../../store/historyStore';
 import { showNotice } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { getFigureRuntime } from '../../engine/scene/figureRuntime';
-import type { Attachment, AttachmentTransform, JointRef, SceneObject } from '../../types/figure';
+import type { Attachment, AttachmentTransform, HairParams, JointRef, SceneObject } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 import { createId } from '../projects/projectDocument';
 
@@ -254,6 +255,9 @@ export function switchBodyModel(bodyModelId: string): void {
   asHistoryStep(() => {
     const s = useFigureStore.getState();
     const attachments = s.attachments.map((a) => {
+      // Default hair nobody has changed follows the body (short on the masculine body, long on the feminine).
+      if (a.assetId === defaultHairFor(from) && !a.hair && !a.target.limbId && a.target.jointId === 'head' && sameTransform(a.transform, { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 }))
+        return { ...a, assetId: defaultHairFor(bodyModelId) };
       const asset = ASSET_MAP.get(a.assetId);
       if (!asset || mountOfJoint(a.target.jointId) !== 'hand') return a;
       return sameTransform(a.transform, defaultTransform(asset, a.target.jointId, from)) ? { ...a, transform: defaultTransform(asset, a.target.jointId, bodyModelId) } : a;
@@ -266,4 +270,20 @@ export function switchBodyModel(bodyModelId: string): void {
       limbs: s.limbs.map((l) => ({ ...l, pose: regrip(l.pose, l.side) })),
     });
   });
+}
+
+/** Changes a hair item's settings (Phase 5.8); slider drags coalesce into one undo step. */
+export function setAttachmentHair(id: string, patch: HairParams): void {
+  const a = useFigureStore.getState().attachments.find((x) => x.id === id);
+  if (!a) return;
+  useFigureStore.getState().updateAttachment(id, { hair: { ...a.hair, ...patch } });
+}
+
+/** Back to the style's own settings. */
+export function resetAttachmentHair(id: string): void {
+  const a = useFigureStore.getState().attachments.find((x) => x.id === id);
+  if (!a?.hair) return;
+  const plain = structuredClone(a);
+  delete plain.hair;
+  asHistoryStep(() => useFigureStore.getState().setAttachments(useFigureStore.getState().attachments.map((x) => (x.id === id ? plain : x))));
 }

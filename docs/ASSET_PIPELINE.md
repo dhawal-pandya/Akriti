@@ -42,15 +42,17 @@ Result: ~20 MB of source → ~0.8 MB per model.
 
 ## Attachable assets (Phases 3 and 5)
 
-The catalogue (`src/data/assets/catalogue.ts`) holds 33 items:
+The catalogue (`src/data/assets/catalogue.ts`) holds 40 items:
 
-- **Hair:** short, long, jata, bun, braid.
+- **Hair:** short, long, curly, ponytail, braid, two braids, bun, jata,
+  flowing locks (Nataraja), wild loose hair (Kali).
 - **Headwear:** mukut, karanda mukuta, headband, crescent moon, peacock feather.
 - **Garlands & ornaments (chest):** necklace, rudraksha mala, flower garland,
   mund mala, serpent.
 - **Weapons:** trishul, chakra, bow, arrow, sword, shield, gada, parashu,
   vajra, ankusha, pasha, spear.
-- **Held objects:** damaru, lotus, kapala, shankha, pustaka, kalasha.
+- **Held objects:** damaru, lotus, kapala, shankha, pustaka, kalasha, japa
+  mala, garland held in two hands.
 
 They are **procedural**: built at runtime from three.js primitives, original
 to Akriti, with no files to ship and no licence obligations. Builders live in
@@ -69,6 +71,15 @@ A prototype is built the first time an item is used, per body for fitted
 items, and cloned for each instance
 ([ADR 0008](decisions/0008-attachments-and-asset-catalogue.md),
 [ADR 0010](decisions/0010-fitted-items-and-scene-objects.md)).
+
+**Soft items (Phase 5.8).** Hair styles, garlands, the serpent, pasha,
+damaru, japa mala and the held garland also have an entry in
+`src/engine/drape/softParts.ts`: their chains (rest shape in the item frame,
+pins, stiffness, clearance) and how to redraw them from a drape. Hair styles
+are data in `src/data/assets/hairStyles.ts`: render kind, length, guide
+rows, stiffness, strand density and width, default settings. To add a soft
+item, add its catalogue entry and a soft definition; its static builder is
+the Solid fallback ([ADR 0013](decisions/0013-hair-and-flowing-items.md)).
 
 **Frames.** Held items: origin where the fist closes, +Y along the shaft.
 Flat parts (blades, the bow) lie in the item's XY plane.

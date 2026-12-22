@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Attachment, FigureTransform, LimbInstance, SceneObject, SkinColour } from '../types/figure';
+import type { Attachment, FigureTransform, LimbInstance, SceneObject, SkinColour, Wind } from '../types/figure';
 import type { BodyShape } from '../types/bodyShape';
 import type { Pose, Vec3 } from '../types/pose';
 import { useFigureStore } from './figureStore';
@@ -29,6 +29,7 @@ export interface HistorySnapshot {
   sceneObjects: SceneObject[];
   skin: SkinColour | null;
   shape: BodyShape | null;
+  wind: Wind;
 }
 
 interface HistoryState {
@@ -58,6 +59,7 @@ const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
   sceneObjects: s.sceneObjects,
   skin: s.skin,
   shape: s.shape,
+  wind: s.wind,
 });
 
 useFigureStore.subscribe((s, prev) => {
@@ -71,7 +73,8 @@ useFigureStore.subscribe((s, prev) => {
     s.attachments === prev.attachments &&
     s.sceneObjects === prev.sceneObjects &&
     s.skin === prev.skin &&
-    s.shape === prev.shape
+    s.shape === prev.shape &&
+    s.wind === prev.wind
   )
     return;
   const now = Date.now();
@@ -99,7 +102,7 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape });
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape, wind: snap.wind });
   } finally {
     applying = false;
     boundary = true;

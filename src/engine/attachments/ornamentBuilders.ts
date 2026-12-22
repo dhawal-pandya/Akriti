@@ -1,5 +1,5 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Quaternion, SphereGeometry, Vector3, type Group as GroupT } from 'three';
-import { garlandPath } from '../../data/assets/garlandFits';
+import { GARLAND_KINDS, garlandPath, type GarlandKind } from '../../data/assets/garlandFits';
 import { ASSET_MATERIALS as M, DEG, group, part, spaced, tube } from './assetKit';
 
 /**
@@ -26,6 +26,11 @@ function threaded(points: [number, number, number][], spacing: number, make: (i:
   return g;
 }
 
+/** The lowest point of a loop's front half (where a pendant or guru bead hangs). */
+function lowest(loop: P3[]): P3 {
+  return loop.slice(Math.floor(loop.length * 0.3), Math.ceil(loop.length * 0.7)).reduce((a, b) => (b[1] < a[1] ? b : a));
+}
+
 /** A small stylised skull facing outwards (+Z after placement), about 6 cm tall. */
 function skull() {
   const g = group(
@@ -38,11 +43,13 @@ function skull() {
   return g;
 }
 
-export const ORNAMENT_BUILDERS: Record<string, (bodyModelId: string | undefined) => GroupT> = {
+type P3 = [number, number, number];
+
+/** Each garland built along a loop (spine3 frame): the fitted rest loop, or the loop draped on the posed body (Phase 5.8). */
+export const GARLAND_OBJECTS: Record<GarlandKind, (loop: P3[]) => GroupT> = {
   /** Hara: a fine gold chain at the upper chest with a pendant. */
-  necklace: (body) => {
-    const loop = garlandPath(body, 'necklace');
-    const low = loop[Math.floor(loop.length / 2)]!;
+  necklace: (loop) => {
+    const low = lowest(loop);
     return group(
       tube(loop, 0.003, M.gold, true, 120),
       part(new CylinderGeometry(0.016, 0.016, 0.005, 20), M.gold, [low[0], low[1] - 0.014, low[2] + 0.002], [90 * DEG, 0, 0]),
@@ -51,9 +58,8 @@ export const ORNAMENT_BUILDERS: Record<string, (bodyModelId: string | undefined)
   },
 
   /** Rudraksha mala: brown beads to the lower chest, a larger guru bead and tassel at the bottom. */
-  rudraksha: (body) => {
-    const loop = garlandPath(body, 'rudraksha');
-    const low = loop[Math.floor(loop.length / 2)]!;
+  rudraksha: (loop) => {
+    const low = lowest(loop);
     const bead = new SphereGeometry(0.0075, 10, 8);
     return group(
       tube(loop, 0.0015, M.rope, true, 120, 4),
@@ -64,8 +70,7 @@ export const ORNAMENT_BUILDERS: Record<string, (bodyModelId: string | undefined)
   },
 
   /** Flower garland (vanamala / pushpa-mala): marigolds with a red flower every few, to the belly. */
-  flowers: (body) => {
-    const loop = garlandPath(body, 'flowers');
+  flowers: (loop) => {
     const flower = new SphereGeometry(0.015, 10, 8);
     return group(
       tube(loop, 0.004, M.leaf, true, 120, 4),
@@ -74,8 +79,7 @@ export const ORNAMENT_BUILDERS: Record<string, (bodyModelId: string | undefined)
   },
 
   /** Mund mala: a garland of skulls hanging to the thighs, a cord behind the neck. */
-  mundmala: (body) => {
-    const loop = garlandPath(body, 'mundmala');
+  mundmala: (loop) => {
     const g = group(tube(loop, 0.004, M.rope, true, 160, 5));
     // Skulls on the front only (from collarbone to collarbone), facing out.
     const s = spaced(loop, 0.062, true);
@@ -93,8 +97,7 @@ export const ORNAMENT_BUILDERS: Record<string, (bodyModelId: string | undefined)
   },
 
   /** Vasuki: a serpent coiled once round the neck, its hooded head raised at the right collarbone. */
-  serpent: (body) => {
-    const loop = garlandPath(body, 'serpent');
+  serpent: (loop) => {
     const n = loop.length;
     // Open the loop at the front: the tail hangs down the chest on the left,
     // the body runs round the back of the neck, and the head rises from the
@@ -140,3 +143,8 @@ export function peacockFeather() {
     part(vane, M.featherEye, [0.0095, 0.121, -0.002], [0, 0, -4 * DEG], [0.009, 0.012, 0.002]),
   );
 }
+
+/** The fitted builders: each garland on its rest loop for the body. */
+export const ORNAMENT_BUILDERS: Record<string, (bodyModelId: string | undefined) => GroupT> = Object.fromEntries(
+  GARLAND_KINDS.map((kind) => [kind, (body: string | undefined) => GARLAND_OBJECTS[kind](garlandPath(body, kind))]),
+);
