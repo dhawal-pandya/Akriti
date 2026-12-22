@@ -87,8 +87,9 @@ test.describe('Phase 5 — accessory & object studio (desktop)', () => {
     const side = trishul.target.jointId.slice(-1);
     expect((await limbPose(trishul.target.limbId!))[`middle2.${side}`]!.z).toBeGreaterThan(50);
 
-    // Adjust the trishul: select it in the list, resize it, switch the gizmo to Resize.
-    await page.getByTestId('item-row-4').click();
+    // Adjust the trishul: select it in the list (hair is not listed: it is in Body), resize it, switch the gizmo to Resize.
+    await page.getByTestId('items-section-figure').click();
+    await page.getByTestId('item-row-3').click();
     await expect(page.getByTestId('attachment-inspector')).toBeVisible();
     await page.getByTestId('item-scale').getByRole('spinbutton').fill('1.5');
     await page.getByTestId('item-scale').getByRole('spinbutton').press('Enter');
@@ -111,7 +112,8 @@ test.describe('Phase 5 — accessory & object studio (desktop)', () => {
     // Remove a mistaken item with the list's × button; undo brings it back.
     await addAsset(page, 'sword');
     const n = (await items(page)).length;
-    await page.getByTestId(`item-remove-${n - 1}`).click();
+    await page.getByTestId('items-section-figure').click();
+    await page.getByTestId(`item-remove-${n - 2}`).click();
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).not.toContain('sword');
     await page.getByTestId('undo').first().click();
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toContain('sword');
@@ -167,7 +169,7 @@ test.describe('Phase 5 — items on touch', () => {
     // Adding keeps the library open; clear the search and remove it from the figure's list.
     await page.getByTestId('item-search').fill('');
     await page.getByTestId('items-section-figure').tap();
-    await page.getByTestId('item-remove-1').tap();
+    await page.getByTestId('item-remove-0').tap();
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short']);
     expect(errors).toEqual([]);
   });

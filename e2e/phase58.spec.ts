@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson, addAsset, chooseBodyModel } from './helpers';
+import { readJson, addAsset, bodySection, chooseBodyModel, closeSettings, openSettings } from './helpers';
 
 /**
  * Phase 5.8 acceptance: hair and flowing items drape on the posed body in the
@@ -55,9 +55,8 @@ test.describe('Phase 5.8 — hair and flowing items (desktop)', () => {
     await expect.poll(async () => (await stats(page)).full).toBeGreaterThan(before.full);
     expect((await stats(page)).failed).toBe(0);
 
-    // Hair settings in the hair's panel.
-    await openTab(page, 'items');
-    await page.getByTestId('item-row-0').click();
+    // Hair settings in Body → Hair.
+    await bodySection(page, 'hair');
     await expect(page.getByTestId('hair-controls')).toBeVisible();
     await fill(page, 'hair-length', 140);
     await fill(page, 'hair-curl', 60);
@@ -86,12 +85,12 @@ test.describe('Phase 5.8 — hair and flowing items (desktop)', () => {
     expect(await wind(page)).toEqual({ direction: 90, strength: 0.5 });
     await expect.poll(async () => (await stats(page)).full).toBeGreaterThan(0);
 
-    // Solid detail: no drape, the static shapes.
-    await openTab(page, 'items');
-    await page.getByTestId('item-row-0').click();
+    // Solid detail (Settings → View): no drape, the static shapes.
+    await openSettings(page, 'view');
     await page.getByTestId('hair-quality-solid').click();
     await expect(page.getByTestId('hair-quality-solid')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('hair-quality-medium').click();
+    await closeSettings(page);
     expect(errors).toEqual([]);
   });
 

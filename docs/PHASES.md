@@ -20,7 +20,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 5.8 | Hair & flowing items | ✅ complete | PASS — live | [phase-5.8](phase-reports/phase-5.8.md) |
 | 6 | Advanced figure & scene composition | ✅ complete | PASS — live | [phase-6](phase-reports/phase-6.md) |
 | 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
-| 6.5 | Action poses & starter scenes | ⏸ | — | — |
+| 6.5 | Action poses & starter scenes | 🟡 in progress | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
 
 ---
@@ -469,7 +469,7 @@ open Settings to export the project and set the default lighting.
 | The inspector never opens in Camera mode; adding an item or figure keeps the mode (the library stays open), choosing one to adjust switches to Edit | ✅ |
 | Top bar: inspector button, project name menu and body picker removed (project in Settings, body in Body) | ✅ |
 | Body section with sub-tabs: Type (masculine / feminine, types, proportions), Shape, Hair, Arms, Skin (material + skin colour) | ✅ |
-| Items with sub-tabs (on the figure, headwear, ornaments, weapons, held); search spans all; hair lives in Body | ✅ |
+| Items with sub-tabs (on the figure, headwear, ornaments, weapons, held); search spans all; hair lives in Body and is not listed under Items | ✅ |
 | Hands with sub-tabs: Mudras, Hastas, Shapes, Fingers, My hands | ✅ |
 | Per-finger controls for any hand, without selecting a wrist first (curl, each joint, sideways lean, spread) | ✅ |
 | The 28 single-hand hastas of the Abhinaya Darpana (Pataka … Mayura, Suchi, Hamsasya, Alapadma, Mukula, Trishula), with uses and sources; a Pointing shape | ✅ |
@@ -483,7 +483,7 @@ open Settings to export the project and set the default lighting.
 
 ---
 
-## Phase 6.5 — Action poses & starter scenes ⏸
+## Phase 6.5 — Action poses & starter scenes 🟡
 
 **Goal:** ready-made scenes to start a project from: fights with weapons,
 leaping attacks, iconographic groups. Every part stays editable.

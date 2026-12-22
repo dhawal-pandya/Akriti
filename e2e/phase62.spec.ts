@@ -58,7 +58,7 @@ test.describe('Phase 6.2 — simpler workspace (desktop)', () => {
     await expect(toggle).toHaveAttribute('data-mode', 'camera');
     // Choosing an item on the figure to adjust it switches to Edit with its controls.
     await page.getByTestId('items-section-figure').click();
-    await page.getByTestId('item-row-1').click();
+    await page.getByTestId('item-row-0').click();
     await expect(toggle).toHaveAttribute('data-mode', 'edit');
     await expect(page.getByTestId('attachment-inspector')).toBeVisible();
     // In Edit mode, a new item's controls open straight away.

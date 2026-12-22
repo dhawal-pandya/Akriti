@@ -34,7 +34,8 @@ export function ItemsTab() {
   const results = searchAssets(query, ITEMS);
 
   const rows = [
-    ...attachments.map((a) => ({ id: a.id, assetId: a.assetId, visible: a.visible, where: jointRefLabel(a.target, limbs) })),
+    // Hair is set in Body → Hair, so it isn't listed here.
+    ...attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category !== 'hair').map((a) => ({ id: a.id, assetId: a.assetId, visible: a.visible, where: jointRefLabel(a.target, limbs) })),
     ...sceneObjects.map((o) => ({ id: o.id, assetId: o.assetId, visible: o.visible, where: 'Free in the scene' })),
   ];
 
