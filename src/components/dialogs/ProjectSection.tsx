@@ -9,7 +9,6 @@ import {
   newProject,
   openProject,
   renameProject,
-  saveNow,
 } from '../../features/projects/projectService';
 import { useProjectStore } from '../../store/projectStore';
 import { Button } from '../common/Button';
@@ -61,9 +60,6 @@ export function ProjectSection({ onClose }: { onClose: () => void }) {
             />
             <SaveStatusText className="block" />
             <div className="flex flex-wrap gap-1.5 pt-1">
-              <Button data-testid="save-now" onClick={() => void saveNow()} title="Projects save automatically; this saves right away (Ctrl/⌘ S)">
-                Save now
-              </Button>
               <Button data-testid="export-project" onClick={exportProjectFile} title="Download the whole project as a .akriti.json file">
                 Export
               </Button>

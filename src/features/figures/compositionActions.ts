@@ -122,7 +122,8 @@ function insert(data: FigureData, name: string): string {
   });
   const w = useWorkspaceStore.getState();
   w.setFigureGroup([]);
-  w.select({ kind: 'figure' });
+  // Adding never changes the mode (Edit shows the figure's controls).
+  w.pick({ kind: 'figure' });
   return id;
 }
 

@@ -66,6 +66,8 @@ test.describe('Phase 6 — multi-figure composition (desktop)', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
     await applyPreset(page, 'yoga', 'tree');
     const pose2 = await pose(page);
+    // Adding a figure keeps the mode; its size is in the Edit-mode inspector.
+    await setMode(page, 'edit');
     await fill(page, 'figure-scale', 1.3);
     await expect.poll(async () => (await placement(page)).scale).toBe(1.3);
 

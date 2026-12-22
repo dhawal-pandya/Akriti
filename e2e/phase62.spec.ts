@@ -49,9 +49,20 @@ test.describe('Phase 6.2 — simpler workspace (desktop)', () => {
     await setMode(page, 'camera');
     await expect(page.getByTestId('inspector')).toBeHidden();
 
-    // Choosing something from a panel switches to Edit (to adjust it right away).
+    // Adding an item just puts it on: the mode stays, the library stays open to add more.
     await addAsset(page, 'trishul');
+    await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short', 'trishul']);
+    await expect(toggle).toHaveAttribute('data-mode', 'camera');
+    await expect(page.getByTestId('inspector')).toBeHidden();
+    await addAsset(page, 'crown-mukut');
+    await expect(toggle).toHaveAttribute('data-mode', 'camera');
+    // Choosing an item on the figure to adjust it switches to Edit with its controls.
+    await page.getByTestId('items-section-figure').click();
+    await page.getByTestId('item-row-1').click();
     await expect(toggle).toHaveAttribute('data-mode', 'edit');
+    await expect(page.getByTestId('attachment-inspector')).toBeVisible();
+    // In Edit mode, a new item's controls open straight away.
+    await addAsset(page, 'damaru');
     await expect(page.getByTestId('attachment-inspector')).toBeVisible();
 
     // Settings → View holds the rarely used options.

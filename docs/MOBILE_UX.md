@@ -39,7 +39,7 @@ camera and Views.
 
 **Settings** (⚙) is a sheet on phones and a centred panel on wider screens,
 with three tabs:
-- **Project:** rename, save now, export, import, pose files, and the other
+- **Project:** rename (saving is automatic), export, import, pose files, and the other
   projects.
 - **View:** rarely used options: anatomical limits, joint handle placement and
   axes, skeleton, grid, hair detail, rig info.
@@ -126,8 +126,10 @@ top-left of the viewport, 📷 or ✋, like the theme button (Phase 6.2).
 
 **The inspector belongs to Edit mode.** Camera mode never shows it: a tap on
 the figure only marks and centres the part. Switching to Edit opens the
-inspector; choosing something from a panel (an item, an arm, a figure)
-switches to Edit so it can be adjusted right away.
+inspector. Adding an item or a figure never changes the mode: in Camera mode
+it is only put on and marked (the library stays open to add more), in Edit
+mode its controls open. Choosing something on the figure to adjust (an item
+row, an arm, a figure in the outline) switches to Edit.
 
 | Input | Camera mode | Edit mode |
 |---|---|---|

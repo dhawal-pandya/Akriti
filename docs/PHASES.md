@@ -466,7 +466,7 @@ open Settings to export the project and set the default lighting.
 | Task | Status |
 |------|--------|
 | Camera / Edit is one emoji toggle (📷 / ✋, like the theme button) | ✅ |
-| The inspector never opens in Camera mode; choosing something from a panel switches to Edit | ✅ |
+| The inspector never opens in Camera mode; adding an item or figure keeps the mode (the library stays open), choosing one to adjust switches to Edit | ✅ |
 | Top bar: inspector button, project name menu and body picker removed (project in Settings, body in Body) | ✅ |
 | Body section with sub-tabs: Type (masculine / feminine, types, proportions), Shape, Hair, Arms, Skin (material + skin colour) | ✅ |
 | Items with sub-tabs (on the figure, headwear, ornaments, weapons, held); search spans all; hair lives in Body | ✅ |
@@ -475,8 +475,9 @@ open Settings to export the project and set the default lighting.
 | The 28 single-hand hastas of the Abhinaya Darpana (Pataka … Mayura, Suchi, Hamsasya, Alapadma, Mukula, Trishula), with uses and sources; a Pointing shape | ✅ |
 | Dhyana mudra rests palm up without entering the body or the other hand (solved per body, seated and standing) | ✅ |
 | Bottom bar: grid, material and skeleton buttons removed (moved to Settings and Body) | ✅ |
-| Settings overlay: project (save, export, import, pose files, projects), view options used rarely (skeleton, grid, joint limits, handle options, hair detail, rig info), and defaults (lighting, floor, start mode) | ✅ |
+| Settings overlay: project (rename, export, import, pose files, projects), view options used rarely (skeleton, grid, joint limits, handle options, hair detail, rig info), and defaults (lighting, floor, start mode) | ✅ |
 | New figures start with Sand skin | ✅ |
+| No Save now button: projects autosave (Ctrl/⌘ S still saves at once) | ✅ |
 | Extra arms: the shoulder cap no longer shows texture stripes or a ball at the back | ✅ |
 | Tests + phase report + commit | ✅ |
 

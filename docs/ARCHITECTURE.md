@@ -62,8 +62,9 @@ The scene never owns composition state (ADR 0003).
   the store every frame, so limits are visible while dragging.
 - **Modes:** Camera / Edit (see MOBILE_UX.md). The gizmo and the inspector
   show only in Edit. `workspaceStore.select()` is for panels: it switches to
-  Edit and opens the inspector. `pick()` is for viewport taps: in Camera mode
-  it only marks the part.
+  Edit and opens the inspector. `pick()` is for viewport taps and for adding
+  items and figures: it never changes the mode, and in Camera mode it only
+  marks the part.
 - **Settings** (Phase 6.2): `components/dialogs/SettingsDialog.tsx`, with tabs
   for the project (`ProjectSection`), view options and defaults.
   `store/preferences.ts` holds the defaults (LocalStorage `akriti.defaults`);

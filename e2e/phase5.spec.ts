@@ -164,8 +164,9 @@ test.describe('Phase 5 — items on touch', () => {
     await addAsset(page, 'vajra');
     // (A new figure starts with its default hair.)
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short', 'vajra']);
-    // Adding selects the item (its controls open); back to the list to remove it.
-    await openTab(page, 'items', true);
+    // Adding keeps the library open; clear the search and remove it from the figure's list.
+    await page.getByTestId('item-search').fill('');
+    await page.getByTestId('items-section-figure').tap();
     await page.getByTestId('item-remove-1').tap();
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short']);
     expect(errors).toEqual([]);

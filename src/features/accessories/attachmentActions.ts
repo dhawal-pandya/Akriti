@@ -55,7 +55,11 @@ export function chooseTarget(asset: AssetDef): JointRef | null {
  * Adds an asset. Hair replaces the current hairstyle (one head of hair); every
  * other item is added alongside. Returns the new attachment's id.
  */
-/** Adds an item; by default it becomes the selection (to adjust it), unless `select` is false. */
+/**
+ * Adds an item; by default it becomes the selection, unless `select` is false.
+ * Adding never changes the mode: in Camera mode the item is only marked (the
+ * library stays open to add more), in Edit mode its controls open.
+ */
 export function addAttachment(assetId: string, target?: JointRef, options: { select?: boolean } = {}): string | null {
   const asset = ASSET_MAP.get(assetId);
   if (!asset) return null;
@@ -71,7 +75,7 @@ export function addAttachment(assetId: string, target?: JointRef, options: { sel
     store.addAttachment(item);
     if (mountOfJoint(to.jointId) === 'hand') shapeHandFor(asset, to);
   });
-  if (options.select !== false) useWorkspaceStore.getState().select({ kind: 'attachment', id: item.id });
+  if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: item.id });
   return item.id;
 }
 
