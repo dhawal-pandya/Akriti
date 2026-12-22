@@ -86,7 +86,7 @@ describe('pose library', () => {
     });
     expect(useFigureStore.getState().pose['upperArm.L']).toBeDefined();
 
-    await u.click(screen.getByTestId('project-menu'));
+    await u.click(screen.getByTestId('settings-toggle'));
     fireEvent.keyDown(screen.getByTestId('project-name-input'), { key: 'z', ctrlKey: true });
     expect(useFigureStore.getState().pose['upperArm.L']).toBeDefined();
   });
@@ -113,24 +113,24 @@ describe('projects dialog', () => {
   it('shows the project name and save status, and renames on blur', async () => {
     const u = user();
     render(<App />);
-    expect(screen.getByTestId('project-name')).toHaveTextContent('Study');
     expect(screen.getAllByTestId('save-status')[0]).toHaveTextContent('Saved');
-    await u.click(screen.getByTestId('project-menu'));
+    await u.click(screen.getByTestId('settings-toggle'));
     const input = screen.getByTestId('project-name-input');
+    expect(input).toHaveValue('Study');
     await u.clear(input);
     await u.type(input, 'Durga sketch');
     await u.tab();
     expect(useProjectStore.getState().name).toBe('Durga sketch');
-    expect(screen.getByTestId('project-name')).toHaveTextContent('Durga sketch');
+    expect(screen.getByTestId('project-name-input')).toHaveValue('Durga sketch');
   });
 
   it('closes with Escape without clearing the selection', async () => {
     const u = user();
     render(<App />);
     act(() => useWorkspaceStore.getState().select({ kind: 'joint', jointId: 'head' }));
-    await u.click(screen.getByTestId('project-menu'));
+    await u.click(screen.getByTestId('settings-toggle'));
     await u.keyboard('{Escape}');
-    expect(screen.queryByTestId('projects-dialog')).toBeNull();
+    expect(screen.queryByTestId('settings-dialog')).toBeNull();
     expect(useWorkspaceStore.getState().selection).toEqual({ kind: 'joint', jointId: 'head' });
   });
 });

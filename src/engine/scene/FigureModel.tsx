@@ -83,7 +83,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     [figureId],
   );
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
-  const select = useWorkspaceStore((s) => s.select);
+  const select = useWorkspaceStore((s) => s.pick);
   const groupRef = useRef<Group>(null);
 
   const mapping = RIG_MAPPINGS[model.rigMappingId];

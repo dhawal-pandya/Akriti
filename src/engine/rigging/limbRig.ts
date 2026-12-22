@@ -70,8 +70,14 @@ export interface ArmTemplate {
   bindMatrix: Matrix4;
   /** Rest position of the base upper arm (shoulder joint) in figure space. */
   shoulder: Vector3;
-  /** Sphere closing the cut at the shoulder, in the upper-arm bone's local space. */
-  cap: { center: Vector3; radius: number } | null;
+  /**
+   * Closes the cut at the shoulder, in the upper-arm bone's local space: a
+   * sphere over the cut's edge loop, flattened along `axis` (from the cut into
+   * the arm) so it does not bulge out of the body. `uv` is the mean texture
+   * coordinate of one of the cut's edge vertices: the cap samples the shoulder's own skin
+   * there, not the whole texture atlas.
+   */
+  cap: { center: Vector3; radius: number; axis: Vector3; uv: [number, number] | null } | null;
 }
 
 /** Cuts a side's arm out of a skinned body mesh. Call with the rig binding of the same figure. */
@@ -255,7 +261,30 @@ function shoulderCap(geo: BufferGeometry, upperInverse: Matrix4, bindMatrix: Mat
   const pts = [...boundary].map((v) => new Vector3(pos.getX(v), pos.getY(v), pos.getZ(v)).applyMatrix4(toLocal));
   const center = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(pts.length);
   const radius = pts.reduce((s, p) => s + p.distanceTo(center), 0) / pts.length;
-  return { center, radius };
+  // Into the arm: from the cut towards the centroid of the whole arm.
+  const mid = new Vector3();
+  for (let v = 0; v < pos.count; v++) mid.add(new Vector3(pos.getX(v), pos.getY(v), pos.getZ(v)).applyMatrix4(toLocal));
+  mid.divideScalar(pos.count);
+  const axis = mid.sub(center).normalize();
+  const uvAttr = geo.getAttribute('uv');
+  let uv: [number, number] | null = null;
+  if (uvAttr) {
+    // A real skin texel: the edge vertex whose UV is nearest the edge's median UV (a mean could fall
+    // between texture islands, where the atlas is not skin).
+    const us = [...boundary].map((v) => uvAttr.getX(v)).sort((a, b) => a - b);
+    const vs = [...boundary].map((v) => uvAttr.getY(v)).sort((a, b) => a - b);
+    const mu = us[us.length >> 1]!;
+    const mv = vs[vs.length >> 1]!;
+    let best = Infinity;
+    for (const v of boundary) {
+      const d = (uvAttr.getX(v) - mu) ** 2 + (uvAttr.getY(v) - mv) ** 2;
+      if (d < best) {
+        best = d;
+        uv = [uvAttr.getX(v), uvAttr.getY(v)];
+      }
+    }
+  }
+  return { center, radius, axis, uv };
 }
 
 // ---- attachment maths --------------------------------------------------------
@@ -335,8 +364,19 @@ export class LimbRig {
     this.socket.add(this.mesh);
     this.mesh.bind(new Skeleton(this.bones, template.boneInverses.map((m) => m.clone())), template.bindMatrix);
     if (template.cap) {
-      this.cap = new Mesh(new SphereGeometry(template.cap.radius * 1.1, 20, 14), material);
-      this.cap.position.copy(template.cap.center);
+      const { center, radius, axis, uv } = template.cap;
+      const geo = new SphereGeometry(radius * 1.04, 20, 14);
+      if (uv) {
+        // One texel of shoulder skin everywhere (the sphere's own UVs would show the whole atlas).
+        const a = geo.getAttribute('uv');
+        for (let i = 0; i < a.count; i++) a.setXY(i, uv[0], uv[1]);
+        a.needsUpdate = true;
+      }
+      this.cap = new Mesh(geo, material);
+      // Flattened along the arm and nudged into it: closes the cut without a ball standing out of the back.
+      this.cap.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis);
+      this.cap.scale.set(1, 0.45, 1);
+      this.cap.position.copy(center).addScaledVector(axis, radius * 0.12);
       this.cap.name = `limb-cap:${limbId}`;
       this.cap.userData.limbId = limbId;
       this.cap.userData.jointId = template.bones[0]!.id;

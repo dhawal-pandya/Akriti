@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { NoticeToast } from '../components/common/NoticeToast';
-import { ProjectsDialog } from '../components/dialogs/ProjectsDialog';
+import { SettingsDialog } from '../components/dialogs/SettingsDialog';
 import { TopBar } from '../components/layout/TopBar';
 import { WorkspaceViewport } from '../components/layout/WorkspaceViewport';
 import { InspectorPanel } from '../components/panels/InspectorPanel';
@@ -23,9 +23,6 @@ const isTextField = (t: EventTarget | null) => {
  * viewport (docs/MOBILE_UX.md).
  */
 export function App() {
-  const [projectsOpen, setProjectsOpen] = useState(false);
-  const closeProjects = useCallback(() => setProjectsOpen(false), []);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -55,13 +52,13 @@ export function App() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface text-fg">
-      <TopBar onOpenProjects={() => setProjectsOpen(true)} />
+      <TopBar />
       <main className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <LibraryPanel />
         <WorkspaceViewport />
         <InspectorPanel />
       </main>
-      {projectsOpen && <ProjectsDialog onClose={closeProjects} />}
+      <SettingsDialog />
       <NoticeToast />
     </div>
   );

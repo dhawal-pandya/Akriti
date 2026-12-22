@@ -40,6 +40,34 @@ function withMudra(base: Pose, id: string, body: string, sides: Side[]): Pose {
   return out;
 }
 
+/**
+ * How deep Dhyana's hands go into something, in metres: the right hand into
+ * the left hand or forearm below it, either hand behind the front of the
+ * belly, or below the top of the legs. Each is a height field over 1.2 cm bins.
+ */
+function dhyanaPenetration(lab: Lab): number {
+  const BIN = 0.012;
+  const idx = (joints: string[], step: number) => joints.flatMap((j) => lab.vertexIndices(j, 0.3)).filter((_, i) => i % step === 0);
+  const hand = (s: Side) => ['hand', ...['thumb', 'index', 'middle', 'ring', 'pinky'].flatMap((d) => [1, 2, 3].map((n) => `${d}${n}`))].map((j) => `${j}.${s}`);
+  const field = (pts: Vector3[], a: 'x' | 'y' | 'z', b: 'x' | 'y' | 'z', h: 'x' | 'y' | 'z') => {
+    const m = new Map<string, number>();
+    for (const p of pts) {
+      const k = `${Math.floor(p[a] / BIN)},${Math.floor(p[b] / BIN)}`;
+      m.set(k, Math.max(m.get(k) ?? -Infinity, p[h]));
+    }
+    return (x: number, y: number) => m.get(`${Math.floor(x / BIN)},${Math.floor(y / BIN)}`) ?? -Infinity;
+  };
+  const left = field(lab.vertices(idx([...hand('L'), 'forearm.L'], 1)), 'x', 'z', 'y');
+  const belly = field(lab.vertices(idx(['pelvis', 'spine1', 'spine2'], 2)), 'x', 'y', 'z');
+  const legs = field(lab.vertices(idx(['thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R'], 2)), 'x', 'z', 'y');
+  const right = lab.vertices(idx(hand('R'), 3));
+  const both = [...lab.vertices(idx(hand('L'), 3)), ...right];
+  let depth = 0;
+  for (const p of right) depth = Math.max(depth, left(p.x, p.z) - p.y);
+  for (const p of both) depth = Math.max(depth, belly(p.x, p.y) - p.z, legs(p.x, p.z) - p.y);
+  return depth;
+}
+
 const seat = (body: string) => presetPoseData(POSE_PRESET_MAP.get('yoga.easy-seat')!, body).joints;
 
 describe('mudra library', () => {
@@ -106,14 +134,16 @@ describe.each(BODIES)('mudras on %s', (body) => {
     expect(lab.palm('L').normal.dot(lab.palm('R').normal)).toBeLessThan(-0.9);
   });
 
-  it('Dhyana rests both hands palm up in the lap, right on left', async () => {
+  it.each(['seated', 'standing'])('Dhyana rests both hands palm up, right on left, clear of the body and of each other (%s)', async (posture) => {
     const lab = await loadLab(body);
-    lab.set(withMudra(seat(body), 'dhyana', body, SIDES), 'ground');
+    const joints = withMudra(posture === 'seated' ? seat(body) : {}, 'dhyana', body, SIDES);
+    lab.set(joints, 'ground');
     const [l, r] = [lab.palm('L'), lab.palm('R')];
     expect(l.normal.dot(up)).toBeGreaterThan(0.85);
     expect(r.normal.dot(up)).toBeGreaterThan(0.85);
     expect(r.surface.y).toBeGreaterThan(l.surface.y);
-    expect(Math.hypot(r.surface.x - l.surface.x, r.surface.z - l.surface.z)).toBeLessThan(3 * CM);
     expect(r.surface.y - l.surface.y).toBeLessThan(5 * CM);
+    expect(Math.hypot(r.surface.x - l.surface.x, r.surface.z - l.surface.z)).toBeLessThan(7 * CM);
+    expect(dhyanaPenetration(lab)).toBeLessThan(0.5 * CM);
   });
 });

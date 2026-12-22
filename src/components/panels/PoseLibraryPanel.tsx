@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { POSE_CATEGORIES, POSE_PRESETS, type PosePresetCategory } from '../../data/presets/poses';
 import { mirrorWholePose, resetWholePose } from '../../features/posing/poseActions';
 import { applyPreset } from '../../features/posing/contactActions';
-import { exportPoseFile, importPoseText } from '../../features/projects/projectService';
 import { Button } from '../common/Button';
-import { pickJsonFile } from '../common/FilePicker';
 
 /**
  * Poses tab: whole-pose actions and bundled presets. Applying a preset copies
@@ -24,19 +22,6 @@ export function PosesTab() {
           </Button>
           <Button data-testid="mirror-pose" onClick={mirrorWholePose} title="Swap left and right (arms and items too)">
             Mirror
-          </Button>
-          <Button data-testid="export-pose" onClick={exportPoseFile} title="Download this pose as a .pose.json file">
-            Export
-          </Button>
-          <Button
-            data-testid="import-pose"
-            title="Apply a .pose.json file to this figure"
-            onClick={async () => {
-              const text = await pickJsonFile();
-              if (text !== null) importPoseText(text);
-            }}
-          >
-            Import…
           </Button>
         </div>
       </div>

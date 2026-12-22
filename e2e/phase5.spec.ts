@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { readJson, openInspector, addAsset } from './helpers';
 
 /**
  * Phase 5 acceptance: the accessory & object studio. Happy path from the spec:
@@ -36,7 +36,8 @@ const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()
 
 async function openTab(page: Page, tab: 'poses' | 'mudras' | 'arms' | 'items', tap = false) {
   if (!(await page.getByTestId('pose-library').isVisible())) await (tap ? page.getByTestId('library-toggle').tap() : page.getByTestId('library-toggle').click());
-  await (tap ? page.getByTestId(`library-tab-${tab}`).tap() : page.getByTestId(`library-tab-${tab}`).click());
+  await (tap ? page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).tap() : page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).click());
+  if (tab === 'arms') await (tap ? page.getByTestId('body-section-arms').tap() : page.getByTestId('body-section-arms').click());
 }
 
 test.describe('Phase 5 — accessory & object studio (desktop)', () => {
@@ -44,7 +45,7 @@ test.describe('Phase 5 — accessory & object studio (desktop)', () => {
 
   test('happy path: crown, hair, garland, kapala and trishul on a four-armed figure; adjust, detach, re-attach; survives reload', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
 
     // A multi-armed figure.
     await openTab(page, 'arms');
@@ -57,21 +58,20 @@ test.describe('Phase 5 — accessory & object studio (desktop)', () => {
     await search.fill('crown');
     await expect(page.getByTestId('asset-trishul')).toHaveCount(0);
     await page.getByTestId('asset-crown-mukut').click();
-    await search.fill('jata');
-    await page.getByTestId('asset-hair-jata').click();
-    await search.fill('kali');
-    await page.getByTestId('asset-mund-mala').click();
     await search.fill('');
+    // Hair is chosen in Body → Hair.
+    await addAsset(page, 'hair-jata');
+    await addAsset(page, 'mund-mala');
 
     // Skull bowl to the first extra arm, trishul to the second.
     await openTab(page, 'arms');
     await page.getByTestId('arm-select-0').click();
     await openTab(page, 'items');
-    await page.getByTestId('asset-kapala').click();
+    await addAsset(page, 'kapala');
     await openTab(page, 'arms');
     await page.getByTestId('arm-select-1').click();
     await openTab(page, 'items');
-    await page.getByTestId('asset-trishul').click();
+    await addAsset(page, 'trishul');
 
     let its = await items(page);
     expect(its.map((i) => [i.assetId, i.target.jointId, Boolean(i.target.limbId)])).toEqual([
@@ -109,7 +109,7 @@ test.describe('Phase 5 — accessory & object studio (desktop)', () => {
     await expect.poll(async () => (await free(page))[0]!.transform.position[1]).toBe(1.2);
 
     // Remove a mistaken item with the list's × button; undo brings it back.
-    await page.getByTestId('asset-sword').click();
+    await addAsset(page, 'sword');
     const n = (await items(page)).length;
     await page.getByTestId(`item-remove-${n - 1}`).click();
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).not.toContain('sword');
@@ -142,10 +142,12 @@ test.describe('Phase 5 — accessory & object studio (desktop)', () => {
     const errors = await open(page);
     await openTab(page, 'mudras');
     await page.getByTestId('mudra-target-hand').selectOption({ index: 1 });
+    await page.getByTestId('hands-section-basic').click();
     await expect(page.getByTestId('library-mudra-place-arm')).toBeChecked();
     await page.getByTestId('library-mudra-grip').click();
     await expect.poll(async () => (await pose(page))['middle2.R']?.z ?? 0).toBeGreaterThan(50);
     expect((await pose(page))['forearm.R']!.y).toBeGreaterThan(80);
+    await page.getByTestId('hands-section-mudra').click();
     await page.getByTestId('library-mudra-abhaya').click();
     await expect.poll(async () => (await pose(page))['middle2.R']?.z ?? 0).toBeLessThan(20);
     expect(errors).toEqual([]);
@@ -159,7 +161,7 @@ test.describe('Phase 5 — items on touch', () => {
     const errors = await open(page);
     await openTab(page, 'items', true);
     await page.getByTestId('item-search').fill('vajra');
-    await page.getByTestId('asset-vajra').tap();
+    await addAsset(page, 'vajra');
     // (A new figure starts with its default hair.)
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-short', 'vajra']);
     // Adding selects the item (its controls open); back to the list to remove it.

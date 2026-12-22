@@ -18,7 +18,7 @@ const DEG = Math.PI / 180;
 export function SceneObjects() {
   const objects = useFigureStore((s) => s.sceneObjects);
   const bodyModelId = useFigureStore((s) => s.bodyModelId);
-  const select = useWorkspaceStore((s) => s.select);
+  const select = useWorkspaceStore((s) => s.pick);
   const invalidate = useThree((s) => s.invalidate);
   const root = useMemo(() => {
     const g = new Group();

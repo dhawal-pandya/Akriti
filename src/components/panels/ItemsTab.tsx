@@ -1,11 +1,26 @@
 import { useState } from 'react';
-import { ASSET_CATEGORIES, ASSET_MAP, searchAssets } from '../../data/assets/catalogue';
+import { ASSET_CATEGORIES, ASSET_MAP, ASSETS, searchAssets, type AssetCategory, type AssetDef } from '../../data/assets/catalogue';
+import { SubTabs } from '../controls/SubTabs';
 import { addAttachment, deleteAttachment, setAttachmentVisible } from '../../features/accessories/attachmentActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
-/** What this figure wears and holds (and items standing free in the scene), then the searchable catalogue. */
+type ItemSection = 'figure' | Exclude<AssetCategory, 'hair'>;
+const SECTIONS: { id: ItemSection; label: string }[] = [
+  { id: 'figure', label: 'On figure' },
+  { id: 'headwear', label: 'Headwear' },
+  { id: 'ornament', label: 'Ornaments' },
+  { id: 'weapon', label: 'Weapons' },
+  { id: 'handheld', label: 'Held' },
+];
+/** Hair is chosen in Body → Hair; the item catalogue is everything else. */
+const ITEMS = ASSETS.filter((a) => a.category !== 'hair');
+
+/**
+ * Items in sub-tabs: what this figure wears and holds (and items free in the
+ * scene), then one tab per kind. A search looks through every kind at once.
+ */
 export function ItemsTab() {
   const attachments = useFigureStore((s) => s.attachments);
   const sceneObjects = useFigureStore((s) => s.sceneObjects);
@@ -13,21 +28,89 @@ export function ItemsTab() {
   const selection = useWorkspaceStore((s) => s.selection);
   const select = useWorkspaceStore((s) => s.select);
   const [query, setQuery] = useState('');
+  const [section, setSection] = useState<ItemSection>(() => (attachments.some((a) => ASSET_MAP.get(a.assetId)?.category !== 'hair') ? 'figure' : 'headwear'));
   const selectedId = selection?.kind === 'attachment' ? selection.id : null;
-  const results = searchAssets(query);
+  const searching = query.trim().length > 0;
+  const results = searchAssets(query, ITEMS);
 
   const rows = [
     ...attachments.map((a) => ({ id: a.id, assetId: a.assetId, visible: a.visible, where: jointRefLabel(a.target, limbs) })),
     ...sceneObjects.map((o) => ({ id: o.id, assetId: o.assetId, visible: o.visible, where: 'Free in the scene' })),
   ];
 
+  const assetButton = (asset: AssetDef) => (
+    <li key={asset.id}>
+      <button
+        type="button"
+        data-testid={`asset-${asset.id}`}
+        data-hold={asset.mounts.includes('hand') ? (asset.hold ?? 'grip') : undefined}
+        onClick={() => addAttachment(asset.id)}
+        title={asset.mounts.includes('hand') ? 'Adds to the selected hand, or the next free hand' : undefined}
+        className="w-full rounded-md px-3 py-1.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <span className="block text-sm font-medium text-fg">{asset.name}</span>
+        <span className="block text-xs leading-snug text-fg-muted">{asset.description}</span>
+      </button>
+    </li>
+  );
+
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <>
+      <div className="shrink-0 px-3 pt-2">
+        <input
+          type="search"
+          data-testid="item-search"
+          aria-label="Search items"
+          placeholder="Search items (e.g. trishul, Durga, garland)…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-9 w-full rounded-md border border-line bg-surface-raised px-3 text-sm text-fg placeholder:text-fg-subtle"
+        />
+      </div>
+      {!searching && <SubTabs label="Item kinds" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="items-section" />}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        {searching ? (
+          results.length === 0 ? (
+            <p className="text-sm text-fg-muted">No items match “{query}”.</p>
+          ) : (
+            ASSET_CATEGORIES.map((c) => {
+              const inCategory = results.filter((a) => a.category === c.id);
+              if (!inCategory.length) return null;
+              return (
+                <section key={c.id} className="space-y-1">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">{c.label}</h3>
+                  <ul className="space-y-0.5">{inCategory.map(assetButton)}</ul>
+                </section>
+              );
+            })
+          )
+        ) : section === 'figure' ? (
+          <OnFigure rows={rows} selectedId={selectedId} select={select} />
+        ) : (
+          <ul className="space-y-0.5" data-testid={`items-${section}`}>
+            {ITEMS.filter((a) => a.category === section).map(assetButton)}
+          </ul>
+        )}
+        <p className="text-xs leading-snug text-fg-subtle">All items are simple procedural shapes made for Akriti. Garlands are fitted to each body. Hair is in Body → Hair.</p>
+      </div>
+    </>
+  );
+}
+
+interface Row {
+  id: string;
+  assetId: string;
+  visible: boolean;
+  where: string;
+}
+
+function OnFigure({ rows, selectedId, select }: { rows: Row[]; selectedId: string | null; select: (s: { kind: 'attachment'; id: string }) => void }) {
+  return (
       <section className="space-y-1">
         <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">On this figure</h3>
         {rows.length === 0 ? (
           <p className="text-sm text-fg-muted" data-testid="no-items">
-            Nothing yet. Add hair, a crown, a garland or a weapon below.
+            Nothing yet. Pick a crown, garland, weapon or held object from the other tabs.
           </p>
         ) : (
           <ul className="space-y-0.5" data-testid="item-list">
@@ -70,44 +153,5 @@ export function ItemsTab() {
         )}
       </section>
 
-      <input
-        type="search"
-        data-testid="item-search"
-        aria-label="Search items"
-        placeholder="Search items (e.g. trishul, Durga, garland)…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="h-9 w-full rounded-md border border-line bg-surface-raised px-3 text-sm text-fg placeholder:text-fg-subtle"
-      />
-      {results.length === 0 && <p className="text-sm text-fg-muted">No items match “{query}”.</p>}
-
-      {ASSET_CATEGORIES.map((c) => {
-        const inCategory = results.filter((a) => a.category === c.id);
-        if (!inCategory.length) return null;
-        return (
-          <section key={c.id} className="space-y-1">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">{c.label}</h3>
-            <ul className="space-y-0.5">
-              {inCategory.map((asset) => (
-                <li key={asset.id}>
-                  <button
-                    type="button"
-                    data-testid={`asset-${asset.id}`}
-                    data-hold={asset.mounts.includes('hand') ? (asset.hold ?? 'grip') : undefined}
-                    onClick={() => addAttachment(asset.id)}
-                    title={asset.mounts.includes('hand') ? 'Adds to the selected hand, or the next free hand' : undefined}
-                    className="w-full rounded-md px-3 py-1.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    <span className="block text-sm font-medium text-fg">{asset.name}</span>
-                    <span className="block text-xs leading-snug text-fg-muted">{asset.description}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      <p className="text-xs leading-snug text-fg-subtle">All items are simple procedural shapes made for Akriti. Garlands are fitted to each body.</p>
-    </div>
   );
 }

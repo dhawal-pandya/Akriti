@@ -45,16 +45,71 @@ export async function canvasSnapshot(page: Page): Promise<Buffer> {
   return page.locator('[data-testid="viewport"] canvas').first().screenshot();
 }
 
-/** Body model picker: in the top bar on wide screens, in the whole-figure inspector on phones. */
+/** Opens a library tab (opening the library first if needed). */
+export async function libraryTab(page: Page, tab: 'poses' | 'mudras' | 'items' | 'body' | 'scene') {
+  if (!(await page.getByTestId(`library-tab-${tab}`).isVisible())) await page.getByTestId('library-toggle').click();
+  await page.getByTestId(`library-tab-${tab}`).click();
+}
+
+/** Opens a sub-tab of Body. */
+export async function bodySection(page: Page, section: 'type' | 'shape' | 'hair' | 'arms' | 'skin') {
+  await libraryTab(page, 'body');
+  await page.getByTestId(`body-section-${section}`).click();
+}
+
+/** Body model (Body → Type). */
 export async function chooseBodyModel(page: Page, id: string) {
-  const top = page.getByTestId('body-model-select');
-  if (await top.isVisible()) {
-    await top.selectOption(id);
+  await bodySection(page, 'type');
+  await page.getByTestId(`body-model-${id}`).click();
+}
+
+/** Adds a catalogue item: hair from Body → Hair, anything else through the Items search. */
+export async function addAsset(page: Page, id: string) {
+  if (id.startsWith('hair-')) {
+    await bodySection(page, 'hair');
+    await page.getByTestId(`asset-${id}`).click();
     return;
   }
-  if (!(await page.getByTestId('inspector').isVisible())) await page.getByTestId('inspector-toggle').click();
-  await page.getByTestId('select-figure').click();
-  await page.getByTestId('figure-body-model').selectOption(id);
+  await libraryTab(page, 'items');
+  await page.getByTestId('item-search').fill(id);
+  await page.getByTestId(`asset-${id}`).click();
+  // (On a phone, adding switches to the inspector sheet: the search is gone with the library.)
+  if (await page.getByTestId('item-search').isVisible()) await page.getByTestId('item-search').fill('');
+}
+
+/** Camera or Edit mode (the round 📷 / ✋ switch). */
+export async function setMode(page: Page, mode: 'camera' | 'edit') {
+  const toggle = page.getByTestId('mode-toggle');
+  if ((await toggle.getAttribute('data-mode')) === mode) return;
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('data-mode', mode);
+  // The inspector opens or closes with the mode, resizing the viewport: let the layout settle.
+  await page.waitForTimeout(300);
+}
+
+/** The inspector: it belongs to Edit mode, and opens when Edit mode starts. */
+export async function openInspector(page: Page) {
+  await setMode(page, 'edit');
+  if (!(await page.getByTestId('inspector').isVisible())) {
+    await setMode(page, 'camera');
+    await setMode(page, 'edit');
+  }
+  await expect(page.getByTestId('inspector')).toBeVisible();
+}
+
+/** Settings overlay, on a tab. */
+export async function openSettings(page: Page, tab: 'project' | 'view' | 'defaults' = 'project') {
+  if (!(await page.getByTestId('settings-dialog').isVisible())) await page.getByTestId('settings-toggle').click();
+  await page.getByTestId(`settings-tab-${tab}`).click();
+}
+
+export async function closeSettings(page: Page) {
+  if (await page.getByTestId('settings-dialog').isVisible()) await page.getByTestId('settings-close').click();
+}
+
+/** The current project's name (kept on the top bar for tests; edited in Settings → Project). */
+export async function projectName(page: Page): Promise<string> {
+  return (await page.getByTestId('top-bar').getAttribute('data-project-name')) ?? '';
 }
 
 /** Theme switch (top bar, all screen sizes). */

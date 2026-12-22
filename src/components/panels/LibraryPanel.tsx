@@ -1,6 +1,5 @@
 import { useWorkspaceStore, type LibraryTab } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
-import { ArmsTab } from './ArmsTab';
 import { BodyTab } from './BodyTab';
 import { ItemsTab } from './ItemsTab';
 import { MudrasTab } from './MudrasTab';
@@ -9,15 +8,14 @@ import { SceneTab } from './SceneTab';
 
 const TABS: { id: LibraryTab; label: string }[] = [
   { id: 'poses', label: 'Poses' },
-  { id: 'mudras', label: 'Mudras' },
-  { id: 'arms', label: 'Arms' },
+  { id: 'mudras', label: 'Hands' },
   { id: 'items', label: 'Items' },
   { id: 'body', label: 'Body' },
   { id: 'scene', label: 'Scene' },
 ];
 
 /**
- * The library: poses, mudras, the figure's arms, attachable items, the body, and the scene. Left sidebar on
+ * The library: poses, hands (mudras, hastas, fingers), items, the body (with hair and arms), and the scene. Left sidebar on
  * desktop, bottom sheet on mobile (one sheet at a time — docs/MOBILE_UX.md).
  */
 export function LibraryPanel() {
@@ -56,7 +54,6 @@ export function LibraryPanel() {
       </div>
       {tab === 'poses' && <PosesTab />}
       {tab === 'mudras' && <MudrasTab />}
-      {tab === 'arms' && <ArmsTab />}
       {tab === 'items' && <ItemsTab />}
       {tab === 'body' && <BodyTab />}
       {tab === 'scene' && <SceneTab />}

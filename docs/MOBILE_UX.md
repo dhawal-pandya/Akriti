@@ -6,12 +6,12 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Akriti [▣ Project name ▾ · Saved]   [↶][↷] [Model▾][☀][Lib][Insp] │  top bar
+│ Akriti · Saved                          [↶][↷] [☀][Library][⚙] │  top bar
 ├────────────┬──────────────────────────────────┬──────────────────┤
-│ Library    │                                  │ Inspector        │
-│ Poses|Arms │           3D viewport            │ (right sidebar,  │
-│ |Items     │                                  │  toggleable)     │
-│            │ [⟲][views][skel][grid][mat]      │                  │
+│ Library    │ (📷)                             │ Inspector        │
+│ Poses|Hands│           3D viewport            │ (Edit mode only) │
+│ |Items|Body│                                  │                  │
+│ |Scene     │            [⟲][views]            │                  │
 └────────────┴──────────────────────────────────┴──────────────────┘
 ```
 
@@ -19,48 +19,69 @@
 
 ```
 ┌──────────────────────────┐
-│ [▣ Project ▾][↶][↷][☾][L][I]│  project + status, undo/redo, theme, library, inspector
+│ Akriti · Saved  [↶][↷][☾][L][⚙] │  status, undo/redo, theme, library, settings
 ├──────────────────────────┤
-│                          │
+│ (📷)                     │  Camera / Edit switch, top-left
 │       3D viewport        │  dominant, full-bleed
 │   (figure auto-framed    │
 │    to fit portrait)      │
-│                          │
-│ [Camera|Edit]            │  mode switch, top-left
-│  [⟲][views][skel][grid][mat] │  floating, thumb-reachable
+│        [⟲][views]        │  floating, thumb-reachable
 ├──────────────────────────┤
-│ ▔▔ Inspector sheet ▔▔▔▔  │  below the viewport, ≤ 52% height, when opened
+│ ▔▔ Library or inspector ▔ │  below the viewport, ≤ 52% height, when opened
 └──────────────────────────┘
 ```
 
-Undo and redo are always in the top bar. On phones, the body picker lives in
-*Whole figure* (Inspector).
+**Phase 6.2: every option stays; the workspace shows only what is used all
+the time.** The top bar holds undo, redo, theme, the library and the
+Settings gear (⚙). The project name and its menu, the inspector button and the
+body picker are gone from it, and the viewport toolbar keeps only Reset
+camera and Views.
+
+**Settings** (⚙) is a sheet on phones and a centred panel on wider screens,
+with three tabs:
+- **Project:** rename, save now, export, import, pose files, and the other
+  projects.
+- **View:** rarely used options: anatomical limits, joint handle placement and
+  axes, skeleton, grid, hair detail, rig info.
+- **Defaults:** device preferences in LocalStorage (`akriti.defaults`): the
+  lighting and floor new projects start with, and the mode Akriti opens in.
 
 - Only one sheet (library or inspector) is open at a time, so the viewport
   stays above 40% of the screen.
-- Tapping a body part, an extra arm or an item swaps the library sheet for the
-  inspector.
-- Planned: a searchable asset drawer (Phase 5).
+- In Edit mode, tapping a body part, an extra arm or an item swaps the library
+  sheet for the inspector.
 
-### Library tabs (Phase 3)
+### Library tabs
+
+Library tabs: **Poses, Hands, Items, Body, Scene**. Hands, Items and Body
+have rounded sub-tabs, like the pose categories (Phase 6.2).
 
 - **Poses:** whole-pose actions and presets.
-- **Arms:** one-tap 2 / 4 / 6 / 8 arrangements, plus *Add pair / left /
+- **Hands** (Phase 6.2): the hand to work on (selected hand by default),
+  then sub-tabs. *Mudras* (iconography and yoga), *Hastas* (the 28
+  single-hand gestures of the Abhinaya Darpana), *Shapes* (basic shapes,
+  including Pointing), *Fingers* (each finger's curl, plus *Each joint…* for
+  base / middle / tip bends and the sideways lean; spread; reset) and *My
+  hands*. No wrist needs selecting first.
+- **Body → Arms:** one-tap 2 / 4 / 6 / 8 arrangements, plus *Add pair / left /
   right*. Each extra arm is a row with *Hide* and *Remove* buttons; tapping
   the row selects that arm's shoulder. These are large targets, so arms don't
   have to be picked out of a crowded fan on a small screen.
-- **Items:** what the figure wears and holds (tap to select, *Hide*), then the
-  catalogue by category. Tapping an asset adds it to the head, or to the
-  selected arm's hand, otherwise the next free hand.
+- **Items:** search at the top (it looks through every kind), then sub-tabs:
+  *On figure* (what it wears and holds: tap to select, *Hide*, ×), Headwear,
+  Ornaments, Weapons, Held. Tapping an asset adds it to the head, or to the
+  selected arm's hand, otherwise the next free hand. Hair is in Body → Hair.
 
-- **Body** (Phase 5.5): body types as a two-column grid of thumbnailed
-  buttons, iconographic proportions with *Apply*, then the Proportions and
-  Muscle & weight sliders (each with − / + buttons for fine steps on touch),
-  and *My bodies*. Sculpting never needs the viewport, so it works the same in
+- **Body** (Phase 5.5, sub-tabs in 6.2): *Type* (Masculine / Feminine, body
+  types as a two-column grid of thumbnailed buttons, iconographic proportions
+  with *Apply*), *Shape* (the Proportions and Muscle & weight sliders, each
+  with − / + buttons for fine steps on touch, and *My bodies*), *Hair* (style
+  tiles or None, then the hair's own settings and wind), *Arms*, and *Skin*
+  (Clay / Textured, and the skin colour; new figures start with Sand). Sculpting never needs the viewport, so it works the same in
   the bottom sheet. The tab row scrolls sideways when it does not fit.
 
-- **Hair and flowing items** (Phase 5.8): selecting a hair item opens its
-  settings in the inspector: length, volume, curl, wave and flyaways
+- **Hair and flowing items** (Phase 5.8): Body → Hair, or selecting a hair item, shows its
+  settings: length, volume, curl, wave and flyaways
   sliders, parting buttons, colour swatches and a custom colour. Wind and
   Detail follow. Detail defaults to Low on touch screens (fewer strands);
   Solid turns the drape off. Drapes run in a worker and only when the
@@ -71,7 +92,7 @@ Undo and redo are always in the top bar. On phones, the body picker lives in
   checkbox (move together). Rows expand to the figure's arms and items. Then
   *Add figure*, the scene's free items, Lighting (seven presets and a
   strength slider), Background (theme, swatches, custom colour), Floor
-  (shadows, solid, none) and Grid, and the Guides (measure, joint angles,
+  (shadows, solid, none), and the Guides (measure, joint angles,
   heights).
 
   **On a phone** a composition has one figure: *Add figure* is disabled, with
@@ -99,12 +120,18 @@ precise taps.
 
 ## Modes and gestures
 
-An explicit **Camera / Edit** switch (top-left of the viewport) decides what a
-one-finger drag does, so camera and joint gestures never compete.
+An explicit **Camera / Edit** switch decides what a one-finger drag does, so
+camera and joint gestures never compete. It is one round button at the
+top-left of the viewport, 📷 or ✋, like the theme button (Phase 6.2).
+
+**The inspector belongs to Edit mode.** Camera mode never shows it: a tap on
+the figure only marks and centres the part. Switching to Edit opens the
+inspector; choosing something from a panel (an item, an arm, a figure)
+switches to Edit so it can be adjusted right away.
 
 | Input | Camera mode | Edit mode |
 |---|---|---|
-| Tap on figure | Select joint | Select joint |
+| Tap on figure | Mark and centre the part (no inspector) | Select joint, show the inspector |
 | Tap on empty space | Deselect | Deselect |
 | One-finger drag | Orbit | **Only** the gizmo (no camera movement) |
 | Two-finger pinch / drag | Zoom + pan | Zoom + rotate |
@@ -112,8 +139,7 @@ one-finger drag does, so camera and joint gestures never compete.
 | Mouse right-drag / wheel | Pan / zoom | Pan / zoom |
 | Esc | Deselect | Deselect |
 
-Selection never requires Edit mode: sliders work in either mode, and the joint
-list gives precise selection on small screens. Gizmo handles are larger on
+The joint list in the inspector gives precise selection on small screens. Gizmo handles are larger on
 coarse pointers.
 
 **Corner joint handle** (Phase 5.3). In Edit mode the selected joint's
@@ -122,7 +148,7 @@ rotation rings are drawn in a panel in the viewport's lower-right corner
 body shows only the yellow marker. The panel turns with the camera, so a ring
 turns the joint the same way it would on the body, and a needle shows the
 bone. The handle is never hidden by the figure or too small to grab, and a
-drag in the panel never moves the camera. Inspector → "Joint handle: Corner /
+drag in the panel never moves the camera. Settings → View → "Joint handle: Corner /
 On body" switches back to on-body rings (remembered on the device). Items and
 the whole figure keep their on-body handles.
 

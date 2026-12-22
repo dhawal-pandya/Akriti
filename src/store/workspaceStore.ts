@@ -17,7 +17,9 @@ export type GizmoPlacement = 'corner' | 'body';
 export type FigureGizmoMode = 'translate' | 'rotate';
 /** Item gizmo: move, rotate or resize (uniform). */
 export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
-export type LibraryTab = 'poses' | 'mudras' | 'arms' | 'items' | 'body' | 'scene';
+export type LibraryTab = 'poses' | 'mudras' | 'items' | 'body' | 'scene';
+/** Sub-sections of the Body tab. */
+export type BodySection = 'type' | 'shape' | 'hair' | 'arms' | 'skin';
 export type Projection = 'perspective' | 'orthographic';
 /** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
 export type FloorStyle = 'shadow' | 'solid' | 'none';
@@ -65,6 +67,15 @@ const HAIR_QUALITY_KEY = 'akriti.hairQuality';
 
 /** How hair and flowing items are drawn (Phase 5.8): strand counts, or solid shapes without drape. */
 export type HairQualityPref = 'low' | 'medium' | 'high' | 'solid';
+
+/** The mode the app opens in (Settings → Defaults). */
+function startMode(): InteractionMode {
+  try {
+    return (JSON.parse(localStorage.getItem('akriti.defaults') ?? '{}') as { startMode?: string }).startMode === 'edit' ? 'edit' : 'camera';
+  } catch {
+    return 'camera';
+  }
+}
 
 function readHairQuality(): HairQualityPref {
   try {
@@ -174,7 +185,16 @@ interface WorkspaceState {
   toggleGrid: () => void;
   setInspectorOpen: (open: boolean) => void;
   setMode: (m: InteractionMode) => void;
+  toggleMode: () => void;
+  /** Selects from a panel: switches to Edit mode and shows the inspector. */
   select: (s: Selection) => void;
+  /** Selects from a tap in the viewport: in Camera mode it only marks the part (no inspector). */
+  pick: (s: Selection) => void;
+  bodySection: BodySection;
+  setBodySection: (s: BodySection) => void;
+  settingsOpen: false | 'project' | 'view' | 'defaults';
+  openSettings: (tab?: 'project' | 'view' | 'defaults') => void;
+  closeSettings: () => void;
   setGizmoSpace: (s: GizmoSpace) => void;
   setGizmoPlacement: (p: GizmoPlacement) => void;
   setFigureGizmoMode: (m: FigureGizmoMode) => void;
@@ -195,8 +215,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   materialMode: 'clay',
   showSkeleton: false,
   showGrid: true,
-  inspectorOpen: false,
-  mode: 'camera',
+  inspectorOpen: startMode() === 'edit' && !isNarrow(),
+  mode: startMode(),
   selection: null,
   gizmoSpace: 'local',
   gizmoPlacement: readGizmoPlacement(),
@@ -211,6 +231,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   focusRequest: null,
   libraryOpen: false,
   libraryTab: 'poses',
+  bodySection: 'type',
+  settingsOpen: false,
   rendererStatus: 'ok',
   figureGroup: [],
   lighting: 'studio',
@@ -249,14 +271,24 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setInspectorOpen: (inspectorOpen) => set(inspectorOpen && isNarrow() ? { inspectorOpen, libraryOpen: false } : { inspectorOpen }),
   setLibraryOpen: (libraryOpen) => set(libraryOpen && isNarrow() ? { libraryOpen, inspectorOpen: false } : { libraryOpen }),
   setLibraryTab: (libraryTab) => set({ libraryTab }),
-  setMode: (mode) => set({ mode }),
+  // The inspector belongs to Edit mode: it opens with it and closes in Camera mode.
+  setMode: (mode) => set(mode === 'edit' ? { mode, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { mode, inspectorOpen: false }),
+  toggleMode: () => get().setMode(get().mode === 'edit' ? 'camera' : 'edit'),
+  setBodySection: (bodySection) => set({ bodySection }),
+  openSettings: (tab) => set((s) => ({ settingsOpen: tab ?? (s.settingsOpen || 'project') })),
+  closeSettings: () => set({ settingsOpen: false }),
   // Selecting something opens the inspector so its controls are reachable.
-  // A selection other than the whole figure ends a multi-figure selection.
+  // Choosing something to edit opens Edit mode and its inspector. A selection other than
+  // the whole figure ends a multi-figure selection.
   select: (selection) =>
     set((s) => ({
-      ...(selection ? { selection, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
+      ...(selection ? { selection, mode: 'edit' as const, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
       ...(selection?.kind !== 'figure' && s.figureGroup.length ? { figureGroup: [] } : {}),
     })),
+  pick: (selection) => {
+    if (get().mode === 'edit') get().select(selection);
+    else set((s) => ({ selection, ...(selection?.kind !== 'figure' && s.figureGroup.length ? { figureGroup: [] } : {}) }));
+  },
   setGizmoSpace: (gizmoSpace) => set({ gizmoSpace }),
   setGizmoPlacement: (gizmoPlacement) => {
     try {

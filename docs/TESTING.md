@@ -10,6 +10,32 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 6.2 coverage (simpler workspace & hand gestures)
+
+- `src/data/mudras/hastas.test.ts`:
+  - the 28 hastas are present, described and sourced, and derived hastas
+    share their parent's fingers;
+  - on both bodies, tip contacts meet after the solve (1.2 cm for one finger,
+    1.5 cm for two side by side);
+  - Mukula's five tips gather within 3 cm, with no finger bent backwards.
+- `mudras.contacts.test.ts`: Dhyana seated and standing on both bodies, with
+  height-field penetration checks (the other hand and forearm, the belly, the
+  legs) under 5 mm.
+- `e2e/phase62.spec.ts`:
+  - the top bar keeps only the everyday controls;
+  - Camera taps never open the inspector, Edit does, and panel picks switch
+    to Edit;
+  - Settings → View and Defaults (applied to a new project, kept after a
+    reload);
+  - Body and Items sub-tabs;
+  - Hands: a hasta, per-joint fingers, Dhyana in front of the body;
+  - phone: the settings sheet and a hasta by touch.
+- Shared e2e helpers (`e2e/helpers.ts`) reach controls that moved: `setMode`,
+  `openInspector`, `openSettings` / `closeSettings`, `libraryTab`,
+  `bodySection`, `addAsset` (hair via Body → Hair, anything else through the
+  Items search), `chooseBodyModel`, and `projectName` (the top bar's
+  `data-project-name`).
+
 ## Phase 6 coverage (multi-figure composition)
 
 - `src/features/figures/composition.test.ts`:

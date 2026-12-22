@@ -2,6 +2,7 @@ import type { JointRotation } from '../../types/pose';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { CUP_SHAPE, FIST_SHAPE, FLAT_SHAPE, GRIP_SHAPE, GRIP_SHAPES, RELAXED_SHAPE, shapeFromSide, type HandShape } from '../presets/handShapes';
 import { POSE_PRESET_MAP, presetPoseData } from '../presets/poses';
+import { hastaDefinitions, POINT_SHAPE } from './hastas';
 
 /**
  * Mudra library (Phase 4): hand gestures stored as data.
@@ -43,7 +44,8 @@ export interface MudraVariant {
   shapeRight?: HandShape;
 }
 
-export type MudraGroup = 'mudra' | 'basic';
+/** Mudras (iconography, yoga), classical dance hastas, and basic shapes. */
+export type MudraGroup = 'mudra' | 'hasta' | 'basic';
 
 /** A mudra's contact: two fingertips of the hand meet, or (two-handed) the palms press together. */
 export type MudraContact = { kind: 'tips'; a: 'thumb'; b: 'index' | 'middle' | 'ring' | 'pinky' } | { kind: 'palms' };
@@ -134,6 +136,9 @@ function prayerArm(bodyId: string): ArmPlacement {
   return { upperArm: s.upperArm!, forearm: s.forearm!, hand: s.hand! };
 }
 
+/** Abhaya's raised arm, palm forward: also how hastas are presented. */
+const RAISED_ARM = arm({ x: -69, y: 28, z: -59 }, { x: 20, y: 145 }, { x: 22, y: -5, z: -16 });
+
 // ---- library ---------------------------------------------------------------
 
 export const MUDRAS: readonly MudraDefinition[] = [
@@ -149,7 +154,7 @@ export const MUDRAS: readonly MudraDefinition[] = [
     hands: 'one',
     intendedHand: 'right',
     shape: FLAT_SHAPE,
-    arm: arm({ x: -69, y: 28, z: -59 }, { x: 20, y: 145 }, { x: 22, y: -5, z: -16 }),
+    arm: RAISED_ARM,
     sources: [SRC.gopinatha, SRC.wikiMudra, SRC.smithsonian, SRC.lionsRoar],
   },
   {
@@ -234,12 +239,14 @@ export const MUDRAS: readonly MudraDefinition[] = [
     intendedHand: 'both',
     placementNote: 'Arm placement rests the hands on the lap of a cross-legged seat, such as the Easy seat preset.',
     shape: LAP_SHAPE,
-    arm: arm({ x: 16, y: 13, z: -100 }, { x: -30, y: 45 }, { x: -20, y: -15, z: 53 }),
-    armRight: arm({ x: -7, y: 37, z: -100 }, { x: -30, y: 58 }, { x: -22, y: -21, z: 50 }),
+    // Solved on each body against its mesh: palms up, the right hand resting on the left, no part of
+    // either hand inside the other, the belly or the legs (seated and standing).
+    arm: arm({ x: 17, y: 4, z: -100 }, { x: -29, y: 74 }, { x: -30, y: -25, z: 32 }),
+    armRight: arm({ x: -4, y: 25, z: -100 }, { x: -27, y: 83 }, { x: -41, y: -25, z: 49 }),
     bodies: {
       'ubc-female': {
-        arm: arm({ x: 38, y: 16, z: -83 }, { x: -50, y: 52 }, { x: -32, y: 1, z: 52 }),
-        armRight: arm({ x: 51, y: 9, z: -75 }, { x: -52, y: 66 }, { x: -39, y: 4, z: 42 }),
+        arm: arm({ x: 29, y: 4, z: -88 }, { x: -45, y: 65 }, { x: -38, y: -4, z: 43 }),
+        armRight: arm({ x: 37, y: 8, z: -78 }, { x: -54, y: 81 }, { x: -44, y: 5, z: 18 }),
       },
     },
     sources: [SRC.wikiMudra, SRC.lionsRoar, SRC.tricycle],
@@ -262,6 +269,9 @@ export const MUDRAS: readonly MudraDefinition[] = [
     sources: [SRC.lionsRoar, SRC.tricycle, SRC.wikiMudra],
   },
 
+  // Classical dance hastas (Abhinaya Darpana).
+  ...hastaDefinitions(RAISED_ARM),
+
   // Basic hand shapes (not mudras): starting points for custom hands.
   {
     id: 'cupped',
@@ -278,6 +288,7 @@ export const MUDRAS: readonly MudraDefinition[] = [
   },
   { id: 'relaxed', name: 'Relaxed', group: 'basic', description: 'Fingers softly curled, thumb resting beside the index finger.', hands: 'one', intendedHand: 'either', shape: RELAXED_SHAPE, sources: [] },
   { id: 'flat', name: 'Flat', group: 'basic', description: 'Palm flat, fingers together, thumb along the index finger.', hands: 'one', intendedHand: 'either', shape: FLAT_SHAPE, sources: [] },
+  { id: 'point', name: 'Pointing', group: 'basic', description: 'Index finger pointing straight out, the other fingers closed, the thumb over them (the dance hasta Suchi).', hands: 'one', intendedHand: 'either', shape: POINT_SHAPE, sources: [] },
   { id: 'fist', name: 'Fist', group: 'basic', description: 'Closed fist, thumb wrapped across the index and middle fingers.', hands: 'one', intendedHand: 'either', shape: FIST_SHAPE, sources: [] },
   {
     id: 'grip',

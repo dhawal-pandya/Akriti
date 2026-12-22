@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvasSnapshot, dragCornerRing, readCamera, viewportCentre, waitForCameraChange } from './helpers';
+import { canvasSnapshot, dragCornerRing, readCamera, viewportCentre, waitForCameraChange, openInspector, setMode, openSettings, closeSettings } from './helpers';
 
 /**
  * Phase 1 acceptance tests: the core posing engine on the real figure.
@@ -36,10 +36,13 @@ test.describe('Phase 1 — posing (desktop)', () => {
     const centred = await waitForCameraChange(page, framed);
     const shoulder = await page.evaluate(() => window.__akritiE2E!.jointWorld('upperArm.L')!);
     expect(Math.hypot(...centred.target.map((v, i) => v - shoulder[i]!))).toBeLessThan(0.01);
+    // Camera mode only marks the part; Edit mode shows its inspector.
+    await expect(page.getByTestId('inspector')).toBeHidden();
+    await setMode(page, 'edit');
     await expect(page.getByTestId('selected-joint-label')).toHaveText('Left shoulder');
 
     // Gizmo: in Edit mode the joint's rotation handle sits in the corner panel; drag its ring.
-    await page.getByTestId('mode-edit').click();
+    await setMode(page, 'edit');
     await expect(page.getByTestId('corner-gizmo')).toContainText('Left shoulder');
     const before = await canvasSnapshot(page);
     await dragCornerRing(page);
@@ -48,7 +51,9 @@ test.describe('Phase 1 — posing (desktop)', () => {
 
     // The handle can also be drawn on the body. (The shoulder is at the centre of the view,
     // where an edge-on ring covers the free-rotation handle; the rings are what users grab.)
+    await openSettings(page, 'view');
     await page.getByTestId('gizmo-placement-body').click();
+    await closeSettings(page);
     await expect(page.getByTestId('corner-gizmo')).toHaveCount(0);
     const dragged = (await pose(page))['upperArm.L'];
     const c = await joint(page, 'upperArm.L');
@@ -57,7 +62,9 @@ test.describe('Phase 1 — posing (desktop)', () => {
     await page.mouse.move(c.x + 60, c.y - 70, { steps: 12 });
     await page.mouse.up();
     await expect.poll(async () => JSON.stringify((await pose(page))['upperArm.L'])).not.toBe(JSON.stringify(dragged));
+    await openSettings(page, 'view');
     await page.getByTestId('gizmo-placement-corner').click();
+    await closeSettings(page);
 
     // Inspector sliders write the same state: lower the arm, bend the elbow, bend the torso.
     await page.getByTestId('axis-z').getByRole('spinbutton').fill('-70');
@@ -84,7 +91,7 @@ test.describe('Phase 1 — posing (desktop)', () => {
 
   test('every named view moves the camera and preserves the pose', async ({ page }) => {
     await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-head').click();
     await page.getByTestId('axis-y').getByRole('spinbutton').fill('30');
     const posed = await pose(page);
@@ -102,7 +109,7 @@ test.describe('Phase 1 — posing (desktop)', () => {
 
   test('reset joint and reset limb', async ({ page }) => {
     await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-upperArm.R').click();
     await page.getByTestId('axis-z').getByRole('spinbutton').fill('40');
     await page.getByTestId('joint-forearm.R').click();
@@ -118,18 +125,20 @@ test.describe('Phase 1 — posing (desktop)', () => {
 
   test('limits clamp; turning them off allows extreme poses', async ({ page }) => {
     await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-shin.L').click();
     await page.getByTestId('axis-x').getByRole('spinbutton').fill('170');
     expect((await pose(page))['shin.L'].x).toBe(150);
+    await openSettings(page, 'view');
     await page.getByTestId('limits-toggle').uncheck();
+    await closeSettings(page);
     await page.getByTestId('axis-x').getByRole('spinbutton').fill('170');
     expect((await pose(page))['shin.L'].x).toBe(170);
   });
 
   test('whole-figure move/rotate does not change joint rotations', async ({ page }) => {
     await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-neck').click();
     await page.getByTestId('axis-x').getByRole('spinbutton').fill('15');
     const posed = await pose(page);
@@ -179,9 +188,9 @@ test.describe('Phase 1 — posing (touch)', () => {
     await page.touchscreen.tap(knee.x, knee.y);
     await expect(viewport(page)).toHaveAttribute('data-selection', 'shin.L');
     await waitForCameraChange(page, framed); // the tapped knee becomes the centre of the view
-    await expect(page.getByTestId('inspector')).toBeVisible();
+    await expect(page.getByTestId('inspector')).toBeHidden(); // Camera mode: no inspector
 
-    await page.getByTestId('mode-edit').tap();
+    await setMode(page, 'edit');
     const { box } = await viewportCentre(page);
     const empty = { x: box.x + 30, y: box.y + 120 };
     const cam = await readCamera(page);
@@ -190,14 +199,14 @@ test.describe('Phase 1 — posing (touch)', () => {
     expect(await readCamera(page)).toEqual(cam);
 
     // Camera mode: the same gesture orbits.
-    await page.getByTestId('mode-camera').tap();
+    await setMode(page, 'camera');
     await drag(empty, 150);
     await waitForCameraChange(page, cam);
   });
 
   test('mobile inspector sliders pose the figure', async ({ page }) => {
     await open(page);
-    await page.getByTestId('inspector-toggle').tap();
+    await openInspector(page);
     await page.getByTestId('joint-upperArm.L').tap();
     await page.getByTestId('axis-z').getByRole('spinbutton').fill('-75');
     expect((await pose(page))['upperArm.L'].z).toBe(-75);

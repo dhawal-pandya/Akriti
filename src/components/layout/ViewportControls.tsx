@@ -1,16 +1,13 @@
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
-import { MaterialMenu } from './MaterialMenu';
 import { ViewsMenu } from './ViewsMenu';
 
-/** Floating viewport toolbar — reachable by thumb on mobile, unobtrusive on desktop. */
+/**
+ * Floating viewport toolbar, reachable by thumb on mobile: reset the camera and
+ * named views. Material is in Body → Skin, the grid in Scene, the skeleton in Settings.
+ */
 export function ViewportControls() {
-  const showSkeleton = useWorkspaceStore((s) => s.showSkeleton);
-  const toggleSkeleton = useWorkspaceStore((s) => s.toggleSkeleton);
-  const showGrid = useWorkspaceStore((s) => s.showGrid);
-  const toggleGrid = useWorkspaceStore((s) => s.toggleGrid);
   const requestCameraReset = useWorkspaceStore((s) => s.requestCameraReset);
-
   return (
     <div
       role="toolbar"
@@ -19,9 +16,6 @@ export function ViewportControls() {
     >
       <IconButton icon="reset" label="Reset camera" onClick={requestCameraReset} data-testid="camera-reset" />
       <ViewsMenu />
-      <IconButton icon="bones" label="Show skeleton" active={showSkeleton} onClick={toggleSkeleton} data-testid="skeleton-toggle" />
-      <IconButton icon="grid" label="Show grid" active={showGrid} onClick={toggleGrid} data-testid="grid-toggle" />
-      <MaterialMenu />
     </div>
   );
 }

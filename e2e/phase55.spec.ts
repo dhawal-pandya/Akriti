@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { readJson, addAsset } from './helpers';
 
 /**
  * Phase 5.5 acceptance: sculpting the body. Body types and sliders reshape
@@ -29,9 +29,15 @@ const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()
 
 async function openTab(page: Page, tab: 'poses' | 'mudras' | 'arms' | 'items' | 'body', tap = false) {
   if (!(await page.getByTestId('pose-library').isVisible())) await (tap ? page.getByTestId('library-toggle').tap() : page.getByTestId('library-toggle').click());
-  await (tap ? page.getByTestId(`library-tab-${tab}`).tap() : page.getByTestId(`library-tab-${tab}`).click());
+  await (tap ? page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).tap() : page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).click());
+  if (tab === 'arms') await (tap ? page.getByTestId('body-section-arms').tap() : page.getByTestId('body-section-arms').click());
 }
-const setSlider = (page: Page, id: string, percent: number) => page.getByTestId(`shape-${id}`).getByRole('spinbutton').fill(String(percent));
+/** Shape sliders are in Body → Shape. */
+const setSlider = async (page: Page, id: string, percent: number) => {
+  if (!(await page.getByTestId(`shape-${id}`).isVisible())) await page.getByTestId('body-section-shape').click();
+  await page.getByTestId(`shape-${id}`).getByRole('spinbutton').fill(String(percent));
+};
+const section = (page: Page, id: 'type' | 'shape') => page.getByTestId(`body-section-${id}`).click();
 
 test.describe('Phase 5.5 — body sculpting (desktop)', () => {
   test.skip(({ isMobile }) => isMobile, 'desktop flow');
@@ -46,6 +52,7 @@ test.describe('Phase 5.5 — body sculpting (desktop)', () => {
     const headBefore = await joint(page, 'head');
 
     await openTab(page, 'body');
+    await section(page, 'type');
     await expect(page.getByTestId('body-type-superhero')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('body-type-heavy').click();
     await expect(page.getByTestId('body-type-heavy')).toHaveAttribute('aria-pressed', 'true');
@@ -58,6 +65,7 @@ test.describe('Phase 5.5 — body sculpting (desktop)', () => {
     await expect.poll(async () => (await shape(page))?.values.height).toBe(1.12);
     await expect.poll(async () => (await joint(page, 'head'))![1]).toBeGreaterThan(headBefore![1] + 0.1);
     expect(await pose(page)).toEqual(posed);
+    await section(page, 'type');
     await expect(page.getByTestId('body-type-heavy')).toHaveAttribute('aria-pressed', 'false');
 
     // Fits are measured for the new body in the browser.
@@ -103,7 +111,7 @@ test.describe('Phase 5.5 — body sculpting (desktop)', () => {
 
     // A trishul in the figure's own hand.
     await openTab(page, 'items');
-    await page.getByTestId('asset-trishul').click();
+    await addAsset(page, 'trishul');
     const trishul = (await readJson<{ id: string }[]>(page, 'data-attachments'))[0]!.id;
     const scale0 = await page.evaluate((k) => window.__akritiE2E!.attachmentWorldScale(k), trishul);
 
@@ -133,13 +141,17 @@ test.describe('Phase 5.5 — body sculpting (desktop)', () => {
   test('iconographic proportions, reset, and My bodies (save, re-apply, delete)', async ({ page }) => {
     const errors = await open(page);
     await openTab(page, 'body');
+    await section(page, 'type');
     await page.getByTestId('iconographic-ajanubahu').click();
     expect((await shape(page))?.values.armLength).toBe(1.35);
+    await section(page, 'shape');
     await page.getByTestId('save-body-name').fill('Long-armed hero');
     await page.getByTestId('save-body').click();
     await expect(page.getByTestId('saved-body')).toHaveCount(1);
+    await section(page, 'type');
     await page.getByTestId('shape-reset').click();
     await expect.poll(() => shape(page)).toBeNull();
+    await section(page, 'shape');
     await page.getByTestId('saved-body').getByRole('button', { name: 'Long-armed hero', exact: true }).click();
     await expect.poll(async () => (await shape(page))?.values.armLength).toBe(1.35);
     await page.getByTestId('saved-body').getByRole('button', { name: 'Delete Long-armed hero' }).click();
@@ -154,6 +166,7 @@ test.describe('Phase 5.5 — body sculpting (mobile)', () => {
   test('a body type and a slider from the bottom sheet', async ({ page }) => {
     const errors = await open(page);
     await openTab(page, 'body', true);
+    await page.getByTestId('body-section-type').tap();
     await page.getByTestId('body-type-lean').tap();
     expect((await shape(page))?.type).toBe('lean');
     await setSlider(page, 'headSize', 110);

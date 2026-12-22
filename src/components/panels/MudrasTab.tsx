@@ -1,17 +1,33 @@
 import { useState } from 'react';
-import { MUDRAS, type MudraDefinition } from '../../data/mudras/mudras';
+import { MUDRAS, type MudraDefinition, type MudraGroup } from '../../data/mudras/mudras';
 import { jointRefLabel } from '../../features/figures/labels';
 import { allHands, applyHandShape, applyMudra, handOfJoint, sameHand, type HandRef } from '../../features/posing/handActions';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
+import { SubTabs } from '../controls/SubTabs';
+import { FingersPanel } from './FingersPanel';
 import { MudraInfo, MyHands } from './HandEditor';
 
 const handKey = (h: HandRef) => `${h.limbId ?? ''}/${h.side}`;
 
+type Section = 'mudra' | 'hasta' | 'basic' | 'fingers' | 'mine';
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'mudra', label: 'Mudras' },
+  { id: 'hasta', label: 'Hastas' },
+  { id: 'basic', label: 'Shapes' },
+  { id: 'fingers', label: 'Fingers' },
+  { id: 'mine', label: 'My hands' },
+];
+const NOTES: Record<MudraGroup, string> = {
+  mudra: 'Gestures of iconography and yoga, with their customary arm placement.',
+  hasta: 'The 28 single-hand gestures of the Abhinaya Darpana, as taught in Bharatanatyam.',
+  basic: 'Everyday hand shapes: starting points for your own.',
+};
+
 /**
- * Library tab listing every mudra and hand shape, applied to the chosen hand
- * (the selected hand when one is selected). The same actions as the hand
- * editor in the inspector, which adds per-finger control.
+ * The Hands tab: pick a hand, then a mudra, a dance hasta, a basic shape,
+ * bend single fingers, or use a saved hand. Everything applies to the chosen
+ * hand (the selected one when a hand is selected).
  */
 export function MudrasTab() {
   const limbs = useFigureStore((s) => s.limbs);
@@ -22,6 +38,7 @@ export function MudrasTab() {
   const hand = hands.find((h) => handKey(h) === chosen) ?? selectedHand ?? hands[1]!;
   const [placeArm, setPlaceArm] = useState(true);
   const [shown, setShown] = useState<MudraDefinition | null>(null);
+  const [section, setSection] = useState<Section>('mudra');
   const label = (h: HandRef) => jointRefLabel({ jointId: `hand.${h.side}`, limbId: h.limbId }, limbs).replace(/wrist$/i, 'hand');
 
   const apply = (m: MudraDefinition) => {
@@ -44,16 +61,18 @@ export function MudrasTab() {
           {m.sanskrit && <span className="ml-2 text-xs font-normal text-fg-subtle">{m.sanskrit.split(' · ')[1]}</span>}
           {m.hands === 'both' && <span className="ml-2 text-[10px] text-fg-subtle">both hands</span>}
         </span>
-        <span className="block text-xs leading-snug text-fg-muted">{m.description.split(':')[0]}</span>
+        <span className="block text-xs leading-snug text-fg-muted">{m.description.split(/[:.]/)[0]}</span>
       </button>
     </li>
   );
 
+  const group = section === 'mudra' || section === 'hasta' || section === 'basic' ? section : null;
+
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="mudras-tab">
-      <div className="space-y-2">
+    <>
+      <div className="shrink-0 space-y-1.5 px-3 pt-2">
         <label className="flex items-center justify-between gap-2 text-xs text-fg-muted">
-          Apply to
+          Hand
           <select
             data-testid="mudra-target-hand"
             value={handKey(hand)}
@@ -68,22 +87,25 @@ export function MudrasTab() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-xs text-fg-muted">
-          <input type="checkbox" data-testid="library-mudra-place-arm" checked={placeArm} onChange={(e) => setPlaceArm(e.target.checked)} />
-          Also place the arm (customary position)
-        </label>
       </div>
-      <section className="space-y-1">
-        <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Mudras</h3>
-        <ul className="space-y-0.5">{MUDRAS.filter((m) => m.group === 'mudra').map(row)}</ul>
-      </section>
-      {shown && <MudraInfo mudra={shown} placeArm={placeArm} />}
-      <section className="space-y-1">
-        <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Basic hand shapes</h3>
-        <ul className="space-y-0.5">{MUDRAS.filter((m) => m.group === 'basic').map(row)}</ul>
-      </section>
-      <MyHands hand={hand} />
-      <p className="text-xs leading-snug text-fg-subtle">To bend single fingers, select a wrist (joint list → Wrist): the hand editor appears in the inspector.</p>
-    </div>
+      <SubTabs label="Hand gestures" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="hands-section" />
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="mudras-tab">
+        {group && (
+          <>
+            <p className="text-xs text-fg-subtle">{NOTES[group]}</p>
+            <label className="flex items-center gap-2 text-xs text-fg-muted">
+              <input type="checkbox" data-testid="library-mudra-place-arm" checked={placeArm} onChange={(e) => setPlaceArm(e.target.checked)} />
+              {group === 'hasta' ? 'Also raise the hand to show it' : 'Also place the arm (customary position)'}
+            </label>
+            {shown && shown.group === group && <MudraInfo mudra={shown} placeArm={placeArm} />}
+            <ul className="space-y-0.5" data-testid={`hands-list-${group}`}>
+              {MUDRAS.filter((m) => m.group === group).map(row)}
+            </ul>
+          </>
+        )}
+        {section === 'fingers' && <FingersPanel hand={hand} />}
+        {section === 'mine' && <MyHands hand={hand} />}
+      </div>
+    </>
   );
 }

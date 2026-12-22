@@ -326,7 +326,8 @@ is still the untouched default.
 the body's own texture). `natural` holds a tone from 0 (deep ebony) to 1
 (pale) on Akriti's natural scale (`src/data/defaults/skinTones.ts`, named
 stops blended in OKLab). `custom` holds any sRGB colour as `#rrggbb`. Skin
-colour is part of the composition: it is undoable and saved per figure.
+colour is part of the composition: it is undoable and saved per figure. New
+figures start with Sand (`DEFAULT_SKIN`, natural tone 0.778; Phase 6.2).
 
 **Body shape** (`figure.shape`, Phase 5.5, [ADR 0012](decisions/0012-body-shape-engine.md)):
 `null` is the stock body. Otherwise `values` holds the shape sliders that
@@ -396,12 +397,20 @@ written as `${base}.${side}` into the figure pose or the limb's pose.
 
 ## Mudra (bundled data)
 
-`src/data/mudras/mudras.ts`: `{ id, name, sanskrit?, group: 'mudra'|'basic',
+`src/data/mudras/mudras.ts`: `{ id, name, sanskrit?, group: 'mudra'|'hasta'|'basic',
 description, distinguish?, hands: 'one'|'both', intendedHand, placementNote?,
 shape, arm?, armRight?, shapeRight?, bodies?, sources[] }`. `arm` is a side-less
 shoulder/elbow/wrist placement (`upperArm`, `forearm`, `hand`); for two-handed
 mudras `arm` is the left arm and `armRight` the right. `bodies[bodyId]`
 overrides shape and placements per body, like presets (`mudraVariant()`).
+
+`group: 'hasta'` (Phase 6.2, `src/data/mudras/hastas.ts`) holds the 28
+single-hand hastas of the Abhinaya Darpana. Their shapes are built the way the
+text builds them (Tripataka = Pataka with the ring finger bent), their uses
+(viniyoga) are in the description, and their `arm` raises the hand palm
+forward for display. Where fingertips meet, `contacts` declare it and the app
+re-establishes the contact on the actual hand. Mukula, whose five tips gather,
+is solved per body instead.
 
 Applying a mudra writes ordinary pose data: every finger joint of the hand is
 replaced (joints the shape leaves out go back to rest), and with "place the arm"
@@ -440,4 +449,5 @@ id is already present.
 | IndexedDB `akriti` → `bodies` (key `id`, since DB version 3) | saved body shapes ("My bodies") |
 | LocalStorage `akriti.theme` | theme preference |
 | LocalStorage `akriti.lastProjectId` | project to reopen after a refresh |
+| LocalStorage `akriti.defaults` | Settings → Defaults (Phase 6.2): `{ lighting, floor, startMode }` for new projects and app start |
 | LocalStorage `akriti.hairQuality` | hair detail: `solid` \| `low` \| `medium` \| `high` (default: low on touch screens, medium elsewhere) |

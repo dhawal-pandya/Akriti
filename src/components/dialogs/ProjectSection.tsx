@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   deleteProject,
   duplicateProject,
   exportProjectFile,
+  exportPoseFile,
+  importPoseText,
   importProjectText,
   newProject,
   openProject,
   renameProject,
+  saveNow,
 } from '../../features/projects/projectService';
 import { useProjectStore } from '../../store/projectStore';
 import { Button } from '../common/Button';
 import { pickJsonFile } from '../common/FilePicker';
-import { IconButton } from '../common/IconButton';
 import { SaveStatusText } from '../layout/TopBar';
 
 function formatWhen(iso: string): string {
@@ -22,28 +24,15 @@ function formatWhen(iso: string): string {
 
 const confirmDelete = (name: string) => window.confirm(`Delete “${name}”? This cannot be undone. Export it first if you may want it later.`);
 
-/** Project management: rename, new, open, duplicate, delete, import/export. */
-export function ProjectsDialog({ onClose }: { onClose: () => void }) {
+/** Project management: rename, save, new, open, duplicate, delete, import/export (Settings → Project). */
+export function ProjectSection({ onClose }: { onClose: () => void }) {
   const currentId = useProjectStore((s) => s.id);
   const currentName = useProjectStore((s) => s.name);
   const persisted = useProjectStore((s) => s.persisted);
   const projects = useProjectStore((s) => s.projects);
   const [draftName, setDraftName] = useState(currentName);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setDraftName(currentName), [currentName, currentId]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    panelRef.current?.focus();
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
 
   const commitName = () => {
     if (draftName.trim()) renameProject(draftName);
@@ -53,23 +42,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const others = projects.filter((p) => p.id !== currentId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-start md:pt-20" onClick={onClose}>
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Projects"
-        data-testid="projects-dialog"
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85dvh] w-full flex-col rounded-t-xl border border-line bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-xl"
-      >
-        <div className="flex items-center justify-between border-b border-line px-4 py-0.5">
-          <h2 className="text-sm font-semibold text-fg">Projects</h2>
-          <IconButton icon="close" label="Close projects" onClick={onClose} />
-        </div>
-
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="space-y-5" data-testid="projects-dialog">
           <section className="space-y-2" aria-label="Current project">
             <label className="block text-xs text-fg-muted" htmlFor="project-name-input">
               Current project
@@ -88,6 +61,9 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
             />
             <SaveStatusText className="block" />
             <div className="flex flex-wrap gap-1.5 pt-1">
+              <Button data-testid="save-now" onClick={() => void saveNow()} title="Projects save automatically; this saves right away (Ctrl/⌘ S)">
+                Save now
+              </Button>
               <Button data-testid="export-project" onClick={exportProjectFile} title="Download the whole project as a .akriti.json file">
                 Export
               </Button>
@@ -129,6 +105,25 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
             >
               Import project…
             </Button>
+          </section>
+
+          <section className="space-y-2 border-t border-line pt-4" aria-label="Pose files">
+            <h3 className="text-xs text-fg-muted">Pose of the figure being edited</h3>
+            <div className="flex flex-wrap gap-1.5">
+              <Button data-testid="export-pose" onClick={exportPoseFile} title="Download this pose as a .pose.json file">
+                Export pose
+              </Button>
+              <Button
+                data-testid="import-pose"
+                title="Apply a .pose.json file to the figure being edited"
+                onClick={async () => {
+                  const text = await pickJsonFile();
+                  if (text !== null && importPoseText(text)) onClose();
+                }}
+              >
+                Import pose…
+              </Button>
+            </div>
           </section>
 
           <section className="space-y-2 border-t border-line pt-4" aria-label="Saved projects">
@@ -175,7 +170,5 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
             Projects are saved automatically in this browser only. Export a project to keep a copy or move it to another device.
           </p>
         </div>
-      </div>
-    </div>
   );
 }

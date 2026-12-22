@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { readJson, chooseBodyModel } from './helpers';
 
 /**
  * Phase 3.5 acceptance: presets apply the values solved for the current body
@@ -34,8 +34,10 @@ test.describe('Phase 3.5 — per-body presets', () => {
     const masculine = await pose(page);
     expect(await wristGap(page)).toBeLessThan(0.12);
 
-    await page.getByTestId('body-model-select').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await page.getByTestId('library-tab-poses').click();
+    await page.getByTestId('pose-category-yoga').click();
     await page.getByTestId('preset-yoga.prayer').click();
     await expect.poll(async () => (await pose(page))['upperArm.L']).not.toEqual(masculine['upperArm.L']);
     await expect.poll(() => wristGap(page)).toBeLessThan(0.12);

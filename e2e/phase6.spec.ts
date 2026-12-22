@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { chooseBodyModel, openSettings, readJson, setMode } from './helpers';
 
 /**
  * Phase 6 acceptance: a composition of up to three figures (one on a phone), each
@@ -23,9 +23,10 @@ async function open(page: Page) {
 }
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
-async function openTab(page: Page, tab: 'poses' | 'scene' | 'body', tap = false) {
+async function openTab(page: Page, tab: 'poses' | 'scene' | 'body' | 'arms', tap = false) {
   if (!(await page.getByTestId('pose-library').isVisible())) await (tap ? page.getByTestId('library-toggle').tap() : page.getByTestId('library-toggle').click());
-  await (tap ? page.getByTestId(`library-tab-${tab}`).tap() : page.getByTestId(`library-tab-${tab}`).click());
+  await (tap ? page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).tap() : page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).click());
+  if (tab === 'arms') await (tap ? page.getByTestId('body-section-arms').tap() : page.getByTestId('body-section-arms').click());
 }
 const fill = async (page: Page, id: string, value: number) => {
   const input = page.getByTestId(id).getByRole('spinbutton');
@@ -61,7 +62,7 @@ test.describe('Phase 6 — multi-figure composition (desktop)', () => {
     await expect.poll(async () => (await figures(page)).length).toBe(2);
     const second = (await figures(page))[1]!;
     expect(await active(page)).toBe(second);
-    await page.getByTestId('figure-body-model').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
     await applyPreset(page, 'yoga', 'tree');
     const pose2 = await pose(page);
@@ -173,13 +174,16 @@ test.describe('Phase 6 — multi-figure composition (desktop)', () => {
 
     // Angle at a selected elbow: straight at rest (about 180°), then bent.
     await page.getByTestId('guide-angles').check();
-    await page.getByTestId('mode-edit').click();
+    await setMode(page, 'edit');
     const elbow = await page.evaluate(() => window.__akritiE2E!.projectBetween('forearm.L', 'hand.L', 0.35));
     await page.mouse.click(elbow!.x, elbow!.y);
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-selection', 'forearm.L');
     await expect.poll(async () => Number(await page.getByTestId('guide-angle').getAttribute('data-angle'))).toBeGreaterThan(160);
 
-    // The tape: two floor points 0.5 m apart, in front of the figure, seen from above.
+    // The tape: two floor points 0.5 m apart, in front of the figure, seen from above
+    // (nothing selected and Camera mode, so the whole viewport is free).
+    await page.keyboard.press('Escape');
+    await setMode(page, 'camera');
     await page.getByTestId('guide-measure').check();
     await page.getByTestId('views-toggle').click();
     await page.getByTestId('view-top').click();
@@ -227,7 +231,7 @@ test.describe('Phase 6 — one figure on a phone', () => {
 
     // A laptop project with three figures, imported as a file.
     expect((await figures(page)).length).toBe(1);
-    await page.getByTestId('project-menu').tap();
+    await openSettings(page, 'project');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('import-project').tap()]);
     await chooser.setFiles({ name: 'battle.akriti.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(threeFigureProject())) });
     await expect.poll(async () => (await figures(page)).length).toBe(3);

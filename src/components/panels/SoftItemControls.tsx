@@ -29,7 +29,7 @@ export function SoftItemControls({ item }: { item: Attachment }) {
   );
 }
 
-function HairControls({ item }: { item: Attachment }) {
+export function HairControls({ item }: { item: Attachment }) {
   const style = HAIR_STYLES[item.assetId]!;
   const h = hairSettings(item.assetId, item.hair);
   const set = (patch: HairParams) => setAttachmentHair(item.id, patch);
@@ -83,7 +83,7 @@ function HairControls({ item }: { item: Attachment }) {
   );
 }
 
-function WindControls() {
+export function WindControls() {
   const wind = useFigureStore((s) => s.wind);
   const setWind = useFigureStore((s) => s.setWind);
   return (
@@ -96,7 +96,7 @@ function WindControls() {
   );
 }
 
-function QualityControl() {
+export function QualityControl() {
   const quality = useWorkspaceStore((s) => s.hairQuality);
   const setQuality = useWorkspaceStore((s) => s.setHairQuality);
   return (

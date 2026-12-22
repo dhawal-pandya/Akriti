@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dragCornerRing, readJson } from './helpers';
+import { dragCornerRing, readJson, setMode, addAsset, openSettings } from './helpers';
 
 /**
  * Phase 3 acceptance tests: additional arms, independent posing, placement,
@@ -43,7 +43,8 @@ async function waitSaved(page: Page) {
 
 async function openTab(page: Page, tab: 'poses' | 'arms' | 'items', tap = false) {
   if (!(await page.getByTestId('pose-library').isVisible())) await (tap ? page.getByTestId('library-toggle').tap() : page.getByTestId('library-toggle').click());
-  await (tap ? page.getByTestId(`library-tab-${tab}`).tap() : page.getByTestId(`library-tab-${tab}`).click());
+  await (tap ? page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).tap() : page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).click());
+  if (tab === 'arms') await (tap ? page.getByTestId('body-section-arms').tap() : page.getByTestId('body-section-arms').click());
 }
 
 test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
@@ -87,22 +88,23 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
 
     // The rotation gizmo works on extra-arm joints too (one drag = one change).
     await page.getByTestId('limb-joint-1-upperArm').click();
-    await page.getByTestId('mode-edit').click();
+    await setMode(page, 'edit');
     await expect(page.getByTestId('corner-gizmo')).toContainText('Right arm 2');
     await dragCornerRing(page);
     await expect.poll(async () => Object.keys((await limbs(page))[1]!.pose).length).toBeGreaterThan(0);
-    await page.getByTestId('mode-camera').click();
+    await setMode(page, 'camera');
 
     // Tapping an extra arm on the figure selects that arm's joint.
     const onArm = await page.evaluate((id) => window.__akritiE2E!.projectBetween(`${id}/forearm.L`, `${id}/hand.L`, 0.5)!, l2.id);
     await page.mouse.click(onArm.x, onArm.y);
     await expect.poll(async () => page.getByTestId('viewport').getAttribute('data-selection')).toMatch(new RegExp(`^${l2.id}/`));
+    await setMode(page, 'edit');
     await expect(page.getByTestId('selected-joint-label')).toContainText('Left arm 2');
 
     // Attach different objects: a trishul to the selected extra arm, a crown to the head.
     await openTab(page, 'items');
-    await page.getByTestId('asset-trishul').click();
-    await page.getByTestId('asset-crown-mukut').click();
+    await addAsset(page, 'trishul');
+    await addAsset(page, 'crown-mukut');
     let its = await items(page);
     // (A new figure starts with its default hair.)
     expect(its.map((i) => i.assetId)).toEqual(['hair-short', 'trishul', 'crown-mukut']);
@@ -134,14 +136,14 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
     expect(dist(await jointWorld(page, `${l3.id}/upperArm.L`), l3Shoulder)).toBeLessThan(1e-4);
 
     // Export → import into a brand-new browser session reproduces the configuration.
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-project').click()]);
     const file = await download.path();
     const fresh = await browser.newContext(testInfo.project.use);
     const page2 = await fresh.newPage();
     await open(page2);
     expect(await limbs(page2)).toEqual([]);
-    await page2.getByTestId('project-menu').click();
+    await openSettings(page2, 'project');
     const [chooser] = await Promise.all([page2.waitForEvent('filechooser'), page2.getByTestId('import-project').click()]);
     await chooser.setFiles(file);
     await expect.poll(() => limbs(page2)).toEqual(ls);
@@ -157,8 +159,8 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
     await page.getByTestId('add-arm-L').click();
     await page.getByTestId('arm-select-0').click();
     await openTab(page, 'items');
-    await page.getByTestId('asset-damaru').click();
-    await page.getByTestId('asset-hair-jata').click();
+    await addAsset(page, 'damaru');
+    await addAsset(page, 'hair-jata');
     expect((await items(page)).length).toBe(2);
     await openTab(page, 'arms');
     await page.getByTestId('arm-delete-0').click();
@@ -180,10 +182,10 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
     await expect.poll(() => page.evaluate(() => window.__akritiE2E!.limbRigs()[0]!.visible)).toBe(false);
 
     await openTab(page, 'items');
-    await page.getByTestId('asset-hair-short').click();
-    await page.getByTestId('asset-hair-long').click();
+    await addAsset(page, 'hair-short');
+    await addAsset(page, 'hair-long');
     expect((await items(page)).map((i) => i.assetId)).toEqual(['hair-long']);
-    await page.getByTestId('asset-lotus').click(); // first free hand: the natural right hand
+    await addAsset(page, 'lotus'); // first free hand: the natural right hand
     expect((await items(page))[1]!.target).toEqual({ jointId: 'hand.R' });
 
     await openTab(page, 'poses');
@@ -213,7 +215,7 @@ test.describe('Phase 3 — mobile', () => {
     await page.getByTestId('arm-angle-2').getByRole('spinbutton').fill('40');
     await expect.poll(async () => (await limbs(page))[1]!.attach.rotation[2]).toBe(40);
     await openTab(page, 'items', true);
-    await page.getByTestId('asset-chakra').tap();
+    await addAsset(page, 'chakra');
     const chakra = (await items(page)).find((i) => i.assetId === 'chakra');
     expect(chakra!.target.limbId).toBe((await limbs(page))[1]!.id);
     await expect(page.getByTestId('attachment-inspector')).toBeVisible();

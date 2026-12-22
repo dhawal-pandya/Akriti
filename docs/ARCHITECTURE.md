@@ -60,7 +60,14 @@ The scene never owns composition state (ADR 0003).
 - **Gizmo:** drei `TransformControls` drives an invisible proxy at the joint;
   its world rotation is `parentWorld · P⁻¹ · q`. The proxy is re-synced from
   the store every frame, so limits are visible while dragging.
-- **Modes:** Camera / Edit (see MOBILE_UX.md). The gizmo shows only in Edit.
+- **Modes:** Camera / Edit (see MOBILE_UX.md). The gizmo and the inspector
+  show only in Edit. `workspaceStore.select()` is for panels: it switches to
+  Edit and opens the inspector. `pick()` is for viewport taps: in Camera mode
+  it only marks the part.
+- **Settings** (Phase 6.2): `components/dialogs/SettingsDialog.tsx`, with tabs
+  for the project (`ProjectSection`), view options and defaults.
+  `store/preferences.ts` holds the defaults (LocalStorage `akriti.defaults`);
+  `blankProject()` reads them.
 
 ## History, persistence and files (Phase 2)
 

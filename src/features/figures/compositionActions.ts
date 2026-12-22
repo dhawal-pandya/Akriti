@@ -1,3 +1,4 @@
+import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
 import { figureLimit, figureSwap, pickFigureData, useCompositionStore } from '../../store/compositionStore';
@@ -137,7 +138,7 @@ export function addFigure(bodyModelId = DEFAULT_BODY_MODEL_ID): string | null {
     transform: { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position) } as FigureTransform,
     limbs: [],
     attachments: [defaultHair(bodyModelId)],
-    skin: null,
+    skin: { ...DEFAULT_SKIN },
     shape: null,
   };
   return insert(data, nextName(useCompositionStore.getState().figures));

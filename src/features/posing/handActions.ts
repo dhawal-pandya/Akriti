@@ -200,6 +200,17 @@ export function setFingerSpread(hand: HandRef, degrees: number): void {
   commit([{ hand, values }]);
 }
 
+/** One axis of one finger joint (side-less base, e.g. `index2`), in degrees: the Fingers panel's per-joint sliders. */
+export function setHandJoint(hand: HandRef, base: string, axis: 'x' | 'y' | 'z', degrees: number): void {
+  if (!Number.isFinite(degrees)) return;
+  const current = readHand(hand, [base])[base] ?? ZERO_ROTATION;
+  commit([{ hand, values: { [base]: { ...current, [axis]: Math.round(degrees) } } }]);
+}
+
+export function handJoint(hand: HandRef, base: string): JointRotation {
+  return readHand(hand, [base])[base] ?? ZERO_ROTATION;
+}
+
 export function fingerSpread(hand: HandRef): number {
   return readHand(hand, ['pinky1']).pinky1?.y ?? 0;
 }

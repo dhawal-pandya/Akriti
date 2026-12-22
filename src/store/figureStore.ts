@@ -1,3 +1,4 @@
+import { DEFAULT_SKIN } from '../data/defaults/skinTones';
 import { create } from 'zustand';
 import type { BodyShape } from '../types/bodyShape';
 import { normaliseShape, sameShape } from '../data/bodies/shapeParams';
@@ -82,7 +83,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   limbs: [],
   attachments: [],
   sceneObjects: [],
-  skin: null,
+  skin: { ...DEFAULT_SKIN },
   shape: null,
   wind: STILL_AIR,
   modelStatus: 'loading',

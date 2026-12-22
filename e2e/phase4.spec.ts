@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { bodySection, readJson, openInspector } from './helpers';
 
 /**
  * Phase 4 acceptance: hands, fingers and mudras. Happy path from the spec:
@@ -41,7 +41,7 @@ test.describe('Phase 4 — hands & mudras (desktop)', () => {
 
   test('happy path: Abhaya on the right hand, edit fingers, copy to the left, save and reload', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-hand.R').click();
     await expect(page.getByTestId('hand-editor')).toBeVisible();
 
@@ -81,7 +81,7 @@ test.describe('Phase 4 — hands & mudras (desktop)', () => {
 
   test('a circle mudra brings thumb and index together on the rendered skeleton; two-handed mudras set both hands', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-hand.L').click();
     const tips = () => gap(page, 'index3.L', 'thumb3.L');
     const open0 = await tips();
@@ -99,7 +99,7 @@ test.describe('Phase 4 — hands & mudras (desktop)', () => {
 
   test('saved hands persist across reloads and apply to any hand, including an extra arm', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-hand.L').click();
     await page.getByTestId('mudra-chin').click();
     await page.getByTestId('hand-actions').locator('summary').click();
@@ -114,10 +114,9 @@ test.describe('Phase 4 — hands & mudras (desktop)', () => {
     await expect.poll(async () => handOnSide(await pose(page), 'L')).toEqual(leftHand);
 
     // Add an extra arm, select its wrist and apply the saved hand.
-    await page.getByTestId('library-toggle').click();
-    await page.getByTestId('library-tab-arms').click();
+    await bodySection(page, 'arms');
     await page.getByTestId('add-arm-R').click();
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('limb-joint-0-hand').click();
     await page.getByTestId('hand-actions').locator('summary').click();
     await page.getByTestId('saved-hand').getByRole('button', { name: 'My chin', exact: true }).click();
@@ -133,7 +132,7 @@ test.describe('Phase 4 — hands & mudras (touch)', () => {
 
   test('pick a hand, apply a mudra and curl a finger from the bottom sheet', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').tap();
+    await openInspector(page);
     await page.getByTestId('joint-hand.R').tap();
     await page.getByTestId('mudra-varada').tap();
     await expect.poll(async () => (await pose(page))['upperArm.R']).toBeTruthy();

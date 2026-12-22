@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { readJson, addAsset, chooseBodyModel } from './helpers';
 
 /**
  * Phase 5.8 acceptance: hair and flowing items drape on the posed body in the
@@ -25,9 +25,10 @@ async function open(page: Page) {
 }
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
-async function openTab(page: Page, tab: 'poses' | 'items', tap = false) {
+async function openTab(page: Page, tab: 'poses' | 'items' | 'arms', tap = false) {
   if (!(await page.getByTestId('pose-library').isVisible())) await (tap ? page.getByTestId('library-toggle').tap() : page.getByTestId('library-toggle').click());
-  await (tap ? page.getByTestId(`library-tab-${tab}`).tap() : page.getByTestId(`library-tab-${tab}`).click());
+  await (tap ? page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).tap() : page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).click());
+  if (tab === 'arms') await (tap ? page.getByTestId('body-section-arms').tap() : page.getByTestId('body-section-arms').click());
 }
 const fill = (page: Page, id: string, value: number) => page.getByTestId(id).getByRole('spinbutton').fill(String(value));
 
@@ -42,8 +43,8 @@ test.describe('Phase 5.8 — hair and flowing items (desktop)', () => {
     await expect.poll(async () => (await stats(page)).full).toBeGreaterThan(0);
 
     await openTab(page, 'items');
-    await page.getByTestId('asset-hair-long').click();
-    await page.getByTestId('asset-rudraksha-mala').click();
+    await addAsset(page, 'hair-long');
+    await addAsset(page, 'rudraksha-mala');
     expect((await items(page)).map((i) => i.assetId)).toEqual(['hair-long', 'rudraksha-mala']);
 
     // Bending forward drapes again (a coarse drape, then a full one).
@@ -97,12 +98,12 @@ test.describe('Phase 5.8 — hair and flowing items (desktop)', () => {
   test('default hair follows the body; a garland held in two hands and a japa mala drape', async ({ page }) => {
     const errors = await open(page);
     await page.getByTestId('library-toggle').click();
-    await page.getByTestId('body-model-select').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
     await expect.poll(async () => (await items(page)).map((i) => i.assetId)).toEqual(['hair-long']);
     await openTab(page, 'items');
-    await page.getByTestId('asset-held-garland').click();
-    await page.getByTestId('asset-japa-mala').click();
+    await addAsset(page, 'held-garland');
+    await addAsset(page, 'japa-mala');
     expect((await items(page)).map((i) => i.assetId)).toEqual(['hair-long', 'held-garland', 'japa-mala']);
     const n = (await stats(page)).full;
     await expect.poll(async () => (await stats(page)).full).toBeGreaterThan(n);
@@ -116,10 +117,15 @@ test.describe('Phase 5.8 — mobile', () => {
 
   test('hair controls by touch; fewer strands by default on a touch screen', async ({ page }) => {
     const errors = await open(page);
-    await openTab(page, 'items', true);
-    await page.getByTestId('item-row-0').tap();
-    await expect(page.getByTestId('hair-controls')).toBeVisible();
+    // Hair is in Body → Hair; its detail setting in Settings → View.
+    await page.getByTestId('settings-toggle').tap();
+    await page.getByTestId('settings-tab-view').tap();
     await expect(page.getByTestId('hair-quality-low')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('settings-close').tap();
+    await page.getByTestId('library-toggle').tap();
+    await page.getByTestId('library-tab-body').tap();
+    await page.getByTestId('body-section-hair').tap();
+    await expect(page.getByTestId('hair-controls')).toBeVisible();
     await page.getByTestId('hair-colour-d8b77a').tap();
     await expect.poll(async () => (await items(page))[0]!.hair).toEqual({ colour: '#d8b77a' });
     await expect.poll(async () => (await stats(page)).full).toBeGreaterThan(0);

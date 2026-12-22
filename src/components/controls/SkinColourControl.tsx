@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import {
+  DEFAULT_SKIN,
   hexToRgb,
   naturalSkinHex,
   nearestNaturalTone,
@@ -34,7 +35,8 @@ export function SkinColourControl() {
   }, [skinMode]);
 
   const shown = skinHex(skin) ?? NEUTRAL_CLAY_HEX;
-  const tone = useMemo(() => (skin?.mode === 'natural' ? skin.tone : nearestNaturalTone(shown)), [skin, shown]);
+  // Nothing chosen: the slider starts at the default (Sand), not at the clay's nearest tone.
+  const tone = useMemo(() => (skin?.mode === 'natural' ? skin.tone : skin ? nearestNaturalTone(shown) : DEFAULT_SKIN.tone), [skin, shown]);
 
   const switchTab = (next: Mode) => {
     setTab(next);

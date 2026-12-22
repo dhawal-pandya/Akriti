@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dragCornerRing, readJson } from './helpers';
+import { chooseBodyModel, closeSettings, dragCornerRing, libraryTab, openInspector, openSettings, projectName, readJson, setMode } from './helpers';
 
 /**
  * Phase 2 acceptance tests: pose library, undo/redo, persistence and
@@ -45,7 +45,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     expect(preset['upperArm.L']).toEqual({ x: -1, y: 1, z: -87 });
 
     // Modify the arm (the preset is ordinary editable data).
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-upperArm.L').click();
     await page.getByTestId('axis-z').getByRole('spinbutton').fill('35');
     await page.getByTestId('joint-forearm.L').click();
@@ -53,10 +53,10 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await expect.poll(async () => (await pose(page))['forearm.L']?.y).toBe(110);
 
     // Name it, then let autosave finish.
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     await page.getByTestId('project-name-input').fill('Raised arm study');
     await page.getByTestId('project-name-input').press('Enter');
-    await page.getByRole('button', { name: 'Close projects' }).click();
+    await closeSettings(page);
     await waitSaved(page);
     const saved = await pose(page);
     const savedHips = await hips(page);
@@ -64,7 +64,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
 
     await page.reload();
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-    await expect(page.getByTestId('project-name')).toHaveText('Raised arm study');
+    expect(await projectName(page)).toBe('Raised arm study');
     await expect.poll(() => pose(page)).toEqual(saved);
     expect(await hips(page)).toEqual(savedHips);
     expect(saved['upperArm.L']).toEqual({ x: -1, y: 1, z: 35 });
@@ -78,14 +78,16 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     const kneel = await hips(page);
     expect(kneel[1]).toBeLessThan(-0.35);
     // Switching body and re-applying measures the new body (different leg length).
-    await page.getByTestId('body-model-select').selectOption('ubc-female');
+    await chooseBodyModel(page, 'ubc-female');
+    await libraryTab(page, 'poses');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await page.getByTestId('pose-category-everyday').click();
     await page.getByTestId('preset-everyday.kneeling').click();
     await expect.poll(async () => (await hips(page))[1]).not.toBe(kneel[1]);
     expect((await hips(page))[1]).toBeLessThan(-0.3);
 
     // Drop to floor after a manual edit re-grounds the pose.
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-pelvis').click();
     await page.getByTestId('hips-1').getByRole('spinbutton').fill('0.2');
     await expect.poll(async () => (await hips(page))[1]).toBe(0.2);
@@ -101,9 +103,9 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     const mirrored = await pose(page);
 
     // Gizmo drag on the right upper arm.
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-upperArm.R').click();
-    await page.getByTestId('mode-edit').click();
+    await setMode(page, 'edit');
     await dragCornerRing(page, 10, 80); // a slow drag: still one undo step
     await expect.poll(async () => JSON.stringify((await pose(page))['upperArm.R'])).not.toBe(JSON.stringify(mirrored['upperArm.R']));
 
@@ -119,10 +121,10 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
   test('exported project JSON imports into a fresh browser session and reproduces the composition', async ({ page, browser }, testInfo) => {
     await open(page);
     await applyPreset(page, 'dance', 'dance.tribhanga');
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('select-figure').click();
     await page.getByTestId('figure-rotation-y').getByRole('spinbutton').fill('30');
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     await page.getByTestId('project-name-input').fill('Tribhanga export');
     await page.getByTestId('project-name-input').press('Enter');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-project').click()]);
@@ -137,10 +139,10 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     const page2 = await fresh.newPage();
     await open(page2);
     expect(await pose(page2)).toEqual({});
-    await page2.getByTestId('project-menu').click();
+    await openSettings(page2, 'project');
     const [chooser] = await Promise.all([page2.waitForEvent('filechooser'), page2.getByTestId('import-project').click()]);
     await chooser.setFiles(file);
-    await expect(page2.getByTestId('project-name')).toHaveText('Tribhanga export');
+    await expect.poll(() => projectName(page2)).toBe('Tribhanga export');
     await expect.poll(() => pose(page2)).toEqual(expectedPose);
     expect(await hips(page2)).toEqual(expectedHips);
     expect(await readJson(page2, 'data-figure-transform')).toEqual(expectedTransform);
@@ -157,7 +159,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await open(page);
     await applyPreset(page, 'basic', 'basic.a-pose');
     const before = await pose(page);
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('import-project').click()]);
     await chooser.setFiles({
       name: 'broken.akriti.json',
@@ -168,7 +170,8 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await expect(page.getByTestId('notice')).toContainText('damaged or invalid');
     expect(await pose(page)).toEqual(before);
 
-    await page.getByRole('button', { name: 'Close projects' }).click();
+    await closeSettings(page);
+    await openSettings(page, 'project');
     const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('import-pose').click()]);
     await chooser2.setFiles({ name: 'future.pose.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"akriti.pose","version":7}') });
     await expect(page.getByTestId('notice')).toContainText('newer version');
@@ -179,12 +182,14 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await open(page);
     await applyPreset(page, 'martial', 'martial.front-kick');
     const kick = await pose(page);
+    await openSettings(page, 'project');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-pose').click()]);
     const file = await download.path();
 
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     await page.getByTestId('new-project').click();
     await expect.poll(() => pose(page)).toEqual({});
+    await openSettings(page, 'project');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('import-pose').click()]);
     await chooser.setFiles(file);
     await expect.poll(() => pose(page)).toEqual(kick);
@@ -195,17 +200,17 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await applyPreset(page, 'yoga', 'yoga.warrior-2');
     await waitSaved(page);
     const warrior = await pose(page);
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     await page.getByTestId('duplicate-current').click();
     await expect(page.getByTestId('project-item')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Close projects' }).click();
+    await closeSettings(page);
 
     await page.getByTestId('reset-pose').click();
     await waitSaved(page);
 
-    await page.getByTestId('project-menu').click();
+    await openSettings(page, 'project');
     await page.getByTestId('project-item').getByRole('button').first().click();
-    await expect(page.getByTestId('project-name')).toContainText('(copy)');
+    await expect.poll(() => projectName(page)).toContain('(copy)');
     await expect.poll(() => pose(page)).toEqual(warrior);
   });
 });
@@ -215,7 +220,7 @@ test.describe('Phase 2 — mobile', () => {
 
   test('library sheet replaces the inspector sheet; presets, undo and save work by touch', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').tap();
+    await openInspector(page);
     await expect(page.getByTestId('inspector')).toBeVisible();
     await page.getByTestId('library-toggle').tap();
     await expect(page.getByTestId('pose-library')).toBeVisible();

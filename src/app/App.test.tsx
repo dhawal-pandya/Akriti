@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFigureStore } from '../store/figureStore';
@@ -16,7 +16,10 @@ beforeEach(() => {
   useWorkspaceStore.setState({ ...initialWorkspace, inspectorOpen: false, theme: 'dark' }, true);
 });
 
-const openInspector = () => userEvent.click(screen.getByTestId('inspector-toggle'));
+/** The inspector belongs to Edit mode: entering Edit mode opens it (the 📷/✋ switch is drawn over the 3D view, absent without WebGL). */
+const openInspector = async () => {
+  act(() => useWorkspaceStore.getState().setMode('edit'));
+};
 const slider = (axis: string) => within(screen.getByTestId(`axis-${axis}`)).getByRole('slider');
 const numberField = (axis: string) => within(screen.getByTestId(`axis-${axis}`)).getByRole('spinbutton');
 
@@ -40,11 +43,16 @@ describe('App shell', () => {
     expect(screen.getByTestId('selection-hint')).toBeInTheDocument();
     await userEvent.click(within(screen.getByTestId('inspector')).getByRole('button', { name: 'Close inspector' }));
     expect(screen.queryByTestId('inspector')).not.toBeInTheDocument();
+    // Camera mode never shows the inspector.
+    act(() => useWorkspaceStore.getState().setMode('camera'));
+    act(() => useWorkspaceStore.setState({ inspectorOpen: true }));
+    expect(screen.queryByTestId('inspector')).not.toBeInTheDocument();
   });
 
-  it('switches body model through the selector', async () => {
+  it('switches body model in Body → Type', async () => {
+    useWorkspaceStore.setState({ libraryOpen: true, libraryTab: 'body', bodySection: 'type' });
     render(<App />);
-    await userEvent.selectOptions(screen.getByTestId('body-model-select'), 'ubc-female');
+    await userEvent.click(screen.getByTestId('body-model-ubc-female'));
     expect(useFigureStore.getState().bodyModelId).toBe('ubc-female');
   });
 });
@@ -62,7 +70,7 @@ describe('joint inspector', () => {
   });
 
   it('sliders and number fields write the same pose state', () => {
-    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'forearm.R' }, inspectorOpen: true });
+    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'forearm.R' }, inspectorOpen: true, mode: 'edit' });
     render(<App />);
     fireEvent.change(slider('y'), { target: { value: '80' } });
     expect(useFigureStore.getState().pose['forearm.R']).toEqual({ x: 0, y: 80, z: 0 });
@@ -72,16 +80,18 @@ describe('joint inspector', () => {
   });
 
   it('respects limits in the slider range, and widens it when limits are off', async () => {
-    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'shin.L' }, inspectorOpen: true });
+    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'shin.L' }, inspectorOpen: true, mode: 'edit' });
     render(<App />);
     expect(slider('x')).toHaveAttribute('max', '150');
+    act(() => useWorkspaceStore.getState().openSettings('view'));
     await userEvent.click(screen.getByTestId('limits-toggle'));
+    act(() => useWorkspaceStore.getState().closeSettings());
     expect(slider('x')).toHaveAttribute('max', '180');
   });
 
   it('resets a joint and a limb', async () => {
     useFigureStore.getState().setPose({ 'upperArm.L': { x: 0, y: 0, z: 30 }, 'forearm.L': { x: 0, y: 40, z: 0 }, neck: { x: 5, y: 0, z: 0 } });
-    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'upperArm.L' }, inspectorOpen: true });
+    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'upperArm.L' }, inspectorOpen: true, mode: 'edit' });
     render(<App />);
     await userEvent.click(screen.getByTestId('reset-joint'));
     expect(useFigureStore.getState().pose).toEqual({ 'forearm.L': { x: 0, y: 40, z: 0 }, neck: { x: 5, y: 0, z: 0 } });
@@ -91,14 +101,14 @@ describe('joint inspector', () => {
 
   it('marks posed joints in the list', () => {
     useFigureStore.getState().setPose({ 'thigh.R': { x: 20, y: 0, z: 0 } });
-    useWorkspaceStore.setState({ inspectorOpen: true });
+    useWorkspaceStore.setState({ inspectorOpen: true, mode: 'edit' });
     render(<App />);
     expect(within(screen.getByTestId('joint-thigh.R')).getByLabelText('posed')).toBeInTheDocument();
     expect(within(screen.getByTestId('joint-thigh.L')).queryByLabelText('posed')).toBeNull();
   });
 
   it('Escape clears the selection', async () => {
-    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'head' }, inspectorOpen: true });
+    useWorkspaceStore.setState({ selection: { kind: 'joint', jointId: 'head' }, inspectorOpen: true, mode: 'edit' });
     render(<App />);
     await userEvent.keyboard('{Escape}');
     expect(useWorkspaceStore.getState().selection).toBeNull();
@@ -108,7 +118,7 @@ describe('joint inspector', () => {
 describe('whole-figure controls', () => {
   it('moves and rotates the figure without touching joint rotations', async () => {
     useFigureStore.getState().setPose({ head: { x: 10, y: 0, z: 0 } });
-    useWorkspaceStore.setState({ inspectorOpen: true });
+    useWorkspaceStore.setState({ inspectorOpen: true, mode: 'edit' });
     render(<App />);
     await userEvent.click(screen.getByTestId('select-figure'));
     fireEvent.change(within(screen.getByTestId('figure-position-x')).getByRole('slider'), { target: { value: '1.5' } });

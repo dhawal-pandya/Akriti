@@ -1,4 +1,6 @@
+import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
+import { currentDefaults } from '../../store/preferences';
 import { CANONICAL_RIG_ID, POSE_FORMAT, POSE_VERSION, PROJECT_FORMAT, PROJECT_VERSION, type PoseDocument, type ProjectDocument } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
 import { useProjectStore } from '../../store/projectStore';
@@ -91,6 +93,9 @@ export function defaultHair(bodyModelId: string): ProjectDocument['figures'][0][
 /** A blank project document (rest pose, default body with its default hair, default scene). */
 export function blankProject(name = 'Untitled project'): ProjectDocument {
   const t = nowIso();
+  // Settings → Defaults: the lighting and floor new projects start with.
+  const d = currentDefaults();
+  const body = DEFAULT_BODY_MODEL_ID;
   return {
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
@@ -98,8 +103,8 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     name,
     createdAt: t,
     updatedAt: t,
-    figures: [{ id: createId(), name: 'Figure 1', bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(DEFAULT_BODY_MODEL_ID)] }],
-    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: 'studio', intensity: 1 }, background: null, floor: 'shadow' },
+    figures: [{ id: createId(), name: 'Figure 1', bodyModelId: body, skin: { ...DEFAULT_SKIN }, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(body)] }],
+    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor },
     camera: structuredClone(DEFAULT_CAMERA),
   };
 }

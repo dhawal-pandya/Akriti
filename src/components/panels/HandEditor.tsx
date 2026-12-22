@@ -69,6 +69,7 @@ function MudraPicker({ hand }: { hand: HandRef }) {
   const [placeArm, setPlaceArm] = useState(true);
   const [shown, setShown] = useState<MudraDefinition | null>(null);
   const mudras = MUDRAS.filter((m) => m.group === 'mudra');
+  const hastas = MUDRAS.filter((m) => m.group === 'hasta');
   const basics = MUDRAS.filter((m) => m.group === 'basic');
   const apply = (m: MudraDefinition) => {
     if (m.group === 'basic' && !(placeArm && m.arm)) applyHandShape(hand, m.shape);
@@ -96,6 +97,8 @@ function MudraPicker({ hand }: { hand: HandRef }) {
         <input type="checkbox" data-testid="mudra-place-arm" checked={placeArm} onChange={(e) => setPlaceArm(e.target.checked)} />
         Also place the arm (customary position)
       </label>
+      <h5 className="pt-1 text-[11px] font-medium uppercase tracking-wider text-fg-subtle">Dance hastas</h5>
+      <div className="grid grid-cols-3 gap-1">{hastas.map(chip)}</div>
       <h5 className="pt-1 text-[11px] font-medium uppercase tracking-wider text-fg-subtle">Basic shapes (fingers only)</h5>
       <div className="grid grid-cols-4 gap-1">{basics.map(chip)}</div>
       {shown && <MudraInfo mudra={shown} placeArm={placeArm} />}
@@ -112,7 +115,7 @@ export function MudraInfo({ mudra, placeArm }: { mudra: MudraDefinition; placeAr
       </p>
       <p>{mudra.description}</p>
       {mudra.distinguish && <p>{mudra.distinguish}</p>}
-      {mudra.intendedHand !== 'either' && mudra.group === 'mudra' && <p className="text-fg-subtle">Customary hand: {mudra.intendedHand}.</p>}
+      {mudra.intendedHand !== 'either' && mudra.group !== 'basic' && <p className="text-fg-subtle">Customary hand: {mudra.intendedHand}.</p>}
       {placeArm && mudra.placementNote && <p className="text-fg-subtle">{mudra.placementNote}</p>}
       {mudra.sources.length > 0 && (
         <ul className="list-disc pl-4 text-fg-subtle">

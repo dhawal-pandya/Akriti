@@ -552,7 +552,7 @@ export function searchAssets(query: string, assets: readonly AssetDef[] = ASSETS
   const words = norm(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [...assets];
   return assets.filter((a) => {
-    const hay = norm([a.name, a.description, a.category, ...(a.tags ?? [])].join(' '));
+    const hay = norm([a.name, a.description, a.category, a.id, ...(a.tags ?? [])].join(' '));
     return words.every((w) => hay.includes(w));
   });
 }

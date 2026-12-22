@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  DEFAULT_SKIN,
   hexToRgb,
   lightness,
   naturalSkinHex,
@@ -92,15 +93,16 @@ describe('custom colours', () => {
 });
 
 describe('skin colour in the composition', () => {
-  it('starts with none chosen (neutral clay), and every change is undoable', () => {
-    expect(fig().skin).toBeNull();
+  it('starts with Sand on the natural scale, and every change is undoable', () => {
+    expect(fig().skin).toEqual(DEFAULT_SKIN);
+    expect(nearestSkinStop(DEFAULT_SKIN.tone).name).toBe('Sand');
     asHistoryStep(() => fig().setSkin({ mode: 'natural', tone: 0.2 }));
     asHistoryStep(() => fig().setSkin({ mode: 'custom', rgb: '#3a5fcd' }));
     expect(fig().skin).toEqual({ mode: 'custom', rgb: '#3a5fcd' });
     undo();
     expect(fig().skin).toEqual({ mode: 'natural', tone: 0.2 });
     undo();
-    expect(fig().skin).toBeNull();
+    expect(fig().skin).toEqual(DEFAULT_SKIN);
     redo();
     expect(fig().skin).toEqual({ mode: 'natural', tone: 0.2 });
   });
@@ -111,7 +113,7 @@ describe('skin colour in the composition', () => {
     asHistoryStep(() => fig().setSkin({ mode: 'natural', tone: 0.5 }));
     expect(fig().skin).toBe(before);
     undo();
-    expect(fig().skin).toBeNull();
+    expect(fig().skin).toEqual(DEFAULT_SKIN);
   });
 
   it('is saved in the project and restored on load', () => {

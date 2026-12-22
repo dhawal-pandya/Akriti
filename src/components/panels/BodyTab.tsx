@@ -7,6 +7,16 @@ import { applyBodyType, applyIconographic, applyShapeValues, resetShape, setShap
 import { useFigureStore } from '../../store/figureStore';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Button } from '../common/Button';
+import { ASSET_MAP, ASSETS } from '../../data/assets/catalogue';
+import { HAIR_STYLES } from '../../data/assets/hairStyles';
+import { addAttachment, removeHair } from '../../features/accessories/attachmentActions';
+import { useWorkspaceStore, type BodySection } from '../../store/workspaceStore';
+import { BodyModelSelect } from '../controls/BodyModelSelect';
+import { Segmented } from '../controls/Segmented';
+import { SkinColourControl } from '../controls/SkinColourControl';
+import { SubTabs } from '../controls/SubTabs';
+import { ArmsTab } from './ArmsTab';
+import { HairControls, WindControls } from './SoftItemControls';
 
 const heading = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
 const thumbs = `${import.meta.env.BASE_URL}thumbs/bodies/`;
@@ -32,18 +42,50 @@ function ShapeSlider({ param }: { param: ShapeParam }) {
 }
 
 /**
- * The body (Phase 5.5): built-in body types, iconographic proportions, every
- * shape slider, and "My bodies". Sculpting never changes the pose.
+ * The body: Type (base body, body types, iconographic proportions), Shape
+ * (sliders, My bodies), Hair, Arms and Skin. Sculpting never changes the pose.
  */
 export function BodyTab() {
+  const section = useWorkspaceStore((s) => s.bodySection);
+  const setSection = useWorkspaceStore((s) => s.setBodySection);
+  return (
+    <>
+      <SubTabs label="Body sections" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="body-section" />
+      {section === 'arms' ? (
+        <ArmsTab />
+      ) : (
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="body-tab">
+          {section === 'type' && <TypeSection />}
+          {section === 'shape' && <ShapeSection />}
+          {section === 'hair' && <HairSection />}
+          {section === 'skin' && <SkinSection />}
+        </div>
+      )}
+    </>
+  );
+}
+
+const SECTIONS: { id: BodySection; label: string }[] = [
+  { id: 'type', label: 'Type' },
+  { id: 'shape', label: 'Shape' },
+  { id: 'hair', label: 'Hair' },
+  { id: 'arms', label: 'Arms' },
+  { id: 'skin', label: 'Skin' },
+];
+
+/** The base body (masculine or feminine), body types and iconographic proportions. */
+function TypeSection() {
   const bodyModelId = useFigureStore((s) => s.bodyModelId);
   const shape = useFigureStore((s) => s.shape);
   const gender = genderOf(bodyModelId);
   const current = JSON.stringify(normaliseShapeValues(shape?.values));
   const activeType = BODY_TYPES.find((t) => JSON.stringify(normaliseShapeValues(bodyTypeValues(t, gender))) === current)?.id ?? null;
-
   return (
-    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="body-tab">
+    <>
+      <section className="space-y-2">
+        <h3 className={heading}>Base body</h3>
+        <BodyModelSelect />
+      </section>
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className={heading}>Body type</h3>
@@ -100,6 +142,21 @@ export function BodyTab() {
         </ul>
       </section>
 
+    </>
+  );
+}
+
+/** Every shape slider, then saved bodies. */
+function ShapeSection() {
+  const shape = useFigureStore((s) => s.shape);
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-fg-subtle">Reshape the figure; its pose stays the same.</p>
+        <button type="button" disabled={!shape} onClick={resetShape} className="text-xs text-fg-muted hover:text-fg disabled:opacity-40">
+          Reset body
+        </button>
+      </div>
       <section className="space-y-3" data-testid="shape-proportions">
         <h3 className={heading}>Proportions</h3>
         {SHAPE_PARAMS.filter((p) => p.group === 'proportions').map((p) => (
@@ -115,7 +172,74 @@ export function BodyTab() {
       </section>
 
       <MyBodies />
-    </div>
+    </>
+  );
+}
+
+const HAIRS = ASSETS.filter((a) => a.category === 'hair');
+
+/** Hair: one style at a time (or none), then its own settings and the wind. */
+function HairSection() {
+  const attachments = useFigureStore((s) => s.attachments);
+  const hair = attachments.find((a) => ASSET_MAP.get(a.assetId)?.category === 'hair');
+  const select = useWorkspaceStore((s) => s.select);
+  const tile = (on: boolean) => `rounded-md border px-2 py-2 text-left text-sm ${on ? 'border-accent bg-accent/10 text-fg' : 'border-line text-fg hover:bg-surface-hover'}`;
+  return (
+    <>
+      <section className="space-y-2">
+        <h3 className={heading}>Hairstyle</h3>
+        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Hairstyles">
+          <button type="button" data-testid="hair-none" aria-pressed={!hair} onClick={removeHair} className={tile(!hair)}>
+            None
+          </button>
+          {HAIRS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              data-testid={`asset-${a.id}`}
+              aria-pressed={hair?.assetId === a.id}
+              title={a.description}
+              onClick={() => (hair?.assetId === a.id ? select({ kind: 'attachment', id: hair.id }) : addAttachment(a.id, undefined, { select: false }))}
+              className={tile(hair?.assetId === a.id)}
+            >
+              {a.name.replace(/ hair$/i, '')}
+            </button>
+          ))}
+        </div>
+      </section>
+      {hair && HAIR_STYLES[hair.assetId] && (
+        <>
+          <HairControls item={hair} />
+          <WindControls />
+          <button type="button" data-testid="hair-adjust" onClick={() => select({ kind: 'attachment', id: hair.id })} className="text-xs text-fg-muted underline hover:text-fg">
+            Move, turn or resize the hair…
+          </button>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Clay or textured, and the skin colour (which applies to both). */
+function SkinSection() {
+  const materialMode = useWorkspaceStore((s) => s.materialMode);
+  const setMaterialMode = useWorkspaceStore((s) => s.setMaterialMode);
+  return (
+    <>
+      <section className="flex items-center justify-between gap-2">
+        <h3 className={heading}>Material</h3>
+        <Segmented
+          label="Material"
+          value={materialMode}
+          onChange={setMaterialMode}
+          options={[
+            { value: 'clay', label: 'Clay', testId: 'material-clay' },
+            { value: 'textured', label: 'Textured', testId: 'material-textured' },
+          ]}
+        />
+      </section>
+      <SkinColourControl />
+    </>
   );
 }
 

@@ -19,6 +19,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 5.5 | Body types & sculpting | ✅ complete | PASS — live | [phase-5.5](phase-reports/phase-5.5.md) |
 | 5.8 | Hair & flowing items | ✅ complete | PASS — live | [phase-5.8](phase-reports/phase-5.8.md) |
 | 6 | Advanced figure & scene composition | ✅ complete | PASS — live | [phase-6](phase-reports/phase-6.md) |
+| 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
 | 6.5 | Action poses & starter scenes | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
 
@@ -451,6 +452,36 @@ Limitations are in the [phase report](phase-reports/phase-6.md).
 
 ---
 
+## Phase 6.2 — Simpler workspace & hand gestures ✅
+
+**Goal:** every option stays, but the workspace is as simple as possible,
+especially on a phone. Hands get the classical hastas and direct finger
+controls. (User request, 2026-12-22.)
+
+**Happy path:** on a phone, toggle to Edit and pose an arm; open Body → Hair
+and change the hairstyle; open Hands → Hastas and apply Mayura (peacock),
+then bend one finger in Hands → Fingers; apply Dhyana on a seated figure;
+open Settings to export the project and set the default lighting.
+
+| Task | Status |
+|------|--------|
+| Camera / Edit is one emoji toggle (📷 / ✋, like the theme button) | ✅ |
+| The inspector never opens in Camera mode; choosing something from a panel switches to Edit | ✅ |
+| Top bar: inspector button, project name menu and body picker removed (project in Settings, body in Body) | ✅ |
+| Body section with sub-tabs: Type (masculine / feminine, types, proportions), Shape, Hair, Arms, Skin (material + skin colour) | ✅ |
+| Items with sub-tabs (on the figure, headwear, ornaments, weapons, held); search spans all; hair lives in Body | ✅ |
+| Hands with sub-tabs: Mudras, Hastas, Shapes, Fingers, My hands | ✅ |
+| Per-finger controls for any hand, without selecting a wrist first (curl, each joint, sideways lean, spread) | ✅ |
+| The 28 single-hand hastas of the Abhinaya Darpana (Pataka … Mayura, Suchi, Hamsasya, Alapadma, Mukula, Trishula), with uses and sources; a Pointing shape | ✅ |
+| Dhyana mudra rests palm up without entering the body or the other hand (solved per body, seated and standing) | ✅ |
+| Bottom bar: grid, material and skeleton buttons removed (moved to Settings and Body) | ✅ |
+| Settings overlay: project (save, export, import, pose files, projects), view options used rarely (skeleton, grid, joint limits, handle options, hair detail, rig info), and defaults (lighting, floor, start mode) | ✅ |
+| New figures start with Sand skin | ✅ |
+| Extra arms: the shoulder cap no longer shows texture stripes or a ball at the back | ✅ |
+| Tests + phase report + commit | ✅ |
+
+---
+
 ## Phase 6.5 — Action poses & starter scenes ⏸
 
 **Goal:** ready-made scenes to start a project from: fights with weapons,
@@ -472,6 +503,7 @@ leaping attacks, iconographic groups. Every part stays editable.
 | Poses declare the items they hold and how (one hand, two hands) | ⏸ |
 | **Contacts between figures:** blade on shield, a hand gripping an arm, a foot on a fallen figure. Solved with the 5.3 solver and verified by tests. | ⏸ |
 | **Starter scenes (2–3 figures),** bundled as project data: sword duel, leaping attack, archer and spearman, three-way battle, one against two, victory over a fallen foe. Plus deity scenes inspired by documented iconography (e.g. Durga and Mahishasura, Nataraja with attendants), labelled "inspired by" and with sources. | ⏸ |
+| **Gentle and affectionate scenes (2 figures):** Ashirwad: a blessing hand on the head of someone bowing or kneeling; an embrace or hug; a playful couple (teasing, leaning back to back, one lifting or spinning the other, a swing); touching feet (pranam); feeding a sweet; a parent carrying a child; friends with arms on each other's shoulders. The touches (a hand on the head, arms around the back) are contacts between figures. | ⏸ |
 | **Single-figure starters:** action poses with weapons, hair and wind, for mobile and as quick starts on desktop | ⏸ |
 | "Start from a scene" gallery with thumbnails. It opens an editable copy and never changes the template. On mobile it lists single-figure starters first. Multi-figure scenes open as described in Phase 6. | ⏸ |
 | Scenes adapt when a figure's body type or sculpt changes (contacts re-solved) | ⏸ |

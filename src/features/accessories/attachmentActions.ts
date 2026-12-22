@@ -55,7 +55,8 @@ export function chooseTarget(asset: AssetDef): JointRef | null {
  * Adds an asset. Hair replaces the current hairstyle (one head of hair); every
  * other item is added alongside. Returns the new attachment's id.
  */
-export function addAttachment(assetId: string, target?: JointRef): string | null {
+/** Adds an item; by default it becomes the selection (to adjust it), unless `select` is false. */
+export function addAttachment(assetId: string, target?: JointRef, options: { select?: boolean } = {}): string | null {
   const asset = ASSET_MAP.get(assetId);
   if (!asset) return null;
   const to = target ?? chooseTarget(asset);
@@ -70,8 +71,17 @@ export function addAttachment(assetId: string, target?: JointRef): string | null
     store.addAttachment(item);
     if (mountOfJoint(to.jointId) === 'hand') shapeHandFor(asset, to);
   });
-  useWorkspaceStore.getState().select({ kind: 'attachment', id: item.id });
+  if (options.select !== false) useWorkspaceStore.getState().select({ kind: 'attachment', id: item.id });
   return item.id;
+}
+
+/** Takes the hair off the figure (Body → Hair → None). */
+export function removeHair(): void {
+  const hair = useFigureStore.getState().attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'hair');
+  if (!hair.length) return;
+  asHistoryStep(() => {
+    for (const a of hair) useFigureStore.getState().removeAttachment(a.id);
+  });
 }
 
 /**

@@ -35,6 +35,9 @@ export const SKIN_STOPS: readonly SkinStop[] = [
   { name: 'Porcelain', tone: 1, hex: '#f0d8c6' },
 ];
 
+/** The skin new figures start with: Sand, on the natural scale. */
+export const DEFAULT_SKIN = { mode: 'natural', tone: 0.778 } as const satisfies SkinColour;
+
 /** The clay colour the figure shows when no skin colour is chosen. */
 export const NEUTRAL_CLAY_HEX = '#c9bcae';
 

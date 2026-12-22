@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseBodyModel, distance, openApp, readCamera, toggleTheme, viewportCentre, waitForCameraChange } from './helpers';
+import { chooseBodyModel, distance, openApp, readCamera, toggleTheme, viewportCentre, waitForCameraChange, openInspector, openSettings } from './helpers';
 
 /**
  * Phase 0 acceptance tests (docs/TESTING.md). Run against a production build
@@ -41,7 +41,7 @@ test.describe('Phase 0 — foundation', () => {
 
   test('exposes and maps the skeleton in the rig inspector', async ({ page }) => {
     await openApp(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openSettings(page, 'view');
     await expect(page.getByTestId('rig-total-bones')).toHaveText('65');
     await expect(page.getByTestId('rig-mapped-joints')).toHaveText('53');
     await expect(page.getByTestId('rig-missing-required')).toHaveText('none');
@@ -52,7 +52,7 @@ test.describe('Phase 0 — foundation', () => {
     await openApp(page);
     await chooseBodyModel(page, 'ubc-female');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-    if (!(await page.getByTestId('inspector').isVisible())) await page.getByTestId('inspector-toggle').click();
+    await openSettings(page, 'view');
     await expect(page.getByTestId('rig-missing-required')).toHaveText('none');
   });
 
@@ -151,7 +151,7 @@ test.describe('Phase 0 — camera (touch)', () => {
     await openApp(page);
     const viewport = page.viewportSize()!;
     expect(viewport.height).toBeGreaterThan(viewport.width);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     const sheet = await page.getByTestId('inspector').boundingBox();
     expect(sheet).not.toBeNull();
     expect(sheet!.width).toBeGreaterThanOrEqual(viewport.width - 1);
@@ -174,8 +174,9 @@ test.describe('Phase 0 — resilience', () => {
     await page.goto('./');
     await expect(page.getByTestId('renderer-unavailable')).toBeVisible();
     await toggleTheme(page);
-    await page.getByTestId('inspector-toggle').click();
-    await expect(page.getByTestId('inspector')).toBeVisible();
+    // The rest of the UI still works: settings, and the project in it.
+    await openSettings(page, 'project');
+    await expect(page.getByTestId('projects-dialog')).toBeVisible();
   });
 
   test('shows a readable error if the model file is missing', async ({ page }) => {

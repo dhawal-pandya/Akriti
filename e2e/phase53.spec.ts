@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseBodyModel, CORNER_RING } from './helpers';
+import { bodySection, chooseBodyModel, closeSettings, CORNER_RING, openInspector, openSettings, setMode } from './helpers';
 import { hexToRgb, naturalSkinHex, NEUTRAL_CLAY_HEX } from '../src/data/defaults/skinTones';
 
 /**
@@ -25,9 +25,9 @@ const near = (a: string, b: string) => {
 const expectSkin = async (page: Page, hex: string) => expect.poll(async () => near((await skin(page))?.hex ?? '#000000', hex)).toBe(true);
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
-/** Skin colour lives in the toolbar's material menu, next to Clay / Textured. */
-async function openFigureInspector(page: Page, tap = false) {
-  if (!(await page.getByTestId('material-panel').isVisible())) await (tap ? page.getByTestId('material-menu').tap() : page.getByTestId('material-menu').click());
+/** Skin colour lives in Body → Skin, next to Clay / Textured. */
+async function openFigureInspector(page: Page, _tap = false) {
+  if (!(await page.getByTestId('skin-control').isVisible())) await bodySection(page, 'skin');
   await expect(page.getByTestId('skin-control')).toBeVisible();
 }
 
@@ -36,9 +36,10 @@ test.describe('Phase 5.3 — skin colour', () => {
 
   test('natural and custom colours, in clay and textured, on extra arms, undoable and saved', async ({ page }) => {
     const errors = await open(page);
-    await expectSkin(page, NEUTRAL_CLAY_HEX);
+    // New figures start with Sand on the natural scale.
+    await expectSkin(page, naturalSkinHex(0.778));
     await openFigureInspector(page);
-    await expect(page.getByTestId('skin-reset')).toBeDisabled();
+    await expect(page.getByTestId('skin-tone-name')).toHaveText('Sand');
 
     // Natural: deep ebony end of the scale.
     await page.getByTestId('skin-tone').fill('100');
@@ -46,8 +47,7 @@ test.describe('Phase 5.3 — skin colour', () => {
     await expect(page.getByTestId('skin-tone-name')).toHaveText('Espresso');
 
     // Extra arms show the same skin.
-    if (!(await page.getByTestId('pose-library').isVisible())) await page.getByTestId('library-toggle').click();
-    await page.getByTestId('library-tab-arms').click();
+    await bodySection(page, 'arms');
     await page.getByTestId('add-arm-pair').click();
     await expect.poll(async () => (await skin(page))?.armsMatch).toBe(true);
     await openFigureInspector(page);
@@ -110,7 +110,7 @@ test.describe('Phase 5.3 — body parts stay out of the body', () => {
 
   test('an elbow cannot fold the forearm into the chest unless limits are off', async ({ page }) => {
     const errors = await open(page);
-    await page.getByTestId('inspector-toggle').click();
+    await openInspector(page);
     await page.getByTestId('joint-upperArm.L').click();
     await field(page, 'y').fill('90');
     await field(page, 'z').fill('-10');
@@ -122,7 +122,9 @@ test.describe('Phase 5.3 — body parts stay out of the body', () => {
     // Moving back out is always allowed.
     await field(page, 'y').fill('30');
     await expect.poll(async () => (await pose(page))['forearm.L'].y).toBe(30);
+    await openSettings(page, 'view');
     await page.getByTestId('limits-toggle').uncheck();
+    await closeSettings(page);
     await field(page, 'y').fill('150');
     await expect.poll(async () => (await pose(page))['forearm.L'].y).toBe(150);
     expect(errors).toEqual([]);
@@ -147,9 +149,9 @@ test.describe('Phase 5.3 — corner joint handle on touch', () => {
 
   test('one-finger drag in the corner panel turns the selected joint', async ({ page, context }) => {
     await open(page);
-    await page.getByTestId('inspector-toggle').tap();
+    await openInspector(page);
     await page.getByTestId('joint-forearm.R').tap();
-    await page.getByTestId('mode-edit').tap();
+    await setMode(page, 'edit');
     await expect(page.getByTestId('corner-gizmo')).toContainText('Right elbow');
     await expect(page.getByTestId('corner-gizmo')).toHaveAttribute('data-ready', 'true');
     const box = (await page.getByTestId('corner-gizmo').boundingBox())!;
@@ -209,6 +211,6 @@ test.describe('Phase 5.3 — contact solving speed', () => {
     // Desktop budget (the phone budget, 100 ms, is checked under 4× CPU throttle in the phase report).
     expect(await page.evaluate(() => window.__akritiE2E!.lastSolveMs())).toBeLessThan(100);
     await page.getByTestId('undo').click();
-    await expect(page.getByTestId('body-model-select')).toHaveValue('ubc-male');
+    await expect(page.getByTestId('body-model')).toHaveAttribute('data-value', 'ubc-male');
   });
 });
