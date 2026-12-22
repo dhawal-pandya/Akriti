@@ -130,7 +130,9 @@ function installAutosave() {
       s.transform !== prev.transform ||
       s.bodyModelId !== prev.bodyModelId ||
       s.limbs !== prev.limbs ||
-      s.attachments !== prev.attachments
+      s.attachments !== prev.attachments ||
+      s.sceneObjects !== prev.sceneObjects ||
+      s.skin !== prev.skin
     )
       markDirty(true);
   });

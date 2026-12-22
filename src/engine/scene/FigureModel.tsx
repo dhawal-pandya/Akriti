@@ -6,7 +6,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
-import { clayMaterial, texturedMaterial } from '../materials/figureMaterials';
+import { clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
+import { skinHex } from '../../data/defaults/skinTones';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
@@ -37,6 +38,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const transform = useFigureStore((s) => s.transform);
   const limbs = useFigureStore((s) => s.limbs);
   const attachments = useFigureStore((s) => s.attachments);
+  const skinColour = useFigureStore((s) => skinHex(s.skin));
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
   const select = useWorkspaceStore((s) => s.select);
   const groupRef = useRef<Group>(null);
@@ -70,15 +72,21 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
 
+  // This figure's own skin materials (each figure can have its own colour).
+  const skinMaterials = useMemo(() => new SkinMaterials(), []);
+  useEffect(() => () => skinMaterials.dispose(), [skinMaterials]);
+
   useLayoutEffect(() => {
+    skinMaterials.setColour(skinColour);
     for (const mesh of meshes) {
       const original = originals.get(mesh);
       if (!original) continue;
       const role = model.materialRoles[original.name];
-      mesh.material = materialMode === 'clay' && role ? clayMaterial(role) : texturedMaterial(role, original);
+      const tinted = role === 'skin' ? skinMaterials.materialFor(materialMode, original, mesh.geometry.getAttribute('uv')) : null;
+      mesh.material = tinted ?? (materialMode === 'clay' && role ? clayMaterial(role) : texturedMaterial(role, original));
     }
     invalidate();
-  }, [meshes, originals, materialMode, model.materialRoles, invalidate]);
+  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, invalidate]);
 
   useLayoutEffect(() => {
     applyPose(binding, pose, hips);
@@ -98,7 +106,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     const material = (bodyMesh?.material as Material | undefined) ?? clayMaterial('skin');
     if (parts.syncLimbs(limbs, material)) bumpParts();
     invalidate();
-  }, [parts, limbs, bodyMesh, materialMode, invalidate]);
+  }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate]);
 
   useLayoutEffect(() => {
     parts.syncAttachments(attachments, limbs);
@@ -193,7 +201,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       <JointManipulator parts={parts} version={partsVersion} />
       <AttachmentManipulator parts={parts} />
       <FigureManipulator figure={groupRef} />
-      <TestHooks parts={parts} />
+      <TestHooks parts={parts} bodyMesh={bodyMesh} />
     </>
   );
 }

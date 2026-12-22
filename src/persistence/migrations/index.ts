@@ -58,6 +58,12 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
   }),
   // v2 → v3: the scene gains independently placed objects (none in v2 files).
   2: (doc) => ({ ...doc, version: 3, scene: isObject(doc.scene) ? { ...doc.scene, objects: doc.scene.objects ?? [] } : doc.scene }),
+  // v3 → v4: figures gain a skin colour (none chosen in v3 files).
+  3: (doc) => ({
+    ...doc,
+    version: 4,
+    figures: Array.isArray(doc.figures) ? doc.figures.map((f) => (isObject(f) ? { ...f, skin: f.skin ?? null } : f)) : doc.figures,
+  }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */

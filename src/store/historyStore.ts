@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import type { Attachment, FigureTransform, LimbInstance, SceneObject } from '../types/figure';
+import type { Attachment, FigureTransform, LimbInstance, SceneObject, SkinColour } from '../types/figure';
 import type { Pose, Vec3 } from '../types/pose';
 import { useFigureStore } from './figureStore';
 
 /**
- * Undo / redo for the composition (pose, hips, placement, body model,
+ * Undo / redo for the composition (pose, hips, placement, body model, skin,
  * additional arms, attachments and scene objects).
  *
  * History is recorded by observing the figure store, not by each UI path, so
@@ -26,6 +26,7 @@ export interface HistorySnapshot {
   limbs: LimbInstance[];
   attachments: Attachment[];
   sceneObjects: SceneObject[];
+  skin: SkinColour | null;
 }
 
 interface HistoryState {
@@ -52,6 +53,7 @@ const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
   limbs: s.limbs,
   attachments: s.attachments,
   sceneObjects: s.sceneObjects,
+  skin: s.skin,
 });
 
 useFigureStore.subscribe((s, prev) => {
@@ -63,7 +65,8 @@ useFigureStore.subscribe((s, prev) => {
     s.bodyModelId === prev.bodyModelId &&
     s.limbs === prev.limbs &&
     s.attachments === prev.attachments &&
-    s.sceneObjects === prev.sceneObjects
+    s.sceneObjects === prev.sceneObjects &&
+    s.skin === prev.skin
   )
     return;
   const now = Date.now();
@@ -87,7 +90,7 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects });
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin });
   } finally {
     applying = false;
     boundary = true;

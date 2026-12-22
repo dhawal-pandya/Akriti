@@ -3,7 +3,8 @@ import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
-import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject } from '../types/figure';
+import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour } from '../types/figure';
+import { normaliseSkin } from '../data/defaults/skinTones';
 
 export type ModelStatus = 'loading' | 'ready' | 'error';
 
@@ -24,11 +25,14 @@ interface FigureState {
   attachments: Attachment[];
   /** Items placed in the scene on their own (detached from the body). */
   sceneObjects: SceneObject[];
+  /** Skin colour; null = neutral clay / the body's own texture. */
+  skin: SkinColour | null;
   modelStatus: ModelStatus;
   modelError: string | null;
   rigReport: RigReport | null;
 
   setBodyModel: (id: string) => void;
+  setSkin: (skin: SkinColour | null) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
   setPoseData: (data: PoseData) => void;
@@ -70,10 +74,15 @@ export const useFigureStore = create<FigureState>()((set) => ({
   limbs: [],
   attachments: [],
   sceneObjects: [],
+  skin: null,
   modelStatus: 'loading',
   modelError: null,
   rigReport: null,
 
+  setSkin: (skin) => {
+    const next = normaliseSkin(skin);
+    set((s) => (JSON.stringify(s.skin) === JSON.stringify(next) ? s : { skin: next }));
+  },
   setBodyModel: (id) => {
     if (!getBodyModel(id)) throw new Error(`Unknown body model: ${id}`);
     set((s) => (s.bodyModelId === id ? s : { bodyModelId: id, modelStatus: 'loading', modelError: null, rigReport: null }));

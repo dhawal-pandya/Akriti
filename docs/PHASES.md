@@ -15,7 +15,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 3.5 | Preset accuracy pass (every preset × both bodies) | ✅ complete | PASS — live | [phase-3.5](phase-reports/phase-3.5.md) |
 | 4 | Hands, fingers & mudras | ✅ complete | PASS — live | [phase-4](phase-reports/phase-4.md) |
 | 5 | Accessory & object studio | ✅ complete | PASS — live | [phase-5](phase-reports/phase-5.md) |
-| 5.3 | Adaptive poses & in-browser fitting | ⏸ next | — | — |
+| 5.3 | Adaptive poses, body collision & in-browser fitting | 🟡 in progress | — | — |
 | 5.5 | Body types & sculpting | ⏸ | — | — |
 | 5.8 | Hair & flowing items | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
@@ -251,7 +251,7 @@ Each phase still ends with:
 
 ---
 
-## Phase 5.3 — Adaptive poses & in-browser fitting ⏸ next
+## Phase 5.3 — Adaptive poses, body collision & in-browser fitting 🟡
 
 **Goal:** every pose, mudra and item adapts to the body it is on. New body
 shapes then cost no hand-tuning.
@@ -268,17 +268,20 @@ shapes then cost no hand-tuning.
 |------|--------|
 | **Contacts as data:** presets and mudras declare what must touch (palms together, sole on the inner thigh, foot flat on the floor, knee on the floor, hand on the knee, thumb tip to index tip) and which joints may move to achieve it | ⏸ |
 | **Runtime contact solver:** on the real skinned mesh, in the browser. It is deterministic, and projects store the solved angles so they reopen identically. | ⏸ |
+| **Body parts stay out of the body** (user request, 2026-12-22). Joint limits stop impossible angles; this stops a limb passing into the body. Each body part is approximated by capsules fitted to the real mesh when the body loads (torso, head, upper arm, forearm, hand, thigh, shin, foot), so checks take well under a millisecond. When a gizmo drag, slider or solver would push one part into another beyond a small tolerance, the joint stops at the surface. **Touching is allowed:** hand on chest, palms together, sole on thigh. Covers extra arms, except where an arm joins the torso. On by default, and turned off by the same switch as the joint limits for artistic poses. Every preset and mudra is checked free of penetration. | ⏸ |
 | Switching body re-solves contacts (fixes the Phase 4 limitation "switching body does not re-apply a mudra"), in one undo step | ⏸ |
 | Hand-solved per-body values replaced by declared contacts wherever the solver reproduces them; the rest kept as data | ⏸ |
 | **In-browser fitting** in a Web Worker: garland drape, grip and hand points, skull fit, measured on the live mesh. The stored fit files become a cache for the stock bodies. | ⏸ |
 | Test bodies in the pose lab (arms longer, head bigger, hands bigger, legs shorter) to prove the solver and the fitting before 5.5 exposes sliders | ⏸ |
-| **Skin colour,** two modes per figure. **Natural:** a slider from deep ebony to pale, through named stops, blended in a perceptual colour space so every point in between looks like real skin. **Custom:** any RGB value, from a colour picker or typed hex/RGB, for deity colours such as Krishna's or Vishnu's blue, or Kali's black. It works in clay and textured modes (in textured mode the skin texture is neutralised and tinted, keeping its detail). Extra arms match the body, and the brows and eyes keep their own colours. Undoable and saved with the figure; older projects open with today's tone. | ⏸ |
+| **Skin colour,** two modes per figure. **Natural:** a slider from deep ebony to pale, through named stops, blended in a perceptual colour space so every point in between looks like real skin. **Custom:** any RGB value, from a colour picker or typed hex/RGB, for deity colours such as Krishna's or Vishnu's blue, or Kali's black. It works in clay and textured modes (in textured mode the skin texture is neutralised and tinted, keeping its detail). Extra arms match the body, and the brows and eyes keep their own colours. Undoable and saved with the figure; older projects open with today's tone. | ✅ |
 | No regressions: every preset, mudra and item re-rendered on both bodies (`audit:presets`, `audit:items`) and reviewed | ⏸ |
 | Tests + phase report + commit | ⏸ |
 
 **Win condition:**
 
 - Contacts hold on both bodies and on the lab test bodies (automated).
+- With the switch on, no gizmo drag, slider or preset can push a body part
+  into the body; with it off, posing is unrestricted (automated).
 - Switching body keeps contacts and items.
 - In-browser fits match the stored fits within 1 mm (skull) and 3 mm
   (drapes).

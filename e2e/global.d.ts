@@ -4,6 +4,7 @@ interface AkritiE2EHooks {
   attachmentWorld: (id: string) => [number, number, number] | null;
   projectAttachment: (id: string) => { x: number; y: number } | null;
   limbRigs: () => { id: string; visible: boolean }[];
+  skin: () => { hex: string; material: string; armsMatch: boolean } | null;
   projectJoint: (id: string) => { x: number; y: number } | null;
   projectBetween: (a: string, b: string, t: number) => { x: number; y: number } | null;
   lookAtJoint: (id: string, offset: [number, number, number]) => boolean;

@@ -10,7 +10,7 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 3;
+export const PROJECT_VERSION = 4;
 export const POSE_VERSION = 2;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
@@ -106,10 +106,17 @@ export const attachmentSchema = z.strictObject({
   visible: z.boolean(),
 });
 
+/** Skin colour (since version 4); null = none chosen. */
+export const skinColourSchema = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('natural'), tone: finite(0, 1, 'Skin tone') }),
+  z.strictObject({ mode: z.literal('custom'), rgb: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Skin colour must be #rrggbb') }),
+]);
+
 export const figureDocumentSchema = z
   .strictObject({
     id,
     bodyModelId: z.string().min(1).max(100),
+    skin: skinColourSchema.nullable(),
     transform: figureTransformSchema,
     pose: poseDataSchema,
     limbs: z.array(limbInstanceSchema).max(MAX_LIMBS_IN_FILE),

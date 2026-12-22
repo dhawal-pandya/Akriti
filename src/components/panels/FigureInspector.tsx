@@ -4,6 +4,7 @@ import { BodyModelSelect } from '../controls/BodyModelSelect';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
+import { SkinColourControl } from '../controls/SkinColourControl';
 
 const AXES = ['X', 'Y', 'Z'] as const;
 
@@ -39,6 +40,9 @@ export function FigureInspector() {
           Body
         </span>
         <BodyModelSelect id="figure-body-model" testId="figure-body-model" />
+      </div>
+      <div className="mb-4 border-b border-line pb-4">
+        <SkinColourControl />
       </div>
       <div className="mb-3">
         <Segmented

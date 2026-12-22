@@ -205,15 +205,16 @@ interface CameraState { position: [x, y, z]; target: [x, y, z] }
 Written to `workspaceStore.camera` when camera motion settles; saved with the
 project and restored exactly on open.
 
-## Project document (`akriti.project`, version 3)
+## Project document (`akriti.project`, version 4)
 
 ```jsonc
 {
-  "format": "akriti.project", "version": 3,
+  "format": "akriti.project", "version": 4,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
   "figures": [{                          // exactly one until Phase 6
     "id": "uuid", "bodyModelId": "ubc-male",
+    "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "transform": { "position": [0,0,0], "rotation": [0,30,0] },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
@@ -237,6 +238,13 @@ models. See [ADR 0006](decisions/0006-project-format-and-persistence.md).
 **Versions:** v1 (Phase 2) files have no `limbs` or `attachments`. They are
 upgraded on read by adding empty arrays (`PROJECT_MIGRATIONS[1]`). v2 (Phase 3–4)
 files have no `scene.objects`; `PROJECT_MIGRATIONS[2]` adds an empty list.
+v3 (Phase 5) files have no `skin`; `PROJECT_MIGRATIONS[3]` sets it to `null`.
+
+**Skin colour** (`figure.skin`): `null` means none chosen (neutral clay, or
+the body's own texture). `natural` holds a tone from 0 (deep ebony) to 1
+(pale) on Akriti's natural scale (`src/data/defaults/skinTones.ts`, named
+stops blended in OKLab). `custom` holds any sRGB colour as `#rrggbb`. Skin
+colour is part of the composition: it is undoable and saved per figure.
 
 ## Pose document (`akriti.pose`, version 2)
 

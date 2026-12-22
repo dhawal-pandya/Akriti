@@ -153,7 +153,7 @@ describe('item actions (Phase 5)', () => {
   });
 });
 
-describe('project format v3 (scene objects)', () => {
+describe('project format (scene objects, since v3)', () => {
   it('round-trips free items; loading restores them', () => {
     const id = addAttachment('shield', { jointId: 'hand.L' })!;
     detachToScene(id);

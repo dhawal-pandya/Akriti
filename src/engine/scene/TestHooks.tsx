@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { Vector3 } from 'three';
+import { Vector3, type Material, type Mesh } from 'three';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
@@ -18,6 +18,8 @@ export interface AkritiE2EHooks {
   projectAttachment: (id: string) => { x: number; y: number } | null;
   /** Ids of the extra-arm rigs currently in the scene, and whether each is shown. */
   limbRigs: () => { id: string; visible: boolean }[];
+  /** The body's skin material (colour as #rrggbb, sRGB) and whether every extra arm shows that same material. */
+  skin: () => { hex: string; material: string; armsMatch: boolean } | null;
   /** Points the camera at a joint (moved by `shift`) from `offset` (world metres), for close-up audits. */
   lookAtJoint: (id: string, offset: [number, number, number], shift?: [number, number, number]) => boolean;
 }
@@ -34,7 +36,7 @@ const ENABLED = typeof location !== 'undefined' && new URLSearchParams(location.
  * Read-only hooks for Playwright, installed only when the URL has `?e2e`.
  * They let tests tap real body parts on screen instead of guessing pixels.
  */
-export function TestHooks({ parts }: { parts: FigureParts }) {
+export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: Mesh | null }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
 
@@ -73,6 +75,11 @@ export function TestHooks({ parts }: { parts: FigureParts }) {
         return p ? toClient(p) : null;
       },
       limbRigs: () => [...parts.rigs].map(([id, rig]) => ({ id, visible: rig.socket.visible })),
+      skin: () => {
+        const m = bodyMesh?.material as (Material & { color?: { getHexString: () => string } }) | undefined;
+        if (!m?.color) return null;
+        return { hex: `#${m.color.getHexString()}`, material: m.name, armsMatch: [...parts.rigs.values()].every((r) => r.mesh.material === m) };
+      },
       lookAtJoint: (id, offset, shift = [0, 0, 0]) => {
         const p = pos(id);
         if (!p) return false;
@@ -84,7 +91,7 @@ export function TestHooks({ parts }: { parts: FigureParts }) {
     return () => {
       delete window.__akritiE2E;
     };
-  }, [parts, camera, gl]);
+  }, [parts, bodyMesh, camera, gl]);
 
   return null;
 }
