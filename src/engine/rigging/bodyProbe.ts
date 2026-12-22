@@ -57,6 +57,12 @@ export interface BodyProbe {
   vertexIndices(jointId: string, minWeight: number): number[];
   /** Positions of body-mesh vertices by index. */
   vertices(indices: readonly number[]): Vector3[];
+  /** Lowest figure-space height among body-mesh vertices (no allocation; for solvers). */
+  minY(indices: readonly number[]): number;
+  /** Distance from a figure-space point to the nearest of these body-mesh vertices (no allocation). */
+  minDistance(indices: readonly number[], point: Vector3): number;
+  /** Body-mesh vertex indices of the skin round a knee (shin skin within 9 cm of the knee, found at rest). */
+  kneeIndices(side: BodySide): number[];
   /** Body-mesh vertex indices of a foot's sole (foot and toes, found at rest as the lowest skin of the foot). */
   soleIndices(side: BodySide): number[];
   /** Skin points with outward normals; valid in the rest pose only, where skinned and bind geometry coincide. */
@@ -106,6 +112,15 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
   }
 
   const vertices = (indices: readonly number[]) => indices.map((v) => body.getVertexPosition(v, new Vector3()).applyMatrix4(toFigureFromMesh));
+  const scratch = new Vector3();
+  const minY = (indices: readonly number[]) => {
+    let min = Infinity;
+    for (const v of indices) {
+      const y = body.getVertexPosition(v, scratch).applyMatrix4(toFigureFromMesh).y;
+      if (y < min) min = y;
+    }
+    return min;
+  };
 
   function rawPalm(side: BodySide) {
     const wrist = pos(`hand.${side}`);
@@ -137,6 +152,13 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
     const wrist = pos(`hand.${side}`);
     const n = rawPalm(side).normal;
     for (const v of vertices(vertexIndices(`hand.${side}`, 0.6))) palmDepth[side] = Math.max(palmDepth[side], v.clone().sub(wrist).dot(n));
+  }
+  const knees = { L: [] as number[], R: [] as number[] };
+  for (const side of ['L', 'R'] as const) {
+    const k = pos(`shin.${side}`);
+    const idx = vertexIndices(`shin.${side}`, 0.3);
+    const ps = vertices(idx);
+    knees[side] = idx.filter((_, i) => ps[i]!.distanceTo(k) < 0.09);
   }
   const soles = { L: [] as number[], R: [] as number[] };
   for (const side of ['L', 'R'] as const) {
@@ -201,6 +223,16 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
     vertexIndices,
     vertices,
     soleIndices: (side) => soles[side],
+    minY,
+    minDistance(indices, point) {
+      let best = Infinity;
+      for (const v of indices) {
+        const d = body.getVertexPosition(v, scratch).applyMatrix4(toFigureFromMesh).distanceToSquared(point);
+        if (d < best) best = d;
+      }
+      return Math.sqrt(best);
+    },
+    kneeIndices: (side) => knees[side],
     restSurfaceOf(jointId, minWeight = 0.5) {
       refresh();
       const normals = body.geometry.getAttribute('normal');
@@ -236,14 +268,13 @@ export function soleHeights(probe: BodyProbe, side: BodySide) {
 
 /** Lowest skin point of a knee (shin vertices near the knee joint). */
 export function kneeHeight(probe: BodyProbe, side: BodySide): number {
-  const k = probe.pos(`shin.${side}`);
-  return Math.min(...probe.vertsOf(`shin.${side}`, 0.3).filter((q) => q.distanceTo(k) < 0.09).map((q) => q.y));
+  return probe.minY(probe.kneeIndices(side));
 }
 
 /** Distance from a point to the nearest skin vertex weighted to any of the joints. */
 export function skinDistance(probe: BodyProbe, point: Vector3, joints: string[]): number {
   let best = Infinity;
-  for (const j of joints) for (const v of probe.vertsOf(j, 0.3)) best = Math.min(best, v.distanceTo(point));
+  for (const j of joints) best = Math.min(best, probe.minDistance(probe.vertexIndices(j, 0.3), point));
   return best;
 }
 

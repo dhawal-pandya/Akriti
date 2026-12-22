@@ -17,6 +17,8 @@ function resolveBase(): string {
 export default defineConfig({
   base: resolveBase(),
   plugins: [react(), tailwindcss()],
+  // The body fitter runs in a module worker (it imports three and the fit data).
+  worker: { format: 'es' },
   build: {
     target: 'es2022',
     // Opt-in (SOURCEMAP=true) so deployed builds stay lean: maps add ~5 MB.

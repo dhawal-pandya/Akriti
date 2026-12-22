@@ -1,0 +1,61 @@
+import { Vector3 } from 'three';
+import { GARLAND_KINDS, GARLAND_SPEC, type GarlandKind } from '../../data/assets/garlandFits';
+import { HAIR_FALL_EXTRA } from '../../data/assets/hairFalls';
+import type { SkullFit } from '../../data/assets/skullFits';
+import type { FitInput } from './fitInput';
+import { drapeTo } from './garlandDrape';
+import { drapeHair } from './hairDrape';
+import { measureHandPoints, type HandPoints } from './handPoints';
+import { buildSkinField } from './skinField';
+import { measureSkull } from './skullMeasure';
+
+/** Every fit an item needs on one body: plain data, the same shape as the stored fits. */
+export interface BodyFits {
+  skull: SkullFit;
+  /** Garland paths, flat [x, y, z, …] in metres, spine3 frame. */
+  garlands: Record<GarlandKind, number[]>;
+  /** Long-hair strands, flat [x, y, z, …] per strand, metres, head frame. */
+  hairFall: number[][];
+  hand: HandPoints;
+  /** Milliseconds each part took. */
+  timings: Record<'skin' | 'skull' | 'garlands' | 'hair' | 'hand', number>;
+}
+
+const mm = (v: number) => Math.round(v * 1000) / 1000 + 0;
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/**
+ * Fits garlands, the skull, long hair and the hand points to one body. Pure
+ * and deterministic: the pose lab runs it to generate the stored fits, and the
+ * browser runs it in a Web Worker for bodies without them. `skull` drapes the
+ * hair on a given skull fit instead of the fresh one.
+ */
+export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: readonly (keyof BodyFits['timings'])[] } = {}): BodyFits {
+  const want = (k: keyof BodyFits['timings']) => !options.only || options.only.includes(k);
+  const timings = { skin: 0, skull: 0, garlands: 0, hair: 0, hand: 0 };
+  let t = now();
+  const lap = (k: keyof typeof timings) => {
+    const n = now();
+    timings[k] = Math.round(n - t);
+    t = n;
+  };
+  const [sx, sy, sz] = input.joints.spine3;
+  const neck = new Vector3(...input.joints.neck).sub(new Vector3(sx, sy, sz));
+  const head = new Vector3(...input.joints.head).sub(new Vector3(sx, sy, sz));
+  const skin = want('garlands') || want('hair') ? buildSkinField(input.surface) : null;
+  lap('skin');
+  const skull = measureSkull(input.headVerts, input.headCore);
+  lap('skull');
+  const garlands = {} as Record<GarlandKind, number[]>;
+  if (skin && want('garlands'))
+    for (const kind of GARLAND_KINDS) {
+      const { bottomY, radius } = GARLAND_SPEC[kind];
+      garlands[kind] = drapeTo(skin, neck, bottomY, radius).points.flatMap((p) => [mm(p.x), mm(p.y), mm(p.z)]);
+    }
+  lap('garlands');
+  const hairFall = skin && want('hair') ? drapeHair(skin, head, options.skull ?? skull, HAIR_FALL_EXTRA).map((s) => s.flatMap((p) => [mm(p.x), mm(p.y), mm(p.z)])) : [];
+  lap('hair');
+  const hand = measureHandPoints(input.hand);
+  lap('hand');
+  return { skull, garlands, hairFall, hand, timings };
+}

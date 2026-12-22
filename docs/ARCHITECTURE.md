@@ -101,6 +101,32 @@ FigureModel ─► FigureParts (engine/scene/figureParts.ts)
   `features/accessories/attachmentActions.ts` for items (target choice,
   retarget, duplicate, grip). Each is one undo step.
 
+## Adaptive poses, collision and fitting (Phase 5.3)
+
+- **Body probe** (`engine/rigging/bodyProbe.ts`): measurements on the real
+  skinned mesh (joint positions, palm, fingertips, soles, skin near a joint).
+  Shared by the pose lab (Node) and the app, so a check written once runs in
+  both. The runtime lends the displayed skeleton through `withProbe` and
+  restores the stored pose afterwards.
+- **Contacts** (`engine/posing/contacts.ts`): presets and mudras declare what
+  must touch; a deterministic Nelder–Mead solve moves only the listed joints
+  (±25°, within limits) until each contact holds. Applying a preset, applying
+  a mudra and switching body solve them; a body switch solves after the new
+  body loads and amends the same undo step.
+- **Collision** (`engine/posing/bodyCollision.ts`): tapered capsules fitted to
+  the mesh when the body loads. `setJoint` asks the runtime for the furthest
+  the joint may turn without pushing any pair deeper than before (or than a
+  3 cm tolerance for resting contact), by bisection. Moving out is always
+  allowed. The joint-limits switch turns it off. The camera is kept 15 cm
+  outside the capsules.
+- **Fitting** (`engine/fitting/`): garland, hair, skull and hand-point fitters
+  on plain arrays. `fitInWorker` runs them in a Web Worker; results go to
+  `data/assets/measuredFits.ts`, and the figure rebuilds its items.
+- **Corner joint handle** (`engine/scene/CornerGizmo.tsx`): a second small
+  canvas whose camera copies the main camera's orientation (shared through
+  `liveView.ts`, redrawn after each main frame). Its rotate gizmo writes
+  through `setJoint`, like the sliders.
+
 ## Source layout
 
 ```
@@ -127,7 +153,9 @@ src/
 │   ├── rendering/       WebGL detection
 │   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig (pure three.js)
 │   ├── attachments/     proceduralAssets (asset geometry builders, shared materials)
-│   └── scene/           Viewport, FigureModel, figureParts, CameraRig, Manipulators (gizmos), figureRuntime, TestHooks
+│   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
+│   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
+│   └── scene/           Viewport, FigureModel, figureParts, CameraRig, Manipulators (gizmos), CornerGizmo, liveView, figureRuntime, TestHooks
 ├── store/               figureStore, workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
 │   ├── models/          body model catalogue (+ licence metadata)

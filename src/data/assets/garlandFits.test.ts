@@ -6,7 +6,8 @@
  */
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { skinFor, skinGap } from '../../test/garlandDrape';
+import { drapeSurface } from '../../engine/fitting/fitInput';
+import { buildSkinField, skinGap } from '../../engine/fitting/skinField';
 import { loadLab } from '../../test/rigLab';
 import { BODY_MODELS } from '../models/bodyModels';
 import { GARLAND_KINDS, GARLAND_SPEC, garlandPath } from './garlandFits';
@@ -14,7 +15,7 @@ import { GARLAND_KINDS, GARLAND_SPEC, garlandPath } from './garlandFits';
 describe.each(BODY_MODELS.map((m) => m.id))('garlands on %s', (body) => {
   it.each(GARLAND_KINDS)('%s rests on the body without cutting into it', async (kind) => {
     const lab = await loadLab(body);
-    const skin = skinFor(lab);
+    const skin = buildSkinField(drapeSurface(lab));
     const { rendered, bottomY } = GARLAND_SPEC[kind];
     const path = garlandPath(body, kind);
     expect(path.length).toBeGreaterThan(24);

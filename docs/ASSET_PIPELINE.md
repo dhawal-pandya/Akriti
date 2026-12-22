@@ -75,27 +75,34 @@ Flat parts (blades, the bow) lie in the item's XY plane.
 
 ### Fitted items: regenerating the fits
 
-Garlands, hair, crowns and bands are shaped to each body from data measured
-on that body's mesh in the pose lab:
+Garlands, hair, crowns, bands and held items are shaped to each body from
+data measured on that body's mesh. The fitters live in `src/engine/fitting/`
+and run on plain arrays read off the mesh (`extractFitInput`), so the same
+code runs in the pose lab (Node) and in the browser (a Web Worker):
 
-- **Garlands** are draped as bead chains under gravity
-  (`src/test/garlandDrape.ts`).
-- **The skull** is measured as a radius grid (`src/test/skullMeasure.ts`).
-- **Long hair** is draped as strands (`src/test/hairDrape.ts`).
+- **Garlands** are draped as bead chains under gravity (`garlandDrape.ts`).
+- **The skull** is measured as a radius grid (`skullMeasure.ts`).
+- **Long hair** is draped as strands (`hairDrape.ts`).
+- **Hand points** (`handPoints.ts`): the palm centre and index fingertip are
+  measured; the grip is the axis of the 14 mm shaft the body's closed Grip
+  shape touches without entering.
 
-After changing a body model or a drape, regenerate and re-check:
+The stored fits (`*.data.ts`, `HAND_POINTS`) are a cache for the stock
+bodies. A body without stored fits (a sculpted body, Phase 5.5) is fitted in
+the browser in about 1.5 s, off the main thread, and its items are rebuilt
+when the fits arrive.
+
+After changing a body model or a fitter, regenerate and re-check:
 
 ```sh
-AKRITI_WRITE_FITS=1 npx vitest run src/data/assets/garlandFits.generate.test.ts src/data/assets/skullFits.generate.test.ts
-npx vitest run src/data/assets
+AKRITI_WRITE_FITS=1 npx vitest run src/data/assets/fits.generate.test.ts
+npx vitest run src/data/assets src/engine/fitting
 ```
 
-Without `AKRITI_WRITE_FITS`, the generate tests fail when the stored data no
-longer matches a fresh fit.
-
-The Grip shape and `HAND_POINTS` were solved together per body (see
-`itemFits.test.ts`). A new body needs its own solve, otherwise the default
-body's values are used.
+Without `AKRITI_WRITE_FITS`, the generate test fails when the stored data no
+longer matches a fresh fit. `HAND_POINTS` is checked against the fitter by
+`engine/fitting/fitBody.test.ts`. The Grip shape itself was solved per body
+(see `itemFits.test.ts`); a sculpted body uses its base body's shape.
 
 ### Adding an asset
 

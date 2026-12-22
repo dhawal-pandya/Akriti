@@ -4,6 +4,12 @@ import { Vector3, type Material, type Mesh } from 'three';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
+import { getFigureRuntime } from './figureRuntime';
+import { solveTiming } from '../../features/posing/contactActions';
+import { HAND_POINTS } from '../../data/assets/catalogue';
+import { GARLAND_FITS } from '../../data/assets/garlandFits.data';
+import { HAIR_FALLS } from '../../data/assets/hairFalls.data';
+import { SKULL_FITS } from '../../data/assets/skullFits.data';
 
 export interface AkritiE2EHooks {
   /** Client (CSS pixel) coordinates of a joint, or null if unknown/behind camera. */
@@ -20,6 +26,10 @@ export interface AkritiE2EHooks {
   limbRigs: () => { id: string; visible: boolean }[];
   /** The body's skin material (colour as #rrggbb, sRGB) and whether every extra arm shows that same material. */
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
+  /** Fits the displayed body in the browser (Web Worker) and compares with the stored fits: worst differences in metres, and timings. */
+  fitInBrowser: () => Promise<{ skull: number; garlands: number; hair: number; grip: number; palm: number; tip: number; timings: Record<string, number>; ms: number }>;
+  /** Milliseconds the last contact solve took on the main thread. */
+  lastSolveMs: () => number;
   /** Points the camera at a joint (moved by `shift`) from `offset` (world metres), for close-up audits. */
   lookAtJoint: (id: string, offset: [number, number, number], shift?: [number, number, number]) => boolean;
 }
@@ -79,6 +89,29 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         const m = bodyMesh?.material as (Material & { color?: { getHexString: () => string } }) | undefined;
         if (!m?.color) return null;
         return { hex: `#${m.color.getHexString()}`, material: m.name, armsMatch: [...parts.rigs.values()].every((r) => r.mesh.material === m) };
+      },
+      lastSolveMs: () => solveTiming.lastMs,
+      fitInBrowser: async () => {
+        const runtime = getFigureRuntime();
+        if (!runtime?.measureFits) throw new Error('No figure');
+        const body = runtime.bodyModelId;
+        const t0 = performance.now();
+        const fits = await runtime.measureFits();
+        const ms = Math.round(performance.now() - t0);
+        const worst = (a: readonly number[], b: readonly number[]) => Math.max(0, ...a.map((v, i) => Math.abs(v - b[i]!)));
+        const skull = SKULL_FITS[body]!;
+        const hand = HAND_POINTS[body]!;
+        return {
+          skull: Math.max(worst(fits.skull.radii, skull.radii), worst(fits.skull.centre, skull.centre)),
+          garlands: Math.max(...Object.entries(fits.garlands).map(([k, v]) => worst(v, GARLAND_FITS[body]![k]!))),
+          // The hair is draped on the fresh skull here (the generator drapes on the stored one).
+          hair: Math.max(...fits.hairFall.map((s, i) => worst(s, HAIR_FALLS[body]![i]!))),
+          grip: worst(fits.hand.grip.slice(0, 2), hand.grip.slice(0, 2)),
+          palm: worst(fits.hand.palm, hand.palm),
+          tip: worst(fits.hand.tip, hand.tip),
+          timings: fits.timings,
+          ms,
+        };
       },
       lookAtJoint: (id, offset, shift = [0, 0, 0]) => {
         const p = pos(id);

@@ -126,6 +126,12 @@ export class FigureParts {
     }
   }
 
+  /** Drops every built item, so the next sync builds them again (new fits for the body arrived). */
+  rebuildItems(): void {
+    for (const item of this.items.values()) item.anchor.removeFromParent();
+    this.items.clear();
+  }
+
   dispose(): void {
     for (const rig of this.rigs.values()) rig.dispose();
     this.rigs.clear();

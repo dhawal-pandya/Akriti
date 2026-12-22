@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Euler, MathUtils, Quaternion, SkeletonHelper, Vector3, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
@@ -13,6 +13,10 @@ import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
 import { createBodyProbe } from '../rigging/bodyProbe';
+import { extractFitInput } from '../fitting/fitInput';
+import { fitInWorker } from '../fitting/fitClient';
+import { onMeasuredFits } from '../../data/assets/measuredFits';
+import { holdingHand } from '../../data/presets/handShapes';
 import { fitCollisionModel, limitRotation, overlaps, placeCapsules, segmentClosest } from '../posing/bodyCollision';
 import { registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
@@ -110,10 +114,22 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     invalidate();
   }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate]);
 
+  // Fits measured in the browser for this body (a reshaped body): its items are built again on them.
+  const [fitsVersion, setFitsVersion] = useState(0);
+  useEffect(
+    () =>
+      onMeasuredFits((key) => {
+        if (key !== model.id) return;
+        parts.rebuildItems();
+        setFitsVersion((v) => v + 1);
+      }),
+    [parts, model.id],
+  );
+
   useLayoutEffect(() => {
     parts.syncAttachments(attachments, limbs);
     invalidate();
-  }, [parts, partsVersion, attachments, limbs, invalidate]);
+  }, [parts, partsVersion, fitsVersion, attachments, limbs, invalidate]);
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
   const probe = useMemo(() => createBodyProbe(root, binding, skinnedMeshes), [root, binding, skinnedMeshes]);
@@ -151,6 +167,17 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     };
     return registerFigureRuntime({
       bodyModelId: model.id,
+      measureFits: () => {
+        // Read on the main thread (the live mesh, at rest), then fit off it.
+        let input: ReturnType<typeof extractFitInput> | null = null;
+        try {
+          input = extractFitInput(probe, holdingHand('L', model.id));
+        } finally {
+          restoreLimbs();
+          restore();
+        }
+        return fitInWorker(input);
+      },
       limitJoint: (jointId, from, to, limbId) => {
         const s = useFigureStore.getState();
         try {

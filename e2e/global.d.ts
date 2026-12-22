@@ -7,6 +7,10 @@ interface AkritiE2EHooks {
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
   projectJoint: (id: string) => { x: number; y: number } | null;
   projectBetween: (a: string, b: string, t: number) => { x: number; y: number } | null;
+  /** Fits the displayed body in the browser (Web Worker) and compares with the stored fits: worst differences in metres, and timings. */
+  fitInBrowser: () => Promise<{ skull: number; garlands: number; hair: number; grip: number; palm: number; tip: number; timings: Record<string, number>; ms: number }>;
+  /** Milliseconds the last contact solve took on the main thread. */
+  lastSolveMs: () => number;
   lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
 }
 

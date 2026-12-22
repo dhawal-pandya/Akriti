@@ -21,8 +21,20 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - hair built on the skull fit never cuts into the skin.
 - `src/data/assets/garlandFits.test.ts`: every garland on every body keeps
   clear of the skin along 200 samples of its curve and reaches its depth.
-  `garlandFits.generate.test.ts` and `skullFits.generate.test.ts` fail when
-  the stored fits drift from a fresh fit.
+  `fits.generate.test.ts` fails when the stored fits drift from a fresh fit.
+- `src/engine/fitting/fitBody.test.ts` (Phase 5.3): the fitter the browser
+  runs reproduces the stored fits on both bodies (skull 1 mm; garlands, hair
+  and hand points 3 mm).
+- `src/engine/posing/contacts.test.ts` (Phase 5.3): declared contacts hold on
+  their own body, across bodies both ways and on a re-proportioned lab body;
+  solving is a no-op when they hold, and deterministic; detection.
+- `src/engine/posing/bodyCollision.test.ts` (Phase 5.3): capsule fit; no
+  overlaps at rest; no preset passes a part through another; an elbow cannot
+  fold the forearm into the chest; moving out of an overlap is allowed.
+- `e2e/phase53.spec.ts` (Phase 5.3): skin colour (desktop and touch); body
+  collision through the sliders, and with limits off; the camera never ends
+  up inside the body; the corner joint handle on touch; the in-browser
+  fitter (Web Worker) matches the stored fits.
 - `src/features/accessories/itemStudio.test.ts`:
   - catalogue: every item builds on every body, with metadata and defaults;
   - search by name, tag or deity, ignoring case and accents;

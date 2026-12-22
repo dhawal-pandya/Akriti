@@ -2,6 +2,7 @@ import type { AttachmentTransform } from '../../types/figure';
 import type { BodyProbe } from '../rigging/bodyProbe';
 import type { JointRotation, Pose, Vec3 } from '../../types/pose';
 import type { Vector3 } from 'three';
+import type { BodyFits } from '../fitting/fitBody';
 
 /**
  * Narrow, read-only queries that need the loaded figure geometry (not state).
@@ -30,6 +31,8 @@ export interface FigureRuntime {
   limitJoint?: (jointId: string, from: JointRotation, to: JointRotation, limbId?: string) => JointRotation;
   /** A world point moved just outside the body when it is inside (or within `margin` of) it; null when already clear. */
   keepOutside?: (point: Vector3, margin: number) => Vector3 | null;
+  /** Fits garlands, hair, the skull and the hand points to the displayed body (read off the live mesh, fitted in a Web Worker). */
+  measureFits?: () => Promise<BodyFits>;
   /** Where an attached item is in the world right now (for detaching it in place). */
   attachmentWorld?: (id: string) => AttachmentTransform | null;
 }

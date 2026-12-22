@@ -1,6 +1,7 @@
 import type { CanonicalJointId } from '../../engine/rigging/canonicalRig';
 import type { AttachmentTransform } from '../../types/figure';
 import type { Vec3 } from '../../types/pose';
+import { baseBodyId, measuredFits } from './measuredFits';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 
 /**
@@ -72,6 +73,11 @@ export const HAND_POINTS: Record<string, Record<HandPoint, Vec3>> = {
   'ubc-male': { grip: [0.104, -0.0375, 0.007], palm: [0.0623, -0.0331, 0.0082], tip: [0.2025, -0.0114, 0.0482] },
   'ubc-female': { grip: [0.0709, -0.0289, 0], palm: [0.047, -0.0251, 0.0051], tip: [0.1752, -0.0063, 0.0364] },
 };
+
+/** A body's hand points: measured in the browser, else stored for it or its base body. */
+export function handPoints(bodyKey: string): Record<HandPoint, Vec3> {
+  return measuredFits(bodyKey)?.hand ?? HAND_POINTS[bodyKey] ?? HAND_POINTS[baseBodyId(bodyKey)] ?? HAND_POINTS[DEFAULT_BODY_MODEL_ID]!;
+}
 
 /** A shaft through the fist (+Y of the item along +Z in the T-pose, thumb side). */
 const GRIP = t([0, 0, 0], [90, 0, 0]);
@@ -488,7 +494,7 @@ export function defaultTransform(asset: AssetDef, jointId: CanonicalJointId, bod
   const mount = mountOfJoint(jointId);
   const base = structuredClone((mount && asset.defaults[mount]) ?? t([0, 0, 0]));
   if (mount === 'hand') {
-    const points = HAND_POINTS[bodyModelId] ?? HAND_POINTS[DEFAULT_BODY_MODEL_ID]!;
+    const points = handPoints(bodyModelId);
     const ref = points[asset.handPoint ?? ((asset.hold ?? 'grip') === 'grip' ? 'grip' : 'palm')];
     base.position = base.position.map((v, i) => Math.round((v + ref[i]!) * 1e4) / 1e4) as Vec3;
   }

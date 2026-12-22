@@ -1,10 +1,11 @@
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { SKULL_FITS } from './skullFits.data';
+import { baseBodyId, measuredFits } from './measuredFits';
 
 /**
  * Skull shape of each body (Phase 5), so hair can be built to fit the head
  * rather than as a generic dome. Measured from the body's rest mesh in the
- * pose lab (`skullFits.generate.test.ts`): the skin's distance from a centre
+ * pose lab (`fits.generate.test.ts`): the skin's distance from a centre
  * inside the head, sampled on a grid of directions. Stored in the head joint's
  * frame: +X the figure's left, +Y up, +Z front, metres.
  *
@@ -24,7 +25,7 @@ export interface SkullFit {
 }
 
 export function skullFit(bodyModelId: string | undefined): SkullFit {
-  return SKULL_FITS[bodyModelId ?? ''] ?? SKULL_FITS[DEFAULT_BODY_MODEL_ID]!;
+  return measuredFits(bodyModelId)?.skull ?? SKULL_FITS[bodyModelId ?? ''] ?? SKULL_FITS[baseBodyId(bodyModelId)] ?? SKULL_FITS[DEFAULT_BODY_MODEL_ID]!;
 }
 
 /** Unit direction for polar θ and azimuth φ (degrees). */

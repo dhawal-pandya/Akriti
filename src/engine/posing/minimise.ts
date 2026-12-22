@@ -1,5 +1,8 @@
-/** Minimises `f` over `x` within bounds (Nelder–Mead with clamping). Deterministic. */
-export function minimise(f: (x: number[]) => number, x0: number[], bounds: [number, number][], iterations = 400): number[] {
+/**
+ * Minimises `f` over `x` within bounds (Nelder–Mead with clamping). Deterministic.
+ * Stops early once the simplex's values differ by less than `tolerance` (0: never).
+ */
+export function minimise(f: (x: number[]) => number, x0: number[], bounds: [number, number][], iterations = 400, tolerance = 0): number[] {
   const clamp = (x: number[]) => x.map((v, i) => Math.min(bounds[i]![1], Math.max(bounds[i]![0], v)));
   const n = x0.length;
   let simplex = [clamp(x0)];
@@ -13,6 +16,7 @@ export function minimise(f: (x: number[]) => number, x0: number[], bounds: [numb
     const order = values.map((v, i) => [v, i] as const).sort((a, b) => a[0] - b[0]);
     simplex = order.map(([, i]) => simplex[i]!);
     values = order.map(([v]) => v);
+    if (tolerance > 0 && values[n]! - values[0]! < tolerance) break;
     const centroid = Array.from({ length: n }, (_, d) => simplex.slice(0, n).reduce((s, p) => s + p[d]!, 0) / n);
     const worst = simplex[n]!;
     const along = (t: number) => clamp(centroid.map((c, d) => c + t * (c - worst[d]!)));

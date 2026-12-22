@@ -17,10 +17,21 @@ import { applyPoseData } from './poseActions';
 const limits = () => useWorkspaceStore.getState().limitsEnabled;
 
 /** `joints` with `contacts` re-established on the figure's current body (unchanged when they already hold). */
+/** How long the last contact solve took (ms, main thread): read by the performance tests. */
+export const solveTiming = { lastMs: 0 };
+function timed<T>(fn: () => T): T {
+  const t0 = performance.now();
+  try {
+    return fn();
+  } finally {
+    solveTiming.lastMs = performance.now() - t0;
+  }
+}
+
 export function solveOnFigure(joints: Pose, hips: Vec3, contacts: readonly Contact[] | undefined): Pose {
   const runtime = getFigureRuntime();
   if (!runtime || !contacts?.length || runtime.bodyModelId !== useFigureStore.getState().bodyModelId) return joints;
-  return runtime.withProbe((probe) => solveContacts(probe, joints, hips, contacts, { limits: limits() }).joints);
+  return runtime.withProbe((probe) => timed(() => solveContacts(probe, joints, hips, contacts, { limits: limits() })).joints);
 }
 
 /** Applies a pose preset: the body's values, contacts re-established, grounded; one undo step. */
@@ -67,7 +78,7 @@ function resolvePending(runtime: FigureRuntime): void {
   const s = useFigureStore.getState();
   if (s.bodyModelId !== carry.bodyModelId) return;
   const joints = carry.contacts.length
-    ? runtime.withProbe((probe) => solveContacts(probe, s.pose, s.hips, carry.contacts, { limits: limits() }).joints)
+    ? runtime.withProbe((probe) => timed(() => solveContacts(probe, s.pose, s.hips, carry.contacts, { limits: limits() })).joints)
     : s.pose;
   let hips: Vec3 = s.hips;
   if (carry.grounded) {

@@ -22,6 +22,18 @@ import { minimise } from './minimise';
  */
 
 /** How close counts as touching (metres of the contact's error measure). */
+/** Lower-leg skin (every 3rd vertex: neighbours near the lowest point differ by millimetres): where a kneeling figure touches the floor. */
+const LEG_SKIN = ['shin.L', 'shin.R', 'foot.L', 'foot.R', 'toes.L', 'toes.R'];
+const legSkinCache = new WeakMap<BodyProbe, number[]>();
+function legSkin(probe: BodyProbe): number[] {
+  let list = legSkinCache.get(probe);
+  if (!list) {
+    list = [...new Set(LEG_SKIN.flatMap((j) => probe.vertexIndices(j, 0.3)))].filter((_, i) => i % 3 === 0);
+    legSkinCache.set(probe, list);
+  }
+  return list;
+}
+
 export const CONTACT_TOLERANCE: Record<Contact['kind'], number> = {
   palms: 0.015,
   'palm-on': 0.02,
@@ -102,7 +114,8 @@ export function contactError(probe: BodyProbe, c: Contact, cache?: Map<string, V
       return Math.max(...h) - Math.min(...h);
     }
     case 'knee-down':
-      return Math.max(0, kneeHeight(probe, c.side) - probe.lowestApprox(4));
+      // Kneeling: the lowest skin is a knee, a shin or the toes; only the legs are scanned (fast).
+      return Math.max(0, kneeHeight(probe, c.side) - probe.minY(legSkin(probe)));
   }
 }
 
@@ -216,7 +229,8 @@ export function solveContacts(probe: BodyProbe, joints: Pose, hips: Vec3, contac
       });
       return e;
     };
-    const best = minimise(cost, start, bounds, Math.min(900, 80 * free.length));
+    // Converged when no simplex point is better by more than a hundredth of a tolerance², squared-normalised.
+    const best = minimise(cost, start, bounds, Math.min(900, 80 * free.length), 1e-4);
     const bestCost = cost(best);
     const startCost = cost(start);
     if (bestCost < startCost) {

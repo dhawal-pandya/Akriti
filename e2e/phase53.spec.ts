@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CORNER_RING } from './helpers';
+import { chooseBodyModel, CORNER_RING } from './helpers';
 import { hexToRgb, naturalSkinHex, NEUTRAL_CLAY_HEX } from '../src/data/defaults/skinTones';
 
 /**
@@ -164,5 +164,51 @@ test.describe('Phase 5.3 — corner joint handle on touch', () => {
     await touch('touchEnd', []);
     await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-pose')) ?? '{}')['forearm.R']).toBeTruthy();
     expect(await page.getByTestId('viewport').getAttribute('data-camera')).toBe(cam);
+  });
+});
+
+test.describe('Phase 5.3 — fitting in the browser', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'desktop flow');
+
+  test('the in-browser fitter (Web Worker) reproduces the stored fits on both bodies', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await open(page);
+    for (const body of ['ubc-male', 'ubc-female']) {
+      if (body !== 'ubc-male') {
+        await chooseBodyModel(page, body);
+        await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+      }
+      await page.waitForFunction(() => !!window.__akritiE2E?.fitInBrowser);
+      const pose = await page.getByTestId('viewport').getAttribute('data-pose');
+      const r = await page.evaluate(() => window.__akritiE2E!.fitInBrowser());
+      expect(r.skull, `${body} skull`).toBeLessThan(0.001);
+      expect(r.garlands, `${body} garlands`).toBeLessThan(0.003);
+      expect(r.hair, `${body} hair`).toBeLessThan(0.003);
+      expect(r.palm, `${body} palm`).toBeLessThan(0.003);
+      expect(r.tip, `${body} tip`).toBeLessThan(0.003);
+      expect(r.grip, `${body} grip`).toBeLessThan(0.003);
+      // Reading the mesh leaves the figure as it was.
+      expect(await page.getByTestId('viewport').getAttribute('data-pose')).toBe(pose);
+      console.log(body, r.ms, 'ms', JSON.stringify(r.timings));
+    }
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Phase 5.3 — contact solving speed', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'desktop flow');
+
+  test('switching body with a kneeling pose re-solves the knees quickly, in one undo step', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('library-toggle').click();
+    await page.getByTestId('pose-category-everyday').click();
+    await page.getByTestId('preset-everyday.kneeling').click();
+    await chooseBodyModel(page, 'ubc-female');
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(() => page.evaluate(() => window.__akritiE2E?.lastSolveMs() ?? 0)).toBeGreaterThan(0);
+    // Desktop budget (the phone budget, 100 ms, is checked under 4× CPU throttle in the phase report).
+    expect(await page.evaluate(() => window.__akritiE2E!.lastSolveMs())).toBeLessThan(100);
+    await page.getByTestId('undo').click();
+    await expect(page.getByTestId('body-model-select')).toHaveValue('ubc-male');
   });
 });

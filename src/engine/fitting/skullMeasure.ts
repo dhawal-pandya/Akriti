@@ -1,21 +1,21 @@
-/**
- * Skull measurement for hair fitting (authoring and tests, node only): the
- * skin's distance from a centre inside the head along a grid of directions,
- * measured on the body's rest mesh. See `src/data/assets/skullFits.ts`.
- */
 import { Vector3 } from 'three';
-import { SKULL_COLS, SKULL_ROWS, SKULL_STEP, skullDirection, type SkullFit } from '../data/assets/skullFits';
-import type { Lab } from './rigLab';
+import { SKULL_COLS, SKULL_ROWS, SKULL_STEP, skullDirection, type SkullFit } from '../../data/assets/skullFits';
+
+/**
+ * Skull measurement for hair and crowns: the skin's distance from a centre
+ * inside the head along a grid of directions. See `data/assets/skullFits.ts`.
+ */
 
 const round = (v: number) => Math.round(v * 10000) / 10000 + 0;
 /** Directions within this angle of a sample count towards it (a little over half the grid step). */
 const CONE = (3.5 * Math.PI) / 180;
 
-export function measureSkull(lab: Lab): SkullFit {
-  lab.set({}, [0, 0, 0]);
-  const o = lab.pos('head');
-  const verts = [...lab.vertsOf('head', 0.3), ...lab.vertsOf('neck', 0.3)].map((v) => v.clone().sub(o));
-  const head = lab.vertsOf('head', 0.5).map((v) => v.clone().sub(o));
+const toVectors = (a: Float64Array) => Array.from({ length: a.length / 3 }, (_, i) => new Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]));
+
+/** `headVerts` / `headCore`: as in `FitInput`, relative to the head joint. */
+export function measureSkull(headVerts: Float64Array, headCore: Float64Array): SkullFit {
+  const verts = toVectors(headVerts);
+  const head = toVectors(headCore);
   const top = Math.max(...head.map((v) => v.y));
   const cy = top / 2;
   const band = head.filter((v) => Math.abs(v.y - (cy + 0.015)) < 0.01 && Math.abs(v.x) < 0.01);

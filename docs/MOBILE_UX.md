@@ -88,6 +88,20 @@ Selection never requires Edit mode: sliders work in either mode, and the joint
 list gives precise selection on small screens. Gizmo handles are larger on
 coarse pointers.
 
+**Corner joint handle** (Phase 5.3). In Edit mode the selected joint's
+rotation rings are drawn in a panel in the viewport's lower-right corner
+(144 px on phones, raised above the floating toolbar; 176 px on desktop). The
+body shows only the yellow marker. The panel turns with the camera, so a ring
+turns the joint the same way it would on the body, and a needle shows the
+bone. The handle is never hidden by the figure or too small to grab, and a
+drag in the panel never moves the camera. Inspector → "Joint handle: Corner /
+On body" switches back to on-body rings (remembered on the device). Items and
+the whole figure keep their on-body handles.
+
+**Tap to centre** (Phase 5.3). A tapped body part or item becomes the centre
+of the orbit. A tap on empty space deselects and re-centres on the figure.
+The wheel zooms towards the cursor, and the camera never enters the body.
+
 The canvas sets `touch-action: none` and the page sets
 `overscroll-behavior: none` so browser scrolling/pull-to-refresh do not steal
 gestures. Inspector sliders use `touch-action: pan-y` so a vertical swipe still scrolls

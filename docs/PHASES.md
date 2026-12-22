@@ -15,7 +15,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 3.5 | Preset accuracy pass (every preset × both bodies) | ✅ complete | PASS — live | [phase-3.5](phase-reports/phase-3.5.md) |
 | 4 | Hands, fingers & mudras | ✅ complete | PASS — live | [phase-4](phase-reports/phase-4.md) |
 | 5 | Accessory & object studio | ✅ complete | PASS — live | [phase-5](phase-reports/phase-5.md) |
-| 5.3 | Adaptive poses, body collision & in-browser fitting | 🟡 in progress | — | — |
+| 5.3 | Adaptive poses, body collision & in-browser fitting | ✅ complete | PASS — live | [phase-5.3](phase-reports/phase-5.3.md) |
 | 5.5 | Body types & sculpting | ⏸ | — | — |
 | 5.8 | Hair & flowing items | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
@@ -251,7 +251,7 @@ Each phase still ends with:
 
 ---
 
-## Phase 5.3 — Adaptive poses, body collision & in-browser fitting 🟡
+## Phase 5.3 — Adaptive poses, body collision & in-browser fitting ✅
 
 **Goal:** every pose, mudra and item adapts to the body it is on. New body
 shapes then cost no hand-tuning.
@@ -273,11 +273,11 @@ shapes then cost no hand-tuning.
 | **Corner joint handle** (user request, 2026-12-22). In Edit mode the selected joint's rotation rings are drawn in a panel in the viewport's lower-right corner, which turns with the camera and shows a needle along the bone. The body shows only the yellow marker, so the handle is never hidden by the figure or too small to grab. The inspector's "Joint handle" setting (Corner / On body) brings back the on-body rings. Items and the whole figure keep their on-body move handles. | ✅ |
 | Switching body re-solves contacts (fixes the Phase 4 limitation "switching body does not re-apply a mudra"), in one undo step | ✅ |
 | Hand-solved per-body values kept as starting points; the solver checks their contacts and re-solves only what does not hold (on a switched or re-proportioned body) | ✅ |
-| **In-browser fitting** in a Web Worker: garland drape, grip and hand points, skull fit, measured on the live mesh. The stored fit files become a cache for the stock bodies. | ⏸ |
+| **In-browser fitting** in a Web Worker: garland drape, grip and hand points, skull fit, measured on the live mesh. The stored fit files become a cache for the stock bodies. | ✅ |
 | Test bodies in the pose lab (arms longer, head bigger, hands bigger, legs shorter) to prove the solver and the fitting before 5.5 exposes sliders | ✅ |
 | **Skin colour,** two modes per figure. **Natural:** a slider from deep ebony to pale, through named stops, blended in a perceptual colour space so every point in between looks like real skin. **Custom:** any RGB value, from a colour picker or typed hex/RGB, for deity colours such as Krishna's or Vishnu's blue, or Kali's black. It works in clay and textured modes (in textured mode the skin texture is neutralised and tinted, keeping its detail). Extra arms match the body, and the brows and eyes keep their own colours. Undoable and saved with the figure; older projects open with today's tone. | ✅ |
-| No regressions: every preset, mudra and item re-rendered on both bodies (`audit:presets`, `audit:items`) and reviewed | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| No regressions: every preset, mudra and item re-rendered on both bodies (`audit:presets`, `audit:items`) and reviewed | ✅ |
+| Tests + phase report + commit | ✅ |
 
 **Win condition:**
 
