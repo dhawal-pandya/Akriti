@@ -5,6 +5,11 @@ import { Euler, MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type Gr
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
+import { pickFigureData, useCompositionStore } from '../../store/compositionStore';
+import { useShallow } from 'zustand/react/shallow';
+import type { FigureData } from '../../types/figure';
+import { activateFigure, toggleInGroup } from '../../features/figures/compositionActions';
+import { AngleGuide, FigureGuides, SelectionRing } from './Guides';
 import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
 import { clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
 import { skinHex } from '../../data/defaults/skinTones';
@@ -22,7 +27,7 @@ import { fitInWorker } from '../fitting/fitClient';
 import { onMeasuredFits } from '../../data/assets/measuredFits';
 import { holdingHand } from '../../data/presets/handShapes';
 import { fitCollisionModel, limitRotation, overlaps, placeCapsules, segmentClosest } from '../posing/bodyCollision';
-import { getFigureRuntime, registerFigureRuntime } from './figureRuntime';
+import { registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
 import { FigureParts, findBodyMesh } from './figureParts';
@@ -34,9 +39,23 @@ import { DrapeScheduler } from '../drape/drapeScheduler';
 import type { SoftInstance } from './figureParts';
 
 interface FigureModelProps {
+  figureId: string;
+  /** The figure being edited (its data is in the figure store; it has the gizmos and the runtime). */
+  active: boolean;
+  /** Lower cost (a phone showing several figures): fewer strands, no shadow. */
+  reduced: boolean;
   model: BodyModelDef;
   materialMode: MaterialMode;
   showSkeleton: boolean;
+}
+
+const EMPTY = null;
+
+/** A figure's data: live from the figure store when active, else its parked record. */
+function useFigureData(figureId: string, active: boolean): FigureData | null {
+  const live = useFigureStore(useShallow((s) => (active ? pickFigureData(s) : EMPTY)));
+  const parked = useCompositionStore((s) => (active ? EMPTY : (s.parked[figureId] ?? EMPTY)));
+  return live ?? parked;
 }
 
 /**
@@ -45,18 +64,24 @@ interface FigureModelProps {
  * (SkeletonUtils) so several figures can share one cached download while
  * owning independent skeletons.
  */
-export function FigureModel({ model, materialMode, showSkeleton }: FigureModelProps) {
+export function FigureModel({ figureId, active, reduced, model, materialMode, showSkeleton }: FigureModelProps) {
   const gltf = useGLTF(bodyModelUrl(model));
   const invalidate = useThree((s) => s.invalidate);
-  const pose = useFigureStore((s) => s.pose);
-  const hips = useFigureStore((s) => s.hips);
-  const transform = useFigureStore((s) => s.transform);
-  const limbs = useFigureStore((s) => s.limbs);
-  const attachments = useFigureStore((s) => s.attachments);
-  const skinColour = useFigureStore((s) => skinHex(s.skin));
-  const shape = useFigureStore((s) => s.shape);
+  const data = useFigureData(figureId, active)!;
+  const { pose, hips, transform, limbs, attachments, shape } = data;
+  const skinColour = skinHex(data.skin);
   const wind = useFigureStore((s) => s.wind);
-  const hairQuality = useWorkspaceStore((s) => s.hairQuality);
+  const preferredQuality = useWorkspaceStore((s) => s.hairQuality);
+  const hairQuality = reduced && preferredQuality !== 'solid' ? 'low' : preferredQuality;
+  // Reads the figure's current data outside render (callbacks, effects): fresh from the stores.
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const read = useMemo(
+    () => (): FigureData => (activeRef.current ? pickFigureData(useFigureStore.getState()) : (useCompositionStore.getState().parked[figureId] ?? dataRef.current)),
+    [figureId],
+  );
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
   const select = useWorkspaceStore((s) => s.select);
   const groupRef = useRef<Group>(null);
@@ -74,13 +99,18 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       // Posed limbs can leave the rest-pose bounds; skip culling rather than
       // recomputing bounds on every pose change (only ~3 meshes per figure).
       mesh.frustumCulled = false;
-      mesh.castShadow = true;
+      mesh.castShadow = !reduced;
       mesh.receiveShadow = true;
       meshes.push(mesh);
       originals.set(mesh, mesh.material as Material);
     });
     return { root, meshes, originals };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shadows are updated below
   }, [gltf.scene]);
+  useEffect(() => {
+    for (const mesh of meshes) mesh.castShadow = !reduced;
+    invalidate();
+  }, [meshes, reduced, invalidate]);
 
   const binding = useMemo(() => bindRig(root, mapping), [root, mapping]);
   const skinnedMeshes = useMemo(() => meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh), [meshes]);
@@ -138,21 +168,21 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     const material = (bodyMesh?.material as Material | undefined) ?? clayMaterial('skin');
     if (parts.syncLimbs(limbs, material)) bumpParts();
     // Extra arms follow the arm sculpt (each keeps its own length scale).
-    const values = useFigureStore.getState().shape?.values ?? {};
+    const values = read().shape?.values ?? {};
     for (const rig of parts.rigs.values()) rig.setShape(shapeValue(values, 'armLength'), shapeValue(values, 'handSize'), { ...shapeRig.influences, lenShoulder: 0, lenNeck: 0, lenLeg: 0, hipSpread: 0 });
     invalidate();
-  }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate, shapeRig, appliedShape]);
+  }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate, shapeRig, appliedShape, read]);
 
   // Items are built for this body key; a held item keeps its real size in a resized hand.
   useLayoutEffect(() => {
     parts.itemSize = (target) => {
       if (!/^hand\.(L|R)$/.test(target.jointId)) return 1;
       if (!target.limbId) return cumulativeSize(shapeRig, target.jointId);
-      const limb = useFigureStore.getState().limbs.find((l) => l.id === target.limbId);
-      return (limb ? cumulativeSize(shapeRig, limb.attach.parentJoint) : 1) * shapeValue(useFigureStore.getState().shape?.values, 'handSize');
+      const limb = read().limbs.find((l) => l.id === target.limbId);
+      return (limb ? cumulativeSize(shapeRig, limb.attach.parentJoint) : 1) * shapeValue(read().shape?.values, 'handSize');
     };
     if (parts.setBodyKey(bodyKey)) setFitsVersion((v) => v + 1);
-  }, [parts, bodyKey, shapeRig, appliedShape]);
+  }, [parts, bodyKey, shapeRig, appliedShape, read]);
 
   // Fits measured in the browser for this body (a reshaped body): its items are built again on them.
   const [fitsVersion, setFitsVersion] = useState(0);
@@ -183,17 +213,18 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const collision = useMemo(() => fitCollisionModel(probe), [probe]);
 
   // Geometry queries for pose actions (e.g. "drop to floor", grounded presets).
-  useEffect(() => {
-    const skinned = skinnedMeshes;
+  const tools = useMemo(() => {
+    const restoreLimbs = () => {
+      for (const l of read().limbs) parts.rigs.get(l.id)?.applyPose(l.pose);
+    };
     const restore = () => {
-      const current = useFigureStore.getState();
+      const current = read();
       applyPose(binding, current.pose, current.hips);
       root.updateMatrixWorld(true);
       invalidate();
     };
     const limbRigs = () =>
-      useFigureStore
-        .getState()
+      read()
         .limbs.filter((l) => l.visible && parts.rigs.has(l.id))
         .map((l) => ({ id: l.id, side: l.side }));
     const capsules = () => {
@@ -208,25 +239,30 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         limbRigs(),
       );
     };
-    const restoreLimbs = () => {
-      for (const l of useFigureStore.getState().limbs) parts.rigs.get(l.id)?.applyPose(l.pose);
+    const measureFits = () => {
+      // Read on the main thread (the live mesh, at rest), then fit off it.
+      let input: ReturnType<typeof extractFitInput> | null = null;
+      try {
+        input = extractFitInput(probe, holdingHand('L', model.id));
+      } finally {
+        restoreLimbs();
+        restore();
+      }
+      return fitInWorker(input);
     };
+    return { restore, restoreLimbs, capsules, measureFits };
+  }, [binding, root, parts, probe, collision, model.id, invalidate, read]);
+
+  useEffect(() => {
+    if (!active) return;
+    const skinned = skinnedMeshes;
+    const { restore, restoreLimbs, capsules, measureFits } = tools;
     return registerFigureRuntime({
       bodyModelId: model.id,
       bodyKey,
-      measureFits: () => {
-        // Read on the main thread (the live mesh, at rest), then fit off it.
-        let input: ReturnType<typeof extractFitInput> | null = null;
-        try {
-          input = extractFitInput(probe, holdingHand('L', model.id));
-        } finally {
-          restoreLimbs();
-          restore();
-        }
-        return fitInWorker(input);
-      },
+      measureFits,
       limitJoint: (jointId, from, to, limbId) => {
-        const s = useFigureStore.getState();
+        const s = read();
         try {
           return limitRotation(from, to, (r) => {
             if (limbId) {
@@ -272,7 +308,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         applyPose(binding, candidate, [candidateHips[0], 0, candidateHips[2]]);
         const lowest = lowestSkinnedPoint(root, skinned);
         // Put the rendered skeleton back to the stored pose.
-        const current = useFigureStore.getState();
+        const current = read();
         applyPose(binding, current.pose, current.hips);
         root.updateMatrixWorld(true);
         return -lowest;
@@ -295,14 +331,14 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         };
       },
     });
-  }, [binding, skinnedMeshes, root, parts, probe, collision, model.id, bodyKey, invalidate]);
+  }, [active, tools, binding, skinnedMeshes, root, parts, probe, model.id, bodyKey, read]);
 
   // Hair and flowing items drape on the posed body (Phase 5.8), in the drape worker.
   const drapeRef = useRef<DrapeScheduler | null>(null);
   useEffect(() => {
     if (!drapeAvailable()) return;
     const restore = () => {
-      const s = useFigureStore.getState();
+      const s = read();
       for (const l of s.limbs) parts.rigs.get(l.id)?.applyPose(l.pose);
       applyPose(binding, s.pose, s.hips);
       root.updateMatrixWorld(true);
@@ -313,7 +349,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         if (!items.length) return null;
         root.updateMatrixWorld(true);
         const figInv = root.parent ? root.parent.matrixWorld.clone().invert() : new Matrix4();
-        const s = useFigureStore.getState();
+        const s = { ...read(), wind: useFigureStore.getState().wind };
         const limbRigs = s.limbs.filter((l) => l.visible && parts.rigs.has(l.id)).map((l) => ({ id: l.id, side: l.side }));
         const capsules = placeCapsules(
           collision,
@@ -371,7 +407,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       scheduler.dispose();
       if (drapeRef.current === scheduler) drapeRef.current = null;
     };
-  }, [parts, root, binding, probe, collision, bodyKey, invalidate]);
+  }, [parts, root, binding, probe, collision, bodyKey, invalidate, read]);
   useEffect(() => {
     drapeRef.current?.request();
   }, [pose, hips, limbs, attachments, appliedShape, wind, hairQuality, transform, partsVersion, fitsVersion, bodyKey, probe]);
@@ -380,9 +416,8 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   useEffect(() => {
     if (hasStoredFits(bodyKey) || measuredFits(bodyKey)) return;
     const timer = setTimeout(() => {
-      const runtime = getFigureRuntime();
-      if (!runtime?.measureFits || runtime.bodyKey !== bodyKey) return;
-      runtime
+      if (hasStoredFits(bodyKey) || measuredFits(bodyKey)) return;
+      tools
         .measureFits()
         .then((fits) => setMeasuredFits(bodyKey, { skull: fits.skull, garlands: fits.garlands, hairFall: fits.hairFall, hand: fits.hand }))
         .catch(() => {
@@ -390,11 +425,11 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         });
     }, 400);
     return () => clearTimeout(timer);
-  }, [bodyKey, probe]);
+  }, [bodyKey, probe, tools]);
 
   useEffect(() => {
-    reportModelReady(binding.report);
-  }, [binding, reportModelReady]);
+    if (active) reportModelReady(binding.report);
+  }, [active, binding, reportModelReady]);
 
   const skeletonHelper = useMemo(() => {
     const helper = new SkeletonHelper(root);
@@ -414,7 +449,24 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     // Raycasts ignore visibility: take the nearest hit on something actually shown.
     const hit = e.intersections.find((i) => isShown(i.object));
     if (!hit) return;
+    // Only the nearest figure answers a tap (the event reaches every figure under the pointer).
+    if (!isInside(hit.object, groupRef.current)) return;
     e.stopPropagation();
+    const w = useWorkspaceStore.getState();
+    // Measuring: the tap places a point on the body instead of selecting.
+    if (w.guides.measure) {
+      w.addMeasurePoint([round4(hit.point.x), round4(hit.point.y), round4(hit.point.z)]);
+      return;
+    }
+    if (!activeRef.current) {
+      // Shift-click with figures selected: add this one to the selection.
+      if (e.nativeEvent.shiftKey && w.selection?.kind === 'figure') {
+        toggleInGroup(figureId);
+        return;
+      }
+      // Any other tap on another figure: it becomes the figure being edited.
+      activateFigure(figureId);
+    }
     for (let o: Object3D | null = hit.object; o; o = o.parent) {
       const attachmentId = o.userData.attachmentId as string | undefined;
       if (attachmentId) {
@@ -446,24 +498,41 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   };
 
   const [rx, ry, rz] = transform.rotation;
+  const scale = transform.scale ?? 1;
   return (
     <>
       <group
         ref={groupRef}
-        name={`figure:${model.id}`}
+        name={`figure:${figureId}`}
+        userData={{ figureId, bodyModelId: model.id }}
         position={transform.position}
         rotation={[MathUtils.degToRad(rx), MathUtils.degToRad(ry), MathUtils.degToRad(rz)]}
+        scale={scale}
         onClick={handleClick}
       >
         <primitive object={root} />
       </group>
-      {showSkeleton && <primitive object={skeletonHelper} />}
-      <JointManipulator parts={parts} version={partsVersion} />
-      <AttachmentManipulator parts={parts} />
-      <FigureManipulator figure={groupRef} />
-      <TestHooks parts={parts} bodyMesh={bodyMesh} />
+      <SelectionRing figureId={figureId} active={active} position={transform.position} scale={scale} />
+      <FigureGuides figureId={figureId} root={root} meshes={skinnedMeshes} pose={pose} hips={hips} transform={transform} shapeStamp={appliedShape} />
+      {active && showSkeleton && <primitive object={skeletonHelper} />}
+      {active && (
+        <>
+          <JointManipulator parts={parts} version={partsVersion} />
+          <AngleGuide parts={parts} binding={binding} />
+          <AttachmentManipulator parts={parts} />
+          <FigureManipulator figure={groupRef} />
+          <TestHooks parts={parts} bodyMesh={bodyMesh} />
+        </>
+      )}
     </>
   );
+}
+
+const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
+
+function isInside(o: Object3D | null, ancestor: Object3D | null): boolean {
+  for (let p = o; p; p = p.parent) if (p === ancestor) return true;
+  return false;
 }
 
 function isShown(o: Object3D | null): boolean {

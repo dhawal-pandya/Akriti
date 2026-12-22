@@ -117,7 +117,7 @@ describe('skin colour in the composition', () => {
   it('is saved in the project and restored on load', () => {
     fig().setSkin({ mode: 'custom', rgb: '#1f3c88' });
     const t = '2026-01-01T00:00:00.000Z';
-    useProjectStore.setState({ id: 'p1', name: 'Blue', createdAt: t, updatedAt: t, figureId: 'f1' });
+    useProjectStore.setState({ id: 'p1', name: 'Blue', createdAt: t, updatedAt: t });
     const doc = captureProject();
     expect(doc.version).toBe(PROJECT_VERSION);
     expect(doc.figures[0]!.skin).toEqual({ mode: 'custom', rgb: '#1f3c88' });

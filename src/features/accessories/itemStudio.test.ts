@@ -159,7 +159,7 @@ describe('project format (scene objects, since v3)', () => {
     detachToScene(id);
     addAttachment('crown-mukut');
     const t = '2026-01-01T00:00:00.000Z';
-    useProjectStore.setState({ id: 'p1', name: 'Studio', createdAt: t, updatedAt: t, figureId: 'f1' });
+    useProjectStore.setState({ id: 'p1', name: 'Studio', createdAt: t, updatedAt: t });
     const doc = captureProject();
     expect(doc.version).toBe(PROJECT_VERSION);
     expect(doc.scene.objects).toHaveLength(1);

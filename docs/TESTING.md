@@ -10,6 +10,50 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 6 coverage (multi-figure composition)
+
+- `src/features/figures/composition.test.ts`:
+  - figures are added beside each other up to three, each at rest with its
+    default hair; a fourth is refused with a notice;
+  - switching figures swaps data unchanged and is not an undo step;
+  - undo and redo cover edits on several figures and adding a figure;
+  - duplicates get fresh ids, with held items re-pointed to the copy's arms,
+    and share no state;
+  - removing and renaming figures; the last figure cannot be removed;
+  - figures selected together move and turn rigidly; size is clamped and
+    applies to each; a half turn reads as Y = 180;
+  - format v7 saves every figure, the scene look and the order, and round-trips
+    exactly; v6 files are upgraded;
+  - composition framing equals the single-figure framing for one figure;
+    orthographic zoom is the inverse of distance; joint angle and distance
+    labels; every lighting preset is complete.
+- `src/persistence/documents.test.ts`: up to three figures; a fourth,
+  duplicate figure ids and item ids shared between figures are rejected.
+- `e2e/phase6.spec.ts`:
+  - desktop happy path: three figures (two bodies, one larger, one a turned
+    duplicate) posed independently; the limit; tapping a figure switches to
+    it; views never change poses; everything survives a reload;
+  - desktop: select all and move together; rename, remove and undo in the
+    outline;
+  - desktop: lighting, background, floor and orthographic view are saved;
+    the height ruler reads 1.6–2.0 m; the elbow angle is about 180° at rest;
+    the tape measures 0.50 m between two floor points;
+  - phone: *Add figure* is disabled; an imported three-figure project keeps
+    every figure, and they can be switched between.
+
+## Manual happy path (Phase 6)
+
+1. Library → Scene → *Add figure* twice. Make figure 2 Feminine and give it
+   Yoga → Tree; make figure 3 larger (Size 1.3) and give it Martial arts →
+   Guard.
+2. Tap figure 1 in the viewport: it becomes the one being edited, and its
+   pose is untouched.
+3. *Select all*, then move: all three move together.
+4. Lighting → Dramatic; Floor → Solid; Views → Orthographic, then Front, Left
+   and Top.
+5. Guides → Heights and Joint angles; select an elbow.
+6. Reload: every figure, pose, size and the scene look are back.
+
 ## Phase 5.8 coverage (hair & flowing items)
 
 - `src/engine/drape/drape.test.ts` (node, real meshes, both bodies):

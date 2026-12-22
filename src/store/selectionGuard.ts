@@ -1,5 +1,6 @@
 import { useFigureStore } from './figureStore';
 import { useWorkspaceStore } from './workspaceStore';
+import { useCompositionStore } from './compositionStore';
 
 /**
  * Keeps the selection valid whatever changes the figure — undo/redo, loading
@@ -11,4 +12,12 @@ useFigureStore.subscribe((s, prev) => {
   const sel = useWorkspaceStore.getState().selection;
   if (sel?.kind === 'joint' && sel.limbId && !s.limbs.some((l) => l.id === sel.limbId)) useWorkspaceStore.setState({ selection: null });
   if (sel?.kind === 'attachment' && !s.attachments.some((a) => a.id === sel.id) && !s.sceneObjects.some((o) => o.id === sel.id)) useWorkspaceStore.setState({ selection: null });
+});
+
+// Figures selected together must be other figures that exist (undo can remove one, or make it the active one).
+useCompositionStore.subscribe((s) => {
+  const w = useWorkspaceStore.getState();
+  if (!w.figureGroup.length) return;
+  const group = w.figureGroup.filter((id) => id !== s.activeId && id in s.parked);
+  if (group.length !== w.figureGroup.length) w.setFigureGroup(group);
 });

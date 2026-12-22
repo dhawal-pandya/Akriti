@@ -5,6 +5,7 @@ import { Euler, MathUtils, Matrix4, Object3D, Quaternion, Vector3, type Group, t
 import { getJointRotation, setJoint } from '../../features/posing/poseActions';
 import { beginHistoryGesture, endHistoryGesture } from '../../store/historyStore';
 import { useFigureStore } from '../../store/figureStore';
+import { setFigureTransform } from '../../features/figures/compositionActions';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { ZERO_ROTATION } from '../../types/pose';
 import { jointRotationToQuaternion, quaternionToJointRotation } from '../rigging/jointFrames';
@@ -237,7 +238,7 @@ export function FigureManipulator({ figure }: { figure: RefObject<Group | null> 
     const r2 = (n: number) => Math.round(n * 1000) / 1000;
     const r1 = (n: number) => Math.round(n * 10) / 10 + 0;
     _euler.setFromQuaternion(proxy.quaternion, 'XYZ');
-    useFigureStore.getState().setTransform({
+    setFigureTransform({
       position: [r2(proxy.position.x), r2(proxy.position.y), r2(proxy.position.z)],
       rotation: [r1(MathUtils.radToDeg(_euler.x)), r1(MathUtils.radToDeg(_euler.y)), r1(MathUtils.radToDeg(_euler.z))],
     });

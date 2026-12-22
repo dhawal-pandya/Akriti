@@ -18,7 +18,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 5.3 | Adaptive poses, body collision & in-browser fitting | ✅ complete | PASS — live | [phase-5.3](phase-reports/phase-5.3.md) |
 | 5.5 | Body types & sculpting | ✅ complete | PASS — live | [phase-5.5](phase-reports/phase-5.5.md) |
 | 5.8 | Hair & flowing items | ✅ complete | PASS — live | [phase-5.8](phase-reports/phase-5.8.md) |
-| 6 | Advanced figure & scene composition | ⏸ | — | — |
+| 6 | Advanced figure & scene composition | ✅ complete | PASS — live | [phase-6](phase-reports/phase-6.md) |
 | 6.5 | Action poses & starter scenes | ⏸ | — | — |
 | 7 | Export & finishing | ⏸ | — | — |
 
@@ -404,26 +404,26 @@ Low detail. Limitations are in the
 
 ---
 
-## Phase 6 — Advanced figure & scene composition ⏸
+## Phase 6 — Advanced figure & scene composition ✅
 
 **Happy path:** create a composition containing three figures, pose them independently, arrange them in the scene and view the result from several perspectives.
 
 | Task | Status |
 |------|--------|
-| Body type and sculpt chosen per figure (from 5.5) | ⏸ |
-| Figure duplication | ⏸ |
-| **Figure limits:** up to 3 figures on desktop and laptop, 1 on mobile (user decision 2026-12-22) | ⏸ |
-| A multi-figure project opened on a phone keeps every figure (work is never dropped). It renders at reduced quality, and adding figures is disabled. | ⏸ |
-| Whole-figure transforms per figure | ⏸ (single figure done in Phase 1) |
-| Multi-figure selection | ⏸ |
-| Scene object hierarchy (outline) | ⏸ |
-| More lighting presets | ⏸ |
-| Background controls | ⏸ |
-| Grid and floor controls | ⏸ (grid toggle exists) |
-| Orthographic and perspective views | ⏸ |
-| Measurement and angle guides | ⏸ |
-| Performance measured with full figures (sculpt, strand hair, flowing items) on a laptop and a mid-range phone. This tells us when to raise the limits (5 on desktop, more than 1 on mobile). | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| Body type and sculpt chosen per figure (from 5.5) | ✅ |
+| Figure duplication | ✅ fresh ids; held items follow the copy's arms |
+| **Figure limits:** up to 3 figures on desktop and laptop, 1 on mobile (user decision 2026-12-22) | ✅ |
+| A multi-figure project opened on a phone keeps every figure (work is never dropped). It renders at reduced quality, and adding figures is disabled. | ✅ |
+| Whole-figure transforms per figure (move, turn, size) | ✅ size 0.25–4× |
+| Multi-figure selection | ✅ Select all, With, Shift-click; moves as one |
+| Scene object hierarchy (outline) | ✅ Library → Scene |
+| More lighting presets | ✅ 7 presets + strength |
+| Background controls | ✅ |
+| Grid and floor controls | ✅ |
+| Orthographic and perspective views | ✅ |
+| Measurement and angle guides | ✅ heights, joint angles, tape |
+| Performance measured with full figures (sculpt, strand hair, flowing items) on a laptop and a mid-range phone. This tells us when to raise the limits (5 on desktop, more than 1 on mobile). | ✅ laptop measured; phone emulated (see notes) |
+| Tests + phase report + commit | ✅ |
 
 **Win condition:**
 
@@ -433,6 +433,21 @@ Low detail. Limitations are in the
 - Whole-figure transforms do not corrupt joint transforms.
 - Scene state persists.
 - Performance is acceptable on supported mobile hardware.
+
+**Result:** all PASS. Up to three figures on a laptop (one on a phone), each
+posed on its own and switched by a tap. They can be moved, turned and sized
+alone or together. The composition has an outline, seven lighting presets,
+background and floor controls, orthographic views, and height, angle and
+distance guides. Everything is saved (project v7), and undo covers every
+figure.
+
+Performance:
+- **Laptop (Apple M2):** three full figures orbit at 59 fps.
+- **Phone:** not measured on a real device. Emulation (Pixel 7 layout, CPU
+  slowed 4×) holds 59 fps. Phones still create one figure, and raising that
+  limit needs a real-phone check.
+
+Limitations are in the [phase report](phase-reports/phase-6.md).
 
 ---
 

@@ -21,7 +21,6 @@ interface ProjectState {
   name: string;
   createdAt: string;
   updatedAt: string;
-  figureId: string;
   /** Whether this project exists in IndexedDB. */
   persisted: boolean;
   status: SaveStatus;
@@ -35,7 +34,6 @@ export const useProjectStore = create<ProjectState>()(() => ({
   name: 'Untitled project',
   createdAt: '',
   updatedAt: '',
-  figureId: '',
   persisted: false,
   status: 'new',
   statusMessage: null,

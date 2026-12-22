@@ -73,10 +73,14 @@ side-symmetric). Centre joints keep X and negate Y and Z. Hips X is negated.
 ## Figure transform
 
 ```ts
-interface FigureTransform { position: [x, y, z]; rotation: [x, y, z] } // metres, degrees (XYZ)
+interface FigureTransform { position: [x, y, z]; rotation: [x, y, z]; scale?: number } // metres, degrees (XYZ), size
 ```
 Whole-figure placement, stored separately from the pose and never mixed with
-joint rotations.
+joint rotations. `scale` (Phase 6, 0.25–4) is a uniform size of the whole
+figure, applied above the rig, so joint data, contacts and the floor contact
+are unaffected. It is absent when 1. When figures are selected together, a move
+or turn of the edited figure carries the others rigidly; a size change applies
+to each figure in place.
 
 ## Additional arms (`figure.limbs`)
 
@@ -236,23 +240,26 @@ Produced by `bindRig()`; stored in `figureStore.rigReport` for the inspector:
 ## Camera state
 
 ```ts
-interface CameraState { position: [x, y, z]; target: [x, y, z] }
+interface CameraState { position: [x, y, z]; target: [x, y, z]; projection?: 'orthographic'; zoom?: number }
 ```
 Written to `workspaceStore.camera` when camera motion settles; saved with the
-project and restored exactly on open.
+project and restored exactly on open. An orthographic view (Phase 6) stores
+`projection: 'orthographic'` and its `zoom` (pixels per metre); its camera
+stands at least 9 m from the target so nothing is cut by the near plane.
+Switching projection keeps the visible extent at the orbit target.
 
-## Project document (`akriti.project`, version 6)
+## Project document (`akriti.project`, version 7)
 
 ```jsonc
 {
-  "format": "akriti.project", "version": 6,
+  "format": "akriti.project", "version": 7,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
-  "figures": [{                          // exactly one until Phase 6
-    "id": "uuid", "bodyModelId": "ubc-male",
+  "figures": [{                          // 1–3 figures (Phase 6), in display order
+    "id": "uuid", "name": "Figure 1", "bodyModelId": "ubc-male",
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
-    "transform": { "position": [0,0,0], "rotation": [0,30,0] },
+    "transform": { "position": [0,0,0], "rotation": [0,30,0], "scale": 1.3 },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
                 "attach": { "parentJoint": "spine3", "offset": [-0.012,0.012,-0.035], "rotation": [0,-6,28], "scale": 1 },
@@ -267,14 +274,18 @@ project and restored exactly on open.
   "scene": { "showGrid": true, "materialMode": "clay",
              "objects": [{ "id": "uuid-c", "assetId": "shield", "visible": true,
                            "transform": { "position": [0.4,1.0,0.3], "rotation": [0,0,0], "scale": 1 } }],
-             "wind": { "direction": 90, "strength": 0.5 } },
-  "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }
+             "wind": { "direction": 90, "strength": 0.5 },
+             "lighting": { "preset": "studio", "intensity": 1 },
+             "background": null,              // or "#23324a"; null = the theme's own
+             "floor": "shadow" },             // "shadow" | "solid" | "none"
+  "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }   // + "projection": "orthographic", "zoom": 180
 }
 ```
 
-Limits enforced on read: angles within ±360°, hips within ±3 m, position
-within ±100 m, only canonical joint ids, no unknown fields, and known body
-models. See [ADR 0006](decisions/0006-project-format-and-persistence.md).
+Limits enforced on read: 1–3 figures with unique ids, item ids unique across
+all figures and the scene, angles within ±360°, hips within ±3 m, position
+within ±100 m, figure size 0.25–4, only canonical joint ids, no unknown
+fields, and known body models. See [ADR 0006](decisions/0006-project-format-and-persistence.md).
 
 **Versions:** v1 (Phase 2) files have no `limbs` or `attachments`. They are
 upgraded on read by adding empty arrays (`PROJECT_MIGRATIONS[1]`). v2 (Phase 3–4)
@@ -283,7 +294,24 @@ v3 (Phase 5) files have no `skin`; `PROJECT_MIGRATIONS[3]` sets it to `null`.
 v4 (Phase 5.3) files have no `shape`; `PROJECT_MIGRATIONS[4]` sets it to `null`.
 v5 (Phase 5.5) files have no `scene.wind`; `PROJECT_MIGRATIONS[5]` sets still air
 (`{ direction: 90, strength: 0 }`). `attachment.hair` is optional, so v5 hair
-keeps its style's defaults.
+keeps its style's defaults. v6 (Phase 5.8) files have no figure `name` and no
+`scene.lighting`, `background` or `floor`; `PROJECT_MIGRATIONS[6]` names the
+figures "Figure 1…" and keeps the v6 look (`studio` at 1, theme background,
+shadow floor). `transform.scale` and the camera's `projection` are optional.
+
+**Figures** (Phase 6, [ADR 0014](decisions/0014-multi-figure-composition.md)):
+a composition holds up to three figures on a laptop or desktop and one on a
+phone (files hold up to three; a phone opens them whole and only stops adding).
+At run time the figure being edited lives in the figure store and the others
+are plain `FigureData` records in the composition store; which figure is being
+edited is not saved (a project opens on its first figure).
+
+**Scene look** (Phase 6): `lighting.preset` is one of `studio`, `soft`,
+`dramatic`, `rim`, `warm` (lamp-lit), `top`, `flat`
+(`src/data/defaults/lighting.ts`), `intensity` 0.4–1.6 scales every light.
+Lighting, background and floor are saved with the project but are not undo
+steps (like the grid). Guides (measure, joint angles, heights) are view aids
+and are not saved.
 
 **Wind** (`scene.wind`, Phase 5.8): `direction` in degrees about the vertical
 (0 blows towards +Z, the default camera; 90 towards +X, the figure's left),

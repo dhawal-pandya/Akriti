@@ -21,7 +21,7 @@ beforeEach(() => {
   useFigureStore.setState(initialFigure, true);
   useWorkspaceStore.setState(initialWorkspace, true);
   const t = '2026-01-01T00:00:00.000Z';
-  useProjectStore.setState({ id: 'p1', name: 'Hair', createdAt: t, updatedAt: t, figureId: 'f1' });
+  useProjectStore.setState({ id: 'p1', name: 'Hair', createdAt: t, updatedAt: t });
   loadIntoStores(blankProject(), { persisted: false, restoreCamera: false });
   clearHistory();
   markHistoryBoundary();
@@ -67,7 +67,7 @@ describe('hair settings', () => {
 });
 
 describe('wind', () => {
-  it('is clamped, undoable, and saved with the project (format v6)', () => {
+  it('is clamped, undoable, and saved with the project (since format v6)', () => {
     fig().setWind({ direction: 450, strength: 3 });
     expect(fig().wind).toEqual({ direction: 90, strength: 1 });
     markHistoryBoundary();
@@ -78,7 +78,7 @@ describe('wind', () => {
     setAttachmentHair(fig().attachments[0]!.id, { colour: '#5a1a2e', parting: 'left' });
     const doc = captureProject();
     expect(doc.version).toBe(PROJECT_VERSION);
-    expect(PROJECT_VERSION).toBe(6);
+    expect(PROJECT_VERSION).toBeGreaterThanOrEqual(6);
     const parsed = parseProjectDocument(parseJsonText(JSON.stringify(doc)));
     useFigureStore.setState(initialFigure, true);
     loadIntoStores(parsed, { persisted: true, restoreCamera: false });

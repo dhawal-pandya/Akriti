@@ -6,6 +6,8 @@ import { ErrorBoundary } from '../common/ErrorBoundary';
 import { ModeSwitch } from './ModeSwitch';
 import { ViewportControls } from './ViewportControls';
 import { ViewportStatus } from './ViewportStatus';
+import { useCompositionStore } from '../../store/compositionStore';
+import { measureLabel } from '../../engine/scene/guideMath';
 
 // The 3D stack is code-split so the shell paints before three.js downloads.
 const Viewport = lazy(() => import('../../engine/scene/Viewport').then((m) => ({ default: m.Viewport })));
@@ -33,6 +35,11 @@ export function WorkspaceViewport() {
   const sceneObjects = useFigureStore((s) => s.sceneObjects);
   const shape = useFigureStore((s) => s.shape);
   const wind = useFigureStore((s) => s.wind);
+  const figures = useCompositionStore((s) => s.figures);
+  const activeId = useCompositionStore((s) => s.activeId);
+  const figureGroup = useWorkspaceStore((s) => s.figureGroup);
+  const lighting = useWorkspaceStore((s) => s.lighting);
+  const projection = useWorkspaceStore((s) => s.projection);
 
   return (
     <section
@@ -51,6 +58,11 @@ export function WorkspaceViewport() {
       data-scene-objects={JSON.stringify(sceneObjects)}
       data-shape={JSON.stringify(shape)}
       data-wind={JSON.stringify(wind)}
+      data-figures={JSON.stringify(figures.map((f) => f.id))}
+      data-active-figure={activeId}
+      data-figure-group={JSON.stringify(figureGroup)}
+      data-lighting={lighting}
+      data-projection={projection}
       className="relative min-h-0 min-w-0 flex-1 bg-viewport"
     >
       {webgl === 'none' ? (
@@ -67,6 +79,7 @@ export function WorkspaceViewport() {
             <CornerGizmo />
           </Suspense>
           <ViewportStatus />
+          <MeasureBanner />
           <ModeSwitch />
           <ViewportControls />
         </ErrorBoundary>
@@ -88,6 +101,29 @@ function RendererUnavailable({ reason, onRetry }: { reason: string; onRetry?: ()
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** While measuring: what to do, the distance, and a way out. */
+function MeasureBanner() {
+  const on = useWorkspaceStore((s) => s.guides.measure);
+  const points = useWorkspaceStore((s) => s.measurePoints);
+  if (!on) return null;
+  const [a, b] = points;
+  const d = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : null;
+  const w = useWorkspaceStore.getState();
+  return (
+    <div className="pointer-events-auto absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 px-3 py-1.5 text-xs text-fg shadow" data-testid="measure-banner" role="status">
+      <span>{d !== null ? `Distance ${measureLabel(d)}` : points.length === 1 ? 'Tap the second point' : 'Measuring: tap a point on a body or the floor'}</span>
+      {points.length > 0 && (
+        <button type="button" className="rounded px-1.5 py-0.5 text-fg-muted hover:bg-surface-hover" onClick={() => w.clearMeasure()} data-testid="measure-clear">
+          Clear
+        </button>
+      )}
+      <button type="button" className="rounded px-1.5 py-0.5 font-medium text-accent hover:bg-surface-hover" onClick={() => w.setGuide('measure', false)} data-testid="measure-done">
+        Done
+      </button>
     </div>
   );
 }

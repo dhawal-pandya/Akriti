@@ -1,11 +1,18 @@
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { Pose, Vec3 } from './pose';
+import type { BodyShape } from './bodyShape';
 
 /** Whole-figure placement in the scene. Rotation in degrees (XYZ), position in metres. */
 export interface FigureTransform {
   position: [number, number, number];
   rotation: [number, number, number];
+  /** Uniform size of the whole figure (Phase 6); absent = 1. Joint data is unaffected. */
+  scale?: number;
 }
+
+/** Whole-figure size limits (a giant deity beside small attendants). */
+export const FIGURE_SCALE_RANGE = [0.25, 4] as const;
+
 
 export const IDENTITY_TRANSFORM: Readonly<FigureTransform> = Object.freeze({
   position: [0, 0, 0] as [number, number, number],
@@ -120,3 +127,25 @@ export type SkinColour = { mode: 'natural'; tone: number } | { mode: 'custom'; r
 
 export const refKey = (ref: JointRef) => (ref.limbId ? `${ref.limbId}/${ref.jointId}` : ref.jointId);
 export const sameRef = (a: JointRef, b: JointRef) => a.jointId === b.jointId && (a.limbId ?? null) === (b.limbId ?? null);
+
+/**
+ * Everything that describes one figure of a composition (Phase 6), as plain data.
+ * The figure being edited lives in the figure store; the others are kept as these
+ * records in the composition store and swap in when selected.
+ */
+export interface FigureData {
+  bodyModelId: string;
+  pose: Pose;
+  hips: Vec3;
+  transform: FigureTransform;
+  limbs: LimbInstance[];
+  attachments: Attachment[];
+  skin: SkinColour | null;
+  shape: BodyShape | null;
+}
+
+/** A figure's entry in the composition (display order). */
+export interface FigureEntry {
+  id: string;
+  name: string;
+}

@@ -39,6 +39,12 @@ export interface AkritiE2EHooks {
   body: () => { key: string; measured: boolean } | null;
   /** Points the camera at a joint (moved by `shift`) from `offset` (world metres), for close-up audits. */
   lookAtJoint: (id: string, offset: [number, number, number], shift?: [number, number, number]) => boolean;
+  /** A world point on screen (client px), or null behind the camera. */
+  projectWorld: (p: [number, number, number]) => { x: number; y: number } | null;
+  /** The camera in use: its kind and orthographic zoom. */
+  cameraInfo: () => { orthographic: boolean; zoom: number };
+  /** Frames rendered so far, and the triangles and draw calls of the last frame (performance checks). */
+  renderStats: () => { frames: number; triangles: number; calls: number };
 }
 
 declare global {
@@ -76,6 +82,9 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       return free?.parent ? free.getWorldPosition(new Vector3()) : null;
     };
     window.__akritiE2E = {
+      projectWorld: (p) => toClient(new Vector3(...p)),
+      renderStats: () => ({ frames: gl.info.render.frame, triangles: gl.info.render.triangles, calls: gl.info.render.calls }),
+      cameraInfo: () => ({ orthographic: (camera as { isOrthographicCamera?: boolean }).isOrthographicCamera === true, zoom: camera.zoom }),
       projectJoint: (id) => {
         const p = pos(id);
         return p ? toClient(p) : null;

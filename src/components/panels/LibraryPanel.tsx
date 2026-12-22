@@ -5,6 +5,7 @@ import { BodyTab } from './BodyTab';
 import { ItemsTab } from './ItemsTab';
 import { MudrasTab } from './MudrasTab';
 import { PosesTab } from './PoseLibraryPanel';
+import { SceneTab } from './SceneTab';
 
 const TABS: { id: LibraryTab; label: string }[] = [
   { id: 'poses', label: 'Poses' },
@@ -12,10 +13,11 @@ const TABS: { id: LibraryTab; label: string }[] = [
   { id: 'arms', label: 'Arms' },
   { id: 'items', label: 'Items' },
   { id: 'body', label: 'Body' },
+  { id: 'scene', label: 'Scene' },
 ];
 
 /**
- * The library: poses, mudras, the figure's arms, and attachable items. Left sidebar on
+ * The library: poses, mudras, the figure's arms, attachable items, the body, and the scene. Left sidebar on
  * desktop, bottom sheet on mobile (one sheet at a time — docs/MOBILE_UX.md).
  */
 export function LibraryPanel() {
@@ -57,6 +59,7 @@ export function LibraryPanel() {
       {tab === 'arms' && <ArmsTab />}
       {tab === 'items' && <ItemsTab />}
       {tab === 'body' && <BodyTab />}
+      {tab === 'scene' && <SceneTab />}
     </aside>
   );
 }

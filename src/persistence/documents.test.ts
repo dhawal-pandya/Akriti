@@ -71,10 +71,29 @@ describe('project documents', () => {
     expect(r.message).toMatch(/missing-model/);
   });
 
-  it('reject multi-figure projects until multi-figure support exists (no silent data loss)', () => {
+  it('accept up to three figures (Phase 6) and reject a fourth, duplicate figure ids and shared item ids', () => {
+    const second = (id: string) => {
+      const f = structuredClone(project().figures[0]!);
+      f.id = id;
+      f.name = `Figure ${id}`;
+      f.attachments = f.attachments.map((a, i) => ({ ...a, id: `${id}-item-${i}` }));
+      return f;
+    };
     const doc = project();
-    doc.figures.push({ ...doc.figures[0]!, id: 'second' });
-    expect(kindOf(() => parseProjectDocument(doc)).message).toMatch(/one figure/);
+    doc.figures.push(second('b'), second('c'));
+    expect(parseProjectDocument(doc).figures.map((f) => f.id)).toEqual([doc.figures[0]!.id, 'b', 'c']);
+
+    const four = structuredClone(doc);
+    four.figures.push(second('d'));
+    expect(kindOf(() => parseProjectDocument(four)).message).toMatch(/up to 3 figures/);
+
+    const dupFigure = structuredClone(doc);
+    dupFigure.figures[2]!.id = 'b';
+    expect(kindOf(() => parseProjectDocument(dupFigure)).message).toMatch(/Duplicate figure id/);
+
+    const shared = structuredClone(doc);
+    shared.figures[1]!.attachments = structuredClone(doc.figures[0]!.attachments);
+    if (shared.figures[1]!.attachments.length) expect(kindOf(() => parseProjectDocument(shared)).message).toMatch(/Duplicate item id/);
   });
 });
 

@@ -166,7 +166,7 @@ describe('project format v2', () => {
     addAttachment('trishul', { jointId: 'hand.L', limbId: id });
     addAttachment('crown-mukut');
     const t = '2026-01-01T00:00:00.000Z';
-    useProjectStore.setState({ id: 'p1', name: 'Deity', createdAt: t, updatedAt: t, figureId: 'f1' });
+    useProjectStore.setState({ id: 'p1', name: 'Deity', createdAt: t, updatedAt: t });
     return captureProject();
   };
 

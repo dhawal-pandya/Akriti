@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { CAMERA_VIEWS } from '../../engine/camera/views';
-import { useWorkspaceStore } from '../../store/workspaceStore';
+import { useWorkspaceStore, type Projection } from '../../store/workspaceStore';
+import { Segmented } from '../controls/Segmented';
 import { IconButton } from '../common/IconButton';
 
-/** Named camera views (front, back, sides, top, bottom, three-quarter). */
+/** Named camera views (front, back, sides, top, bottom, three-quarter) and the projection. */
 export function ViewsMenu() {
   const [open, setOpen] = useState(false);
   const requestView = useWorkspaceStore((s) => s.requestView);
   const requestCameraReset = useWorkspaceStore((s) => s.requestCameraReset);
+  const projection = useWorkspaceStore((s) => s.projection);
+  const setProjection = useWorkspaceStore((s) => s.setProjection);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,6 +63,17 @@ export function ViewsMenu() {
           >
             Default
           </button>
+          <div className="col-span-3 mt-1 flex justify-center border-t border-line pt-2">
+            <Segmented<Projection>
+              label="Projection"
+              value={projection}
+              onChange={setProjection}
+              options={[
+                { value: 'perspective', label: 'Perspective', testId: 'projection-perspective' },
+                { value: 'orthographic', label: 'Orthographic', testId: 'projection-orthographic' },
+              ]}
+            />
+          </div>
         </div>
       )}
     </div>

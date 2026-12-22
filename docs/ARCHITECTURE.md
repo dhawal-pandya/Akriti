@@ -196,6 +196,43 @@ item from settled chains.
 - Without Web Workers, or at Solid detail, soft items draw their static
   shapes.
 
+## Multi-figure composition (Phase 6)
+
+See [ADR 0014](decisions/0014-multi-figure-composition.md).
+
+- **One active figure.** The figure being edited lives in `figureStore`, as
+  before. The others are plain `FigureData` records parked in
+  `compositionStore` (figure list, active id, parked records). Switching
+  (`features/figures/compositionActions.ts`) swaps data in one batch. It is
+  not an undo step and does not trigger a save.
+- **Rendering.** `Viewport` draws one `FigureModel` per figure, keyed by its
+  id. Each reads live data (active) or its parked record, and owns its model
+  clone, parts, fits, colliders and drape scheduler. Gizmos, the angle guide,
+  the geometry runtime and the e2e hooks belong to the active figure only.
+  Tapping another figure switches to it; Shift-click adds it to the selection.
+- **Undo** snapshots the whole composition. The figure and composition
+  stores both feed one recorder, which compares against the last recorded
+  snapshot.
+- **Arrangement.** `setFigureTransform` applies the active figure's change of
+  placement to the figures selected with it. Size is a uniform `scale` on the
+  figure's group, above the rig.
+- **Scene look** (`workspaceStore`, saved with the project): seven lighting
+  presets as data (`data/defaults/lighting.ts`; ambient, key and optional
+  fill and rim, centred on the composition, with the shadow frustum fitted to
+  it), a strength multiplier, background colour, floor style (shadow catcher,
+  solid or none) and grid.
+- **Camera.** Named views and the default view frame all figures
+  (`compositionBounds`). The orthographic projection swaps in a drei
+  `OrthographicCamera` whose zoom shows what the perspective camera showed
+  at the orbit target (`orthoZoomFor`). The orbit target is carried across the
+  swap.
+- **Guides** (`engine/scene/Guides.tsx`), view aids only:
+  - **heights:** a ruler beside each figure, from the deformed skin's bounds;
+  - **joint angles:** the angle at the selected joint between the bone in and
+    the bone out (`guideMath.jointAngleDeg`);
+  - **measure:** two tapped points on a body or the floor, and the distance
+    between them. Measuring taps never select.
+
 ## Source layout
 
 ```
@@ -205,18 +242,18 @@ src/
 │   ├── common/          ErrorBoundary, Icon, IconButton, Button, NoticeToast, FilePicker
 │   ├── controls/        AxisSlider, Segmented, BodyModelSelect
 │   ├── dialogs/         ProjectsDialog
-│   ├── layout/          TopBar, WorkspaceViewport, ViewportControls, ViewportStatus, ModeSwitch, ViewsMenu
+│   ├── layout/          TopBar, WorkspaceViewport (+ measure banner), ViewportControls, ViewportStatus, ModeSwitch, ViewsMenu (+ projection)
 │   └── panels/          InspectorPanel, JointInspector (+ hips, arm mount), ArmMountControls, AttachmentInspector,
-│                        FigureInspector, JointList (+ extra arms), RigInfo, LibraryPanel (Poses / Mudras / Arms / Items / Body tabs), BodyTab
+│                        FigureInspector (+ size, groups), JointList (+ extra arms), RigInfo, LibraryPanel (Poses / Mudras / Arms / Items / Body / Scene tabs), BodyTab, SceneTab (outline, look, guides)
 ├── features/
-│   ├── figures/         limbActions (extra arms), shapeActions (sculpting), bodyLibrary ("My bodies"), labels
+│   ├── figures/         compositionActions (figures: add, duplicate, remove, switch, arrange), limbActions (extra arms), shapeActions (sculpting), bodyLibrary ("My bodies"), labels
 │   ├── accessories/     attachmentActions (items)
 │   ├── posing/          poseActions (every edit path), poseOps (pure: mirror, copy limb)
 │   └── projects/        projectDocument, projectService (autosave, lifecycle, import/export)
 ├── persistence/         schemas (Zod), database (IndexedDB), migrations, repositories/
 ├── export/              download helper (JSON files)
 ├── engine/              Rendering & rig logic — no UI
-│   ├── camera/          framing.ts (fit subject to aspect), views.ts (named views)
+│   ├── camera/          framing.ts (fit subject or composition to aspect, ortho zoom), views.ts (named views)
 │   ├── picking/         jointPicking.ts (skin weights → canonical joint)
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
@@ -225,10 +262,11 @@ src/
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
-│   └── scene/           Viewport, FigureModel, figureParts, CameraRig, Manipulators (gizmos), CornerGizmo, liveView, figureRuntime, TestHooks
-├── store/               figureStore, workspaceStore, historyStore, projectStore, selectionGuard
+│   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
+├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
 │   ├── models/          body model catalogue (+ licence metadata)
+│   ├── defaults/        skinTones, lighting (presets, background swatches)
 │   ├── bodies/          shapeParams (sliders), bodyTypes, iconographic (with sources)
 │   ├── assets/          catalogue.ts: attachable assets (hair, headwear, held objects)
 │   └── presets/         poses.ts: 27 pose presets in 6 categories; handShapes.ts
@@ -248,7 +286,12 @@ docs/                        this documentation + ADRs
 - **`frameloop="demand"`:** no continuous rendering; frames only on change.
 - **DPR capped at 2**, 1024² shadow map, PCF shadows, single shadow-casting light.
 - **Shared materials** across figures; glTF loaded once and cloned per figure
-  (`SkeletonUtils.clone`) so future multi-figure scenes share GPU buffers.
+  (`SkeletonUtils.clone`), so figures share GPU buffers.
+- **Several figures** (Phase 6): switching figures re-creates nothing. On a
+  phone, the figures not being edited draw Low hair and cast no shadow, and
+  the pixel ratio is capped at 1.5. Measured on an Apple M2 laptop, three
+  full figures (sculpt, long hair, malas, wind) orbit at 59 fps (about 650k
+  triangles, 570 draw calls). See the Phase 6 report.
 - **Drapes off the main thread**, only when the composition changes (never
   on orbit); coarse while dragging, full when idle. Hair detail by device
   (Low on touch screens).

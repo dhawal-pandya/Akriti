@@ -72,6 +72,15 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
   }),
   // v5 → v6: the scene gains wind (still air in v5 files); hair settings are optional.
   5: (doc) => ({ ...doc, version: 6, scene: isObject(doc.scene) ? { ...doc.scene, wind: doc.scene.wind ?? { direction: 90, strength: 0 } } : doc.scene }),
+  // v6 → v7 (Phase 6): figures gain names; the scene gains lighting, background and floor (the v6 look).
+  6: (doc) => ({
+    ...doc,
+    version: 7,
+    figures: Array.isArray(doc.figures) ? doc.figures.map((f, i) => (isObject(f) ? { ...f, name: f.name ?? `Figure ${i + 1}` } : f)) : doc.figures,
+    scene: isObject(doc.scene)
+      ? { ...doc.scene, lighting: doc.scene.lighting ?? { preset: 'studio', intensity: 1 }, background: doc.scene.background ?? null, floor: doc.scene.floor ?? 'shadow' }
+      : doc.scene,
+  }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */

@@ -107,6 +107,11 @@ function carry(nextKey: string): void {
   unsubscribe ??= onFigureRuntime(resolvePending);
 }
 
+/** Forgets contacts waiting for a body to load (another figure is now being edited). */
+export function cancelPendingContacts(): void {
+  pending = null;
+}
+
 function resolvePending(runtime: FigureRuntime): void {
   const carry = pending;
   if (!carry || (runtime.bodyKey ?? runtime.bodyModelId) !== carry.bodyKey) return;

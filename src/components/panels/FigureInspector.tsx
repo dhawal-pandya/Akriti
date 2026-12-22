@@ -1,4 +1,7 @@
 import { useFigureStore } from '../../store/figureStore';
+import { useCompositionStore } from '../../store/compositionStore';
+import { setFigureTransform } from '../../features/figures/compositionActions';
+import { FIGURE_SCALE_RANGE } from '../../types/figure';
 import { asHistoryStep } from '../../store/historyStore';
 import { BodyModelSelect } from '../controls/BodyModelSelect';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -10,8 +13,10 @@ const AXES = ['X', 'Y', 'Z'] as const;
 /** Whole-figure placement. Separate from joint rotations by design. */
 export function FigureInspector() {
   const transform = useFigureStore((s) => s.transform);
-  const setTransform = useFigureStore((s) => s.setTransform);
-  const resetTransform = useFigureStore((s) => s.resetTransform);
+  const setTransform = setFigureTransform;
+  const group = useWorkspaceStore((s) => s.figureGroup);
+  const figureName = useCompositionStore((s) => s.figures.find((f) => f.id === s.activeId)?.name ?? 'Figure');
+  const resetTransform = () => setFigureTransform({ position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 });
   const gizmoMode = useWorkspaceStore((s) => s.figureGizmoMode);
   const setGizmoMode = useWorkspaceStore((s) => s.setFigureGizmoMode);
 
@@ -24,7 +29,9 @@ export function FigureInspector() {
   return (
     <section aria-label="Whole figure controls" data-testid="figure-inspector">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-fg">Whole figure</h3>
+        <h3 className="min-w-0 truncate text-base font-semibold text-fg" data-testid="figure-inspector-title">
+          {group.length ? `${group.length + 1} figures` : figureName}
+        </h3>
         <button
           type="button"
           data-testid="reset-figure"
@@ -65,6 +72,16 @@ export function FigureInspector() {
             onChange={(v) => setAxis('position', i, v)}
           />
         ))}
+        <AxisSlider
+          testId="figure-scale"
+          label="Size"
+          unit="×"
+          step={0.01}
+          min={FIGURE_SCALE_RANGE[0]}
+          max={FIGURE_SCALE_RANGE[1]}
+          value={transform.scale ?? 1}
+          onChange={(v) => setTransform({ scale: v })}
+        />
         {AXES.map((a, i) => (
           <AxisSlider
             key={`r${a}`}

@@ -39,10 +39,14 @@ export function sendColliders(input: ColliderInput): void {
   w.postMessage({ type: 'colliders', input }, [input.points.buffer, input.normals.buffer, input.bones.buffer, input.weights.buffer, input.rest.buffer]);
 }
 
+/** Each figure numbers its own requests: the client gives every request a unique id on the wire. */
+let wireSeq = 0;
+
 export function requestDrape(req: DrapeRequest): Promise<DrapeItemResult[] | null> {
   const w = start();
+  const id = ++wireSeq;
   return new Promise((resolve) => {
-    pending.set(req.seq, resolve);
-    w.postMessage({ type: 'solve', req });
+    pending.set(id, resolve);
+    w.postMessage({ type: 'solve', req: { ...req, seq: id } });
   });
 }

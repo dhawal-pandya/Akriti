@@ -66,6 +66,21 @@ Undo and redo are always in the top bar. On phones, the body picker lives in
   Solid turns the drape off. Drapes run in a worker and only when the
   composition changes, so orbiting stays smooth.
 
+- **Scene** (Phase 6): the figures as an outline. Each row shows the name,
+  body and size, with Rename, Duplicate and Remove buttons and a *With*
+  checkbox (move together). Rows expand to the figure's arms and items. Then
+  *Add figure*, the scene's free items, Lighting (seven presets and a
+  strength slider), Background (theme, swatches, custom colour), Floor
+  (shadows, solid, none) and Grid, and the Guides (measure, joint angles,
+  heights).
+
+  **On a phone** a composition has one figure: *Add figure* is disabled, with
+  a note. A project made on a laptop opens with all its figures. You can tap
+  between them and edit each one; the figures not being edited draw lighter.
+
+  **Measuring** shows a banner at the top of the viewport with the distance,
+  *Clear* and *Done*. While it is on, taps place points and never select.
+
 Extra arms also appear in the inspector's joint list as their own sections
 ("Left arm 2": Shoulder / Elbow / Wrist), so every joint is reachable without
 precise taps.

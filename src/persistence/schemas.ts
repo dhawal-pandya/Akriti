@@ -13,7 +13,9 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 6;
+export const PROJECT_VERSION = 7;
+/** Figures in one project file (Phase 6: three on a laptop; files are checked against this). */
+export const MAX_FIGURES_IN_FILE = 3;
 export const POSE_VERSION = 3;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
@@ -50,11 +52,16 @@ export const poseDataSchema = z.strictObject({
 export const figureTransformSchema = z.strictObject({
   position: vec3(-100, 100, 'Position'),
   rotation: vec3(-360, 360, 'Rotation'),
+  /** Uniform figure size (since version 7); absent = 1. */
+  scale: finite(0.25, 4, 'Figure scale').optional(),
 });
 
 export const cameraStateSchema = z.strictObject({
   position: vec3(-1000, 1000, 'Camera position'),
   target: vec3(-1000, 1000, 'Camera target'),
+  /** Since version 7: an orthographic view and its zoom (pixels per metre). */
+  projection: z.literal('orthographic').optional(),
+  zoom: finite(1, 100000, 'Camera zoom').optional(),
 });
 
 const isoDate = z.iso.datetime({ offset: true, error: 'Expected an ISO date-time' });
@@ -146,6 +153,8 @@ export const bodyShapeSchema = z.strictObject({
 export const figureDocumentSchema = z
   .strictObject({
     id,
+    /** Shown in the scene outline (since version 7). */
+    name: z.string().trim().min(1, 'Figure name is empty').max(60),
     bodyModelId: z.string().min(1).max(100),
     skin: skinColourSchema.nullable(),
     shape: bodyShapeSchema.nullable(),
@@ -192,6 +201,13 @@ export const sceneDocumentSchema = z.strictObject({
   objects: z.array(sceneObjectSchema).max(MAX_ATTACHMENTS_IN_FILE),
   /** Wind (since version 6). */
   wind: windSchema,
+  /** Scene look (since version 7). */
+  lighting: z.strictObject({
+    preset: z.enum(['studio', 'soft', 'dramatic', 'rim', 'warm', 'top', 'flat']),
+    intensity: finite(0.4, 1.6, 'Light intensity'),
+  }),
+  background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Background must be #rrggbb').nullable(),
+  floor: z.enum(['shadow', 'solid', 'none']),
 });
 
 export const projectDocumentSchema = z.strictObject({
@@ -201,13 +217,24 @@ export const projectDocumentSchema = z.strictObject({
   name: z.string().trim().min(1, 'Project name is empty').max(200),
   createdAt: isoDate,
   updatedAt: isoDate,
-  // One figure until Phase 6 (multi-figure); the array keeps the format stable.
-  figures: z.array(figureDocumentSchema).min(1, 'A project needs a figure').max(1, 'This version of Akriti supports one figure per project'),
+  figures: z.array(figureDocumentSchema).min(1, 'A project needs a figure').max(MAX_FIGURES_IN_FILE, `A project holds up to ${MAX_FIGURES_IN_FILE} figures`),
   scene: sceneDocumentSchema,
   camera: cameraStateSchema,
 }).superRefine((doc, ctx) => {
-  // Items keep their id when detached / re-attached: ids are unique across both lists.
-  const seen = new Set(doc.figures.flatMap((f) => f.attachments.map((a) => a.id)));
+  // Figures have their own ids.
+  const figureIds = new Set<string>();
+  doc.figures.forEach((f, i) => {
+    if (figureIds.has(f.id)) ctx.addIssue({ code: 'custom', path: ['figures', i, 'id'], message: 'Duplicate figure id' });
+    figureIds.add(f.id);
+  });
+  // Items keep their id when detached / re-attached: ids are unique across all figures and the scene.
+  const seen = new Set<string>();
+  doc.figures.forEach((f, fi) =>
+    f.attachments.forEach((a, ai) => {
+      if (seen.has(a.id)) ctx.addIssue({ code: 'custom', path: ['figures', fi, 'attachments', ai, 'id'], message: 'Duplicate item id' });
+      seen.add(a.id);
+    }),
+  );
   doc.scene.objects.forEach((o, i) => {
     if (seen.has(o.id)) ctx.addIssue({ code: 'custom', path: ['scene', 'objects', i, 'id'], message: 'Duplicate item id' });
     seen.add(o.id);

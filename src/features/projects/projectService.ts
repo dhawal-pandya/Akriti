@@ -3,6 +3,7 @@ import { DocumentError, parseJsonText, parsePoseDocument, parseProjectDocument }
 import { projectRepository } from '../../persistence/repositories/projectRepository';
 import type { ProjectDocument } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
+import { figureSwap, useCompositionStore } from '../../store/compositionStore';
 import { clearHistory, withoutHistory } from '../../store/historyStore';
 import { showNotice, useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -125,6 +126,7 @@ function installAutosave() {
   if (installed) return;
   installed = true;
   useFigureStore.subscribe((s, prev) => {
+    if (figureSwap.active) return;
     if (
       s.pose !== prev.pose ||
       s.hips !== prev.hips ||
@@ -139,8 +141,20 @@ function installAutosave() {
     )
       markDirty(true);
   });
+  // Which figure is being edited does not change the work; the figures themselves do.
+  useCompositionStore.subscribe((s, prev) => {
+    if (!figureSwap.active && (s.figures !== prev.figures || s.parked !== prev.parked)) markDirty(true);
+  });
   useWorkspaceStore.subscribe((s, prev) => {
-    if (s.showGrid !== prev.showGrid || s.materialMode !== prev.materialMode) markDirty(true);
+    if (
+      s.showGrid !== prev.showGrid ||
+      s.materialMode !== prev.materialMode ||
+      s.lighting !== prev.lighting ||
+      s.lightIntensity !== prev.lightIntensity ||
+      s.background !== prev.background ||
+      s.floor !== prev.floor
+    )
+      markDirty(true);
     else if (s.camera !== prev.camera) markDirty(false);
   });
   if (typeof window !== 'undefined') {

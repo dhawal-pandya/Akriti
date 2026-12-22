@@ -17,7 +17,21 @@ export type GizmoPlacement = 'corner' | 'body';
 export type FigureGizmoMode = 'translate' | 'rotate';
 /** Item gizmo: move, rotate or resize (uniform). */
 export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
-export type LibraryTab = 'poses' | 'mudras' | 'arms' | 'items' | 'body';
+export type LibraryTab = 'poses' | 'mudras' | 'arms' | 'items' | 'body' | 'scene';
+export type Projection = 'perspective' | 'orthographic';
+/** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
+export type FloorStyle = 'shadow' | 'solid' | 'none';
+export type LightingPresetId = 'studio' | 'soft' | 'dramatic' | 'rim' | 'warm' | 'top' | 'flat';
+
+/** Measurement and angle guides drawn over the scene (view aids, not part of the work). */
+export interface Guides {
+  /** Tap two points to measure the distance between them. */
+  measure: boolean;
+  /** The angle at the selected joint. */
+  angles: boolean;
+  /** Each figure's height beside it. */
+  heights: boolean;
+}
 
 /** A joint of the base rig (no `limbId`) or of an additional arm; the whole figure; or an attached item. */
 export type Selection =
@@ -29,6 +43,10 @@ export type Selection =
 export interface CameraState {
   position: [number, number, number];
   target: [number, number, number];
+  /** Orthographic view (Phase 6); absent = perspective. */
+  projection?: 'orthographic';
+  /** Orthographic zoom (pixels per metre); only with an orthographic projection. */
+  zoom?: number;
 }
 
 /** Initial camera before the viewport has measured itself and framed the figure. */
@@ -78,7 +96,7 @@ function readTheme(): Theme {
 }
 
 const sameCamera = (a: CameraState, b: CameraState) =>
-  a.position.every((v, i) => v === b.position[i]) && a.target.every((v, i) => v === b.target[i]);
+  a.position.every((v, i) => v === b.position[i]) && a.target.every((v, i) => v === b.target[i]) && a.projection === b.projection && a.zoom === b.zoom;
 
 /** Phone-sized layout (matches Tailwind's `md` breakpoint). */
 function isNarrow(): boolean {
@@ -123,6 +141,31 @@ interface WorkspaceState {
   libraryOpen: boolean;
   libraryTab: LibraryTab;
   rendererStatus: RendererStatus;
+  /** Figures moved together with the active one (Phase 6 multi-figure selection). */
+  figureGroup: string[];
+  /** Scene look (saved with the project). */
+  lighting: LightingPresetId;
+  /** Light strength multiplier (0.4–1.6). */
+  lightIntensity: number;
+  /** Background colour; null = the theme's own. */
+  background: string | null;
+  floor: FloorStyle;
+  /** The projection asked for; the camera rig follows it. */
+  projection: Projection;
+  guides: Guides;
+  /** Points placed with the measure tool (world, metres): at most two. */
+  measurePoints: [number, number, number][];
+
+  setFigureGroup: (ids: string[]) => void;
+  setLighting: (id: LightingPresetId) => void;
+  setLightIntensity: (k: number) => void;
+  setBackground: (colour: string | null) => void;
+  setFloor: (floor: FloorStyle) => void;
+  setShowGrid: (on: boolean) => void;
+  setProjection: (p: Projection) => void;
+  setGuide: (key: keyof Guides, on: boolean) => void;
+  addMeasurePoint: (p: [number, number, number]) => void;
+  clearMeasure: () => void;
 
   setTheme: (t: Theme) => void;
   toggleTheme: () => void;
@@ -169,6 +212,25 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   libraryOpen: false,
   libraryTab: 'poses',
   rendererStatus: 'ok',
+  figureGroup: [],
+  lighting: 'studio',
+  lightIntensity: 1,
+  background: null,
+  floor: 'shadow',
+  projection: 'perspective',
+  guides: { measure: false, angles: false, heights: false },
+  measurePoints: [],
+
+  setFigureGroup: (figureGroup) => set((s) => (s.figureGroup.length === 0 && figureGroup.length === 0 ? s : { figureGroup })),
+  setLighting: (lighting) => set({ lighting }),
+  setLightIntensity: (k) => set({ lightIntensity: Math.min(1.6, Math.max(0.4, Math.round(k * 100) / 100)) }),
+  setBackground: (background) => set({ background: background && /^#[0-9a-f]{6}$/i.test(background) ? background.toLowerCase() : null }),
+  setFloor: (floor) => set({ floor }),
+  setShowGrid: (showGrid) => set({ showGrid }),
+  setProjection: (projection) => set({ projection }),
+  setGuide: (key, on) => set((s) => ({ guides: { ...s.guides, [key]: on }, ...(key === 'measure' && !on ? { measurePoints: [] } : {}) })),
+  addMeasurePoint: (p) => set((s) => ({ measurePoints: s.measurePoints.length >= 2 ? [p] : [...s.measurePoints, p] })),
+  clearMeasure: () => set({ measurePoints: [] }),
 
   setTheme: (theme) => {
     try {
@@ -189,8 +251,12 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setLibraryTab: (libraryTab) => set({ libraryTab }),
   setMode: (mode) => set({ mode }),
   // Selecting something opens the inspector so its controls are reachable.
+  // A selection other than the whole figure ends a multi-figure selection.
   select: (selection) =>
-    set(selection ? { selection, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
+    set((s) => ({
+      ...(selection ? { selection, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
+      ...(selection?.kind !== 'figure' && s.figureGroup.length ? { figureGroup: [] } : {}),
+    })),
   setGizmoSpace: (gizmoSpace) => set({ gizmoSpace }),
   setGizmoPlacement: (gizmoPlacement) => {
     try {

@@ -2,11 +2,13 @@ import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
 import { CANONICAL_RIG_ID, POSE_FORMAT, POSE_VERSION, PROJECT_FORMAT, PROJECT_VERSION, type PoseDocument, type ProjectDocument } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
 import { useProjectStore } from '../../store/projectStore';
+import { pickFigureData, useCompositionStore } from '../../store/compositionStore';
+import type { FigureData } from '../../types/figure';
 import { DEFAULT_CAMERA, useWorkspaceStore } from '../../store/workspaceStore';
 import { STILL_AIR } from '../../types/figure';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { IDENTITY_TRANSFORM } from '../../types/figure';
-import { measureFigureContacts } from '../posing/contactActions';
+import { cancelPendingContacts, measureFigureContacts } from '../posing/contactActions';
 import { plainPose } from '../posing/poseOps';
 
 /**
@@ -21,11 +23,42 @@ export function createId(): string {
 
 export const nowIso = () => new Date().toISOString();
 
+type FigureDoc = ProjectDocument['figures'][0];
+
+function figureDocument(id: string, name: string, f: FigureData): FigureDoc {
+  return {
+    id,
+    name,
+    bodyModelId: f.bodyModelId,
+    skin: structuredClone(f.skin),
+    shape: structuredClone(f.shape),
+    transform: structuredClone(f.transform),
+    pose: { joints: plainPose(f.pose), hips: [...f.hips] },
+    limbs: f.limbs.map((l) => ({ ...structuredClone(l), pose: plainPose(l.pose) })),
+    attachments: structuredClone(f.attachments),
+  };
+}
+
+function figureOfDocument(f: FigureDoc): FigureData {
+  return {
+    bodyModelId: f.bodyModelId,
+    pose: structuredClone(f.pose.joints),
+    hips: [...f.pose.hips],
+    transform: structuredClone(f.transform),
+    limbs: structuredClone(f.limbs),
+    attachments: structuredClone(f.attachments),
+    skin: structuredClone(f.skin),
+    shape: structuredClone(f.shape),
+  };
+}
+
 /** Snapshot of the current composition as a project document. */
 export function captureProject(): ProjectDocument {
   const p = useProjectStore.getState();
   const f = useFigureStore.getState();
   const w = useWorkspaceStore.getState();
+  const c = useCompositionStore.getState();
+  const live = pickFigureData(f);
   return {
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
@@ -33,19 +66,19 @@ export function captureProject(): ProjectDocument {
     name: p.name,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
-    figures: [
-      {
-        id: p.figureId,
-        bodyModelId: f.bodyModelId,
-        skin: structuredClone(f.skin),
-        shape: structuredClone(f.shape),
-        transform: structuredClone(f.transform),
-        pose: { joints: plainPose(f.pose), hips: [...f.hips] },
-        limbs: f.limbs.map((l) => ({ ...structuredClone(l), pose: plainPose(l.pose) })),
-        attachments: structuredClone(f.attachments),
-      },
-    ],
-    scene: { showGrid: w.showGrid, materialMode: w.materialMode, objects: structuredClone(f.sceneObjects), wind: { ...f.wind } },
+    figures: c.figures.flatMap((e) => {
+      const data = e.id === c.activeId ? live : c.parked[e.id];
+      return data ? [figureDocument(e.id, e.name, data)] : [];
+    }),
+    scene: {
+      showGrid: w.showGrid,
+      materialMode: w.materialMode,
+      objects: structuredClone(f.sceneObjects),
+      wind: { ...f.wind },
+      lighting: { preset: w.lighting, intensity: w.lightIntensity },
+      background: w.background,
+      floor: w.floor,
+    },
     camera: structuredClone(w.camera),
   };
 }
@@ -65,8 +98,8 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     name,
     createdAt: t,
     updatedAt: t,
-    figures: [{ id: createId(), bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(DEFAULT_BODY_MODEL_ID)] }],
-    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR } },
+    figures: [{ id: createId(), name: 'Figure 1', bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(DEFAULT_BODY_MODEL_ID)] }],
+    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: 'studio', intensity: 1 }, background: null, floor: 'shadow' },
     camera: structuredClone(DEFAULT_CAMERA),
   };
 }
@@ -76,22 +109,40 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
  * figure instead (new projects). Callers handle history and autosave.
  */
 export function loadIntoStores(doc: ProjectDocument, options: { persisted: boolean; restoreCamera: boolean }): void {
-  const figure = doc.figures[0]!;
+  const [first, ...rest] = doc.figures;
+  const active = figureOfDocument(first!);
+  cancelPendingContacts();
+  useCompositionStore.setState({
+    figures: doc.figures.map((f) => ({ id: f.id, name: f.name })),
+    activeId: first!.id,
+    parked: Object.fromEntries(rest.map((f) => [f.id, figureOfDocument(f)])),
+  });
   const f = useFigureStore.getState();
-  f.setBodyModel(figure.bodyModelId);
+  f.setBodyModel(active.bodyModelId);
   useFigureStore.setState({
-    pose: structuredClone(figure.pose.joints),
-    hips: [...figure.pose.hips],
-    transform: structuredClone(figure.transform),
-    limbs: structuredClone(figure.limbs),
-    attachments: structuredClone(figure.attachments),
+    pose: active.pose,
+    hips: active.hips,
+    transform: active.transform,
+    limbs: active.limbs,
+    attachments: active.attachments,
     sceneObjects: structuredClone(doc.scene.objects),
-    skin: structuredClone(figure.skin),
-    shape: structuredClone(figure.shape),
+    skin: active.skin,
+    shape: active.shape,
     wind: { ...doc.scene.wind },
   });
   const w = useWorkspaceStore.getState();
-  useWorkspaceStore.setState({ showGrid: doc.scene.showGrid, materialMode: doc.scene.materialMode, selection: null });
+  useWorkspaceStore.setState({
+    showGrid: doc.scene.showGrid,
+    materialMode: doc.scene.materialMode,
+    lighting: doc.scene.lighting.preset,
+    lightIntensity: doc.scene.lighting.intensity,
+    background: doc.scene.background,
+    floor: doc.scene.floor,
+    projection: doc.camera.projection === 'orthographic' ? 'orthographic' : 'perspective',
+    selection: null,
+    figureGroup: [],
+    measurePoints: [],
+  });
   if (options.restoreCamera) w.requestCamera(doc.camera);
   else w.requestCameraReset();
   useProjectStore.setState({
@@ -99,7 +150,6 @@ export function loadIntoStores(doc: ProjectDocument, options: { persisted: boole
     name: doc.name,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
-    figureId: figure.id,
     persisted: options.persisted,
     status: options.persisted ? 'saved' : 'new',
     statusMessage: null,

@@ -15,6 +15,9 @@ interface AkritiE2EHooks {
   lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
   attachmentWorldScale: (id: string) => number | null;
   body: () => { key: string; measured: boolean } | null;
+  projectWorld: (p: [number, number, number]) => { x: number; y: number } | null;
+  cameraInfo: () => { orthographic: boolean; zoom: number };
+  renderStats: () => { frames: number; triangles: number; calls: number };
 }
 
 interface Window {

@@ -1,0 +1,60 @@
+import { create } from 'zustand';
+import type { FigureData, FigureEntry } from '../types/figure';
+
+/**
+ * The figures of a composition (Phase 6, ADR 0014). One figure is active: its
+ * data lives in the figure store, where every editor, pose action and the undo
+ * history already work. The other figures are parked here as plain records and
+ * swap in when selected. Rendering reads both, so every figure is always shown.
+ */
+interface CompositionState {
+  /** All figures in display order (the active one included). */
+  figures: FigureEntry[];
+  activeId: string;
+  /** Data of every figure except the active one. */
+  parked: Record<string, FigureData>;
+}
+
+const initialId = 'figure-1';
+
+export const useCompositionStore = create<CompositionState>()(() => ({
+  figures: [{ id: initialId, name: 'Figure 1' }],
+  activeId: initialId,
+  parked: {},
+}));
+
+/** True while the active figure is being swapped (no change to the work: autosave ignores it). */
+export const figureSwap = { active: false };
+
+/** The editable figure fields of the figure store (plain data). */
+export function pickFigureData(s: FigureData): FigureData {
+  return {
+    bodyModelId: s.bodyModelId,
+    pose: s.pose,
+    hips: s.hips,
+    transform: s.transform,
+    limbs: s.limbs,
+    attachments: s.attachments,
+    skin: s.skin,
+    shape: s.shape,
+  };
+}
+
+/** Practical limits (user decision 2026-12-22): three figures on a laptop or desktop, one on a phone. */
+export const MAX_FIGURES = 3;
+export const MAX_FIGURES_PHONE = 1;
+
+/** A phone: touch first and a small screen (tablets count as large screens). */
+export function isPhone(): boolean {
+  try {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    return coarse && Math.min(window.screen.width, window.screen.height) < 600;
+  } catch {
+    return false;
+  }
+}
+
+/** How many figures this device may create (projects with more are kept whole). */
+export function figureLimit(): number {
+  return isPhone() ? MAX_FIGURES_PHONE : MAX_FIGURES;
+}

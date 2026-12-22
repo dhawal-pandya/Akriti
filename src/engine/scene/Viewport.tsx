@@ -1,6 +1,10 @@
 import { Grid } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
-import { Component, Suspense, useEffect, type ReactNode } from 'react';
+import { Canvas, type ThreeEvent } from '@react-three/fiber';
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { Color, Object3D } from 'three';
+import { isPhone, useCompositionStore } from '../../store/compositionStore';
+import { lightingPreset } from '../../data/defaults/lighting';
+import { MeasureGuide } from './Guides';
 import { getBodyModel } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import { CAMERA_FOV_DEG, DEFAULT_CAMERA, useWorkspaceStore } from '../../store/workspaceStore';
@@ -22,14 +26,14 @@ function LoadingReporter() {
 }
 
 /** Catches model load/parse errors inside the canvas so the scene keeps running. */
-class ModelErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { failed: boolean }> {
+class ModelErrorBoundary extends Component<{ children: ReactNode; resetKey: string; active: boolean }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    useFigureStore.getState().reportModelError(message);
+    if (this.props.active) useFigureStore.getState().reportModelError(message);
   }
   componentDidUpdate(prev: { resetKey: string }) {
     if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false });
@@ -39,23 +43,143 @@ class ModelErrorBoundary extends Component<{ children: ReactNode; resetKey: stri
   }
 }
 
-export function Viewport() {
-  const theme = useWorkspaceStore((s) => s.theme);
+/** One figure of the composition: its own load boundary, so a figure that fails never takes the scene down. */
+function FigureSlot({ id, active, reduced }: { id: string; active: boolean; reduced: boolean }) {
   const materialMode = useWorkspaceStore((s) => s.materialMode);
   const showSkeleton = useWorkspaceStore((s) => s.showSkeleton);
+  const liveBody = useFigureStore((s) => s.bodyModelId);
+  const parkedBody = useCompositionStore((s) => s.parked[id]?.bodyModelId);
+  const model = getBodyModel(active ? liveBody : (parkedBody ?? liveBody));
+  if (!model) return null;
+  return (
+    <ModelErrorBoundary resetKey={model.id} active={active}>
+      <Suspense fallback={active ? <LoadingReporter /> : null}>
+        <FigureModel key={model.id} figureId={id} active={active} reduced={reduced} model={model} materialMode={materialMode} showSkeleton={showSkeleton} />
+      </Suspense>
+    </ModelErrorBoundary>
+  );
+}
+
+/** Where the figures stand: the centre and half-size of the floor area they cover. */
+function useCompositionExtent(): { centre: [number, number]; half: number } {
+  const live = useFigureStore((s) => s.transform);
+  const parked = useCompositionStore((s) => s.parked);
+  return useMemo(() => {
+    const spots = [live, ...Object.values(parked).map((d) => d.transform)];
+    const xs = spots.map((t) => t.position[0]);
+    const zs = spots.map((t) => t.position[2]);
+    const big = Math.max(...spots.map((t) => t.scale ?? 1));
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 1.6 * big;
+    return { centre: [cx, cz], half };
+  }, [live, parked]);
+}
+
+function SceneLights({ shadowsOn }: { shadowsOn: boolean }) {
+  const presetId = useWorkspaceStore((s) => s.lighting);
+  const k = useWorkspaceStore((s) => s.lightIntensity);
+  const preset = lightingPreset(presetId);
+  const { centre, half } = useCompositionExtent();
+  const [cx, cz] = centre;
+  const target = useMemo(() => new Object3D(), []);
+  useLayoutEffect(() => {
+    target.position.set(cx, 0.9, cz);
+    target.updateMatrixWorld();
+  }, [target, cx, cz]);
+  const at = (p: [number, number, number]): [number, number, number] => [p[0] + cx, p[1], p[2] + cz];
+  const { key, fill, rim, hemisphere } = preset;
+  return (
+    <>
+      <primitive object={target} />
+      <hemisphereLight args={[hemisphere.sky, hemisphere.ground, hemisphere.intensity * k]} />
+      {key.intensity > 0 && (
+        <directionalLight
+          key={`${presetId}:${half.toFixed(1)}`}
+          castShadow={shadowsOn}
+          position={at(key.position)}
+          target={target}
+          intensity={key.intensity * k}
+          color={key.colour}
+          shadow-mapSize={[1024, 1024]}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.02}
+          shadow-radius={key.shadowRadius}
+          shadow-camera-left={-half}
+          shadow-camera-right={half}
+          shadow-camera-top={half + 0.5}
+          shadow-camera-bottom={-half}
+          shadow-camera-near={0.3}
+          shadow-camera-far={14}
+        />
+      )}
+      {fill && <directionalLight position={at(fill.position)} target={target} intensity={fill.intensity * k} color={fill.colour} />}
+      {rim && <directionalLight position={at(rim.position)} target={target} intensity={rim.intensity * k} color={rim.colour} />}
+    </>
+  );
+}
+
+/** The floor: catches shadows (default), shows as a surface, or is absent. Taps on it measure or deselect. */
+function Floor({ colour, shadowOpacity }: { colour: string; shadowOpacity: number }) {
+  const floor = useWorkspaceStore((s) => s.floor);
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    const w = useWorkspaceStore.getState();
+    if (w.guides.measure) {
+      const r = (n: number) => Math.round(n * 1e4) / 1e4;
+      w.addMeasurePoint([r(e.point.x), 0, r(e.point.z)]);
+      return;
+    }
+    deselect();
+  };
+  return (
+    <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={onClick} name="akriti-floor">
+      <planeGeometry args={[30, 30]} />
+      {floor === 'solid' ? (
+        <meshStandardMaterial color={colour} roughness={0.95} metalness={0} />
+      ) : (
+        <shadowMaterial transparent opacity={floor === 'shadow' ? shadowOpacity : 0} depthWrite={false} />
+      )}
+    </mesh>
+  );
+}
+
+/** A tap on empty space deselects and re-centres the view on the figures — unless it was a press on a gizmo handle. */
+function deselect() {
+  if (performance.now() - gizmoPress.at <= 400) return;
+  const w = useWorkspaceStore.getState();
+  w.select(null);
+  w.requestFocus(null);
+}
+
+/** A colour a little darker (or lighter, on a dark background) than the background, for a solid floor. */
+function floorColour(bg: string): string {
+  const c = new Color(bg);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s * 0.8, hsl.l > 0.5 ? hsl.l - 0.12 : Math.min(1, hsl.l + 0.08));
+  return `#${c.getHexString()}`;
+}
+
+export function Viewport() {
+  const theme = useWorkspaceStore((s) => s.theme);
   const showGrid = useWorkspaceStore((s) => s.showGrid);
+  const background = useWorkspaceStore((s) => s.background);
   const setRendererStatus = useWorkspaceStore((s) => s.setRendererStatus);
-  const bodyModelId = useFigureStore((s) => s.bodyModelId);
-  const model = getBodyModel(bodyModelId);
+  const figures = useCompositionStore((s) => s.figures);
+  const activeId = useCompositionStore((s) => s.activeId);
   const colors = THEME_SCENE[theme];
+  const bg = background ?? colors.background;
+  // A phone showing several figures (a project made on a laptop): lighter rendering of the others.
+  const reduced = figures.length > 1 && isPhone();
 
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, 2]}
+      dpr={[1, reduced ? 1.5 : 2]}
       frameloop="demand"
       camera={{ position: DEFAULT_CAMERA.position, fov: CAMERA_FOV_DEG, near: 0.05, far: 100 }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
@@ -65,38 +189,14 @@ export function Viewport() {
       }}
       style={{ touchAction: 'none' }}
       onPointerMissed={() => {
-        // A tap on empty space deselects — unless it was a press on a gizmo handle.
-        // It also re-centres the view on the whole figure (a tapped part had become the centre).
-        if (performance.now() - gizmoPress.at > 400) {
-          const w = useWorkspaceStore.getState();
-          w.select(null);
-          w.requestFocus(null);
-        }
+        // Measuring keeps the selection: a missed tap does nothing.
+        if (!useWorkspaceStore.getState().guides.measure) deselect();
       }}
       data-testid="viewport-canvas"
     >
-      <color attach="background" args={[colors.background]} />
-      <hemisphereLight args={['#fffaf2', '#5a534c', 0.9]} />
-      <directionalLight
-        castShadow
-        position={[2.2, 4.2, 3.0]}
-        intensity={2.2}
-        shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-2}
-        shadow-camera-right={2}
-        shadow-camera-top={2.5}
-        shadow-camera-bottom={-1}
-        shadow-camera-near={0.5}
-        shadow-camera-far={12}
-      />
-      <directionalLight position={[-3, 2.5, -2.5]} intensity={0.7} color="#dfe8ff" />
-
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[30, 30]} />
-        <shadowMaterial transparent opacity={colors.shadow} />
-      </mesh>
+      <color attach="background" args={[bg]} />
+      <SceneLights shadowsOn />
+      <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} />
       {showGrid && (
         <Grid
           position={[0, 0.001, 0]}
@@ -112,14 +212,11 @@ export function Viewport() {
         />
       )}
 
-      {model && (
-        <ModelErrorBoundary resetKey={model.id}>
-          <Suspense fallback={<LoadingReporter />}>
-            <FigureModel key={model.id} model={model} materialMode={materialMode} showSkeleton={showSkeleton} />
-          </Suspense>
-        </ModelErrorBoundary>
-      )}
+      {figures.map((f) => (
+        <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={reduced && f.id !== activeId} />
+      ))}
       <SceneObjects />
+      <MeasureGuide />
 
       <CameraRig />
     </Canvas>
