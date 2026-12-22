@@ -1,0 +1,86 @@
+import type { BodyShape, ShapeParamId, ShapeValues } from '../../types/bodyShape';
+
+/**
+ * The shape sliders (Phase 5.5). Sizes scale a body part uniformly; lengths
+ * move a joint along its parent bone; mass values blend shapes generated from
+ * the mesh's skin weights. Ranges keep the mesh clean (tested at both ends).
+ */
+export type ShapeGroup = 'proportions' | 'mass';
+
+export interface ShapeParam {
+  id: ShapeParamId;
+  label: string;
+  group: ShapeGroup;
+  min: number;
+  max: number;
+  default: number;
+  /** How the value reads: a multiplier ("×1.10") or an amount ("+40%"). */
+  unit: 'times' | 'amount';
+  hint: string;
+}
+
+export const SHAPE_PARAMS: readonly ShapeParam[] = [
+  { id: 'height', label: 'Height', group: 'proportions', min: 0.85, max: 1.15, default: 1, unit: 'times', hint: 'The whole body, in proportion' },
+  { id: 'headSize', label: 'Head size', group: 'proportions', min: 0.8, max: 1.3, default: 1, unit: 'times', hint: 'Hair and crowns follow the head' },
+  { id: 'neckLength', label: 'Neck length', group: 'proportions', min: 0.75, max: 1.4, default: 1, unit: 'times', hint: '' },
+  { id: 'shoulderWidth', label: 'Shoulder width', group: 'proportions', min: 0.85, max: 1.25, default: 1, unit: 'times', hint: '' },
+  { id: 'chest', label: 'Chest', group: 'proportions', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader' },
+  { id: 'waist', label: 'Waist', group: 'proportions', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Slimmer ← → thicker' },
+  { id: 'hipWidth', label: 'Hip width', group: 'proportions', min: 0.92, max: 1.25, default: 1, unit: 'times', hint: '' },
+  { id: 'armLength', label: 'Arm length', group: 'proportions', min: 0.85, max: 1.35, default: 1, unit: 'times', hint: 'Extra arms follow' },
+  { id: 'handSize', label: 'Hand size', group: 'proportions', min: 0.8, max: 1.4, default: 1, unit: 'times', hint: 'Held items keep their size' },
+  { id: 'legLength', label: 'Leg length', group: 'proportions', min: 0.85, max: 1.2, default: 1, unit: 'times', hint: '' },
+  { id: 'footSize', label: 'Foot size', group: 'proportions', min: 0.85, max: 1.3, default: 1, unit: 'times', hint: '' },
+  { id: 'muscleArms', label: 'Muscle: arms', group: 'mass', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
+  { id: 'muscleTorso', label: 'Muscle: chest & back', group: 'mass', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
+  { id: 'muscleLegs', label: 'Muscle: legs', group: 'mass', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
+  { id: 'weight', label: 'Body weight', group: 'mass', min: -0.6, max: 1, default: 0, unit: 'amount', hint: 'Thinner ← → heavier' },
+  { id: 'belly', label: 'Belly', group: 'mass', min: 0, max: 1, default: 0, unit: 'amount', hint: '' },
+];
+
+export const SHAPE_PARAM_MAP = new Map(SHAPE_PARAMS.map((p) => [p.id, p]));
+
+const round3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
+
+/** Clamps to each slider's range, rounds, and drops values at their default (so equal shapes compare equal). */
+export function normaliseShapeValues(values: ShapeValues | undefined | null): ShapeValues {
+  const out: ShapeValues = {};
+  if (!values) return out;
+  for (const p of SHAPE_PARAMS) {
+    const v = values[p.id];
+    if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+    const c = round3(Math.min(p.max, Math.max(p.min, v)));
+    if (c !== p.default) out[p.id] = c;
+  }
+  return out;
+}
+
+export function shapeValue(values: ShapeValues | undefined, id: ShapeParamId): number {
+  return values?.[id] ?? SHAPE_PARAM_MAP.get(id)!.default;
+}
+
+/** A stable key for a shape: '' for the stock body, else the sorted values. */
+export function shapeKey(values: ShapeValues | undefined | null): string {
+  const n = normaliseShapeValues(values);
+  return SHAPE_PARAMS.filter((p) => n[p.id] !== undefined)
+    .map((p) => `${p.id}=${n[p.id]}`)
+    .join(',');
+}
+
+/** The key fits and caches use for a figure: the body id, or `<body>~<shape>` when reshaped. */
+export function bodyKeyOf(bodyModelId: string, shape: BodyShape | null | undefined): string {
+  const k = shapeKey(shape?.values);
+  return k ? `${bodyModelId}~${k}` : bodyModelId;
+}
+
+export function sameShape(a: BodyShape | null | undefined, b: BodyShape | null | undefined): boolean {
+  return shapeKey(a?.values) === shapeKey(b?.values) && (a?.type ?? null) === (b?.type ?? null);
+}
+
+/** null for the stock body (no values and no type). */
+export function normaliseShape(shape: BodyShape | null | undefined): BodyShape | null {
+  if (!shape) return null;
+  const values = normaliseShapeValues(shape.values);
+  const type = shape.type ?? null;
+  return Object.keys(values).length === 0 && !type ? null : { type, values };
+}

@@ -17,8 +17,10 @@ export class FigureParts {
   readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean }>();
   private readonly baseAnchors = new Map<string, Quaternion>();
 
-  /** Body model these parts are built for (fitted assets are shaped to it). */
-  readonly bodyModelId: string | undefined;
+  /** Body these parts' items are built for (fitted assets are shaped to it): the body id, or `<id>~<shape>`. */
+  bodyModelId: string | undefined;
+  /** The shape size of an item's joint (held items divide by it to keep their real size). */
+  itemSize: (target: JointRef) => number = () => 1;
 
   constructor(binding: RigBinding, body: SkinnedMesh | null, bodyModelId?: string) {
     this.binding = binding;
@@ -121,9 +123,17 @@ export class FigureParts {
       const { position, rotation, scale } = a.transform;
       item.object.position.set(...position);
       item.object.rotation.set(rotation[0] * DEG, rotation[1] * DEG, rotation[2] * DEG, 'XYZ');
-      item.object.scale.setScalar(scale);
+      item.object.scale.setScalar(scale / this.itemSize(a.target));
       item.object.visible = a.visible;
     }
+  }
+
+  /** Switches the body key items are built for; rebuilds them when it changes. Returns whether it changed. */
+  setBodyKey(bodyKey: string): boolean {
+    if (bodyKey === this.bodyModelId) return false;
+    this.bodyModelId = bodyKey;
+    this.rebuildItems();
+    return true;
   }
 
   /** Drops every built item, so the next sync builds them again (new fits for the body arrived). */

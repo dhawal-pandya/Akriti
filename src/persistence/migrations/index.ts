@@ -64,11 +64,19 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
     version: 4,
     figures: Array.isArray(doc.figures) ? doc.figures.map((f) => (isObject(f) ? { ...f, skin: f.skin ?? null } : f)) : doc.figures,
   }),
+  // v4 → v5: figures gain a body shape (the stock body in v4 files).
+  4: (doc) => ({
+    ...doc,
+    version: 5,
+    figures: Array.isArray(doc.figures) ? doc.figures.map((f) => (isObject(f) ? { ...f, shape: f.shape ?? null } : f)) : doc.figures,
+  }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */
 const POSE_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Record<string, unknown>> = {
   1: (doc) => ({ ...doc, version: 2 }),
+  // v3 adds optional contacts and grounding (Phase 5.5): older files have none.
+  2: (doc) => ({ ...doc, version: 3 }),
 };
 
 function checkEnvelope(raw: unknown, format: string, current: number, noun: string): Record<string, unknown> {

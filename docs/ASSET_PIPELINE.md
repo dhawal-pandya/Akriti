@@ -104,6 +104,23 @@ longer matches a fresh fit. `HAND_POINTS` is checked against the fitter by
 `engine/fitting/fitBody.test.ts`. The Grip shape itself was solved per body
 (see `itemFits.test.ts`); a sculpted body uses its base body's shape.
 
+### Sculpted bodies (Phase 5.5)
+
+A sculpted body needs no asset: sizes, lengths and morph targets are applied
+in code to the stock mesh (ADR 0012). Its fits are measured in the browser
+for each new shape, keyed `<body>~<shape>`. Fit data is stored in the units
+of the bone it hangs from, so a resized head or hand uses the same data.
+
+Body-type thumbnails (`public/thumbs/bodies/<masculine|feminine>-<type>.webp`,
+72×108) are rendered from the app. Re-render them after changing a body type
+or a base body:
+
+```sh
+npx vite --port 5173 &   # dev server
+npm run thumbs:bodies
+npm run audit:bodies     # every preset on every body type → audit-bodies/
+```
+
 ### Adding an asset
 
 1. Add a builder (or, later, a GLB source).

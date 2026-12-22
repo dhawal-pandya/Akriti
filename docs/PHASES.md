@@ -16,7 +16,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 4 | Hands, fingers & mudras | ✅ complete | PASS — live | [phase-4](phase-reports/phase-4.md) |
 | 5 | Accessory & object studio | ✅ complete | PASS — live | [phase-5](phase-reports/phase-5.md) |
 | 5.3 | Adaptive poses, body collision & in-browser fitting | ✅ complete | PASS — live | [phase-5.3](phase-reports/phase-5.3.md) |
-| 5.5 | Body types & sculpting | ⏸ | — | — |
+| 5.5 | Body types & sculpting | ✅ complete | PASS — live | [phase-5.5](phase-reports/phase-5.5.md) |
 | 5.8 | Hair & flowing items | ⏸ | — | — |
 | 6 | Advanced figure & scene composition | ⏸ | — | — |
 | 6.5 | Action poses & starter scenes | ⏸ | — | — |
@@ -292,7 +292,7 @@ shapes then cost no hand-tuning.
 
 ---
 
-## Phase 5.5 — Body types & sculpting ⏸
+## Phase 5.5 — Body types & sculpting ✅
 
 **Goal:** many kinds of people, built in-house on our two CC0 bodies. That
 means body types for men and women, and free sculpting of each section: a
@@ -310,19 +310,19 @@ bigger head, bigger fists, longer arms, more muscle, a heavier build.
 
 | Task | Status |
 |------|--------|
-| **Shape engine (ADR).** It keeps the rig intact, as the spec requires. **Sizes** scale a bone and everything below it uniformly (head, hands, feet), so joint angles stay valid. **Lengths** move a joint along its parent bone. **Mass** uses morph targets generated in code from the mesh's skin weights, on the GPU. **Authored shape data** covers what weights cannot do, such as the belly or an aged posture. | ⏸ |
-| **Size and length sliders:** head size, neck length, shoulder width, chest, waist, hip width, arm length, hand (fist) size, leg length, foot size, overall height | ⏸ |
-| **Mass sliders:** muscle (arms, chest and back, legs), body weight, belly | ⏸ |
-| **Body types**, for each gender, as named built-in shapes: Lean, Average, Athletic, Superhero (today's bodies), Muscular, Heavy, Elder, Youthful. Shown in a grouped picker with thumbnails. | ⏸ |
-| **Iconographic proportions,** researched and with sources: the *tāla* proportion canons of the Shilpa texts (e.g. *daśatāla* for principal deities), *ājānubāhu* (arms reaching the knees), broad chest and lion waist. Offered as starting points, not as canon. | ⏸ |
-| "My bodies": save, apply, delete, export and import shapes (like "My hands") | ⏸ |
-| Left and right symmetric. Extra arms follow the arm sculpt, and each arm keeps its own length and scale. | ⏸ |
-| Every change re-solves contacts and re-fits items, garlands and hair (5.3), in one undo step; sculpt undo is separate from pose undo | ⏸ |
-| **Project format v4:** `figure.body` = base body + shape values, with migration from v3 | ⏸ |
-| Slider limits that keep the mesh clean (no inverted or torn skin), tested at both ends of every slider | ⏸ |
-| Pose-only files stay portable: they carry no shape, and contacts are re-solved on import | ⏸ |
-| Visual audit: every body type with every preset and a set of items | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| **Shape engine** ([ADR 0012](decisions/0012-body-shape-engine.md)). It keeps the rig intact, as the spec requires. **Sizes** scale a bone uniformly. **Lengths** move a joint along its parent bone. **Mass** uses morph targets generated in code from the skin weights (smoothed, faded round the crotch), on the GPU. **Stretch** morphs keep a lengthened or shortened limb's skin even. No authored shape data was needed (see limitations: aged posture). | ✅ |
+| **Size and length sliders:** height, head size, neck length, shoulder width, chest, waist, hip width, arm length, hand (fist) size, leg length, foot size | ✅ |
+| **Mass sliders:** muscle (arms, chest and back, legs), body weight, belly | ✅ |
+| **Body types** for each base body: Superhero (stock), Lean, Average, Athletic, Muscular, Heavy, Elder, Youthful. Per-gender values where builds differ. Thumbnail picker in the new **Body** library tab. | ✅ |
+| **Iconographic proportions** with sources: *daśatāla* (Tālamāna canon, Gopinatha Rao), *ājānubāhu* (Rāmāyaṇa 1.1.11, calibrated so the fingertips reach the kneecaps), broad chest and lion waist (Rāmāyaṇa 1.1.10–11). Offered as starting points, not as canon. | ✅ |
+| "My bodies": save, apply, delete, export and import shapes (`akriti.bodies`, IndexedDB v3) | ✅ |
+| Left and right symmetric. Extra arms follow the arm length, hand size and mass. Each arm keeps its own mount scale. | ✅ |
+| Every change re-solves contacts and re-fits items, garlands and hair, in one undo step. Sculpt undo is separate from pose undo. | ✅ |
+| **Project format v5:** `figure.shape` (slider values), with migration from v4 | ✅ |
+| Slider limits that keep the mesh clean, tested at both ends of every slider on both bodies. Hip width narrowed to 0.92 and arm length extended to 1.35 as a result. | ✅ |
+| Pose-only files stay portable: they carry no shape. Since v3 they carry the contacts they made, re-made on import on any body. | ✅ |
+| Visual audit: every body type × every preset × both bodies, with crown, jata, mala and trishul (`npm run audit:bodies`) | ✅ |
+| Tests + phase report + commit | ✅ |
 
 **Win condition:**
 
@@ -331,7 +331,13 @@ bigger head, bigger fists, longer arms, more muscle, a heavier build.
 - Sculpting never changes joint angles.
 - Contacts hold at the extremes of every slider.
 - Items, hair and garlands stay out of the skin at those extremes.
-- v4 files round-trip, and v3 files open unchanged.
+- v5 files round-trip, and v4 files open unchanged.
+
+**Result:** all PASS. 8 body types per base body, and every slider changes
+the body (automated, both ends). Joint orientations are unchanged on every
+body type. Contacts hold on sculpted bodies at slider extremes and on every
+type. Garlands and hair stay clear of the reshaped skin. v5 round-trips and
+v4 migrates (automated).
 
 ---
 

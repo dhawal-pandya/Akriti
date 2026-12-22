@@ -16,8 +16,10 @@ export type V3 = [number, number, number];
  * except `grip`, measured with the hand closed in the body's Grip shape.
  */
 export interface FitInput {
-  /** Rest positions (figure space) of the joints the fitters use. */
+  /** Rest positions of the joints the fitters use, in spine3 units (figure space divided by spine3's shape size). */
   joints: { spine3: V3; neck: V3; head: V3 };
+  /** Head size relative to the chest's (a reshaped head): skull data is in head units, the skin field in chest units. */
+  headScale: number;
   /** Torso skin around the neck: [px, py, pz, nx, ny, nz] per point; positions relative to spine3. */
   surface: Float64Array;
   /** Head and neck skin (weight ≥ 0.3), relative to the head joint. */
@@ -40,13 +42,14 @@ const flat = (vs: readonly Vector3[], origin: Vector3) => {
 const v3 = (v: Vector3): V3 => [v.x, v.y, v.z];
 
 /** The torso skin garlands and hair drape against (rest pose), relative to spine3: see `FitInput.surface`. */
-export function drapeSurface(probe: BodyProbe): Float64Array {
+export function drapeSurface(probe: BodyProbe, chestSize = 1): Float64Array {
   probe.set({}, [0, 0, 0]);
   const spine3 = probe.pos('spine3');
   const pts = DRAPE_JOINTS.flatMap((j) => probe.restSurfaceOf(j, 0.2));
   const surface = new Float64Array(pts.length * 6);
+  const k = 1 / chestSize;
   pts.forEach((s, i) => {
-    surface.set([s.p.x - spine3.x, s.p.y - spine3.y, s.p.z - spine3.z, s.n.x, s.n.y, s.n.z], i * 6);
+    surface.set([(s.p.x - spine3.x) * k, (s.p.y - spine3.y) * k, (s.p.z - spine3.z) * k, s.n.x, s.n.y, s.n.z], i * 6);
   });
   return surface;
 }
@@ -57,12 +60,26 @@ export function drapeSurface(probe: BodyProbe): Float64Array {
  */
 export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
   probe.set({}, [0, 0, 0]);
+  // Fits are stored in the units of the bone their items hang from (a resized
+  // head scales its hair and crown itself), so measurements are divided by
+  // that bone's shape size: 1 on a stock body.
+  const sizeOf = (id: string) => {
+    const s = new Vector3();
+    const s0 = new Vector3();
+    probe.boneMatrix(id).decompose(new Vector3(), new Quaternion(), s);
+    probe.binding.restInRoot.get(id)!.decompose(new Vector3(), new Quaternion(), s0);
+    return s.x / s0.x;
+  };
+  const chestSize = sizeOf('spine3');
+  const headSize = sizeOf('head');
+  const handSize = sizeOf('hand.L');
   const spine3 = probe.pos('spine3');
   const neck = probe.pos('neck');
   const head = probe.pos('head');
-  const surface = drapeSurface(probe);
-  const headVerts = flat([...probe.vertsOf('head', 0.3), ...probe.vertsOf('neck', 0.3)], head);
-  const headCore = flat(probe.vertsOf('head', 0.5), head);
+  const surface = drapeSurface(probe, chestSize);
+  const inHead = (vs: Vector3[]) => vs.map((v) => v.clone().sub(head).divideScalar(headSize));
+  const headVerts = flat(inHead([...probe.vertsOf('head', 0.3), ...probe.vertsOf('neck', 0.3)]), new Vector3());
+  const headCore = flat(inHead(probe.vertsOf('head', 0.5)), new Vector3());
 
   // The hand frame: figure axes carried by the hand bone's motion from rest.
   const restQ = new Quaternion();
@@ -72,7 +89,7 @@ export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
     probe.boneMatrix('hand.L').decompose(new Vector3(), q, new Vector3());
     return q.multiply(restQ.clone().invert()).invert();
   };
-  const inHand = (p: Vector3, o: Vector3, q: Quaternion) => p.clone().sub(o).applyQuaternion(q);
+  const inHand = (p: Vector3, o: Vector3, q: Quaternion) => p.clone().sub(o).applyQuaternion(q).divideScalar(handSize);
   let q = toHand();
   let o = probe.pos('hand.L');
   const palm = v3(inHand(probe.palm('L').surface, o, q));
@@ -85,6 +102,7 @@ export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
   const grip: Record<string, Float64Array> = {};
   for (const g of GRIP_GROUPS) grip[g] = flat(probe.vertsOf(`${g}.L`, 0.5).map((v) => inHand(v, o, q)), new Vector3());
   probe.set({}, [0, 0, 0]);
-  return { joints: { spine3: v3(spine3), neck: v3(neck), head: v3(head) }, surface, headVerts, headCore, hand: { palm, tip, grip } };
+  const inChest = (v: Vector3) => v3(v.clone().divideScalar(chestSize));
+  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip } };
 }
 

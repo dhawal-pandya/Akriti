@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import type { Attachment, FigureTransform, LimbInstance, SceneObject, SkinColour } from '../types/figure';
+import type { BodyShape } from '../types/bodyShape';
 import type { Pose, Vec3 } from '../types/pose';
 import { useFigureStore } from './figureStore';
 
 /**
- * Undo / redo for the composition (pose, hips, placement, body model, skin,
+ * Undo / redo for the composition (pose, hips, placement, body model, skin, shape,
  * additional arms, attachments and scene objects).
  *
  * History is recorded by observing the figure store, not by each UI path, so
@@ -27,6 +28,7 @@ export interface HistorySnapshot {
   attachments: Attachment[];
   sceneObjects: SceneObject[];
   skin: SkinColour | null;
+  shape: BodyShape | null;
 }
 
 interface HistoryState {
@@ -44,6 +46,7 @@ let boundary = true;
 let lastChangeAt = 0;
 let gestureDepth = 0;
 let gestureFresh = false;
+let lastWasSculpt = false;
 
 const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
   pose: s.pose,
@@ -54,6 +57,7 @@ const snapshotOf = (s: HistorySnapshot): HistorySnapshot => ({
   attachments: s.attachments,
   sceneObjects: s.sceneObjects,
   skin: s.skin,
+  shape: s.shape,
 });
 
 useFigureStore.subscribe((s, prev) => {
@@ -66,10 +70,15 @@ useFigureStore.subscribe((s, prev) => {
     s.limbs === prev.limbs &&
     s.attachments === prev.attachments &&
     s.sceneObjects === prev.sceneObjects &&
-    s.skin === prev.skin
+    s.skin === prev.skin &&
+    s.shape === prev.shape
   )
     return;
   const now = Date.now();
+  // Sculpting is its own undo step: a shape change never merges with a pose edit (and back).
+  const sculpt = s.shape !== prev.shape;
+  if (sculpt !== lastWasSculpt) boundary = true;
+  lastWasSculpt = sculpt;
   let push: boolean;
   if (gestureDepth > 0) {
     push = gestureFresh;
@@ -90,7 +99,7 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin });
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape });
   } finally {
     applying = false;
     boundary = true;

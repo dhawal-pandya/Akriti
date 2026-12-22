@@ -1,0 +1,89 @@
+import type { ShapeValues } from '../../types/bodyShape';
+
+/**
+ * Built-in body types (Phase 5.5): named shapes on the two stock bodies. The
+ * stock bodies themselves are the "Superhero" type. Values are slider values
+ * (see shapeParams.ts); anything not listed stays at its default. Where men's
+ * and women's builds differ (where weight settles, how broad a strong build
+ * gets), a type has its own values per base body.
+ */
+export type BodyGender = 'masculine' | 'feminine';
+
+export interface BodyType {
+  id: string;
+  name: string;
+  description: string;
+  /** Values per base body; `common` applies to both. */
+  common: ShapeValues;
+  masculine?: ShapeValues;
+  feminine?: ShapeValues;
+}
+
+export const BODY_TYPES: readonly BodyType[] = [
+  { id: 'superhero', name: 'Superhero', description: 'The stock body: tall, broad and defined', common: {} },
+  {
+    id: 'lean',
+    name: 'Lean',
+    description: 'Slim and long, little muscle',
+    common: { weight: -0.5, muscleArms: -0.4, muscleTorso: -0.4, muscleLegs: -0.3, chest: -0.4, waist: -0.4, shoulderWidth: 0.94 },
+  },
+  {
+    id: 'average',
+    name: 'Average',
+    description: 'An everyday build, a little soft',
+    common: { weight: 0.3, muscleArms: -0.3, muscleTorso: -0.4, muscleLegs: -0.2, waist: 0.3, belly: 0.15, shoulderWidth: 0.95, height: 0.97 },
+    // Weight settles more on the belly on the masculine body, on the hips on the feminine.
+    masculine: { belly: 0.25 },
+    feminine: { hipWidth: 1.05, belly: 0.1 },
+  },
+  {
+    id: 'athletic',
+    name: 'Athletic',
+    description: 'A runner or dancer: toned, light',
+    common: { weight: -0.2, muscleArms: 0.3, muscleLegs: 0.5, muscleTorso: 0.2, waist: -0.3 },
+    masculine: { shoulderWidth: 1.04 },
+    feminine: { muscleLegs: 0.6, hipWidth: 1.03 },
+  },
+  {
+    id: 'muscular',
+    name: 'Muscular',
+    description: 'A wrestler: heavy muscle, broad shoulders',
+    common: { muscleArms: 1, muscleTorso: 1, muscleLegs: 0.8, weight: 0.2, chest: 0.6, shoulderWidth: 1.1, neckLength: 0.9 },
+    // A strong woman's build: broad but not a man's frame.
+    feminine: { muscleTorso: 0.8, chest: 0.3, shoulderWidth: 1.06, neckLength: 0.95, muscleLegs: 0.9 },
+  },
+  {
+    id: 'heavy',
+    name: 'Heavy',
+    description: 'A large, heavy body with a belly',
+    common: { weight: 1, belly: 0.7, waist: 0.8, chest: 0.3, hipWidth: 1.08, muscleArms: -0.2, muscleTorso: -0.3 },
+    masculine: { belly: 0.85, hipWidth: 1.04 },
+    feminine: { belly: 0.5, hipWidth: 1.14, chest: 0.5, waist: 0.6 },
+  },
+  {
+    id: 'elder',
+    name: 'Elder',
+    description: 'Older: softer, a little shorter, less muscle',
+    common: { height: 0.96, weight: 0.25, belly: 0.35, muscleArms: -0.5, muscleTorso: -0.5, muscleLegs: -0.4, chest: -0.3, neckLength: 0.92, shoulderWidth: 0.95 },
+    masculine: { belly: 0.45 },
+    feminine: { hipWidth: 1.04 },
+  },
+  {
+    id: 'youthful',
+    name: 'Youthful',
+    description: 'Young and slight: shorter, a larger head',
+    common: { height: 0.92, headSize: 1.07, weight: -0.2, muscleArms: -0.4, muscleTorso: -0.5, muscleLegs: -0.3, shoulderWidth: 0.92, handSize: 0.94, chest: -0.3 },
+  },
+];
+
+export const BODY_TYPE_MAP = new Map(BODY_TYPES.map((t) => [t.id, t]));
+
+/** A type's slider values on a base body. */
+export function bodyTypeValues(type: BodyType, gender: BodyGender): ShapeValues {
+  return { ...type.common, ...(type[gender] ?? {}) };
+}
+
+/** Masculine for ubc-male, feminine for ubc-female (and anything built on them). */
+export function genderOf(bodyModelId: string): BodyGender {
+  return bodyModelId.startsWith('ubc-female') ? 'feminine' : 'masculine';
+}

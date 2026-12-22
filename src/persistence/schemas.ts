@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { SHAPE_PARAM_MAP } from '../data/bodies/shapeParams';
+import type { ShapeParamId } from '../types/bodyShape';
 import { armChainIds, isCanonicalJointId } from '../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../engine/rigging/jointFrames';
 
@@ -10,8 +12,8 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 4;
-export const POSE_VERSION = 2;
+export const PROJECT_VERSION = 5;
+export const POSE_VERSION = 3;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
  * in (canonical joint IDs + ADR 0005 joint frames). Any body model mapped onto
@@ -112,11 +114,24 @@ export const skinColourSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('custom'), rgb: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Skin colour must be #rrggbb') }),
 ]);
 
+/** Body shape (since version 5): slider values on top of the base body; null = the stock body. */
+export const bodyShapeSchema = z.strictObject({
+  type: z.string().max(60).nullable(),
+  values: z.record(z.string(), z.number()).superRefine((values, ctx) => {
+    for (const [k, v] of Object.entries(values)) {
+      const p = SHAPE_PARAM_MAP.get(k as ShapeParamId);
+      if (!p) ctx.addIssue({ code: 'custom', path: [k], message: `Unknown body shape value "${k}"` });
+      else if (!Number.isFinite(v) || v < p.min || v > p.max) ctx.addIssue({ code: 'custom', path: [k], message: `${p.label} must be between ${p.min} and ${p.max}` });
+    }
+  }),
+});
+
 export const figureDocumentSchema = z
   .strictObject({
     id,
     bodyModelId: z.string().min(1).max(100),
     skin: skinColourSchema.nullable(),
+    shape: bodyShapeSchema.nullable(),
     transform: figureTransformSchema,
     pose: poseDataSchema,
     limbs: z.array(limbInstanceSchema).max(MAX_LIMBS_IN_FILE),
@@ -180,6 +195,18 @@ export const projectDocumentSchema = z.strictObject({
   });
 });
 
+const digit = z.enum(['thumb', 'index', 'middle', 'ring', 'pinky']);
+const touched = z.array(id).min(1).max(8);
+/** What a pose makes touch (types/contact.ts), re-established on the body it is applied to. */
+export const contactSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('palms') }),
+  z.strictObject({ kind: z.literal('palm-on'), side, on: touched }),
+  z.strictObject({ kind: z.literal('sole-on'), side, on: touched }),
+  z.strictObject({ kind: z.literal('tips'), side, a: digit, b: digit }),
+  z.strictObject({ kind: z.literal('foot-flat'), side }),
+  z.strictObject({ kind: z.literal('knee-down'), side }),
+]);
+
 export const poseDocumentSchema = z.strictObject({
   format: z.literal(POSE_FORMAT),
   version: z.literal(POSE_VERSION),
@@ -190,6 +217,10 @@ export const poseDocumentSchema = z.strictObject({
   pose: poseDataSchema,
   /** Poses of additional arms, by limb id; applied to arms with the same id. */
   limbPoses: z.record(id, poseSchema).optional(),
+  /** v3: what the pose made touch on its source body, re-established on the body it is applied to. */
+  contacts: z.array(contactSchema).max(32).optional(),
+  /** v3: the figure stood on the floor (applied grounded). */
+  grounded: z.boolean().optional(),
 });
 
 export type ProjectDocument = z.infer<typeof projectDocumentSchema>;

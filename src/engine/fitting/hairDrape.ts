@@ -15,14 +15,18 @@ export const FALL_POINTS = 14;
 /** Clearance kept from the skin (half the hair's thickness). */
 const RADIUS = 0.01;
 
-/** Strands in the head frame: one list of points per azimuth, from the scalp down. `head`: the head joint relative to spine3. */
-export function drapeHair(skin: SkinField, head: Vector3, fit: SkullFit, extra: number): Vector3[][] {
+/**
+ * Strands in the head frame: one list of points per azimuth, from the scalp
+ * down. `head`: the head joint relative to spine3; `headScale`: head units per
+ * chest unit (a resized head), so the skull fits the skin field.
+ */
+export function drapeHair(skin: SkinField, head: Vector3, fit: SkullFit, extra: number, headScale = 1): Vector3[][] {
   const n = FALL_POINTS;
   const seg = FALL_LENGTH / (n - 1);
   const g = new Vector3(0, -0.0006, 0);
   return FALL_AZIMUTHS.map((phi) => {
     const theta = hairline(phi, extra) - 10;
-    const start = new Vector3(...skullPoint(fit, theta, phi, 0.012)).add(head);
+    const start = new Vector3(...skullPoint(fit, theta, phi, 0.012)).multiplyScalar(headScale).add(head);
     // Leaves the scalp along its surface, downwards.
     const t = (theta * Math.PI) / 180;
     const p = (phi * Math.PI) / 180;
@@ -54,6 +58,6 @@ export function drapeHair(skin: SkinField, head: Vector3, fit: SkullFit, extra: 
         for (let i = 2; i < n; i++) pushOut(skin, pts[i]!, RADIUS);
       }
     }
-    return pts.map((q) => q.sub(head));
+    return pts.map((q) => q.sub(head).divideScalar(headScale));
   });
 }

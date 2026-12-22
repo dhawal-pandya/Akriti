@@ -13,12 +13,16 @@ import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
 import { createBodyProbe } from '../rigging/bodyProbe';
+import { applyBodyShape, cumulativeSize, prepareShapeRig } from '../rigging/bodyShape';
+import { bodyKeyOf, shapeKey, shapeValue } from '../../data/bodies/shapeParams';
+import { measuredFits, setMeasuredFits } from '../../data/assets/measuredFits';
+import { hasStoredFits } from '../../data/assets/storedFits';
 import { extractFitInput } from '../fitting/fitInput';
 import { fitInWorker } from '../fitting/fitClient';
 import { onMeasuredFits } from '../../data/assets/measuredFits';
 import { holdingHand } from '../../data/presets/handShapes';
 import { fitCollisionModel, limitRotation, overlaps, placeCapsules, segmentClosest } from '../posing/bodyCollision';
-import { registerFigureRuntime } from './figureRuntime';
+import { getFigureRuntime, registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
 import { FigureParts, findBodyMesh } from './figureParts';
@@ -45,6 +49,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const limbs = useFigureStore((s) => s.limbs);
   const attachments = useFigureStore((s) => s.attachments);
   const skinColour = useFigureStore((s) => skinHex(s.skin));
+  const shape = useFigureStore((s) => s.shape);
   const reportModelReady = useFigureStore((s) => s.reportModelReady);
   const select = useWorkspaceStore((s) => s.select);
   const groupRef = useRef<Group>(null);
@@ -73,8 +78,13 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   const binding = useMemo(() => bindRig(root, mapping), [root, mapping]);
   const skinnedMeshes = useMemo(() => meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh), [meshes]);
   const bodyMesh = useMemo(() => findBodyMesh(skinnedMeshes, binding), [skinnedMeshes, binding]);
+  // The shape engine: records the loaded skeleton and adds the generated mass morphs (before the arm templates copy them).
+  const shapeRig = useMemo(() => prepareShapeRig(root, binding, skinnedMeshes, bodyMesh), [root, binding, skinnedMeshes, bodyMesh]);
   // Additional arms and attachments: built against this figure's rest rig.
-  const parts = useMemo(() => new FigureParts(binding, bodyMesh, model.id), [binding, bodyMesh, model.id]);
+  const parts = useMemo(() => {
+    void shapeRig;
+    return new FigureParts(binding, bodyMesh, model.id);
+  }, [binding, bodyMesh, model.id, shapeRig]);
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
 
@@ -94,7 +104,16 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     invalidate();
   }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, invalidate]);
 
+  // Apply the body shape during render, so the probe below measures the reshaped body (at rest).
+  const shapeStamp = shapeKey(shape?.values);
+  const appliedShape = useMemo(() => {
+    applyBodyShape(shapeRig, shape?.values ?? {});
+    return shapeStamp;
+  }, [shapeRig, shapeStamp]);
+  const bodyKey = bodyKeyOf(model.id, shape);
+
   useLayoutEffect(() => {
+    void appliedShape;
     applyPose(binding, pose, hips);
     // Picking raycasts use the skinned bounds; let them recompute lazily (on tap only).
     // (three's runtime recomputes when these are null; its typings omit null.)
@@ -105,25 +124,41 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     }
     parts.markBoundsDirty();
     invalidate();
-  }, [binding, pose, hips, meshes, parts, invalidate]);
+  }, [binding, pose, hips, meshes, parts, invalidate, appliedShape]);
 
   // Runs after the material effect above, so extra arms get the body's current material.
   useLayoutEffect(() => {
     const material = (bodyMesh?.material as Material | undefined) ?? clayMaterial('skin');
     if (parts.syncLimbs(limbs, material)) bumpParts();
+    // Extra arms follow the arm sculpt (each keeps its own length scale).
+    const values = useFigureStore.getState().shape?.values ?? {};
+    for (const rig of parts.rigs.values()) rig.setShape(shapeValue(values, 'armLength'), shapeValue(values, 'handSize'), { ...shapeRig.influences, lenShoulder: 0, lenNeck: 0, lenLeg: 0, hipSpread: 0 });
     invalidate();
-  }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate]);
+  }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate, shapeRig, appliedShape]);
+
+  // Items are built for this body key; a held item keeps its real size in a resized hand.
+  useLayoutEffect(() => {
+    parts.itemSize = (target) => {
+      if (!/^hand\.(L|R)$/.test(target.jointId)) return 1;
+      if (!target.limbId) return cumulativeSize(shapeRig, target.jointId);
+      const limb = useFigureStore.getState().limbs.find((l) => l.id === target.limbId);
+      return (limb ? cumulativeSize(shapeRig, limb.attach.parentJoint) : 1) * shapeValue(useFigureStore.getState().shape?.values, 'handSize');
+    };
+    if (parts.setBodyKey(bodyKey)) setFitsVersion((v) => v + 1);
+  }, [parts, bodyKey, shapeRig, appliedShape]);
 
   // Fits measured in the browser for this body (a reshaped body): its items are built again on them.
   const [fitsVersion, setFitsVersion] = useState(0);
+  const bodyKeyRef = useRef(bodyKey);
+  bodyKeyRef.current = bodyKey;
   useEffect(
     () =>
       onMeasuredFits((key) => {
-        if (key !== model.id) return;
+        if (key !== bodyKeyRef.current) return;
         parts.rebuildItems();
         setFitsVersion((v) => v + 1);
       }),
-    [parts, model.id],
+    [parts],
   );
 
   useLayoutEffect(() => {
@@ -132,7 +167,10 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   }, [parts, partsVersion, fitsVersion, attachments, limbs, invalidate]);
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
-  const probe = useMemo(() => createBodyProbe(root, binding, skinnedMeshes), [root, binding, skinnedMeshes]);
+  const probe = useMemo(() => {
+    void appliedShape;
+    return createBodyProbe(root, binding, skinnedMeshes);
+  }, [root, binding, skinnedMeshes, appliedShape]);
   // Collision capsules, fitted while the probe still has the skeleton at rest.
   const collision = useMemo(() => fitCollisionModel(probe), [probe]);
 
@@ -167,6 +205,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     };
     return registerFigureRuntime({
       bodyModelId: model.id,
+      bodyKey,
       measureFits: () => {
         // Read on the main thread (the live mesh, at rest), then fit off it.
         let input: ReturnType<typeof extractFitInput> | null = null;
@@ -248,7 +287,23 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         };
       },
     });
-  }, [binding, skinnedMeshes, root, parts, probe, collision, model.id, invalidate]);
+  }, [binding, skinnedMeshes, root, parts, probe, collision, model.id, bodyKey, invalidate]);
+
+  // A reshaped body without fits gets them measured in the browser (debounced: a slider drag fits once, at the end).
+  useEffect(() => {
+    if (hasStoredFits(bodyKey) || measuredFits(bodyKey)) return;
+    const timer = setTimeout(() => {
+      const runtime = getFigureRuntime();
+      if (!runtime?.measureFits || runtime.bodyKey !== bodyKey) return;
+      runtime
+        .measureFits()
+        .then((fits) => setMeasuredFits(bodyKey, { skull: fits.skull, garlands: fits.garlands, hairFall: fits.hairFall, hand: fits.hand }))
+        .catch(() => {
+          /* fits stay those of the base body; items still show */
+        });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [bodyKey, probe]);
 
   useEffect(() => {
     reportModelReady(binding.report);

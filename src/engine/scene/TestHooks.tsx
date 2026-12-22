@@ -10,6 +10,7 @@ import { HAND_POINTS } from '../../data/assets/catalogue';
 import { GARLAND_FITS } from '../../data/assets/garlandFits.data';
 import { HAIR_FALLS } from '../../data/assets/hairFalls.data';
 import { SKULL_FITS } from '../../data/assets/skullFits.data';
+import { measuredFits } from '../../data/assets/measuredFits';
 
 export interface AkritiE2EHooks {
   /** Client (CSS pixel) coordinates of a joint, or null if unknown/behind camera. */
@@ -30,6 +31,10 @@ export interface AkritiE2EHooks {
   fitInBrowser: () => Promise<{ skull: number; garlands: number; hair: number; grip: number; palm: number; tip: number; timings: Record<string, number>; ms: number }>;
   /** Milliseconds the last contact solve took on the main thread. */
   lastSolveMs: () => number;
+  /** World scale of an item's object (its size as seen), or null when it is not in the scene. */
+  attachmentWorldScale: (id: string) => number | null;
+  /** The displayed body's key (`<body>` or `<body>~<shape>`), and whether fits were measured for it in the browser. */
+  body: () => { key: string; measured: boolean } | null;
   /** Points the camera at a joint (moved by `shift`) from `offset` (world metres), for close-up audits. */
   lookAtJoint: (id: string, offset: [number, number, number], shift?: [number, number, number]) => boolean;
 }
@@ -91,6 +96,16 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         return { hex: `#${m.color.getHexString()}`, material: m.name, armsMatch: [...parts.rigs.values()].every((r) => r.mesh.material === m) };
       },
       lastSolveMs: () => solveTiming.lastMs,
+      attachmentWorldScale: (id) => {
+        const item = parts.items.get(id);
+        return item?.anchor.parent ? item.object.getWorldScale(new Vector3()).x : null;
+      },
+      body: () => {
+        const runtime = getFigureRuntime();
+        if (!runtime) return null;
+        const key = runtime.bodyKey ?? runtime.bodyModelId;
+        return { key, measured: !!measuredFits(key) };
+      },
       fitInBrowser: async () => {
         const runtime = getFigureRuntime();
         if (!runtime?.measureFits) throw new Error('No figure');

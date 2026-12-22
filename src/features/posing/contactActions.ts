@@ -5,6 +5,8 @@ import { useFigureStore } from '../../store/figureStore';
 import { amendLastStep } from '../../store/historyStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { Pose, Vec3 } from '../../types/pose';
+import type { BodyShape } from '../../types/bodyShape';
+import { bodyKeyOf } from '../../data/bodies/shapeParams';
 import { applyPoseData } from './poseActions';
 
 /**
@@ -16,7 +18,6 @@ import { applyPoseData } from './poseActions';
 
 const limits = () => useWorkspaceStore.getState().limitsEnabled;
 
-/** `joints` with `contacts` re-established on the figure's current body (unchanged when they already hold). */
 /** How long the last contact solve took (ms, main thread): read by the performance tests. */
 export const solveTiming = { lastMs: 0 };
 function timed<T>(fn: () => T): T {
@@ -28,9 +29,22 @@ function timed<T>(fn: () => T): T {
   }
 }
 
-export function solveOnFigure(joints: Pose, hips: Vec3, contacts: readonly Contact[] | undefined): Pose {
+/** The figure's current body key (body id, or `<id>~<shape>` when reshaped). */
+export const currentBodyKey = (): string => {
+  const s = useFigureStore.getState();
+  return bodyKeyOf(s.bodyModelId, s.shape);
+};
+
+/** The displayed body's runtime, if it is the one the store describes (not one still loading or reshaping). */
+const liveRuntime = (): FigureRuntime | null => {
   const runtime = getFigureRuntime();
-  if (!runtime || !contacts?.length || runtime.bodyModelId !== useFigureStore.getState().bodyModelId) return joints;
+  return runtime && (runtime.bodyKey ?? runtime.bodyModelId) === currentBodyKey() ? runtime : null;
+};
+
+/** `joints` with `contacts` re-established on the figure's current body (unchanged when they already hold). */
+export function solveOnFigure(joints: Pose, hips: Vec3, contacts: readonly Contact[] | undefined): Pose {
+  const runtime = liveRuntime();
+  if (!runtime || !contacts?.length) return joints;
   return runtime.withProbe((probe) => timed(() => solveContacts(probe, joints, hips, contacts, { limits: limits() })).joints);
 }
 
@@ -41,10 +55,22 @@ export function applyPreset(preset: PosePreset): void {
   applyPoseData({ joints: solveOnFigure(data.joints, hips, preset.contacts), hips }, { ground: preset.ground });
 }
 
-// ---- body switch -------------------------------------------------------------
+/** What the pose makes on the figure's body now (contacts, standing on the floor); null without a renderer. */
+export function measureFigureContacts(): { contacts: Contact[]; grounded: boolean } | null {
+  const runtime = liveRuntime();
+  if (!runtime) return null;
+  const s = useFigureStore.getState();
+  return runtime.withProbe((probe) => {
+    probe.set(s.pose, s.hips);
+    return { contacts: detectContacts(probe), grounded: Math.abs(probe.lowest()) < 0.01 };
+  });
+}
+
+// ---- body switch and reshaping -------------------------------------------------
 
 interface Carry {
-  bodyModelId: string;
+  /** The body key the contacts are re-established on. */
+  bodyKey: string;
   contacts: Contact[];
   grounded: boolean;
 }
@@ -57,26 +83,36 @@ let unsubscribe: (() => void) | null = null;
  * standing on the floor), to re-establish on `nextBodyModelId` once it loads.
  */
 export function carryContactsTo(nextBodyModelId: string): void {
-  const runtime = getFigureRuntime();
+  carry(bodyKeyOf(nextBodyModelId, useFigureStore.getState().shape));
+}
+
+/** As `carryContactsTo`, for a change of body shape (sculpting). */
+export function carryContactsToShape(next: BodyShape | null): void {
+  carry(bodyKeyOf(useFigureStore.getState().bodyModelId, next));
+}
+
+function carry(nextKey: string): void {
+  const runtime = liveRuntime();
   const s = useFigureStore.getState();
-  if (!runtime || runtime.bodyModelId !== s.bodyModelId) {
-    pending = null;
+  if (!runtime) {
+    // Mid-drag the displayed body may lag a step: keep the contacts found on the last settled body.
+    if (pending) pending = { ...pending, bodyKey: nextKey };
     return;
   }
   const measured = runtime.withProbe((probe) => {
     probe.set(s.pose, s.hips);
-    return { contacts: detectContacts(probe), lowest: probe.lowest() };
+    return { contacts: detectContacts(probe), grounded: Math.abs(probe.lowest()) < 0.01 };
   });
-  pending = { bodyModelId: nextBodyModelId, contacts: measured.contacts, grounded: Math.abs(measured.lowest) < 0.01 };
+  pending = { bodyKey: nextKey, ...measured };
   unsubscribe ??= onFigureRuntime(resolvePending);
 }
 
 function resolvePending(runtime: FigureRuntime): void {
   const carry = pending;
-  if (!carry || runtime.bodyModelId !== carry.bodyModelId) return;
+  if (!carry || (runtime.bodyKey ?? runtime.bodyModelId) !== carry.bodyKey) return;
   pending = null;
   const s = useFigureStore.getState();
-  if (s.bodyModelId !== carry.bodyModelId) return;
+  if (currentBodyKey() !== carry.bodyKey) return;
   const joints = carry.contacts.length
     ? runtime.withProbe((probe) => timed(() => solveContacts(probe, s.pose, s.hips, carry.contacts, { limits: limits() })).joints)
     : s.pose;
@@ -86,6 +122,6 @@ function resolvePending(runtime: FigureRuntime): void {
     if (Number.isFinite(y)) hips = [s.hips[0], Math.round(y * 1e4) / 1e4, s.hips[2]];
   }
   if (joints === s.pose && hips === s.hips) return;
-  // Part of the body switch: one undo step reverts both.
+  // Part of the body switch or reshape: one undo step reverts both.
   amendLastStep(() => useFigureStore.getState().setPoseData({ joints, hips }));
 }

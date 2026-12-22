@@ -17,7 +17,7 @@ export type GizmoPlacement = 'corner' | 'body';
 export type FigureGizmoMode = 'translate' | 'rotate';
 /** Item gizmo: move, rotate or resize (uniform). */
 export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
-export type LibraryTab = 'poses' | 'mudras' | 'arms' | 'items';
+export type LibraryTab = 'poses' | 'mudras' | 'arms' | 'items' | 'body';
 
 /** A joint of the base rig (no `limbId`) or of an additional arm; the whole figure; or an attached item. */
 export type Selection =

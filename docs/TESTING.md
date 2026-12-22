@@ -10,6 +10,69 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 5.5 coverage (body types & sculpting)
+
+- `src/engine/rigging/bodyShape.test.ts` (node, real meshes, both bodies).
+  At both ends of every slider:
+  - the body visibly changes;
+  - no triangle turns over (< 0.05 % of the mesh, measured against the stock
+    triangles);
+  - the feet stay on the floor (2 mm).
+
+  Also:
+  - every body type keeps every bone's orientation for a pose;
+  - each type is visibly different;
+  - ājānubāhu fingertips reach the kneecaps with the arms hanging;
+  - shapes apply idempotently, and the stock shape restores the loaded body
+    exactly.
+- `src/engine/posing/contacts.test.ts` → "contacts on sculpted bodies":
+  prayer, tree, sitting, kneeling and the chin mudra are re-made at slider
+  extremes (short/long arms, big hands, short/long legs, big head, heavy,
+  muscular and broad, thin and small) and on every body type of both bodies.
+- `src/engine/fitting/fitBody.test.ts` → "fitting sculpted bodies":
+  - garlands stay clear of the reshaped skin;
+  - hair stays outside it;
+  - the flower garland moves out with a heavier chest.
+- `src/features/figures/bodyShape.test.ts`:
+  - value normalisation and body keys;
+  - every type and iconographic proportion is in range and sourced;
+  - a slider drag is one undo step, separate from pose edits;
+  - types replace and proportions add;
+  - gendered types;
+  - no empty steps;
+  - project v5 round-trip;
+  - v4 files open with the stock body;
+  - invalid shapes rejected;
+  - the `akriti.bodies` file round-trips and rejects bad input.
+- `src/features/figures/modularFigure.test.ts`: pose files v3 carry
+  validated contacts; v1/v2 pose files still load.
+- `e2e/phase55.spec.ts`:
+  - body type and height slider: the pose is unchanged, the head rises, fits
+    are measured in the browser, the slider and the type are separate undo
+    steps, and the shape survives a reload;
+  - extra arms lengthen with the arm slider, and a held trishul keeps its
+    world size with bigger hands;
+  - prayer palms meet on a long-armed body and are re-made after a further
+    sculpt;
+  - ājānubāhu, reset, and My bodies (save, re-apply, delete);
+  - touch: a type and a slider from the bottom sheet.
+- `npm run audit:bodies` (dev server running) renders every preset on every
+  body type of both bodies, wearing a crown, jata and mala and holding a
+  trishul (front and ¾). `npm run thumbs:bodies` re-renders the body-type
+  thumbnails.
+
+## Manual happy path (Phase 5.5)
+
+1. Library → Body. Pick Heavy, then switch to the feminine body and pick
+   Elder.
+2. Raise Muscle: arms, Head size and Hand size.
+3. Poses → Yoga → Prayer: the palms meet. Items → crown, jata, trishul and a
+   flower garland: the crown and hair sit on the bigger head, the trishul in
+   the bigger fist, the garland over the chest.
+4. Body → My bodies: save it as "Elder sage". Reset body, then apply "Elder
+   sage" again.
+5. Reload: the body, pose and items are as they were.
+
 ## Phase 5 coverage (accessory & object studio)
 
 - `src/data/assets/itemFits.test.ts` (node, real meshes, both bodies):

@@ -15,7 +15,9 @@
     "test:e2e": "playwright test",
     "assets:prepare": "node scripts/prepare-assets.mjs",
     "audit:presets": "node scripts/audit-presets.mjs",
-    "audit:items": "node scripts/audit-items.mjs"
+    "audit:items": "node scripts/audit-items.mjs",
+    "audit:bodies": "node scripts/audit-bodies.mjs",
+    "thumbs:bodies": "node scripts/render-body-thumbs.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

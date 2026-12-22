@@ -187,7 +187,12 @@ base body. They are runtime only: a project stores the body, never its fits.
 **Contacts** (Phase 5.3, `types/contact.ts`): presets and mudras may declare
 what must touch: `palms`, `palm-on`, `sole-on`, `tips`, `foot-flat`,
 `knee-down`. They are data on the preset, not on the project; the project
-stores the solved joint angles, so it reopens identically.
+stores the solved joint angles, so it reopens identically. Pose files (v3)
+carry the contacts measured on their source body.
+
+Fit data hangs from a bone (spine3 for garlands, the head, the hand) and is
+stored in that bone's units: measurements are divided by the bone's shape
+size, so a resized head keeps its stored skull fit valid.
 
 **Workspace preferences** in LocalStorage: `akriti.theme` and
 `akriti.gizmoPlacement` (`corner` | `body`: where the joint rotation handle
@@ -220,16 +225,17 @@ interface CameraState { position: [x, y, z]; target: [x, y, z] }
 Written to `workspaceStore.camera` when camera motion settles; saved with the
 project and restored exactly on open.
 
-## Project document (`akriti.project`, version 4)
+## Project document (`akriti.project`, version 5)
 
 ```jsonc
 {
-  "format": "akriti.project", "version": 4,
+  "format": "akriti.project", "version": 5,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
   "figures": [{                          // exactly one until Phase 6
     "id": "uuid", "bodyModelId": "ubc-male",
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
+    "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
     "transform": { "position": [0,0,0], "rotation": [0,30,0] },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
@@ -254,6 +260,7 @@ models. See [ADR 0006](decisions/0006-project-format-and-persistence.md).
 upgraded on read by adding empty arrays (`PROJECT_MIGRATIONS[1]`). v2 (Phase 3–4)
 files have no `scene.objects`; `PROJECT_MIGRATIONS[2]` adds an empty list.
 v3 (Phase 5) files have no `skin`; `PROJECT_MIGRATIONS[3]` sets it to `null`.
+v4 (Phase 5.3) files have no `shape`; `PROJECT_MIGRATIONS[4]` sets it to `null`.
 
 **Skin colour** (`figure.skin`): `null` means none chosen (neutral clay, or
 the body's own texture). `natural` holds a tone from 0 (deep ebony) to 1
@@ -261,14 +268,53 @@ the body's own texture). `natural` holds a tone from 0 (deep ebony) to 1
 stops blended in OKLab). `custom` holds any sRGB colour as `#rrggbb`. Skin
 colour is part of the composition: it is undoable and saved per figure.
 
-## Pose document (`akriti.pose`, version 2)
+**Body shape** (`figure.shape`, Phase 5.5, [ADR 0012](decisions/0012-body-shape-engine.md)):
+`null` is the stock body. Otherwise `values` holds the shape sliders that
+differ from their default, and `type` names the built-in body type it started
+from (`null` for a custom or saved shape; informational only). Sliders
+(`src/data/bodies/shapeParams.ts`):
+
+| Id | Range | Default | What |
+|----|-------|---------|------|
+| `height` | 0.85–1.15 | 1 | whole body, uniformly |
+| `headSize` | 0.8–1.3 | 1 | head (hair and crowns follow) |
+| `neckLength` | 0.75–1.4 | 1 | neck |
+| `shoulderWidth` | 0.85–1.25 | 1 | collarbones |
+| `chest`, `waist` | −1–1 | 0 | narrower ↔ broader / slimmer ↔ thicker |
+| `hipWidth` | 0.92–1.25 | 1 | hip joints apart, pelvis filled out |
+| `armLength` | 0.85–1.35 | 1 | upper arm and forearm (extra arms follow) |
+| `handSize` | 0.8–1.4 | 1 | hands (held items keep their size) |
+| `legLength` | 0.85–1.2 | 1 | thigh and shin |
+| `footSize` | 0.85–1.3 | 1 | feet |
+| `muscleArms`, `muscleTorso`, `muscleLegs` | −0.5–1 | 0 | muscle |
+| `weight` | −0.6–1 | 0 | thinner ↔ heavier |
+| `belly` | 0–1 | 0 | belly |
+
+Values are clamped and rounded to 0.001 on every write, and values at their
+default are dropped, so equal shapes compare equal. A shape is plain data:
+the rig and the pose are never changed by it. It is undoable and saved per
+figure.
+
+**Body types** (`src/data/bodies/bodyTypes.ts`) are bundled shapes, with
+common values and per-gender overrides (masculine for `ubc-male`, feminine for
+`ubc-female`). **Iconographic proportions** (`iconographic.ts`) are values
+added on top of the current shape, each with its source.
+
+## Pose document (`akriti.pose`, version 3)
 
 ```jsonc
-{ "format": "akriti.pose", "version": 2, "rig": "akriti.canonical.v1",
-  "name": "Front kick", "sourceBodyModelId": "ubc-male",
+{ "format": "akriti.pose", "version": 3, "rig": "akriti.canonical.v1",
+  "name": "Prayer", "sourceBodyModelId": "ubc-male",
   "pose": { "joints": { … }, "hips": [0, 0.018, 0] },
-  "limbPoses": { "uuid-a": { "forearm.L": { … } } } }   // optional: extra-arm poses by limb id
+  "limbPoses": { "uuid-a": { "forearm.L": { … } } },   // optional: extra-arm poses by limb id
+  "contacts": [{ "kind": "palms" }, { "kind": "foot-flat", "side": "L" }],  // optional (v3)
+  "grounded": true }                                                        // optional (v3)
 ```
+A pose file carries no body shape. Since v3 it carries the contacts the pose
+made on its source body, as measured when it was exported. On import they are
+re-established on the figure's own body (whatever its base body and shape),
+and a pose that stood on the floor is applied grounded. v1 and v2 files have
+no contacts and apply their values unchanged.
 On import, `limbPoses` apply to arms with the same id. A pose for an arm on
 the other side is mirrored onto it, and poses for arms the figure doesn't have
 are skipped with a notice. v1 pose files load unchanged.
@@ -313,11 +359,24 @@ id, so a hand edited after applying a mudra saves exactly as shown.
 Shapes may only contain wrist, finger and thumb joints. Importing skips hands
 whose id is already present.
 
+## Saved body (`akriti.bodies`, version 1)
+
+```jsonc
+{ "format": "akriti.bodies", "version": 1,
+  "bodies": [{ "id": "…", "name": "Tall sage", "createdAt": "…",
+               "shape": { "type": null, "values": { "height": 1.1, "weight": -0.3 } } }] }
+```
+
+A saved body is slider values only, so it applies to either base body.
+Values are validated against the slider ranges. Importing skips bodies whose
+id is already present.
+
 ## Storage
 
 | Where | What |
 |---|---|
 | IndexedDB `akriti` → `projects` (key `id`) | full project documents (validated before every write) |
 | IndexedDB `akriti` → `hands` (key `id`, since DB version 2) | saved hand configurations ("My hands") |
+| IndexedDB `akriti` → `bodies` (key `id`, since DB version 3) | saved body shapes ("My bodies") |
 | LocalStorage `akriti.theme` | theme preference |
 | LocalStorage `akriti.lastProjectId` | project to reopen after a refresh |

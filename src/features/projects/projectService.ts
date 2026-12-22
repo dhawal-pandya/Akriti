@@ -8,6 +8,7 @@ import { showNotice, useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { downloadJson, fileStem } from '../../export/download';
 import { warnAboutMissingAssets } from '../accessories/attachmentActions';
+import { solveOnFigure } from '../posing/contactActions';
 import { applyPoseData } from '../posing/poseActions';
 import { blankProject, capturePose, captureProject, createId, loadIntoStores, nowIso } from './projectDocument';
 
@@ -132,7 +133,8 @@ function installAutosave() {
       s.limbs !== prev.limbs ||
       s.attachments !== prev.attachments ||
       s.sceneObjects !== prev.sceneObjects ||
-      s.skin !== prev.skin
+      s.skin !== prev.skin ||
+      s.shape !== prev.shape
     )
       markDirty(true);
   });
@@ -292,7 +294,9 @@ export async function importProjectText(text: string): Promise<boolean> {
 export function importPoseText(text: string): boolean {
   try {
     const doc = parsePoseDocument(parseJsonText(text));
-    const skipped = applyPoseData(doc.pose, { limbPoses: doc.limbPoses });
+    // Contacts the pose made on its source body are re-made on this figure's body.
+    const joints = solveOnFigure(doc.pose.joints, doc.pose.hips, doc.contacts);
+    const skipped = applyPoseData({ joints, hips: doc.pose.hips }, { limbPoses: doc.limbPoses, ground: doc.grounded });
     const name = doc.name ? `pose “${doc.name}”` : 'pose';
     showNotice(
       'info',

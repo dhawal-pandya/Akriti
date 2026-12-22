@@ -3,13 +3,15 @@
  * versioned schema upgrades in `upgrade()`. Records are plain JSON-compatible
  * objects:
  *  - v1 `projects`: project documents keyed by project id;
- *  - v2 `hands`: the user's saved hand configurations keyed by id.
+ *  - v2 `hands`: the user's saved hand configurations keyed by id;
+ *  - v3 `bodies`: the user's saved body shapes ("My bodies") keyed by id.
  */
 
 export const DB_NAME = 'akriti';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 export const PROJECTS_STORE = 'projects';
 export const HANDS_STORE = 'hands';
+export const BODIES_STORE = 'bodies';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -20,6 +22,9 @@ function upgrade(db: IDBDatabase, oldVersion: number) {
   }
   if (oldVersion < 2) {
     db.createObjectStore(HANDS_STORE, { keyPath: 'id' });
+  }
+  if (oldVersion < 3) {
+    db.createObjectStore(BODIES_STORE, { keyPath: 'id' });
   }
 }
 

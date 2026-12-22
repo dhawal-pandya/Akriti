@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import type { BodyShape } from '../types/bodyShape';
+import { normaliseShape, sameShape } from '../data/bodies/shapeParams';
 import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
@@ -27,12 +29,15 @@ interface FigureState {
   sceneObjects: SceneObject[];
   /** Skin colour; null = neutral clay / the body's own texture. */
   skin: SkinColour | null;
+  /** Body shape on top of the base body (Phase 5.5); null = the stock body. */
+  shape: BodyShape | null;
   modelStatus: ModelStatus;
   modelError: string | null;
   rigReport: RigReport | null;
 
   setBodyModel: (id: string) => void;
   setSkin: (skin: SkinColour | null) => void;
+  setShape: (shape: BodyShape | null) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
   setPoseData: (data: PoseData) => void;
@@ -75,6 +80,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   attachments: [],
   sceneObjects: [],
   skin: null,
+  shape: null,
   modelStatus: 'loading',
   modelError: null,
   rigReport: null,
@@ -82,6 +88,10 @@ export const useFigureStore = create<FigureState>()((set) => ({
   setSkin: (skin) => {
     const next = normaliseSkin(skin);
     set((s) => (JSON.stringify(s.skin) === JSON.stringify(next) ? s : { skin: next }));
+  },
+  setShape: (shape) => {
+    const next = normaliseShape(shape);
+    set((s) => (sameShape(s.shape, next) ? s : { shape: next }));
   },
   setBodyModel: (id) => {
     if (!getBodyModel(id)) throw new Error(`Unknown body model: ${id}`);

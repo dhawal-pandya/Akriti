@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ASSET_MAP, ASSETS, defaultTransform } from '../../data/assets/catalogue';
 import { PROCEDURAL_BUILDERS, instantiateAsset } from '../../engine/attachments/proceduralAssets';
 import { DocumentError, parseJsonText, parsePoseDocument, parseProjectDocument } from '../../persistence/migrations';
-import { CANONICAL_RIG_ID, POSE_FORMAT, PROJECT_FORMAT, PROJECT_VERSION } from '../../persistence/schemas';
+import { CANONICAL_RIG_ID, POSE_VERSION, POSE_FORMAT, PROJECT_FORMAT, PROJECT_VERSION } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
 import { useProjectStore } from '../../store/projectStore';
 import { clearHistory, redo, undo } from '../../store/historyStore';
@@ -224,9 +224,24 @@ describe('project format v2', () => {
 
   it('pose files carry extra-arm poses; v1 pose files still load', () => {
     const v1 = { format: POSE_FORMAT, version: 1, rig: CANONICAL_RIG_ID, pose: { joints: {}, hips: [0, 0, 0] } };
-    expect(parsePoseDocument(v1).version).toBe(2);
+    expect(parsePoseDocument(v1).version).toBe(POSE_VERSION);
     const v2 = { ...v1, version: 2, limbPoses: { a1: { 'forearm.L': { x: 0, y: 10, z: 0 } } } };
     expect(parsePoseDocument(v2).limbPoses).toEqual(v2.limbPoses);
+    expect(parsePoseDocument(v2).contacts).toBeUndefined();
+  });
+
+  it('pose files (v3) carry the contacts the pose made, validated', () => {
+    const v3 = {
+      format: POSE_FORMAT,
+      version: 3,
+      rig: CANONICAL_RIG_ID,
+      pose: { joints: {}, hips: [0, 0, 0] },
+      contacts: [{ kind: 'palms' }, { kind: 'sole-on', side: 'L', on: ['thigh.R'] }, { kind: 'tips', side: 'R', a: 'thumb', b: 'index' }],
+      grounded: true,
+    };
+    expect(parsePoseDocument(v3).contacts).toEqual(v3.contacts);
+    expect(() => parsePoseDocument({ ...v3, contacts: [{ kind: 'hug' }] })).toThrow();
+    expect(() => parsePoseDocument({ ...v3, contacts: [{ kind: 'tips', side: 'X', a: 'thumb', b: 'index' }] })).toThrow();
   });
 
   it('labels joints of extra arms by arm number', () => {

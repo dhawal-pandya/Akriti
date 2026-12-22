@@ -4,6 +4,7 @@ import { useFigureStore } from '../../store/figureStore';
 import { useProjectStore } from '../../store/projectStore';
 import { DEFAULT_CAMERA, useWorkspaceStore } from '../../store/workspaceStore';
 import { IDENTITY_TRANSFORM } from '../../types/figure';
+import { measureFigureContacts } from '../posing/contactActions';
 import { plainPose } from '../posing/poseOps';
 
 /**
@@ -35,6 +36,7 @@ export function captureProject(): ProjectDocument {
         id: p.figureId,
         bodyModelId: f.bodyModelId,
         skin: structuredClone(f.skin),
+        shape: structuredClone(f.shape),
         transform: structuredClone(f.transform),
         pose: { joints: plainPose(f.pose), hips: [...f.hips] },
         limbs: f.limbs.map((l) => ({ ...structuredClone(l), pose: plainPose(l.pose) })),
@@ -56,7 +58,7 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     name,
     createdAt: t,
     updatedAt: t,
-    figures: [{ id: createId(), bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [] }],
+    figures: [{ id: createId(), bodyModelId: DEFAULT_BODY_MODEL_ID, skin: null, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [] }],
     scene: { showGrid: true, materialMode: 'clay', objects: [] },
     camera: structuredClone(DEFAULT_CAMERA),
   };
@@ -78,6 +80,7 @@ export function loadIntoStores(doc: ProjectDocument, options: { persisted: boole
     attachments: structuredClone(figure.attachments),
     sceneObjects: structuredClone(doc.scene.objects),
     skin: structuredClone(figure.skin),
+    shape: structuredClone(figure.shape),
   });
   const w = useWorkspaceStore.getState();
   useWorkspaceStore.setState({ showGrid: doc.scene.showGrid, materialMode: doc.scene.materialMode, selection: null });
@@ -97,6 +100,7 @@ export function loadIntoStores(doc: ProjectDocument, options: { persisted: boole
 
 export function capturePose(): PoseDocument {
   const f = useFigureStore.getState();
+  const measured = measureFigureContacts();
   return {
     format: POSE_FORMAT,
     version: POSE_VERSION,
@@ -105,5 +109,7 @@ export function capturePose(): PoseDocument {
     sourceBodyModelId: f.bodyModelId,
     pose: { joints: plainPose(f.pose), hips: [...f.hips] },
     ...(f.limbs.length ? { limbPoses: Object.fromEntries(f.limbs.map((l) => [l.id, plainPose(l.pose)])) } : {}),
+    // Measured on the displayed body, so the pose can re-make them on another body.
+    ...(measured ? { contacts: measured.contacts, grounded: measured.grounded } : {}),
   };
 }

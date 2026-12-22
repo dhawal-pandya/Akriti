@@ -53,7 +53,7 @@ export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: rea
       garlands[kind] = drapeTo(skin, neck, bottomY, radius).points.flatMap((p) => [mm(p.x), mm(p.y), mm(p.z)]);
     }
   lap('garlands');
-  const hairFall = skin && want('hair') ? drapeHair(skin, head, options.skull ?? skull, HAIR_FALL_EXTRA).map((s) => s.flatMap((p) => [mm(p.x), mm(p.y), mm(p.z)])) : [];
+  const hairFall = skin && want('hair') ? drapeHair(skin, head, options.skull ?? skull, HAIR_FALL_EXTRA, input.headScale).map((s) => s.flatMap((p) => [mm(p.x), mm(p.y), mm(p.z)])) : [];
   lap('hair');
   const hand = measureHandPoints(input.hand);
   lap('hand');

@@ -2,6 +2,7 @@ import {
   Bone,
   BufferAttribute,
   BufferGeometry,
+  type InterleavedBufferAttribute,
   Float32BufferAttribute,
   Matrix4,
   Mesh,
@@ -171,6 +172,20 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
     });
     if (top.length === 0) outW[i * 4] = 1;
   });
+  // Generated shape morphs (Phase 5.5) come along, so an extra arm takes the body's muscle and weight.
+  for (const [name, list] of Object.entries(geo.morphAttributes) as [keyof BufferGeometry['morphAttributes'], (BufferAttribute | InterleavedBufferAttribute)[]][]) {
+    out.morphAttributes[name] = list.map((a) => {
+      const size = a.itemSize;
+      const arr = new Float32Array(sourceIndex.length * size);
+      sourceIndex.forEach((src, i) => {
+        for (let k = 0; k < size; k++) arr[i * size + k] = a.getComponent(src, k);
+      });
+      const copy = new Float32BufferAttribute(arr, size);
+      copy.name = a.name;
+      return copy;
+    });
+  }
+  out.morphTargetsRelative = geo.morphTargetsRelative;
   out.setAttribute('skinIndex', new Uint16BufferAttribute(outIdx, 4));
   out.setAttribute('skinWeight', new Float32BufferAttribute(outW, 4));
   out.setIndex(triangles);
@@ -374,6 +389,25 @@ export class LimbRig {
     const i = this.template.bones.findIndex((b) => b.id === id);
     if (i < 0) return null;
     return { bone: this.bones[i]!, P: this.template.bones[i]!.P, anchor: this.anchors.get(id)! };
+  }
+
+  /**
+   * Follows the body's arm sculpt (Phase 5.5): arm length moves the elbow and
+   * wrist along their bones, hand size scales the hand, and the mass morphs
+   * match the body. The arm's own length scale (attach.scale) stays separate.
+   */
+  setShape(armLength: number, handSize: number, influences: Record<string, number> | null): void {
+    this.template.bones.forEach((b, i) => {
+      const bone = this.bones[i]!;
+      const base = b.id?.replace(/\.(L|R)$/, '');
+      bone.position.copy(b.position);
+      bone.scale.copy(b.scale);
+      if (base === 'forearm' || base === 'hand') bone.position.multiplyScalar(armLength);
+      if (base === 'hand') bone.scale.multiplyScalar(handSize);
+    });
+    const dict = this.mesh.morphTargetDictionary;
+    const inf = this.mesh.morphTargetInfluences;
+    if (dict && inf && influences) for (const [name, i] of Object.entries(dict)) if (name.startsWith('akriti:')) inf[i] = influences[name.slice(7)] ?? 0;
   }
 
   setVisible(visible: boolean): void {

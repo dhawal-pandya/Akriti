@@ -127,6 +127,41 @@ FigureModel ─► FigureParts (engine/scene/figureParts.ts)
   `liveView.ts`, redrawn after each main frame). Its rotate gizmo writes
   through `setJoint`, like the sliders.
 
+## Body shape (Phase 5.5)
+
+[ADR 0012](decisions/0012-body-shape-engine.md). `figure.shape` (slider
+values) is projected onto the loaded skeleton and mesh by
+`engine/rigging/bodyShape.ts`. It never changes the rig or a joint angle.
+
+- **Sizes** scale a bone uniformly (pelvis for height, head, hands, feet), so
+  everything below it grows with it.
+- **Lengths** move a joint along its parent bone (neck, collarbones, upper
+  arm, forearm, thigh, shin). Hip width moves the hip joints sideways in
+  figure space.
+- **Morphs** are generated once per mesh, when the body loads, from the skin
+  weights:
+  - mass (muscle, weight, belly, chest, waist, hips) along smoothed normals,
+    faded round the crotch;
+  - stretch: as a length slider moves a segment's end joint, the segment's
+    skin follows in proportion to how far along it lies.
+  They are relative morph targets on the GPU.
+- **Grounding:** after a change the rest pose is re-grounded by moving the
+  hips' rest height.
+
+`FigureModel` applies the shape during render (before the pose effect), then:
+
+- extra arms take the arm length, hand size and mass morphs
+  (`LimbRig.setShape`);
+- held items divide their scale by the hand's cumulative size, so they keep
+  their real size;
+- the figure's **body key** (`<body>~<shape>`) changes. Fits for an unseen
+  key are measured in the Web Worker (debounced 400 ms) and the items rebuild.
+
+`shapeActions.ts` carries the pose's contacts to the new body key before each
+change. They are re-solved when the reshaped body is live, in the same undo
+step. Sculpting is its own undo step: the history store puts a boundary
+between shape and non-shape changes.
+
 ## Source layout
 
 ```
@@ -138,9 +173,9 @@ src/
 │   ├── dialogs/         ProjectsDialog
 │   ├── layout/          TopBar, WorkspaceViewport, ViewportControls, ViewportStatus, ModeSwitch, ViewsMenu
 │   └── panels/          InspectorPanel, JointInspector (+ hips, arm mount), ArmMountControls, AttachmentInspector,
-│                        FigureInspector, JointList (+ extra arms), RigInfo, LibraryPanel (Poses / Arms / Items tabs)
+│                        FigureInspector, JointList (+ extra arms), RigInfo, LibraryPanel (Poses / Mudras / Arms / Items / Body tabs), BodyTab
 ├── features/
-│   ├── figures/         limbActions (extra arms), labels
+│   ├── figures/         limbActions (extra arms), shapeActions (sculpting), bodyLibrary ("My bodies"), labels
 │   ├── accessories/     attachmentActions (items)
 │   ├── posing/          poseActions (every edit path), poseOps (pure: mirror, copy limb)
 │   └── projects/        projectDocument, projectService (autosave, lifecycle, import/export)
@@ -151,7 +186,7 @@ src/
 │   ├── picking/         jointPicking.ts (skin weights → canonical joint)
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
-│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig (pure three.js)
+│   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig, bodyProbe, bodyShape (pure three.js)
 │   ├── attachments/     proceduralAssets (asset geometry builders, shared materials)
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
@@ -159,10 +194,13 @@ src/
 ├── store/               figureStore, workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
 │   ├── models/          body model catalogue (+ licence metadata)
+│   ├── bodies/          shapeParams (sliders), bodyTypes, iconographic (with sources)
 │   ├── assets/          catalogue.ts: attachable assets (hair, headwear, held objects)
 │   └── presets/         poses.ts: 27 pose presets in 6 categories; handShapes.ts
 └── types/               pose.ts, figure.ts
 scripts/prepare-assets.mjs   source glTF → optimised GLB
+scripts/audit-*.mjs          contact-sheet audits (presets, items, body types)
+scripts/render-body-thumbs.mjs  body-type thumbnails → public/thumbs/bodies/
 public/models/               committed, optimised GLBs
 e2e/                         Playwright specs
 docs/                        this documentation + ADRs

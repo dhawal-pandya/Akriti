@@ -10,7 +10,9 @@ import { BODY_MODELS } from '../../data/models/bodyModels';
 import { MUDRA_MAP, mudraVariant } from '../../data/mudras/mudras';
 import { shapeOnSide } from '../../data/presets/handShapes';
 import { POSE_PRESET_MAP, POSE_PRESETS, presetPoseData } from '../../data/presets/poses';
-import { buildLab, loadLab, type Lab } from '../../test/rigLab';
+import { BODY_TYPES, bodyTypeValues, genderOf } from '../../data/bodies/bodyTypes';
+import { buildLab, buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
+import type { ShapeValues } from '../../types/bodyShape';
 import type { Contact } from '../../types/contact';
 import type { Pose } from '../../types/pose';
 import { CONTACT_TOLERANCE, contactError, detectContacts, solveContacts } from './contacts';
@@ -119,4 +121,39 @@ describe('detecting contacts (carried over when switching body)', () => {
     expect(detect('everyday.sitting')).toEqual(expect.arrayContaining([{ kind: 'palm-on', side: 'L', on: ['thigh.L'] }]));
     expect(detect('athletic.running').filter((c) => c.kind === 'palms' || c.kind === 'palm-on')).toEqual([]);
   });
+});
+
+describe('contacts on sculpted bodies (Phase 5.5)', () => {
+  const SHAPES: [string, ShapeValues][] = [
+    ['short arms', { armLength: 0.85 }],
+    ['long arms, big hands', { armLength: 1.35, handSize: 1.4 }],
+    ['short legs', { legLength: 0.85 }],
+    ['long legs, big feet', { legLength: 1.2, footSize: 1.3 }],
+    ['big head, long neck', { headSize: 1.3, neckLength: 1.4 }],
+    ['heavy', { weight: 1, belly: 1, waist: 1 }],
+    ['muscular, broad', { muscleArms: 1, muscleTorso: 1, muscleLegs: 1, shoulderWidth: 1.25, hipWidth: 1.25 }],
+    ['thin, small', { weight: -0.6, height: 0.85, shoulderWidth: 0.85 }],
+  ];
+  const shapesFor = (body: string): [string, ShapeValues][] => [
+    ...SHAPES,
+    ...BODY_TYPES.filter((t) => t.id !== 'superhero').map((t) => [`type ${t.id}`, bodyTypeValues(t, genderOf(body))] as [string, ShapeValues]),
+  ];
+  const PRESETS = ['yoga.prayer', 'yoga.tree', 'everyday.sitting', 'everyday.kneeling'];
+
+  it.each(BODIES)('presets and the chin mudra are re-established on sculpted %s bodies', async (body) => {
+    const { reshape } = await buildShapedLab(body);
+    for (const [label, values] of shapesFor(body)) {
+      const lab = reshape(values);
+      for (const id of PRESETS) {
+        solvePreset(lab, id, body);
+        expectHold(lab, POSE_PRESET_MAP.get(id)!.contacts!, `${id} on ${body} (${label})`);
+      }
+      const v = mudraVariant(MUDRA_MAP.get('chin')!, body);
+      const contacts: Contact[] = MUDRA_MAP.get('chin')!.contacts!.map((c) => ({ ...(c as { kind: 'tips'; a: 'thumb'; b: 'index' }), side: 'R' }));
+      const r = solveContacts(lab, { ...shapeOnSide(v.shape, 'R') }, [0, 0, 0], contacts, { limits: true });
+      lab.set(r.joints, [0, 0, 0]);
+      expectHold(lab, contacts, `chin R on ${body} (${label})`);
+    }
+    reshape({});
+  }, 300_000);
 });

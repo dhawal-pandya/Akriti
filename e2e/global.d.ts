@@ -12,6 +12,8 @@ interface AkritiE2EHooks {
   /** Milliseconds the last contact solve took on the main thread. */
   lastSolveMs: () => number;
   lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
+  attachmentWorldScale: (id: string) => number | null;
+  body: () => { key: string; measured: boolean } | null;
 }
 
 interface Window {

@@ -49,3 +49,29 @@ export async function buildLab(bodyId: string, adjust?: (binding: import('../eng
   const meshes = findSkinnedMeshes(root);
   return Object.assign(createBodyProbe(root, binding, meshes), { bodyId, root });
 }
+
+/**
+ * A private lab whose body can be reshaped (Phase 5.5): `reshape(values)`
+ * applies a shape with the app's shape engine and returns a fresh probe of
+ * the reshaped body (the skeleton left at rest).
+ */
+export async function buildShapedLab(bodyId: string): Promise<{
+  rig: import('../engine/rigging/bodyShape').ShapeRig;
+  reshape: (values: import('../types/bodyShape').ShapeValues) => Lab;
+}> {
+  const { prepareShapeRig, applyBodyShape } = await import('../engine/rigging/bodyShape');
+  const model = getBodyModel(bodyId);
+  if (!model) throw new Error(`Unknown body ${bodyId}`);
+  const root = await loadSkeletonFromGlb(model.path, { meshes: true });
+  const binding = bindRig(root, UE_MANNEQUIN_MAPPING);
+  const meshes = findSkinnedMeshes(root);
+  const body = [...meshes].sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0] ?? null;
+  const rig = prepareShapeRig(root, binding, meshes, body);
+  return {
+    rig,
+    reshape(values) {
+      applyBodyShape(rig, values);
+      return Object.assign(createBodyProbe(root, binding, meshes), { bodyId, root });
+    },
+  };
+}

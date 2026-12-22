@@ -24,6 +24,8 @@ export interface FigureRuntime {
    * on the floor, keeping the hips' X/Z offset.
    */
   groundedHipsY: (pose: Pose, hips: Readonly<Vec3>) => number;
+  /** The body key fits are measured for: the body id, or `<id>~<shape>` when reshaped. */
+  bodyKey?: string;
   /**
    * The furthest a joint can turn from `from` towards `to` without pushing a
    * body part deeper into another (base joints, or an extra arm's with `limbId`).

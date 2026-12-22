@@ -1,4 +1,4 @@
-import { carryContactsTo } from '../posing/contactActions';
+import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
 import { cuppedHand, fingerJointIds, holdingHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
@@ -59,7 +59,7 @@ export function addAttachment(assetId: string, target?: JointRef): string | null
   if (!asset) return null;
   const to = target ?? chooseTarget(asset);
   if (!to) return null;
-  const item: Attachment = { id: createId(), assetId, target: { ...to }, transform: defaultTransform(asset, to.jointId, useFigureStore.getState().bodyModelId), visible: true };
+  const item: Attachment = { id: createId(), assetId, target: { ...to }, transform: defaultTransform(asset, to.jointId, currentBodyKey()), visible: true };
   asHistoryStep(() => {
     const store = useFigureStore.getState();
     if (asset.category === 'hair') {
@@ -97,7 +97,7 @@ export function retargetAttachment(id: string, target: JointRef): void {
   const a = useFigureStore.getState().attachments.find((x) => x.id === id);
   const asset = a && ASSET_MAP.get(a.assetId);
   if (!a) return;
-  const transform = asset ? defaultTransform(asset, target.jointId, useFigureStore.getState().bodyModelId) : a.transform;
+  const transform = asset ? defaultTransform(asset, target.jointId, currentBodyKey()) : a.transform;
   asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { target: { ...target }, transform }));
 }
 
@@ -174,7 +174,7 @@ export function resetAttachmentTransform(id: string): void {
     return;
   }
   const a = found.item;
-  asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { transform: defaultTransform(asset, a.target.jointId, useFigureStore.getState().bodyModelId) }));
+  asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { transform: defaultTransform(asset, a.target.jointId, currentBodyKey()) }));
 }
 
 /**
@@ -204,7 +204,7 @@ export function attachToJoint(id: string, target: JointRef): void {
     return;
   }
   const asset = ASSET_MAP.get(found.item.assetId);
-  const transform = asset ? defaultTransform(asset, target.jointId, useFigureStore.getState().bodyModelId) : found.item.transform;
+  const transform = asset ? defaultTransform(asset, target.jointId, currentBodyKey()) : found.item.transform;
   const item: Attachment = { id, assetId: found.item.assetId, target: { ...target }, transform, visible: found.item.visible };
   asHistoryStep(() => {
     const store = useFigureStore.getState();

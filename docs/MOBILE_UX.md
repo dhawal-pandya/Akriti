@@ -53,6 +53,12 @@ Undo and redo are always in the top bar. On phones, the body picker lives in
   catalogue by category. Tapping an asset adds it to the head, or to the
   selected arm's hand, otherwise the next free hand.
 
+- **Body** (Phase 5.5): body types as a two-column grid of thumbnailed
+  buttons, iconographic proportions with *Apply*, then the Proportions and
+  Muscle & weight sliders (each with − / + buttons for fine steps on touch),
+  and *My bodies*. Sculpting never needs the viewport, so it works the same in
+  the bottom sheet. The tab row scrolls sideways when it does not fit.
+
 Extra arms also appear in the inspector's joint list as their own sections
 ("Left arm 2": Shoulder / Elbow / Wrist), so every joint is reachable without
 precise taps.
