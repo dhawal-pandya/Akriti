@@ -148,8 +148,9 @@ values) is projected onto the loaded skeleton and mesh by
   figure space.
 - **Morphs** are generated once per mesh, when the body loads, from the skin
   weights:
-  - mass (muscle, weight, belly, chest, waist, hips) along smoothed normals,
-    faded round the crotch;
+  - mass (muscle overall and by area, weight, belly, chest, waist, hips) along
+    smoothed normals, faded round the crotch; bust and glutes round apexes
+    measured on the mesh (the front-most chest and back-most seat skin per side);
   - stretch: as a length slider moves a segment's end joint, the segment's
     skin follows in proportion to how far along it lies.
   They are relative morph targets on the GPU.

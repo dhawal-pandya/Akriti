@@ -5,7 +5,7 @@ import type { BodyShape, ShapeParamId, ShapeValues } from '../../types/bodyShape
  * move a joint along its parent bone; mass values blend shapes generated from
  * the mesh's skin weights. Ranges keep the mesh clean (tested at both ends).
  */
-export type ShapeGroup = 'proportions' | 'mass';
+export type ShapeGroup = 'proportions' | 'mass' | 'areas' | 'curves';
 
 export interface ShapeParam {
   id: ShapeParamId;
@@ -36,6 +36,16 @@ export const SHAPE_PARAMS: readonly ShapeParam[] = [
   { id: 'muscleLegs', label: 'Muscle: legs', group: 'mass', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
   { id: 'weight', label: 'Body weight', group: 'mass', min: -0.6, max: 1, default: 0, unit: 'amount', hint: 'Thinner ← → heavier' },
   { id: 'belly', label: 'Belly', group: 'mass', min: 0, max: 1, default: 0, unit: 'amount', hint: '' },
+  // Muscle by area (on top of the overall muscle sliders above).
+  { id: 'muscleShoulders', label: 'Shoulders (deltoids)', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'The round of the shoulder' },
+  { id: 'muscleUpperArms', label: 'Upper arms', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Biceps and triceps' },
+  { id: 'muscleForearms', label: 'Forearms', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
+  { id: 'muscleThighs', label: 'Thighs', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Quadriceps and hamstrings' },
+  { id: 'muscleCalves', label: 'Calves', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
+  { id: 'neckThickness', label: 'Neck thickness', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
+  // Curves.
+  { id: 'bust', label: 'Bust', group: 'curves', min: -0.6, max: 1.5, default: 0, unit: 'amount', hint: 'Smaller ← → fuller' },
+  { id: 'glutes', label: 'Glutes', group: 'curves', min: -0.6, max: 1.2, default: 0, unit: 'amount', hint: 'Flatter ← → fuller' },
 ];
 
 export const SHAPE_PARAM_MAP = new Map(SHAPE_PARAMS.map((p) => [p.id, p]));

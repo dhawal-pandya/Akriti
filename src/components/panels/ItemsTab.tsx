@@ -69,7 +69,7 @@ export function ItemsTab() {
         />
       </div>
       {!searching && <SubTabs label="Item kinds" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="items-section" />}
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {searching ? (
           results.length === 0 ? (
             <p className="text-sm text-fg-muted">No items match “{query}”.</p>

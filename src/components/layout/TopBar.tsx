@@ -26,8 +26,6 @@ export function SaveStatusText({ className = '' }: { className?: string }) {
 export function TopBar() {
   const theme = useWorkspaceStore((s) => s.theme);
   const toggleTheme = useWorkspaceStore((s) => s.toggleTheme);
-  const libraryOpen = useWorkspaceStore((s) => s.libraryOpen);
-  const setLibraryOpen = useWorkspaceStore((s) => s.setLibraryOpen);
   const settingsOpen = useWorkspaceStore((s) => s.settingsOpen);
   const openSettings = useWorkspaceStore((s) => s.openSettings);
   const projectName = useProjectStore((s) => s.name);
@@ -50,13 +48,6 @@ export function TopBar() {
           label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           onClick={toggleTheme}
           data-testid="theme-toggle"
-        />
-        <IconButton
-          icon="library"
-          label={libraryOpen ? 'Close library' : 'Open library (poses, hands, items, body, scene)'}
-          active={libraryOpen}
-          onClick={() => setLibraryOpen(!libraryOpen)}
-          data-testid="library-toggle"
         />
         <IconButton icon="settings" label="Settings" active={!!settingsOpen} onClick={() => openSettings()} data-testid="settings-toggle" />
       </div>

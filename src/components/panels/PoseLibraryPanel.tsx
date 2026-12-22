@@ -26,7 +26,7 @@ export function PosesTab() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Pose categories" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2 [scrollbar-width:none]">
+      <div role="tablist" aria-label="Pose categories" className="flex shrink-0 gap-1 touch-pan-y overflow-x-auto border-b border-line px-3 py-2 [scrollbar-width:none]">
         {POSE_CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -44,7 +44,7 @@ export function PosesTab() {
         ))}
       </div>
 
-      <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]" role="tabpanel">
+      <ul data-testid="pose-list" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]" role="tabpanel">
         {presets.map((p) => (
           <li key={p.id}>
             <button

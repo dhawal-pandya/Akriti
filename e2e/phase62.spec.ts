@@ -126,7 +126,7 @@ test.describe('Phase 6.2 — simpler workspace (desktop)', () => {
 
   test('Hands: a dance hasta, single fingers, and Dhyana', async ({ page }) => {
     const errors = await openApp(page);
-    await libraryTab(page, 'mudras');
+    await bodySection(page, 'hands');
     await page.getByTestId('hands-section-hasta').click();
     await expect(page.locator('[data-testid="hands-list-hasta"] li')).toHaveCount(28);
     // Mayura on the right hand: ring fingertip to the thumb, the arm raised to show it.
@@ -166,7 +166,42 @@ test.describe('Phase 6.2 — simpler workspace (mobile)', () => {
     await expect(page.getByTestId('limits-toggle')).toBeVisible();
     await page.getByTestId('settings-close').tap();
     await page.getByTestId('library-toggle').tap();
-    await page.getByTestId('library-tab-mudras').tap();
+    // Sections are in the order Body, Poses, Items, Scene.
+    await page.getByTestId('library-tab-body').tap();
+    await expect(page.locator('[role="tablist"][aria-label="Library sections"] [role="tab"]')).toHaveText(['Body', 'Poses', 'Items', 'Scene']);
+    const selected = (id: string) => expect(page.getByTestId(id)).toHaveAttribute('aria-selected', 'true');
+    const row = (label: string) => page.locator(`[role="tablist"][aria-label="${label}"]`);
+    // A swipe on a sub-tab row moves along that row; past its end, on to the next section.
+    await page.getByTestId('body-section-hair').tap();
+    const sheet = page.getByTestId('pose-library');
+    const height = (await sheet.boundingBox())!.height;
+    await swipe(row('Body sections'), -1);
+    await selected('body-section-arms');
+    await page.getByTestId('body-section-skin').tap();
+    await swipe(row('Body sections'), -1);
+    await selected('library-tab-poses');
+    await selected('pose-category-basic');
+    // The sheet keeps its height from section to section.
+    expect(Math.abs((await sheet.boundingBox())!.height - height)).toBeLessThan(1);
+    // A swipe anywhere else changes the tab, and each tab keeps its sub-tab.
+    await swipe(page.getByTestId('pose-list'), 1);
+    await selected('library-tab-body');
+    await selected('body-section-skin');
+    await swipe(page.getByTestId('body-tab'), -1);
+    await selected('library-tab-poses');
+    await swipe(page.getByTestId('pose-list'), 1);
+    // Nested rows: Body → Hands → its own sub-tabs; before the first, back along Body's row.
+    await page.getByTestId('body-section-hands').tap();
+    await page.getByTestId('hands-section-mudra').tap();
+    await swipe(row('Hand gestures'), -1);
+    await selected('hands-section-hasta');
+    await swipe(row('Hand gestures'), 1);
+    await selected('hands-section-mudra');
+    await swipe(row('Hand gestures'), 1);
+    await selected('body-section-arms');
+    // Taps still work everywhere.
+    await page.getByTestId('body-section-hands').tap();
+    await selected('body-section-hands');
     await page.getByTestId('hands-section-hasta').tap();
     await page.getByTestId('library-mudra-suchi').tap();
     await expect.poll(async () => (await pose(page))['middle2.R']?.z ?? (await pose(page))['middle2.L']?.z ?? 0).toBeGreaterThan(60);
@@ -175,3 +210,15 @@ test.describe('Phase 6.2 — simpler workspace (mobile)', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** A one-finger sideways swipe across an element (direction −1 = towards the left). */
+async function swipe(target: import('@playwright/test').Locator, direction: -1 | 1) {
+  await target.evaluate((el, d) => {
+    const r = el.getBoundingClientRect();
+    const y = r.top + Math.min(20, r.height / 2);
+    const x0 = r.left + r.width / 2 - d * 80;
+    const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(x0)], changedTouches: [touch(x0)] }));
+    el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [touch(x0 + d * 160)] }));
+  }, direction);
+}

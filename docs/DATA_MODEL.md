@@ -350,6 +350,9 @@ from (`null` for a custom or saved shape; informational only). Sliders
 | `muscleArms`, `muscleTorso`, `muscleLegs` | −0.5–1 | 0 | muscle |
 | `weight` | −0.6–1 | 0 | thinner ↔ heavier |
 | `belly` | 0–1 | 0 | belly |
+| `muscleShoulders`, `muscleUpperArms`, `muscleForearms`, `muscleThighs`, `muscleCalves`, `neckThickness` | −0.5–1 | 0 | muscle by area, on top of the three above (Phase 6.2) |
+| `bust` | −0.6–1.5 | 0 | smaller ↔ fuller (Phase 6.2) |
+| `glutes` | −0.6–1.2 | 0 | flatter ↔ fuller (Phase 6.2) |
 
 Values are clamped and rounded to 0.001 on every write, and values at their
 default are dropped, so equal shapes compare equal. A shape is plain data:

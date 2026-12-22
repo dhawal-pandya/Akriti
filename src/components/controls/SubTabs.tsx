@@ -13,7 +13,7 @@ export function SubTabs<T extends string>({
   testIdPrefix: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2 [scrollbar-width:none]">
+    <div role="tablist" aria-label={label} className="flex shrink-0 gap-1 touch-pan-y overflow-x-auto border-b border-line px-3 py-2 [scrollbar-width:none]">
       {options.map((o) => (
         <button
           key={o.id}

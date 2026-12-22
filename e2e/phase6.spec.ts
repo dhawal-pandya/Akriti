@@ -177,9 +177,12 @@ test.describe('Phase 6 — multi-figure composition (desktop)', () => {
     // Angle at a selected elbow: straight at rest (about 180°), then bent.
     await page.getByTestId('guide-angles').check();
     await setMode(page, 'edit');
-    const elbow = await page.evaluate(() => window.__akritiE2E!.projectBetween('forearm.L', 'hand.L', 0.35));
-    await page.mouse.click(elbow!.x, elbow!.y);
-    await expect(page.getByTestId('viewport')).toHaveAttribute('data-selection', 'forearm.L');
+    // The camera may still be settling under load: project and click again until the forearm is picked.
+    await expect(async () => {
+      const elbow = await page.evaluate(() => window.__akritiE2E!.projectBetween('forearm.L', 'hand.L', 0.35));
+      await page.mouse.click(elbow!.x, elbow!.y);
+      await expect(page.getByTestId('viewport')).toHaveAttribute('data-selection', 'forearm.L', { timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
     await expect.poll(async () => Number(await page.getByTestId('guide-angle').getAttribute('data-angle'))).toBeGreaterThan(160);
 
     // The tape: two floor points 0.5 m apart, in front of the figure, seen from above

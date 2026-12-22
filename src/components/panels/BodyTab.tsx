@@ -16,6 +16,7 @@ import { Segmented } from '../controls/Segmented';
 import { SkinColourControl } from '../controls/SkinColourControl';
 import { SubTabs } from '../controls/SubTabs';
 import { ArmsTab } from './ArmsTab';
+import { MudrasTab } from './MudrasTab';
 import { HairControls, WindControls } from './SoftItemControls';
 
 const heading = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
@@ -43,7 +44,7 @@ function ShapeSlider({ param }: { param: ShapeParam }) {
 
 /**
  * The body: Type (base body, body types, iconographic proportions), Shape
- * (sliders, My bodies), Hair, Arms and Skin. Sculpting never changes the pose.
+ * (sliders, My bodies), Hair, Arms, Hands (mudras, hastas, fingers) and Skin. Sculpting never changes the pose.
  */
 export function BodyTab() {
   const section = useWorkspaceStore((s) => s.bodySection);
@@ -53,8 +54,10 @@ export function BodyTab() {
       <SubTabs label="Body sections" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="body-section" />
       {section === 'arms' ? (
         <ArmsTab />
+      ) : section === 'hands' ? (
+        <MudrasTab />
       ) : (
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="body-tab">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="body-tab">
           {section === 'type' && <TypeSection />}
           {section === 'shape' && <ShapeSection />}
           {section === 'hair' && <HairSection />}
@@ -70,6 +73,7 @@ const SECTIONS: { id: BodySection; label: string }[] = [
   { id: 'shape', label: 'Shape' },
   { id: 'hair', label: 'Hair' },
   { id: 'arms', label: 'Arms' },
+  { id: 'hands', label: 'Hands' },
   { id: 'skin', label: 'Skin' },
 ];
 
@@ -167,6 +171,20 @@ function ShapeSection() {
       <section className="space-y-3" data-testid="shape-mass">
         <h3 className={heading}>Muscle &amp; weight</h3>
         {SHAPE_PARAMS.filter((p) => p.group === 'mass').map((p) => (
+          <ShapeSlider key={p.id} param={p} />
+        ))}
+      </section>
+
+      <section className="space-y-3" data-testid="shape-areas">
+        <h3 className={heading}>Muscle by area</h3>
+        {SHAPE_PARAMS.filter((p) => p.group === 'areas').map((p) => (
+          <ShapeSlider key={p.id} param={p} />
+        ))}
+      </section>
+
+      <section className="space-y-3" data-testid="shape-curves">
+        <h3 className={heading}>Bust &amp; glutes</h3>
+        {SHAPE_PARAMS.filter((p) => p.group === 'curves').map((p) => (
           <ShapeSlider key={p.id} param={p} />
         ))}
       </section>

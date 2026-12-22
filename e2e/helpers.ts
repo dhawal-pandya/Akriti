@@ -46,13 +46,13 @@ export async function canvasSnapshot(page: Page): Promise<Buffer> {
 }
 
 /** Opens a library tab (opening the library first if needed). */
-export async function libraryTab(page: Page, tab: 'poses' | 'mudras' | 'items' | 'body' | 'scene') {
+export async function libraryTab(page: Page, tab: 'body' | 'poses' | 'items' | 'scene') {
   if (!(await page.getByTestId(`library-tab-${tab}`).isVisible())) await page.getByTestId('library-toggle').click();
   await page.getByTestId(`library-tab-${tab}`).click();
 }
 
 /** Opens a sub-tab of Body. */
-export async function bodySection(page: Page, section: 'type' | 'shape' | 'hair' | 'arms' | 'skin') {
+export async function bodySection(page: Page, section: 'type' | 'shape' | 'hair' | 'arms' | 'hands' | 'skin') {
   await libraryTab(page, 'body');
   await page.getByTestId(`body-section-${section}`).click();
 }

@@ -81,9 +81,10 @@ export function WorkspaceViewport() {
           <ViewportStatus />
           <MeasureBanner />
           <ModeSwitch />
-          <ViewportControls />
         </ErrorBoundary>
       )}
+      {/* Outside the renderer: the library opens even when 3D is unavailable. */}
+      <ViewportControls camera={webgl !== 'none'} />
     </section>
   );
 }

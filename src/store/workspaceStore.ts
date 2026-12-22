@@ -17,9 +17,9 @@ export type GizmoPlacement = 'corner' | 'body';
 export type FigureGizmoMode = 'translate' | 'rotate';
 /** Item gizmo: move, rotate or resize (uniform). */
 export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
-export type LibraryTab = 'poses' | 'mudras' | 'items' | 'body' | 'scene';
+export type LibraryTab = 'body' | 'poses' | 'items' | 'scene';
 /** Sub-sections of the Body tab. */
-export type BodySection = 'type' | 'shape' | 'hair' | 'arms' | 'skin';
+export type BodySection = 'type' | 'shape' | 'hair' | 'arms' | 'hands' | 'skin';
 export type Projection = 'perspective' | 'orthographic';
 /** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
 export type FloorStyle = 'shadow' | 'solid' | 'none';

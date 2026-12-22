@@ -29,8 +29,11 @@ const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()
 
 async function openTab(page: Page, tab: 'poses' | 'mudras' | 'arms' | 'items' | 'body', tap = false) {
   if (!(await page.getByTestId('pose-library').isVisible())) await (tap ? page.getByTestId('library-toggle').tap() : page.getByTestId('library-toggle').click());
-  await (tap ? page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).tap() : page.getByTestId(`library-tab-${tab === 'arms' ? 'body' : tab}`).click());
-  if (tab === 'arms') await (tap ? page.getByTestId('body-section-arms').tap() : page.getByTestId('body-section-arms').click());
+  // Arms and Hands are sub-tabs of Body.
+  const sub = tab === 'arms' ? 'arms' : tab === 'mudras' ? 'hands' : null;
+  const top = sub ? 'body' : tab;
+  await (tap ? page.getByTestId(`library-tab-${top}`).tap() : page.getByTestId(`library-tab-${top}`).click());
+  if (sub) await (tap ? page.getByTestId(`body-section-${sub}`).tap() : page.getByTestId(`body-section-${sub}`).click());
 }
 /** Shape sliders are in Body → Shape. */
 const setSlider = async (page: Page, id: string, percent: number) => {

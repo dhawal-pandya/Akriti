@@ -6,12 +6,12 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Akriti · Saved                          [↶][↷] [☀][Library][⚙] │  top bar
+│ Akriti · Saved                                   [↶][↷] [☀][⚙] │  top bar
 ├────────────┬──────────────────────────────────┬──────────────────┤
 │ Library    │ (📷)                             │ Inspector        │
-│ Poses|Hands│           3D viewport            │ (Edit mode only) │
-│ |Items|Body│                                  │                  │
-│ |Scene     │            [⟲][views]            │                  │
+│ Body|Poses │           3D viewport            │ (Edit mode only) │
+│ |Items     │                                  │                  │
+│ |Scene     │        [Library|⟲][views]        │                  │
 └────────────┴──────────────────────────────────┴──────────────────┘
 ```
 
@@ -19,23 +19,25 @@
 
 ```
 ┌──────────────────────────┐
-│ Akriti · Saved  [↶][↷][☾][L][⚙] │  status, undo/redo, theme, library, settings
+│ Akriti · Saved  [↶][↷][☾][⚙] │  status, undo/redo, theme, settings
 ├──────────────────────────┤
 │ (📷)                     │  Camera / Edit switch, top-left
 │       3D viewport        │  dominant, full-bleed
 │   (figure auto-framed    │
 │    to fit portrait)      │
-│        [⟲][views]        │  floating, thumb-reachable
+│    [Library|⟲][views]    │  floating, thumb-reachable
 ├──────────────────────────┤
-│ ▔▔ Library or inspector ▔ │  below the viewport, ≤ 52% height, when opened
+│ ▔▔ Library or inspector ▔ │  below the viewport; the library is 52% high, when opened
 └──────────────────────────┘
 ```
 
 **Phase 6.2: every option stays; the workspace shows only what is used all
-the time.** The top bar holds undo, redo, theme, the library and the
-Settings gear (⚙). The project name and its menu, the inspector button and the
-body picker are gone from it, and the viewport toolbar keeps only Reset
-camera and Views.
+the time.** The top bar holds undo, redo, theme and the Settings gear (⚙).
+The project name and its menu, the inspector button and the body picker are
+gone from it. The floating toolbar at the bottom of the viewport holds the
+library button, within thumb reach, then Reset camera and Views. It stays
+when 3D is unavailable (with only the library button), so the library still
+opens.
 
 **Settings** (⚙) is a sheet on phones and a centred panel on wider screens,
 with three tabs:
@@ -53,11 +55,23 @@ with three tabs:
 
 ### Library tabs
 
-Library tabs: **Poses, Hands, Items, Body, Scene**. Hands, Items and Body
+Library tabs: **Body, Poses, Items, Scene**. Body, Items and Body → Hands
 have rounded sub-tabs, like the pose categories (Phase 6.2).
 
+- The library sheet keeps one height whichever tab is open (52% on a phone),
+  and the panels keep room for a scroll bar, so switching tabs never makes the
+  sheet or its contents jump.
+- **Swipe** sideways on the sheet (touch):
+  - on a sub-tab row: one sub-tab along that row. Past its end it carries on
+    in the row above (Body → Hands → Hastas … then Body → Skin, then Poses);
+    a row entered that way starts at its first sub-tab going forwards and its
+    last going back. The selected sub-tab scrolls into view.
+  - anywhere else on the sheet: the next or previous tab, which keeps its own
+    sub-tab. The content slides in from that side (not with reduced motion).
+  - Taps are unchanged: only a quick, mostly sideways move of 60 px or more
+    is a swipe. Swipes that start on a slider or a text field are left to it.
 - **Poses:** whole-pose actions and presets.
-- **Hands** (Phase 6.2): the hand to work on (selected hand by default),
+- **Body → Hands** (Phase 6.2): the hand to work on (selected hand by default),
   then sub-tabs. *Mudras* (iconography and yoga), *Hastas* (the 28
   single-hand gestures of the Abhinaya Darpana), *Shapes* (basic shapes,
   including Pointing), *Fingers* (each finger's curl, plus *Each joint…* for
@@ -76,7 +90,7 @@ have rounded sub-tabs, like the pose categories (Phase 6.2).
   types as a two-column grid of thumbnailed buttons, iconographic proportions
   with *Apply*), *Shape* (the Proportions and Muscle & weight sliders, each
   with − / + buttons for fine steps on touch, and *My bodies*), *Hair* (style
-  tiles or None, then the hair's own settings and wind), *Arms*, and *Skin*
+  tiles or None, then the hair's own settings and wind), *Arms*, *Hands*, and *Skin*
   (Clay / Textured, and the skin colour; new figures start with Sand). Sculpting never needs the viewport, so it works the same in
   the bottom sheet. The tab row scrolls sideways when it does not fit.
 

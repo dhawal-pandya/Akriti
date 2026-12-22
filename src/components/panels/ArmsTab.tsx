@@ -15,7 +15,7 @@ export function ArmsTab() {
   const selectedLimb = selection?.kind === 'joint' ? selection.limbId : undefined;
 
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <section className="space-y-2">
         <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">
           Arms <span data-testid="arm-count">{total}</span>

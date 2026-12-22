@@ -20,7 +20,15 @@ export type ShapeParamId =
   | 'muscleTorso'
   | 'muscleLegs'
   | 'weight'
-  | 'belly';
+  | 'belly'
+  | 'muscleShoulders'
+  | 'muscleUpperArms'
+  | 'muscleForearms'
+  | 'muscleThighs'
+  | 'muscleCalves'
+  | 'neckThickness'
+  | 'bust'
+  | 'glutes';
 
 export type ShapeValues = Partial<Record<ShapeParamId, number>>;
 

@@ -30,7 +30,9 @@ Three kinds of operation:
   figure space.
 - **Morph targets**, generated in code once per mesh when the body loads,
   from the mesh's own skin weights:
-  - *Mass* (muscle ×3, weight, belly, chest, waist, hips): displacement along
+  - *Mass* (muscle ×3 overall and ×6 by area, weight, belly, chest, waist,
+    hips; since Phase 6.2 also bust and glutes, centred on apexes measured on
+    the mesh): displacement along
     position-averaged normals, shaped by which bones a vertex follows and
     where it lies along them. The field is Laplacian-smoothed over the welded
     surface and faded round the crotch. Without that, creases fold over at

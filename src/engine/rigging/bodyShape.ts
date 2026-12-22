@@ -20,7 +20,7 @@ import { applyPose, type RigBinding } from './rigBinding';
  */
 
 /** Mass morphs inflate the skin along its normals. */
-export const MASS_MORPHS = ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'hips'] as const;
+export const MASS_MORPHS = ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'hips', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'] as const;
 /**
  * Stretch morphs move with the length sliders: as a slider moves a segment's
  * end joint, the segment's own skin stretches evenly along it (without them a
@@ -101,6 +101,14 @@ export function morphInfluences(values: ShapeValues): Record<ShapeMorph, number>
     belly: v('belly'),
     chest: v('chest'),
     waist: v('waist'),
+    muscleShoulders: v('muscleShoulders'),
+    muscleUpperArms: v('muscleUpperArms'),
+    muscleForearms: v('muscleForearms'),
+    muscleThighs: v('muscleThighs'),
+    muscleCalves: v('muscleCalves'),
+    neckThickness: v('neckThickness'),
+    bust: v('bust'),
+    glutes: v('glutes'),
     // Wider hips also fill out the pelvis (the joints alone would only part the legs).
     hips: (v('hipWidth') - 1) / 0.25,
     lenNeck: v('neckLength') - 1,
@@ -215,6 +223,7 @@ function morphDisplacements(
   w: (id: string) => number,
   along: (from: string, to: string, side: string) => number,
   joints: Map<string, Vector3>,
+  marks: Landmarks,
 ): Record<MassMorph, Vector3 | number> {
   const side = p.x >= 0 ? 'L' : 'R';
   const arm =
@@ -242,7 +251,31 @@ function morphDisplacements(
   const core = Math.min(1, w('pelvis') + w('spine1') + w('spine2'));
   const g = Math.exp(-(((p.y - navelY) / 0.11) ** 2) - (p.x / 0.13) ** 2) * smooth(-0.2, 0.5, n.z) * core;
   const bellyDir = n.clone().multiplyScalar(0.4).add(new Vector3(0, -0.15, 0.6)).normalize().multiplyScalar(0.1 * g);
+  // Muscle by area, split along the same segments as the overall sliders.
+  const tUpper = along('upperArm', 'forearm', side);
+  const deltoid = w(`upperArm.${side}`) * smooth(0.5, 0.05, tUpper) + 0.35 * w(`clavicle.${side}`) * smooth(-0.2, 0.3, n.y);
+  const upperArm = w(`upperArm.${side}`) * bulge(tUpper) * smooth(0.15, 0.35, tUpper);
+  const forearm = w(`forearm.${side}`) * bulge(Math.min(1, along('forearm', 'hand', side) * 1.4));
+  const thigh = w(`thigh.${side}`) * bulge(along('thigh', 'shin', side));
+  const calfMass = w(`shin.${side}`) * calf * bulge(Math.min(1, along('shin', 'foot', side) * 1.6));
+  // Bust and glutes: round the apex measured on this mesh (the front-most point
+  // of the chest, the back-most of the seat, each side), facing out of the body.
+  const blob = (apex: Vector3 | undefined, rx: number, ry: number, facing: number) =>
+    apex ? Math.exp(-(((p.x - apex.x) / rx) ** 2) - (((p.y - apex.y) / ry) ** 2)) * smooth(0.05, 0.6, facing) : 0;
+  const bustG = blob(marks.bust[side], 0.075, 0.07, n.z) * Math.min(1, w('spine3') + w('spine2') + w(`clavicle.${side}`));
+  const gluteG = blob(marks.glute[side], 0.085, 0.095, -n.z) * Math.min(1, w('pelvis') + w(`thigh.${side}`));
+  const sx = side === 'L' ? 1 : -1;
+  const bustDir = new Vector3(sx * 0.18, -0.22, 1).normalize().multiplyScalar(0.05 * bustG);
+  const gluteDir = new Vector3(sx * 0.12, 0.12, -1).normalize().multiplyScalar(0.04 * gluteG);
   return {
+    muscleShoulders: 0.018 * deltoid,
+    muscleUpperArms: 0.014 * upperArm,
+    muscleForearms: 0.015 * forearm,
+    muscleThighs: 0.017 * thigh,
+    muscleCalves: 0.015 * calfMass,
+    neckThickness: 0.016 * w('neck'),
+    bust: bustDir,
+    glutes: gluteDir,
     muscleArms: 0.012 * arm,
     muscleTorso: 0.013 * torso,
     muscleLegs: 0.015 * legs,
@@ -256,6 +289,12 @@ function morphDisplacements(
 
 /** Laplacian passes over the mass displacements (each pass blends half of the neighbours' mean). */
 const SMOOTH_PASSES = 10;
+
+/** Points measured on the mesh at rest that the curve morphs centre on, per side. */
+interface Landmarks {
+  bust: Partial<Record<'L' | 'R', Vector3>>;
+  glute: Partial<Record<'L' | 'R', Vector3>>;
+}
 /** Mass fades out within about this distance (m) of the crotch. */
 const CROTCH_RADIUS = 0.07;
 
@@ -356,6 +395,28 @@ function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix
     p.fromBufferAttribute(pos, i).applyMatrix4(M);
     if (Math.abs(p.x) < 0.015 && p.y < crotch.y) crotch.copy(p);
   }
+  // Landmarks: the front-most chest skin and the back-most seat skin, each side.
+  const marks: Landmarks = { bust: {}, glute: {} };
+  const thighY = joints.get('thigh.L')?.y ?? 0.9;
+  const pelvisY = joints.get('pelvis')?.y ?? 1;
+  for (let i = 0; i < count; i++) {
+    weights.clear();
+    for (let k = 0; k < si.itemSize; k++) {
+      const id = jointOfIndex[si.getComponent(i, k)];
+      if (id) weights.set(id, (weights.get(id) ?? 0) + sw.getComponent(i, k));
+    }
+    p.fromBufferAttribute(pos, i).applyMatrix4(M);
+    const ax = Math.abs(p.x);
+    const side = p.x >= 0 ? 'L' : 'R';
+    if (ax > 0.03 && ax < 0.16 && w('spine3') + w('spine2') >= 0.5) {
+      const b = marks.bust[side];
+      if (!b || p.z > b.z) marks.bust[side] = p.clone();
+    }
+    if (ax > 0.03 && ax < 0.17 && p.y > thighY - 0.14 && p.y < pelvisY + 0.04 && w('pelvis') + w(`thigh.${side}`) >= 0.5) {
+      const g = marks.glute[side];
+      if (!g || p.z < g.z) marks.glute[side] = p.clone();
+    }
+  }
   const crotchFade = (q: Vector3) => (Number.isFinite(crotch.y) ? 1 - 0.9 * Math.exp(-(q.distanceToSquared(crotch) / CROTCH_RADIUS ** 2)) : 1);
 
   for (let i = 0; i < count; i++) {
@@ -367,7 +428,7 @@ function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix
     }
     p.fromBufferAttribute(pos, i).applyMatrix4(M);
     const n = sum.get(keyOf(i))!.clone().normalize();
-    const disp = morphDisplacements(p, n, w, along, joints);
+    const disp = morphDisplacements(p, n, w, along, joints, marks);
     const fade = crotchFade(p);
     for (const m of MASS_MORPHS) {
       const v = disp[m];
@@ -477,5 +538,5 @@ function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix
 export const SHAPE_OPERATIONS = {
   sizes: ['height', 'headSize', 'handSize', 'footSize'],
   lengths: ['neckLength', 'shoulderWidth', 'armLength', 'legLength', 'hipWidth'],
-  mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist'],
+  mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'],
 } as const;

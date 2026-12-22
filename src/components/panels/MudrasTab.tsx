@@ -89,7 +89,7 @@ export function MudrasTab() {
         </label>
       </div>
       <SubTabs label="Hand gestures" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="hands-section" />
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="mudras-tab">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="mudras-tab">
         {group && (
           <>
             <p className="text-xs text-fg-subtle">{NOTES[group]}</p>

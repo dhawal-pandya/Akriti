@@ -22,7 +22,7 @@ const SMALL_BUTTON = 'h-8 rounded-md border border-line px-2 text-xs text-fg hov
  */
 export function SceneTab() {
   return (
-    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <FigureOutline />
       <SceneLook />
       <GuideControls />

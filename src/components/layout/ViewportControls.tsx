@@ -3,19 +3,33 @@ import { IconButton } from '../common/IconButton';
 import { ViewsMenu } from './ViewsMenu';
 
 /**
- * Floating viewport toolbar, reachable by thumb on mobile: reset the camera and
- * named views. Material is in Body → Skin, the grid in Scene, the skeleton in Settings.
+ * Floating viewport toolbar, reachable by thumb on mobile: the library, reset
+ * the camera and named views. Material is in Body → Skin, the grid in Scene, the skeleton in Settings.
  */
-export function ViewportControls() {
+export function ViewportControls({ camera = true }: { camera?: boolean }) {
   const requestCameraReset = useWorkspaceStore((s) => s.requestCameraReset);
+  const libraryOpen = useWorkspaceStore((s) => s.libraryOpen);
+  const setLibraryOpen = useWorkspaceStore((s) => s.setLibraryOpen);
   return (
     <div
       role="toolbar"
       aria-label="Viewport"
       className="pointer-events-auto absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-line bg-surface/90 p-1 shadow-lg backdrop-blur"
     >
-      <IconButton icon="reset" label="Reset camera" onClick={requestCameraReset} data-testid="camera-reset" />
-      <ViewsMenu />
+      <IconButton
+        icon="library"
+        label={libraryOpen ? 'Close library' : 'Open library (body, poses, items, scene)'}
+        active={libraryOpen}
+        onClick={() => setLibraryOpen(!libraryOpen)}
+        data-testid="library-toggle"
+      />
+      {camera && (
+        <>
+          <span className="mx-0.5 h-6 w-px bg-line" aria-hidden />
+          <IconButton icon="reset" label="Reset camera" onClick={requestCameraReset} data-testid="camera-reset" />
+          <ViewsMenu />
+        </>
+      )}
     </div>
   );
 }
