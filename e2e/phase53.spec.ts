@@ -24,10 +24,9 @@ const near = (a: string, b: string) => {
 const expectSkin = async (page: Page, hex: string) => expect.poll(async () => near((await skin(page))?.hex ?? '#000000', hex)).toBe(true);
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
+/** Skin colour lives in the toolbar's material menu, next to Clay / Textured. */
 async function openFigureInspector(page: Page, tap = false) {
-  const act = (id: string) => (tap ? page.getByTestId(id).tap() : page.getByTestId(id).click());
-  if (!(await page.getByTestId('inspector').isVisible())) await act('inspector-toggle');
-  await act('select-figure');
+  if (!(await page.getByTestId('material-panel').isVisible())) await (tap ? page.getByTestId('material-menu').tap() : page.getByTestId('material-menu').click());
   await expect(page.getByTestId('skin-control')).toBeVisible();
 }
 
@@ -63,13 +62,15 @@ test.describe('Phase 5.3 — skin colour', () => {
     expect((await skin(page))?.armsMatch).toBe(true);
 
     // Textured mode: the body's own material, retinted.
-    await page.getByTestId('material-toggle').click();
+    await page.getByTestId('material-textured').click();
     await expect.poll(async () => (await skin(page))?.material).toMatch(/-akriti-skin$/);
     await expectSkin(page, '#1f6488');
-    await page.getByTestId('material-toggle').click();
+    await page.getByTestId('material-clay').click();
 
     // Undo walks back through the changes; Neutral resets.
+    await page.keyboard.press('Escape');
     await page.getByTestId('undo').click();
+    await openFigureInspector(page);
     await expectSkin(page, '#1f3c88');
     await page.getByTestId('skin-reset').click();
     await expectSkin(page, NEUTRAL_CLAY_HEX);

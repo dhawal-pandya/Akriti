@@ -1,5 +1,6 @@
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
+import { MaterialMenu } from './MaterialMenu';
 import { ViewsMenu } from './ViewsMenu';
 
 /** Floating viewport toolbar — reachable by thumb on mobile, unobtrusive on desktop. */
@@ -8,8 +9,6 @@ export function ViewportControls() {
   const toggleSkeleton = useWorkspaceStore((s) => s.toggleSkeleton);
   const showGrid = useWorkspaceStore((s) => s.showGrid);
   const toggleGrid = useWorkspaceStore((s) => s.toggleGrid);
-  const materialMode = useWorkspaceStore((s) => s.materialMode);
-  const setMaterialMode = useWorkspaceStore((s) => s.setMaterialMode);
   const requestCameraReset = useWorkspaceStore((s) => s.requestCameraReset);
 
   return (
@@ -22,13 +21,7 @@ export function ViewportControls() {
       <ViewsMenu />
       <IconButton icon="bones" label="Show skeleton" active={showSkeleton} onClick={toggleSkeleton} data-testid="skeleton-toggle" />
       <IconButton icon="grid" label="Show grid" active={showGrid} onClick={toggleGrid} data-testid="grid-toggle" />
-      <IconButton
-        icon="sphere"
-        label={materialMode === 'clay' ? 'Show textured material' : 'Show clay material'}
-        active={materialMode === 'textured'}
-        onClick={() => setMaterialMode(materialMode === 'clay' ? 'textured' : 'clay')}
-        data-testid="material-toggle"
-      />
+      <MaterialMenu />
     </div>
   );
 }
