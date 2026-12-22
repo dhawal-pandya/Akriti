@@ -57,7 +57,7 @@ describe('hair settings', () => {
 
   it('every hair style and flowing item in the catalogue has a soft definition with a usable plan', () => {
     const soft = [...ASSET_MAP.values()].filter((a) => softKey(a.source) in SOFT_DEFS);
-    expect(soft.map((a) => a.id)).toEqual(expect.arrayContaining(['hair-long', 'hair-curly', 'hair-ponytail', 'hair-braids', 'hair-locks', 'hair-wild', 'hair-jata', 'rudraksha-mala', 'mund-mala', 'pasha', 'damaru', 'japa-mala', 'held-garland']));
+    expect(soft.map((a) => a.id)).toEqual(expect.arrayContaining(['hair-long', 'hair-curly', 'hair-ponytail', 'hair-braids', 'hair-dreads', 'hair-wild', 'hair-jata', 'hair-crew', 'hair-side-part', 'hair-swept', 'hair-tousled', 'hair-shoulder', 'hair-topknot', 'hair-shikha', 'rudraksha-mala', 'mund-mala', 'pasha', 'damaru', 'japa-mala', 'held-garland']));
     for (const a of soft) {
       const plan = SOFT_DEFS[softKey(a.source)]!.plan({ bodyKey: 'ubc-female', underCrown: false, quality: 'low', side: 'L' });
       expect(plan.chains.length, a.id).toBeGreaterThan(0);

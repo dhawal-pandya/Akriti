@@ -1,4 +1,6 @@
 import { hairline, skullDirection, skullPoint, skullRadius, type SkullFit } from '../../data/assets/skullFits';
+
+const RAD = 180 / Math.PI;
 import type { HairStyle } from '../../data/assets/hairStyles';
 import type { HairParams } from '../../types/figure';
 import type { FaceZone, SoftChainSpec } from './softChain';
@@ -29,6 +31,8 @@ export interface HairGuides {
   tieIndex: number;
   /** x of the parting (head frame), or null when the hair is not parted. */
   parting: number | null;
+  /** Where tied hair gathers (head frame), else null. */
+  tie: number[] | null;
 }
 
 /** The space in front of the face (head frame): brow to chin, cheek to cheek, forward of the ears. */
@@ -70,6 +74,41 @@ function outsideSkull(fit: SkullFit, p: number[], lift: number) {
   const phi = (Math.atan2(d[0]!, d[2]!) * 180) / Math.PI;
   const min = skullRadius(fit, theta, phi) + lift;
   if (r < min) for (let k = 0; k < 3; k++) p[k] = fit.centre[k]! + (d[k]! / r) * min;
+}
+
+/** Spherical angles (degrees) of a head-frame point about the skull centre. */
+function anglesOf(fit: SkullFit, p: number[]) {
+  const d = [p[0]! - fit.centre[0], p[1]! - fit.centre[1], p[2]! - fit.centre[2]];
+  const r = Math.hypot(d[0]!, d[1]!, d[2]!) || 1;
+  return { theta: Math.acos(Math.max(-1, Math.min(1, d[1]! / r))) * RAD, phi: Math.atan2(d[0]!, d[2]!) * RAD };
+}
+
+/**
+ * A guide lying on the head (short hair): it runs over the scalp at `lift`,
+ * combed the style's way, and stops short of the hairline (a little past it
+ * at the nape and over the ears, as cut hair does).
+ */
+function hugging(fit: SkullFit, mode: 'down' | 'back' | 'parted', root: GuideRoot, start: number[], steps: number, seg: number, partX: number, lift: number): number[][] {
+  const out: number[][] = [];
+  let prev = start;
+  const front = Math.abs(root.phi) < 75;
+  for (let k = 1; k <= steps; k++) {
+    const { theta, phi } = anglesOf(fit, prev);
+    // Down the slope of the head at this point (away from the crown).
+    const down = skullDirection(Math.min(179, theta + 10), phi).map((v, i) => v - skullDirection(theta, phi)[i]!);
+    let dir = norm(down);
+    if (mode === 'back' && front) dir = norm([dir[0]! * 0.3, 0.25, -1]);
+    else if (mode === 'parted' && (front || theta < 40)) dir = norm([prev[0]! - partX >= 0 ? 1 : -1, -0.25, -0.35]);
+    const q = [prev[0]! + dir[0]! * seg, prev[1]! + dir[1]! * seg, prev[2]! + dir[2]! * seg];
+    const a = anglesOf(fit, q);
+    const limit = hairline(a.phi) + (Math.abs(a.phi) > 60 ? 4 : -2);
+    // Past the hairline the hair stops (stays where it was).
+    const t = Math.min(a.theta, limit);
+    const p = skullPoint(fit, t, a.phi, lift * (1 - 0.5 * (k / steps)));
+    out.push(p);
+    prev = p;
+  }
+  return out;
 }
 
 /** Where guide roots sit on the scalp. */
@@ -115,7 +154,9 @@ export function hairGuides(fit: SkullFit, style: HairStyle, params: Required<Hai
     const pts: number[][] = [];
     const start = skullPoint(fit, root.theta, root.phi, 0.006);
     pts.push(start);
-    if (tie) {
+    if (style.hug) {
+      pts.push(...hugging(fit, style.hug, root, start, n - 1, seg, partX, 0.004 + params.volume * 0.014));
+    } else if (tie) {
       // Along the scalp to the tie, then down from it.
       for (let k = 1; k <= tieIndex; k++) {
         const u = k / tieIndex;
@@ -124,7 +165,8 @@ export function hairGuides(fit: SkullFit, style: HairStyle, params: Required<Hai
         pts.push(u === 1 ? [...tie] : skullPoint(fit, th, ph, 0.008 + 0.012 * u));
       }
       const rest = n - 1 - tieIndex;
-      for (let k = 1; k <= rest; k++) pts.push([tie[0], tie[1] - k * (length * 0.75) / rest, tie[2] - 0.02 - 0.01 * k]);
+      const tail = length * (style.tail ?? 0.75);
+      for (let k = 1; k <= rest; k++) pts.push([tie[0], tie[1] - (k * tail) / rest, tie[2] - (0.02 + 0.01 * k) * (tail / (length * 0.75))]);
     } else {
       // Leave the scalp down its slope (or away from the parting near the top), then bend towards the ground.
       const t = (root.theta * Math.PI) / 180;
@@ -134,12 +176,18 @@ export function hairGuides(fit: SkullFit, style: HairStyle, params: Required<Hai
       if (front && style.render !== 'braids') {
         // Off the face: to the sides of the parting, or swept back.
         const side = start[0]! - partX >= 0 ? 1 : -1;
-        dir = params.parting === 'none' ? [Math.sign(start[0]! || 1) * 0.35, -0.2, -1] : [side, -0.35, -0.35];
+        dir =
+          style.render === 'locks'
+            ? [side * 0.35, -0.8, -0.45] // ropes fall down and back, clear of the face
+            : params.parting === 'none'
+              ? [Math.sign(start[0]! || 1) * 0.35, -0.2, -1]
+              : [side, -0.35, -0.35];
       }
       if (style.render === 'locks') {
         // Locks leave outwards from the head.
         const out = skullDirection(root.theta, root.phi);
-        dir = [dir[0]! + out[0] * 1.5, dir[1]! + out[1] * 0.5, dir[2]! + out[2] * 1.5];
+        const arc = style.arc ?? 1.5;
+        dir = [dir[0]! + out[0] * arc, dir[1]! + out[1] * arc * 0.33, dir[2]! + out[2] * arc];
       }
       dir = norm(dir);
       for (let k = 1; k < n; k++) {
@@ -152,7 +200,8 @@ export function hairGuides(fit: SkullFit, style: HairStyle, params: Required<Hai
     }
     const rest = new Float32Array(pts.flat());
     // The root is fixed; the next point is held to its rest place but still kept out of the skin (ears, temples).
-    const fixed = tie ? tieIndex + 1 : 1;
+    // Hair that lies on the head is held all along: it does not hang.
+    const fixed = style.hug ? n : tie ? tieIndex + 1 : 1;
     return {
       rest,
       closed: false,
@@ -168,7 +217,7 @@ export function hairGuides(fit: SkullFit, style: HairStyle, params: Required<Hai
       spread: style.spread ? style.spread * (0.6 + params.volume * 0.8) : undefined,
     } satisfies SoftChainSpec;
   });
-  return { chains, roots, tieIndex, parting: params.parting === 'none' || tie ? null : partX };
+  return { chains, roots, tieIndex, parting: params.parting === 'none' || tie ? null : partX, tie };
 }
 
 /** Where each drawn strand grows, and which guides it follows. */

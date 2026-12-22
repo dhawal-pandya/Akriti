@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, DoubleSide, Group, Mesh, TubeGeometry, Vector3, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
+import { CatmullRomCurve3, Color, DoubleSide, Group, Mesh, TubeGeometry, Vector3, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
 
 /**
  * Shared building blocks for procedural assets: one set of materials reused by
@@ -32,6 +32,10 @@ export const ASSET_MATERIALS = {
   feather: mat('#1f6f6a', 0.5, 0.15, DoubleSide),
   featherEye: mat('#1b2f8a', 0.4, 0.2, DoubleSide),
   palmLeaf: mat('#d9c79a', 0.8),
+  sweet: mat('#e9a53a', 0.85),
+  horn: mat('#3b3330', 0.42, 0.05),
+  flame: Object.assign(mat('#ff9a2e', 0.6, 0, DoubleSide), { emissive: new Color('#ff6a00'), emissiveIntensity: 0.9 }),
+  flameCore: Object.assign(mat('#ffe08a', 0.5), { emissive: new Color('#ffc23d'), emissiveIntensity: 1 }),
   missing: new MeshStandardMaterial({ color: '#d9468f', roughness: 0.6, wireframe: true }),
 };
 

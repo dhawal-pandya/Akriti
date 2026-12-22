@@ -242,6 +242,44 @@ See [ADR 0014](decisions/0014-multi-figure-composition.md).
   - **measure:** two tapped points on a body or the floor, and the distance
     between them. Measuring taps never select.
 
+## Action poses, contacts between figures and starter scenes (Phase 6.5)
+
+See [ADR 0015](decisions/0015-figure-links-and-starter-scenes.md).
+
+- **Poses from targets.** Action, Together and Iconography presets are
+  written as targets (`data/presets/actionPoses.ts`), not angles. A
+  node-only solver (`test/poseAuthoring.ts`) solves them on each bundled
+  body's real mesh: wrist position, elbow direction, weapon or palm
+  direction, second hands on two-handed weapons, anchors such as a nock at
+  the cheek. It never lets an arm sink into the body (a penalty from the
+  collision capsules). Ground contacts are solved next, then the figure is
+  grounded or lifted. The result is stored per body in
+  `actionPoses.data.ts`, and the same test file checks it every run.
+- **Contacts between figures** (`types/link.ts`, `engine/posing/figureLinks.ts`):
+  - A goal is measured on the reached figure in world space.
+  - The reaching limb of the other figure is solved until it touches the
+    goal (Nelder–Mead over the arm or leg, turning a palm onto a surface).
+  - Every figure registers a probe (`engine/scene/figureProbes.ts`), so
+    contacts work between parked figures too.
+- **The keeper** (`features/scenes/linkActions.ts`) re-makes a contact only
+  when it no longer holds, and only after a deliberate change: a body or
+  shape, a figure moved, an item taken or swapped in a linked hand, or a
+  project opened. Posing by hand never fights a contact. Re-solves after an
+  edit amend that edit's undo step; on opening they stay out of the history.
+- **Starter scenes:**
+  - `data/scenes/sceneTemplates.ts` holds the templates.
+  - `features/scenes/sceneDocument.ts` builds a fresh project document from a
+    template.
+  - `newProjectFromScene` opens it as the user's own project; `?scene=<id>`
+    links do the same once.
+  - The gallery is Library → Scene → Presets (beside New scene); a phone lists one-figure scenes
+    only.
+- **Hand picker.** Adding a held item asks which hand. `holdInHand` puts down
+  what that hand held and shapes it for the new item, as one undo step.
+- **Airborne drape.** A figure whose lowest point is above the floor gets an
+  upward pull in its drape request, up to 60% of gravity at 30 cm, so hair
+  and malas float in a leap.
+
 ## Source layout
 
 ```

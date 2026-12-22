@@ -1,7 +1,9 @@
 import type { Contact } from '../../types/contact';
-import type { JointRotation, Pose, PoseData } from '../../types/pose';
+import type { JointRotation, Pose, PoseData, Vec3 } from '../../types/pose';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { fist, flatHand, relaxedHand } from './handShapes';
+import { ACTION_SPECS } from './actionPoses';
+import { ACTION_POSE_DATA } from './actionPoses.data';
 
 /**
  * Bundled pose presets — plain, deterministic data in canonical joint IDs
@@ -22,7 +24,7 @@ import { fist, flatHand, relaxedHand } from './handShapes';
  * canonical depictions.
  */
 
-export type PosePresetCategory = 'basic' | 'everyday' | 'athletic' | 'yoga' | 'dance' | 'martial';
+export type PosePresetCategory = 'basic' | 'everyday' | 'athletic' | 'yoga' | 'dance' | 'martial' | 'action' | 'together' | 'deity';
 
 export interface PosePreset {
   id: string;
@@ -46,6 +48,12 @@ export interface PosePreset {
    */
   contacts?: Contact[];
   ground: boolean;
+  /** Hips per body, when measured for each (action poses); else `pose.hips`. */
+  hipsByBody?: Partial<Record<string, Vec3>>;
+  /** Airborne: once grounded, the figure is lifted this far (m) off the floor. */
+  airborne?: number;
+  /** Items the pose holds; added to empty hands when it is applied (Phase 6.5). */
+  holds?: { side: 'L' | 'R'; assetId: string }[];
 }
 
 export const POSE_CATEGORIES: { id: PosePresetCategory; label: string }[] = [
@@ -55,6 +63,9 @@ export const POSE_CATEGORIES: { id: PosePresetCategory; label: string }[] = [
   { id: 'yoga', label: 'Yoga' },
   { id: 'dance', label: 'Dance' },
   { id: 'martial', label: 'Martial arts' },
+  { id: 'action', label: 'Action' },
+  { id: 'together', label: 'Together' },
+  { id: 'deity', label: 'Iconography' },
 ];
 
 // ---- authoring helpers (pure; output is plain data) ------------------------
@@ -970,7 +981,33 @@ const FALLBACK_HIPS_Y: Record<string, Record<string, number>> = {
   'martial.straight-punch': { 'ubc-male': -0.005, 'ubc-female': 0.012 },
 };
 
-export const POSE_PRESETS: readonly PosePreset[] = AUTHORED_PRESETS;
+/**
+ * Action poses (Phase 6.5): solved from their targets per body
+ * (`actionPoses.ts`, `actionPoses.generate.test.ts`).
+ */
+const ACTION_PRESETS: PosePreset[] = ACTION_SPECS.flatMap((spec) => {
+  const data = ACTION_POSE_DATA[spec.id];
+  const main = data?.[DEFAULT_BODY_MODEL_ID];
+  if (!data || !main) return [];
+  return [
+    {
+      id: spec.id,
+      name: spec.name,
+      category: spec.category ?? 'action',
+      description: spec.description,
+      ...(spec.note ? { note: spec.note } : {}),
+      pose: { joints: main.joints, hips: main.hips },
+      bodies: Object.fromEntries(Object.entries(data).filter(([b]) => b !== DEFAULT_BODY_MODEL_ID).map(([b, d]) => [b, d.joints])),
+      hipsByBody: Object.fromEntries(Object.entries(data).map(([b, d]) => [b, d.hips])),
+      ...(spec.contacts ? { contacts: spec.contacts } : {}),
+      ground: true,
+      ...(spec.airborne ? { airborne: spec.airborne } : {}),
+      holds: spec.holds,
+    },
+  ];
+});
+
+export const POSE_PRESETS: readonly PosePreset[] = [...AUTHORED_PRESETS, ...ACTION_PRESETS];
 
 /**
  * The pose a preset applies to a given body: its overrides merged in, and the
@@ -978,6 +1015,10 @@ export const POSE_PRESETS: readonly PosePreset[] = AUTHORED_PRESETS;
  */
 export function presetPoseData(preset: PosePreset, bodyModelId: string): PoseData {
   const joints = { ...preset.pose.joints, ...(preset.bodies?.[bodyModelId] ?? {}) };
+  if (preset.hipsByBody) {
+    const h = preset.hipsByBody[bodyModelId] ?? preset.hipsByBody[DEFAULT_BODY_MODEL_ID] ?? preset.pose.hips;
+    return { joints, hips: [h[0], h[1], h[2]] };
+  }
   const measured = preset.ground ? (FALLBACK_HIPS_Y[preset.id]?.[bodyModelId] ?? FALLBACK_HIPS_Y[preset.id]?.[DEFAULT_BODY_MODEL_ID]) : undefined;
   const [x, y, z] = preset.pose.hips;
   return { joints, hips: [x, measured ?? y, z] };

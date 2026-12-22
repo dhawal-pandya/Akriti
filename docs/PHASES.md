@@ -20,8 +20,8 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 5.8 | Hair & flowing items | ✅ complete | PASS — live | [phase-5.8](phase-reports/phase-5.8.md) |
 | 6 | Advanced figure & scene composition | ✅ complete | PASS — live | [phase-6](phase-reports/phase-6.md) |
 | 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
-| 6.5 | Action poses & starter scenes | 🟡 in progress | — | — |
-| 7 | Export & finishing | ⏸ | — | — |
+| 6.5 | Action poses & starter scenes | ✅ complete | PASS — live | [phase-6.5](phase-reports/phase-6.5.md) |
+| 7 | Export & finishing | 🟡 in progress | — | — |
 
 ---
 
@@ -485,7 +485,7 @@ open Settings to export the project and set the default lighting.
 
 ---
 
-## Phase 6.5 — Action poses & starter scenes 🟡
+## Phase 6.5 — Action poses & starter scenes ✅
 
 **Goal:** ready-made scenes to start a project from: fights with weapons,
 leaping attacks, iconographic groups. Every part stays editable.
@@ -501,17 +501,25 @@ leaping attacks, iconographic groups. Every part stays editable.
 
 | Task | Status |
 |------|--------|
-| **Action pose library,** working on every body type: leaping overhead strike, mid-air kick, sword guard, overhead swing, spear or trishul thrust, bow draw (arrow nocked, string at the cheek), shield block, mace swing, two-handed ready stance, dodge, recoil or falling back, kneeling archer, fallen | ⏸ |
-| Airborne poses: the figure leaves the floor at a stored height, with hair and flowing items lifting (5.8) | ⏸ |
-| Poses declare the items they hold and how (one hand, two hands) | ⏸ |
-| **Contacts between figures:** blade on shield, a hand gripping an arm, a foot on a fallen figure. Solved with the 5.3 solver and verified by tests. | ⏸ |
-| **Starter scenes (2–3 figures),** bundled as project data: sword duel, leaping attack, archer and spearman, three-way battle, one against two, victory over a fallen foe. Plus deity scenes inspired by documented iconography (e.g. Durga and Mahishasura, Nataraja with attendants), labelled "inspired by" and with sources. | ⏸ |
-| **Gentle and affectionate scenes (2 figures):** Ashirwad: a blessing hand on the head of someone bowing or kneeling; an embrace or hug; a playful couple (teasing, leaning back to back, one lifting or spinning the other, a swing); touching feet (pranam); feeding a sweet; a parent carrying a child; friends with arms on each other's shoulders. The touches (a hand on the head, arms around the back) are contacts between figures. | ⏸ |
-| **Single-figure starters:** action poses with weapons, hair and wind, for mobile and as quick starts on desktop | ⏸ |
-| "Start from a scene" gallery with thumbnails. It opens an editable copy and never changes the template. On mobile it lists single-figure starters first. Multi-figure scenes open as described in Phase 6. | ⏸ |
-| Scenes adapt when a figure's body type or sculpt changes (contacts re-solved) | ⏸ |
-| Every scene rendered from several views, reviewed and fixed | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| **Action pose library,** working on every body type: leaping overhead strike, mid-air kick, sword guard, overhead swing, spear or trishul thrust, bow draw (arrow nocked, string at the cheek), shield block, mace swing, two-handed ready stance, dodge, recoil or falling back, kneeling archer, fallen | ✅ 17 action poses, plus 11 for scenes (Together: blessing, kneeling with folded hands, pranam, embrace, feeding, arm round a shoulder or waist, leading by the hand, back to back; Iconography: Nataraja-inspired). All are written as targets (wrist, elbow, weapon direction, two-handed grips, anchors such as the arrow's nock at the cheek) and solved on both bodies' real meshes. The solver keeps arms out of the body. 58 checks pass and every pose was reviewed in renders. |
+| Airborne poses: the figure leaves the floor at a stored height, with hair and flowing items lifting (5.8) | ✅ stored height (leaping strike, leaping blow, flying kick); hair and malas float upward in the air |
+| Poses declare the items they hold and how (one hand, two hands) | ✅ added to empty hands when a pose is applied |
+| **Self-collision check for every pose preset** (no limb inside the body, on both bodies); the archer's drawing hand now sits beside the cheek, not in the neck | ✅ |
+| **Hand picker for held items:** choosing a held item asks which hand; it replaces what that hand held and re-shapes the hand, as one undo step | ✅ |
+| **New weapons and items** for the scenes: talwar (curved sabre), katar (push dagger), staff (danda / lathi), drawn bow with nocked arrow, laddu, agni (flame on the palm), prabha (ring of fire). Every striking weapon has a shared `strike` point, so a contact survives swapping one weapon for another. | ✅ |
+| **Contacts between figures:** blade on shield, a hand gripping an arm, a foot on a fallen figure. Solved with the 5.3 solver and verified by tests. | ✅ engine, project data, undo and keeper (re-made when a body, placement or held item changes, and when a project opens); every scene's contacts solved and checked on the real meshes in tests (all within 15 mm); contacts list in the Scene tab (state, Re-make, Remove) |
+| **Starter scenes (2–3 figures),** bundled as project data: sword duel, leaping attack, archer and spearman, three-way battle, one against two, victory over a fallen foe. Plus deity scenes inspired by documented iconography (e.g. Durga and Mahishasura, Nataraja with attendants), labelled "inspired by" and with sources. | ✅ sword duel, leaping duel, archer and spearman, three-way fight, one against two, victory over a fallen foe, Durga and Mahishasura, Nataraja with Shivakami and a devotee. All scenes use studio lighting. |
+| **Gentle and affectionate scenes (2 figures):** Ashirwad: a blessing hand on the head of someone bowing or kneeling; an embrace or hug; a playful couple (teasing, leaning back to back, one lifting or spinning the other, a swing); touching feet (pranam); feeding a sweet; a parent carrying a child; friends with arms on each other's shoulders. The touches (a hand on the head, arms around the back) are contacts between figures. | ✅ ashirwad (the receiver bows standing, hands folded), pranam, embrace, led by the hand, feeding a sweet, friends side by side, back to back, and a child on a parent's shoulders (child proportions: a bigger head on a smaller body). |
+| **Single-figure starters:** action poses with weapons, hair and wind, for mobile and as quick starts on desktop | ✅ swordsman, archer, leaping strike, trishul, mace, Nataraja-inspired dance |
+| "Start from a scene" gallery with thumbnails. It opens an editable copy and never changes the template. On mobile it lists single-figure starters first. Multi-figure scenes open as described in Phase 6. | ✅ Library → Scene → Presets, beside the New scene sub-tab (also "Start from a scene…" in Settings → Project), with thumbnails (`npm run thumbs:scenes`); a phone lists single-figure scenes; `?scene=<id>` links |
+| **Scenes moved into the library:** Scene tab has two sub-tabs, *New scene* (Blank scene, figures, contacts, look, guides) and *Presets* (the gallery). Settings no longer has a Scenes tab; Settings → Project → *Start from a scene…* opens Presets | ✅ |
+| Scenes adapt when a figure's body type or sculpt changes (contacts re-solved) | ✅ also on opening a project and on swapping a held weapon (tested end to end) |
+| Every scene rendered from several views, reviewed and fixed | ✅ |
+| **Nataraja and Durga checked against real bronzes** (Met 1987.80.1 Nataraja; Met 1986.498 and 38418 Durga Mahishasuramardini) | ✅ Nataraja: both knees deeply bent, the raised leg swung across with the foot hanging before the standing leg, back arms bent at the elbow holding the damaru and the flame on an upturned palm, abhaya and a drooping gaja hand; the ring of fire close behind. Durga: each of her eight arms solved on its own, spread high, level and low and alternately forward and back so no weapons cross; the chakra spins on a raised index finger; she springs at Mahishasura with the trishul in his chest. New: buffalo horns headwear, a "point" hold for items that sit on the fingertip, a wrist-flex target for solved arms. |
+| **More hairstyles, especially short men's styles:** crew cut, side part, swept back, tousled, shoulder length, top knot, shikha, dreads; jata with more, finer dreads; the flowing locks removed. Hair grouped (Short / Long and loose / Tied and braided / Traditional) with a None button | ✅ |
+| Tests + phase report + commit | ✅ 559 unit tests and 76 e2e tests pass (desktop and phone); report in phase-reports/phase-6.5.md |
+
+Completed 2026-12-23.
 
 **Win condition:**
 
@@ -525,20 +533,20 @@ leaping attacks, iconographic groups. Every part stays editable.
 
 ---
 
-## Phase 7 — Export & finishing ⏸
+## Phase 7 — Export & finishing 🟡
 
 **Happy path:** build a deity composition, save it, export a PNG, export a GLB, open the exported project in a fresh browser session and reproduce the original scene.
 
 | Task | Status |
 |------|--------|
-| High-quality PNG export | ⏸ |
-| Transparent-background export | ⏸ |
-| GLB / glTF export (figure, arms, accessories, transforms) | ⏸ |
+| High-quality PNG export: rendered again at the chosen size (×1, ×2, ×4 of the screen, or 1080p / 4K), as on screen or square / portrait / landscape, without grid, guides, gizmos or selection marks | ⏸ |
+| Transparent-background export (floor shadows optional) | ⏸ |
+| GLB / glTF export (figure, arms, accessories, transforms): posed static meshes by default, or rigged with the skeleton | ⏸ |
 | Complete project export | ⏸ (JSON export since Phase 2) |
 | Pose-only export | ⏸ (since Phase 2; extra-arm poses since Phase 3) |
 | Import validation improvements | ⏸ |
 | Asset portability improvements (user-imported assets) | ⏸ |
-| Export settings | ⏸ |
+| Export settings (Settings → Export, remembered between visits) | ⏸ |
 | Polish: mobile usability, loading states, error handling, empty states, accessibility, performance, visual consistency | ⏸ |
 | Tests + phase report + commit | ⏸ |
 

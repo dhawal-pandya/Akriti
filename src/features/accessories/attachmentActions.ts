@@ -1,6 +1,6 @@
 import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
-import { cuppedHand, fingerJointIds, holdingHand } from '../../data/presets/handShapes';
+import { cuppedHand, fingerJointIds, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { asHistoryStep } from '../../store/historyStore';
@@ -54,9 +54,7 @@ export function chooseTarget(asset: AssetDef): JointRef | null {
 /**
  * Adds an asset. Hair replaces the current hairstyle (one head of hair); every
  * other item is added alongside. Returns the new attachment's id.
- */
-/**
- * Adds an item; by default it becomes the selection, unless `select` is false.
+ * By default it becomes the selection, unless `select` is false.
  * Adding never changes the mode: in Camera mode the item is only marked (the
  * library stays open to add more), in Edit mode its controls open.
  */
@@ -79,6 +77,32 @@ export function addAttachment(assetId: string, target?: JointRef, options: { sel
   return item.id;
 }
 
+/** The items a hand holds now (base or extra arm). */
+export function heldBy(hand: JointRef): Attachment[] {
+  return useFigureStore.getState().attachments.filter((a) => sameTarget(a.target, hand));
+}
+
+/**
+ * Puts an item in a hand (the hand picker): whatever that hand held is put
+ * down, the hand is shaped for the new item, and it all is one undo step.
+ * Returns the new item's id.
+ */
+export function holdInHand(assetId: string, hand: JointRef, options: { select?: boolean } = {}): string | null {
+  const asset = ASSET_MAP.get(assetId);
+  if (!asset || mountOfJoint(hand.jointId) !== 'hand') return null;
+  const item: Attachment = { id: createId(), assetId, target: { ...hand }, transform: defaultTransform(asset, hand.jointId, currentBodyKey()), visible: true };
+  asHistoryStep(() => {
+    const store = useFigureStore.getState();
+    const previous = heldBy(hand);
+    for (const a of previous) store.removeAttachment(a.id);
+    store.addAttachment(item);
+    // A hand that held something is re-shaped for the new item.
+    shapeHandFor(asset, hand, previous.length > 0);
+  });
+  if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: item.id });
+  return item.id;
+}
+
 /** Takes the hair off the figure (Body → Hair → None). */
 export function removeHair(): void {
   const hair = useFigureStore.getState().attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'hair');
@@ -90,16 +114,16 @@ export function removeHair(): void {
 
 /**
  * Shapes a hand for the item it now holds (the asset's `hold` style: closed
- * round it, or open beneath it), unless the fingers are already posed.
+ * round it, open beneath it, or relaxed), unless the fingers are already
+ * posed and `force` is not set (an item swapped for another).
  */
-function shapeHandFor(asset: AssetDef, target: JointRef): void {
+function shapeHandFor(asset: AssetDef, target: JointRef, force = false): void {
   const hold = asset.hold ?? 'grip';
-  if (hold === 'none') return;
   const side = target.jointId.endsWith('.R') ? 'R' : 'L';
   const store = useFigureStore.getState();
   const current: Pose = target.limbId ? (store.limbs.find((l) => l.id === target.limbId)?.pose ?? {}) : store.pose;
-  if (fingerJointIds(side).some((id) => current[id])) return;
-  const grip = hold === 'grip' ? holdingHand(side, store.bodyModelId) : cuppedHand(side);
+  if (!force && (hold === 'none' || fingerJointIds(side).some((id) => current[id]))) return;
+  const grip = hold === 'grip' ? holdingHand(side, store.bodyModelId) : hold === 'open' ? cuppedHand(side) : hold === 'point' ? pointingHand(side) : relaxedHand(side);
   if (target.limbId) {
     for (const [id, r] of Object.entries(grip)) store.setLimbJointRotation(target.limbId, id, r!);
   } else {

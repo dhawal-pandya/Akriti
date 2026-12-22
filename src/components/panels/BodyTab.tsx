@@ -195,6 +195,18 @@ function ShapeSection() {
 }
 
 const HAIRS = ASSETS.filter((a) => a.category === 'hair');
+/** Hairstyles in groups, so each kind is easy to find; any style not listed goes under Other. */
+const HAIR_GROUPS: { label: string; ids: string[] }[] = [
+  { label: 'Short', ids: ['hair-short', 'hair-crew', 'hair-side-part', 'hair-swept', 'hair-tousled'] },
+  { label: 'Long and loose', ids: ['hair-long', 'hair-shoulder', 'hair-curly', 'hair-wild', 'hair-dreads'] },
+  { label: 'Tied and braided', ids: ['hair-ponytail', 'hair-bun', 'hair-topknot', 'hair-braid', 'hair-braids'] },
+  { label: 'Traditional', ids: ['hair-jata', 'hair-shikha'] },
+];
+const GROUPED = new Set(HAIR_GROUPS.flatMap((g) => g.ids));
+const HAIR_SECTIONS = [
+  ...HAIR_GROUPS.map((g) => ({ label: g.label, styles: g.ids.map((id) => HAIRS.find((a) => a.id === id)).filter((a): a is (typeof HAIRS)[number] => !!a) })),
+  { label: 'Other', styles: HAIRS.filter((a) => !GROUPED.has(a.id)) },
+].filter((g) => g.styles.length);
 
 /** Hair: one style at a time (or none), then its own settings and the wind. */
 function HairSection() {
@@ -205,25 +217,32 @@ function HairSection() {
   return (
     <>
       <section className="space-y-2">
-        <h3 className={heading}>Hairstyle</h3>
-        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Hairstyles">
-          <button type="button" data-testid="hair-none" aria-pressed={!hair} onClick={removeHair} className={tile(!hair)}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className={heading}>Hairstyle</h3>
+          <button type="button" data-testid="hair-none" aria-pressed={!hair} onClick={removeHair} className={`${tile(!hair)} py-1`}>
             None
           </button>
-          {HAIRS.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              data-testid={`asset-${a.id}`}
-              aria-pressed={hair?.assetId === a.id}
-              title={a.description}
-              onClick={() => (hair?.assetId === a.id ? select({ kind: 'attachment', id: hair.id }) : addAttachment(a.id, undefined, { select: false }))}
-              className={tile(hair?.assetId === a.id)}
-            >
-              {a.name.replace(/ hair$/i, '')}
-            </button>
-          ))}
         </div>
+        {HAIR_SECTIONS.map((g) => (
+          <div key={g.label} className="space-y-1">
+            <h4 className="text-xs text-fg-subtle">{g.label}</h4>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={`${g.label} hairstyles`}>
+              {g.styles.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  data-testid={`asset-${a.id}`}
+                  aria-pressed={hair?.assetId === a.id}
+                  title={a.description}
+                  onClick={() => (hair?.assetId === a.id ? select({ kind: 'attachment', id: hair.id }) : addAttachment(a.id, undefined, { select: false }))}
+                  className={tile(hair?.assetId === a.id)}
+                >
+                  {a.name.replace(/ hair$/i, '')}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
       {hair && HAIR_STYLES[hair.assetId] && (
         <>

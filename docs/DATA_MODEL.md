@@ -171,8 +171,10 @@ interface AssetDef {
   source: 'procedural:<builder>';
   mounts: ('head' | 'chest' | 'hand')[];          // chest = spine3
   defaults: { [mount]: transform (left side) };
-  hold?: 'grip' | 'open' | 'none';                 // how a hand holds it (default grip)
+  hold?: 'grip' | 'open' | 'point' | 'none';       // how a hand holds it (default grip; point: on a raised index finger)
   handPoint?: 'grip' | 'palm' | 'tip';             // what the hand default is measured from
+  points?: { [name]: { at: Vec3; radius?: number } };  // named points (Phase 6.5): tip, face, nock;
+                                                   // every striking weapon has `strike`
   tags?: string[];                                  // search words: Sanskrit names, deities
   licence: string; description: string;
 }
@@ -277,7 +279,10 @@ Switching projection keeps the visible extent at the orbit target.
              "wind": { "direction": 90, "strength": 0.5 },
              "lighting": { "preset": "studio", "intensity": 1 },
              "background": null,              // or "#23324a"; null = the theme's own
-             "floor": "shadow" },             // "shadow" | "solid" | "none"
+             "floor": "shadow",               // "shadow" | "solid" | "none"
+             "links": [{ "id": "uuid-e", "from": "<figure id>", "to": "<figure id>",   // Phase 6.5, max 32
+                         "reach": { "kind": "item", "side": "R", "point": "strike" },
+                         "goal": { "kind": "item", "side": "L", "point": "face" } }] },
   "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }   // + "projection": "orthographic", "zoom": 180
 }
 ```
@@ -385,10 +390,85 @@ are skipped with a notice. v1 pose files load unchanged.
 `rig` identifies the target rig: canonical joint ids with ADR 0005 axis
 semantics. A pose applies to any body mapped onto that rig.
 
+## Contacts between figures (`scene.links`, Phase 6.5)
+
+`src/types/link.ts`. One figure reaches another; only the reaching limb moves.
+
+```ts
+interface FigureLink {
+  id: string;
+  from: string;                 // figure that reaches
+  reach: { kind: 'palm' | 'sole'; side: 'L' | 'R' }
+       | { kind: 'item'; side: 'L' | 'R'; point: string };   // a named point of the item in that hand
+  to: string;                   // figure reached (unchanged)
+  goal: { kind: 'skin'; joint: string; dir: Vec3 }            // skin over a joint, in a direction (figure rest axes)
+      | { kind: 'palm'; side: 'L' | 'R' }
+      | { kind: 'item'; side: 'L' | 'R'; point: string };
+  gap?: number;                 // m kept between them (hair under a blessing palm)
+}
+```
+
+Both figures must exist in the project; a link to a figure that is removed
+goes with it. The `default([])` keeps v7 files without links valid.
+
 ## Pose preset (bundled data)
 
-`src/data/presets/poses.ts`: `{ id, name, category, description, note?, pose: PoseData, ground }`.
+`src/data/presets/poses.ts`: `{ id, name, category, description, note?, pose: PoseData, bodies?, contacts?, ground, hipsByBody?, airborne?, holds? }`.
 Applying a preset copies its data into the figure, so the preset itself is never mutated.
+
+- `category`: basic, everyday, athletic, yoga, dance, martial, action, together, deity (shown as "Iconography").
+- `hipsByBody`: hips measured per body (the generated poses).
+- `airborne`: metres the figure is lifted once grounded (leaps).
+- `holds`: items put into empty hands when the preset is applied.
+
+### Action pose spec (Phase 6.5, `actionPoses.ts`)
+
+Action, Together and Iconography presets are written as **targets** and
+solved on each bundled body by `actionPoses.generate.test.ts` into
+`actionPoses.data.ts`:
+
+```ts
+interface ActionSpec {
+  id; name; description; note?; category?: 'action' | 'together' | 'deity';
+  holds: { side; assetId }[]; grip: 'one' | 'two' | 'none';
+  body: Pose;                                      // torso, head, legs as angles
+  emptyHands?: 'fist' | 'relaxed' | 'flat';
+  hips?: [x, z]; airborne?: number;
+  arms: { side; toward: Vec3; reach: number; elbow?: Vec3; item?: Vec3; itemFace?: Vec3; palm?: Vec3 }[];
+  anchors?: { reach: LinkReach; goal: LinkGoal; gap? }[];   // within the figure: a nock at the cheek
+  second?: { side; on: { side; at: Vec3 }; elbow? }[];      // a second hand on the other hand's item
+  contacts?: Contact[];                                      // planted feet, knees down, palms together
+}
+```
+
+Directions are in figure axes (+X the figure's left, +Y up, +Z front).
+
+## Starter scene template (bundled data, Phase 6.5)
+
+`src/data/scenes/sceneTemplates.ts`. A template names things rather than
+storing a finished project; `features/scenes/sceneDocument.ts` builds a fresh
+project from it (new ids every time; the template is never changed).
+
+```ts
+interface SceneTemplate {
+  id; name; description; kind: 'action' | 'gentle' | 'deity';
+  inspiredBy?: { note: string; sources: string[] };   // required for iconography
+  figures: {
+    name; body: 'ubc-male' | 'ubc-female'; type?: string;   // body type
+    shape?: Record<string, number>;                          // slider values on top (a child's proportions)
+    pose: string; mirror?: boolean;                          // a pose preset id
+    at?: Vec3; turn?: number; scale?: number;                // placement (turn: degrees about the vertical)
+    hair?: string | null; hairParams?: HairParams;
+    hands?: { L?: string | null; R?: string | null };        // replaces what the pose holds
+    worn?: string[];                                         // crowns, malas at their default mount
+    arms?: { side; attach?: LimbAttach; pose: Pose; item?: string }[];
+  }[];
+  links?: { from: number; reach; to: number; goal; gap? }[];  // figure indices
+  objects?: { assetId; at: Vec3; rotation?: Vec3; scale?: number }[];
+  wind?: Wind; lighting?: LightingPresetId;   // studio unless set
+  camera?: { position: Vec3; target: Vec3 };
+}
+```
 
 ## Hand shape (side-less)
 

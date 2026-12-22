@@ -11,6 +11,7 @@ import {
   renameProject,
 } from '../../features/projects/projectService';
 import { useProjectStore } from '../../store/projectStore';
+import { useWorkspaceStore } from '../../store/workspaceStore';
 import { Button } from '../common/Button';
 import { pickJsonFile } from '../common/FilePicker';
 import { SaveStatusText } from '../layout/TopBar';
@@ -90,6 +91,9 @@ export function ProjectSection({ onClose }: { onClose: () => void }) {
               }}
             >
               New project
+            </Button>
+            <Button data-testid="start-from-scene" title="Start a new project from a ready-made scene" onClick={() => useWorkspaceStore.getState().showScenePresets()}>
+              Start from a scene…
             </Button>
             <Button
               data-testid="import-project"

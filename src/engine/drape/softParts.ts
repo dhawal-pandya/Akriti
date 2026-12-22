@@ -2,7 +2,7 @@ import { CylinderGeometry, Group, Object3D, SphereGeometry, TorusGeometry, type 
 import { handPoints } from '../../data/assets/catalogue';
 import { GARLAND_KINDS, GARLAND_SPEC, garlandPath, type GarlandKind } from '../../data/assets/garlandFits';
 import { HAIR_STYLES, hairSettings, type HairStyle } from '../../data/assets/hairStyles';
-import { skullFit } from '../../data/assets/skullFits';
+import { skullFit, skullPoint } from '../../data/assets/skullFits';
 import type { HairParams } from '../../types/figure';
 import { ASSET_MATERIALS as M, hairMaterial, part, spaced, taperedTube, tube } from '../attachments/assetKit';
 import { jataTopknot, scalp } from '../attachments/hairBuilders';
@@ -154,7 +154,13 @@ function hair(style: HairStyle): SoftDef {
         const widths = new Float32Array(s.layout.count).map((_, i) => s.layout.rand[i * 3 + 2]!);
         const ribbons = strandMesh(s.layout.count, n, style.width, widths, params.colour);
         const object = new Group();
-        object.add(scalp(fit, { extra: style.extra, crown: 0.006 + params.volume * 0.008 }, material), ribbons.mesh);
+        if (!style.shaved) object.add(scalp(fit, { extra: style.extra, crown: 0.006 + params.volume * 0.008 }, material));
+        object.add(ribbons.mesh);
+        if (style.knot) {
+          // A knot where the hair is tied (topknot, shikha), set into the scalp a little.
+          const tieAt = skullPoint(fit, 40 + params.tie * 80, 180, 0.012 + style.knot * 0.6);
+          object.add(part(new SphereGeometry(style.knot, 16, 12), material, tieAt, [0, 0, 0], [1, 0.85, 1]));
+        }
         // Until the first drape arrives: strands grown on the rest guides (no collision).
         const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
         const grow = (chains: Float32Array[]) => {

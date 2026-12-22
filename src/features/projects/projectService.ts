@@ -12,6 +12,8 @@ import { warnAboutMissingAssets } from '../accessories/attachmentActions';
 import { solveOnFigure } from '../posing/contactActions';
 import { applyPoseData } from '../posing/poseActions';
 import { blankProject, capturePose, captureProject, createId, loadIntoStores, nowIso } from './projectDocument';
+import { SCENE_TEMPLATE_MAP } from '../../data/scenes/sceneTemplates';
+import { sceneDocument } from '../scenes/sceneDocument';
 
 /**
  * Project lifecycle: boot/recovery, autosave, named projects, import/export.
@@ -143,7 +145,7 @@ function installAutosave() {
   });
   // Which figure is being edited does not change the work; the figures themselves do.
   useCompositionStore.subscribe((s, prev) => {
-    if (!figureSwap.active && (s.figures !== prev.figures || s.parked !== prev.parked)) markDirty(true);
+    if (!figureSwap.active && (s.figures !== prev.figures || s.parked !== prev.parked || s.links !== prev.links)) markDirty(true);
   });
   useWorkspaceStore.subscribe((s, prev) => {
     if (
@@ -195,6 +197,30 @@ export async function initProjects(): Promise<void> {
 export async function newProject(): Promise<void> {
   await saveNow();
   openDocument(blankProject(), { persisted: false, restoreCamera: false });
+}
+
+/**
+ * Starts a new project from a starter scene (Phase 6.5). The scene is built
+ * afresh from its template, so editing it never changes the template; it is
+ * saved as the user's own project straight away.
+ */
+export async function newProjectFromScene(sceneId: string): Promise<boolean> {
+  const template = SCENE_TEMPLATE_MAP.get(sceneId);
+  if (!template) {
+    showNotice('error', 'That starter scene does not exist.');
+    return false;
+  }
+  await saveNow();
+  let doc: ProjectDocument;
+  try {
+    doc = sceneDocument(template);
+  } catch (e) {
+    showNotice('error', `Couldn't open the scene. ${errorMessage(e)}`);
+    return false;
+  }
+  openDocument(doc, { persisted: false, restoreCamera: !!template.camera });
+  markDirty(true);
+  return true;
 }
 
 export async function openProject(id: string): Promise<void> {

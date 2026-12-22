@@ -1,6 +1,6 @@
 import { BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, SphereGeometry, Vector3, type Group } from 'three';
 import { bandLine, hairDepth, skullDirection, skullFit, skullPoint, skullRadius, type SkullFit } from '../../data/assets/skullFits';
-import { ASSET_MATERIALS as M, group, part, tube } from './assetKit';
+import { ASSET_MATERIALS as M, group, part, taperedTube, tube } from './assetKit';
 
 /**
  * Crowns and bands (Phase 5), fitted to each body's measured skull
@@ -96,6 +96,22 @@ function crownWall(fit: SkullFit, top: P3, rx: number, rz: number, bulge: number
 const front = (ring: P3[]) => ring[0]!;
 
 export const HEADWEAR_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
+  /**
+   * A water buffalo's horns (Mahishasura): thick at the root on each side of the
+   * crown, sweeping out and back, then curving up and in to the tips.
+   */
+  'buffalo-horns': (body) => {
+    const fit = skullFit(body);
+    const g = group();
+    for (const s of [1, -1]) {
+      const b = skullPoint(fit, 36, s * 92, -0.004);
+      const at = (dx: number, dy: number, dz: number): P3 => [b[0] + s * dx, b[1] + dy, b[2] + dz];
+      g.add(taperedTube([at(0, 0, 0), at(0.06, 0.012, -0.012), at(0.13, 0.04, -0.045), at(0.19, 0.1, -0.06), at(0.2, 0.18, -0.035), at(0.17, 0.235, 0.005)], 0.027, 0.12, M.horn, 40, 10));
+      // A ridged band at the root.
+      g.add(part(new SphereGeometry(0.03, 14, 10), M.horn, at(0.012, 0.002, -0.002), [0, 0, 0], [1, 0.8, 1]));
+    }
+    return g;
+  },
   /** Mukut: a tall tapering crown with a band at the brow, stepped top and finial. */
   'crown-mukut': (body) => {
     const fit = skullFit(body);

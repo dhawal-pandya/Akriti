@@ -63,8 +63,12 @@ export async function chooseBodyModel(page: Page, id: string) {
   await page.getByTestId(`body-model-${id}`).click();
 }
 
-/** Adds a catalogue item: hair from Body → Hair, anything else through the Items search. */
-export async function addAsset(page: Page, id: string) {
+/**
+ * Adds a catalogue item: hair from Body → Hair, anything else through the
+ * Items search. A held item asks which hand: `hand` ('hand.R', 'hand.L' or an
+ * extra arm's id), else the hand the picker suggests.
+ */
+export async function addAsset(page: Page, id: string, hand?: string) {
   if (id.startsWith('hair-')) {
     await bodySection(page, 'hair');
     await page.getByTestId(`asset-${id}`).click();
@@ -73,6 +77,13 @@ export async function addAsset(page: Page, id: string) {
   await libraryTab(page, 'items');
   await page.getByTestId('item-search').fill(id);
   await page.getByTestId(`asset-${id}`).click();
+  const picker = page.getByTestId('hand-picker');
+  if (await picker.isVisible().catch(() => false)) {
+    const choices = picker.locator('[data-testid^="hand-pick-"]');
+    // Default: the hand the picker suggests (the selected arm's, else the first free one).
+    const choice = hand ? picker.getByTestId(`hand-pick-${hand}`) : picker.locator('[data-suggested="true"]').or(choices.first()).first();
+    await choice.click();
+  }
   // (On a phone, adding switches to the inspector sheet: the search is gone with the library.)
   if (await page.getByTestId('item-search').isVisible()) await page.getByTestId('item-search').fill('');
 }

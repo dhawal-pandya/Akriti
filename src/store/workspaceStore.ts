@@ -20,6 +20,8 @@ export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
 export type LibraryTab = 'body' | 'poses' | 'items' | 'scene';
 /** Sub-sections of the Body tab. */
 export type BodySection = 'type' | 'shape' | 'hair' | 'arms' | 'hands' | 'skin';
+/** Scene tab: the scene being built, or ready-made scenes to start from (6.5). */
+export type SceneSection = 'new' | 'presets';
 export type Projection = 'perspective' | 'orthographic';
 /** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
 export type FloorStyle = 'shadow' | 'solid' | 'none';
@@ -110,7 +112,7 @@ const sameCamera = (a: CameraState, b: CameraState) =>
   a.position.every((v, i) => v === b.position[i]) && a.target.every((v, i) => v === b.target[i]) && a.projection === b.projection && a.zoom === b.zoom;
 
 /** Phone-sized layout (matches Tailwind's `md` breakpoint). */
-function isNarrow(): boolean {
+export function isNarrow(): boolean {
   try {
     return !window.matchMedia('(min-width: 768px)').matches;
   } catch {
@@ -192,6 +194,10 @@ interface WorkspaceState {
   pick: (s: Selection) => void;
   bodySection: BodySection;
   setBodySection: (s: BodySection) => void;
+  sceneSection: SceneSection;
+  setSceneSection: (s: SceneSection) => void;
+  /** Opens the library on Scene → Presets (from Settings → Project). */
+  showScenePresets: () => void;
   settingsOpen: false | 'project' | 'view' | 'defaults';
   openSettings: (tab?: 'project' | 'view' | 'defaults') => void;
   closeSettings: () => void;
@@ -232,6 +238,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   libraryOpen: false,
   libraryTab: 'poses',
   bodySection: 'type',
+  sceneSection: 'new',
   settingsOpen: false,
   rendererStatus: 'ok',
   figureGroup: [],
@@ -275,6 +282,9 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setMode: (mode) => set(mode === 'edit' ? { mode, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { mode, inspectorOpen: false }),
   toggleMode: () => get().setMode(get().mode === 'edit' ? 'camera' : 'edit'),
   setBodySection: (bodySection) => set({ bodySection }),
+  setSceneSection: (sceneSection) => set({ sceneSection }),
+  showScenePresets: () =>
+    set({ settingsOpen: false, libraryOpen: true, libraryTab: 'scene', sceneSection: 'presets', ...(isNarrow() ? { inspectorOpen: false } : {}) }),
   openSettings: (tab) => set((s) => ({ settingsOpen: tab ?? (s.settingsOpen || 'project') })),
   closeSettings: () => set({ settingsOpen: false }),
   // Selecting something opens the inspector so its controls are reachable.

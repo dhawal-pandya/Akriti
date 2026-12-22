@@ -128,6 +128,14 @@ export const fist = (side: Side): Pose => shapeOnSide(FIST_SHAPE, side);
 export const flatHand = (side: Side): Pose => shapeOnSide(FLAT_SHAPE, side);
 export const holdingHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(gripShapeFor(bodyModelId), side);
 
+/** The index finger raised from a closed hand (as Suchi), for an item that sits on the fingertip. */
+export const POINTING_SHAPE: HandShape = (() => {
+  const out: HandShape = { ...FIST_SHAPE };
+  for (const n of [1, 2, 3]) out[`index${n}`] = { x: 0, y: 0, z: 0 };
+  return out;
+})();
+export const pointingHand = (side: Side): Pose => shapeOnSide(POINTING_SHAPE, side);
+
 /** Ids of the finger joints of a hand. */
 export function fingerJointIds(side: Side): string[] {
   return FINGER_JOINT_BASES.map((b) => `${b}.${side}`);

@@ -23,10 +23,11 @@ export const MOUNT_JOINT: Record<MountPoint, string> = { head: 'head', chest: 's
 
 /**
  * How a hand takes an item attached to it: fingers closed round it (`grip`),
- * a relaxed open palm it rests on (`open`), or fingers left as they are.
+ * a relaxed open palm it rests on (`open`), the index finger raised for it to
+ * sit on (`point`: a spinning chakra), or fingers left as they are.
  * Applied only when the hand's fingers are not already posed.
  */
-export type HoldStyle = 'grip' | 'open' | 'none';
+export type HoldStyle = 'grip' | 'open' | 'point' | 'none';
 
 export interface AssetDef {
   id: string;
@@ -49,6 +50,12 @@ export interface AssetDef {
   handPoint?: HandPoint;
   /** Extra words for search: Sanskrit names, deities, materials. */
   tags?: string[];
+  /**
+   * Named points in the item's own frame (metres), for contacts between
+   * figures (Phase 6.5): a blade's tip, a shield's face. `radius`: how far the
+   * surface lies round the point (a mace's head).
+   */
+  points?: Record<string, { at: Vec3; radius?: number }>;
 }
 
 const t = (position: [number, number, number], rotation: [number, number, number] = [0, 0, 0], scale = 1): AttachmentTransform => ({
@@ -160,6 +167,7 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'Trident with three prongs — the weapon of Shiva, also held by Durga.',
     tags: ['trishula', 'trident', 'shiva', 'durga'],
+    points: { tip: { at: [0, 1.22, 0] }, head: { at: [0, 1.06, 0], radius: 0.08 }, strike: { at: [0, 1.2, 0] } },
   },
   {
     id: 'damaru',
@@ -195,7 +203,7 @@ export const ASSETS: AssetDef[] = [
     handPoint: 'tip',
     licence: ORIGINAL,
     description: 'Spoked discus (Sudarshana chakra) — the weapon of Vishnu, shown spinning on a raised index finger.',
-    hold: 'none',
+    hold: 'point',
     tags: ['sudarshana', 'discus', 'vishnu', 'krishna'],
   },
   {
@@ -268,15 +276,92 @@ export const ASSETS: AssetDef[] = [
     tags: ['plaits', 'pigtails', 'jada'],
   },
   {
-    id: 'hair-locks',
-    name: 'Flowing locks',
+    id: 'hair-crew',
+    name: 'Crew cut',
     category: 'hair',
-    source: 'procedural:hair-locks',
+    source: 'procedural:hair-crew',
     mounts: ['head'],
     defaults: { head: t([0, 0, 0]) },
     licence: ORIGINAL,
-    description: 'Long locks streaming out to the sides, as in Shiva Nataraja’s dance.',
-    tags: ['nataraja', 'jata', 'flying', 'shiva', 'dance'],
+    description: 'Clipped very short all over.',
+    tags: ['buzz', 'clipped', 'military', 'men'],
+  },
+  {
+    id: 'hair-side-part',
+    name: 'Side parting',
+    category: 'hair',
+    source: 'procedural:hair-side-part',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'Short, neat hair combed from a parting on one side.',
+    tags: ['parted', 'classic', 'men'],
+  },
+  {
+    id: 'hair-swept',
+    name: 'Swept back',
+    category: 'hair',
+    source: 'procedural:hair-swept',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'Short-to-medium hair combed straight back off the forehead.',
+    tags: ['slicked', 'combed', 'men'],
+  },
+  {
+    id: 'hair-tousled',
+    name: 'Tousled',
+    category: 'hair',
+    source: 'procedural:hair-tousled',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'Medium, wavy and loosely messy, over the ears.',
+    tags: ['messy', 'wavy', 'medium', 'men'],
+  },
+  {
+    id: 'hair-shoulder',
+    name: 'Shoulder length',
+    category: 'hair',
+    source: 'procedural:hair-shoulder',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'Loose hair falling to the shoulders.',
+    tags: ['medium', 'loose', 'men'],
+  },
+  {
+    id: 'hair-topknot',
+    name: 'Topknot',
+    category: 'hair',
+    source: 'procedural:hair-topknot',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'Hair drawn up and tied in a knot at the back of the crown.',
+    tags: ['bun', 'man bun', 'tied', 'warrior', 'men'],
+  },
+  {
+    id: 'hair-shikha',
+    name: 'Shikha',
+    category: 'hair',
+    source: 'procedural:hair-shikha',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'A shaven head with a single lock (shikha, choti) kept at the crown, tied in a small knot, as worn by priests and students.',
+    tags: ['choti', 'tuft', 'shaved', 'priest', 'brahmin', 'monk', 'men'],
+  },
+  {
+    id: 'hair-dreads',
+    name: 'Dreadlocks',
+    category: 'hair',
+    source: 'procedural:hair-dreads',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'Thick rope-like locks hanging loose to below the shoulders.',
+    tags: ['locs', 'dreads', 'sadhu', 'men'],
   },
   {
     id: 'hair-wild',
@@ -288,6 +373,17 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'Long, loose, untamed hair, as Kali and Chamunda are shown.',
     tags: ['kali', 'chamunda', 'loose', 'open', 'untamed'],
+  },
+  {
+    id: 'buffalo-horns',
+    name: 'Buffalo horns',
+    category: 'headwear',
+    source: 'procedural:buffalo-horns',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'A water buffalo’s great curved horns — for Mahishasura, the buffalo demon, shown with a buffalo’s head at Mamallapuram.',
+    tags: ['mahisha', 'mahishasura', 'buffalo', 'demon', 'asura', 'horns'],
   },
   {
     id: 'karanda-mukuta',
@@ -377,6 +473,19 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A recurved bow held at its middle — Rama’s Kodanda, Shiva’s Pinaka, Arjuna’s Gandiva.',
     tags: ['dhanus', 'kodanda', 'pinaka', 'rama', 'arjuna', 'archery'],
+    points: { string: { at: [0, 0, -0.084] }, grip: { at: [0, 0, 0] } },
+  },
+  {
+    id: 'bow-drawn',
+    name: 'Bow, drawn',
+    category: 'weapon',
+    source: 'procedural:bowDrawn',
+    mounts: ['hand'],
+    defaults: { hand: GRIP_TURNED },
+    licence: ORIGINAL,
+    description: 'The bow at full draw, an arrow nocked: for archers. The other hand meets the string at the nock.',
+    tags: ['dhanus', 'archery', 'draw', 'arjuna', 'rama', 'kodanda'],
+    points: { nock: { at: [0.012, 0, -0.62] }, tip: { at: [0.012, 0, 0.18] } },
   },
   {
     id: 'arrow',
@@ -388,6 +497,7 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A single fletched arrow, often paired with the bow in another hand.',
     tags: ['bana', 'shara', 'archery', 'rama', 'kama'],
+    points: { tip: { at: [0, 0.61, 0] }, nock: { at: [0, -0.25, 0] }, strike: { at: [0, 0.61, 0] } },
   },
   {
     id: 'sword',
@@ -399,6 +509,7 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A straight sword broadening towards the tip, with a disc pommel — held by Durga and Kali.',
     tags: ['khadga', 'khanda', 'blade', 'durga', 'kali'],
+    points: { tip: { at: [0, 0.8, 0] }, blade: { at: [0, 0.48, 0], radius: 0.005 }, strike: { at: [0, 0.55, 0], radius: 0.005 } },
   },
   {
     id: 'shield',
@@ -411,6 +522,7 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A round domed shield with bosses, held by its handle — usually paired with the sword.',
     tags: ['khetaka', 'phalaka', 'dhal', 'durga'],
+    points: { face: { at: [0, 0, 0.133] } },
   },
   {
     id: 'gada',
@@ -422,6 +534,7 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A mace with a heavy fluted head — Vishnu’s Kaumodaki and Hanuman’s weapon.',
     tags: ['mace', 'kaumodaki', 'vishnu', 'hanuman', 'bhima'],
+    points: { head: { at: [0, 0.6, 0], radius: 0.105 }, strike: { at: [0, 0.6, 0], radius: 0.105 } },
   },
   {
     id: 'parashu',
@@ -433,6 +546,7 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A battle axe with a crescent blade — Parashurama’s weapon, also held by Shiva and Ganesha.',
     tags: ['axe', 'parashurama', 'ganesha', 'shiva'],
+    points: { edge: { at: [0.165, 0.48, 0] }, strike: { at: [0.165, 0.48, 0] } },
   },
   {
     id: 'vajra',
@@ -477,6 +591,83 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A spear with a leaf-shaped blade — Kartikeya’s Vel, also carried by Durga.',
     tags: ['vel', 'shakti', 'lance', 'kartikeya', 'murugan', 'skanda'],
+    points: { tip: { at: [0, 1.2, 0] }, strike: { at: [0, 1.2, 0] } },
+  },
+  {
+    id: 'laddu',
+    name: 'Laddu (sweet)',
+    category: 'handheld',
+    source: 'procedural:laddu',
+    mounts: ['hand'],
+    // Held between the thumb and the index fingertip.
+    defaults: { hand: t([0.012, -0.016, -0.004]) },
+    handPoint: 'tip',
+    hold: 'none',
+    licence: ORIGINAL,
+    description: 'A round sweet held at the fingertips — offered, or fed to someone at a celebration. Ganesha’s favourite (modaka is its cousin).',
+    tags: ['sweet', 'mithai', 'modaka', 'ganesha', 'prasad', 'food'],
+    points: { centre: { at: [0, 0, 0], radius: 0.02 } },
+  },
+  {
+    id: 'agni',
+    name: 'Agni (flame)',
+    category: 'handheld',
+    source: 'procedural:agni',
+    mounts: ['hand'],
+    defaults: { hand: ON_PALM },
+    hold: 'open',
+    licence: ORIGINAL,
+    description: 'A flame burning on the open palm — the fire of dissolution Nataraja carries in his upper left hand.',
+    tags: ['fire', 'flame', 'nataraja', 'shiva', 'agni'],
+  },
+  {
+    id: 'prabha',
+    name: 'Prabha (ring of fire)',
+    category: 'ornament',
+    source: 'procedural:prabha',
+    mounts: ['chest'],
+    // Behind the figure, upright, its centre near the chest.
+    defaults: { chest: t([0, 0.05, -0.3]) },
+    licence: ORIGINAL,
+    description: 'The ring of flames framing the dancing Shiva (prabha mandala). Best placed in the scene on its own, behind the figure.',
+    tags: ['aureole', 'halo', 'tiruvasi', 'nataraja', 'fire', 'ring'],
+  },
+  {
+    id: 'talwar',
+    name: 'Talwar (sabre)',
+    category: 'weapon',
+    source: 'procedural:talwar',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'A curved sabre with a disc pommel — the sword of Rajput and Maratha warriors, and of many Kali images.',
+    tags: ['tulwar', 'sabre', 'saber', 'curved sword', 'kali', 'rajput'],
+    points: { tip: { at: [-0.128, 0.83, 0] }, strike: { at: [-0.043, 0.5, 0], radius: 0.005 } },
+  },
+  {
+    id: 'katar',
+    name: 'Katar (push dagger)',
+    category: 'weapon',
+    source: 'procedural:katar',
+    mounts: ['hand'],
+    // The cross grip lies along the fist; turned so the blade runs out past the knuckles.
+    defaults: { hand: GRIP_TURNED },
+    licence: ORIGINAL,
+    description: 'A push dagger: the fist closes on its cross grip and the blade runs on past the knuckles, as in a punch.',
+    tags: ['jamadhar', 'dagger', 'punch dagger', 'knife'],
+    points: { tip: { at: [0, 0, 0.32] }, strike: { at: [0, 0, 0.32] } },
+  },
+  {
+    id: 'staff',
+    name: 'Staff (danda)',
+    category: 'weapon',
+    source: 'procedural:staff',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'A long bamboo staff bound with metal rings — the lathi of martial arts, and Yama’s danda.',
+    tags: ['lathi', 'danda', 'stick', 'pole', 'silambam', 'yama'],
+    points: { tip: { at: [0, 0.85, 0] }, end: { at: [0, -0.75, 0] }, strike: { at: [0, 0.85, 0] } },
   },
   {
     id: 'shankha',

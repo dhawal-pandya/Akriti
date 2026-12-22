@@ -42,17 +42,20 @@ Result: ~20 MB of source → ~0.8 MB per model.
 
 ## Attachable assets (Phases 3 and 5)
 
-The catalogue (`src/data/assets/catalogue.ts`) holds 40 items:
+The catalogue (`src/data/assets/catalogue.ts`) holds 55 items:
 
-- **Hair:** short, long, curly, ponytail, braid, two braids, bun, jata,
-  flowing locks (Nataraja), wild loose hair (Kali).
-- **Headwear:** mukut, karanda mukuta, headband, crescent moon, peacock feather.
+- **Hair:** short, crew cut, side part, swept back, tousled, curly, shoulder
+  length, long, ponytail, braid, two braids, bun, top knot, shikha, dreads,
+  jata, wild loose hair (Kali).
+- **Headwear:** mukut, karanda mukuta, headband, crescent moon, peacock
+  feather, buffalo horns.
 - **Garlands & ornaments (chest):** necklace, rudraksha mala, flower garland,
   mund mala, serpent.
 - **Weapons:** trishul, chakra, bow, arrow, sword, shield, gada, parashu,
-  vajra, ankusha, pasha, spear.
+  vajra, ankusha, pasha, spear, talwar, katar, staff, drawn bow.
 - **Held objects:** damaru, lotus, kapala, shankha, pustaka, kalasha, japa
-  mala, garland held in two hands.
+  mala, garland held in two hands, laddu, agni (flame on the palm), prabha
+  (ring of fire).
 
 They are **procedural**: built at runtime from three.js primitives, original
 to Akriti, with no files to ship and no licence obligations. Builders live in

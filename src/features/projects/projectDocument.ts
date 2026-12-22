@@ -80,6 +80,7 @@ export function captureProject(): ProjectDocument {
       lighting: { preset: w.lighting, intensity: w.lightIntensity },
       background: w.background,
       floor: w.floor,
+      links: structuredClone(c.links),
     },
     camera: structuredClone(w.camera),
   };
@@ -104,7 +105,7 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     createdAt: t,
     updatedAt: t,
     figures: [{ id: createId(), name: 'Figure 1', bodyModelId: body, skin: { ...DEFAULT_SKIN }, shape: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(body)] }],
-    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor },
+    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor, links: [] },
     camera: structuredClone(DEFAULT_CAMERA),
   };
 }
@@ -121,6 +122,7 @@ export function loadIntoStores(doc: ProjectDocument, options: { persisted: boole
     figures: doc.figures.map((f) => ({ id: f.id, name: f.name })),
     activeId: first!.id,
     parked: Object.fromEntries(rest.map((f) => [f.id, figureOfDocument(f)])),
+    links: structuredClone(doc.scene.links ?? []),
   });
   const f = useFigureStore.getState();
   f.setBodyModel(active.bodyModelId);

@@ -10,6 +10,57 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 6.5 coverage (action poses, contacts & starter scenes)
+
+- `src/data/presets/actionPoses.generate.test.ts`: solves the Action,
+  Together and Iconography specs on both bodies' real meshes and checks
+  them every run:
+  - wrist within 3 cm (5 cm with a palms contact), weapon or palm direction
+    within 12°, elbow direction within 30°;
+  - anchors such as the nock at the cheek, and two-handed grips within 2 cm
+    and 15°;
+  - ground contacts, grounding or the stored airborne height;
+  - no arm deeper than 3 cm into the body (collision capsules).
+  - Re-solve after editing a spec (writes `actionPoses.data.ts`):
+    `AKRITI_POSES=<ids> AKRITI_WRITE_POSES=1 npx vitest run src/data/presets/actionPoses.generate.test.ts -t written`.
+- `poses.collision.test.ts`: every pose preset on both bodies, no limb
+  inside the body beyond the tolerance.
+- `src/features/scenes/sceneTemplates.test.ts`:
+  - every template builds a valid project with fresh ids and leaves the
+    template unchanged;
+  - held and extra-arm items are in place;
+  - a phone lists only singles;
+  - every scene's contacts solve on the real meshes, placed as in the
+    scene, within 1.5 × tolerance.
+  - `AKRITI_SCENE_REPORT=<file>` writes each contact's distance.
+- `src/features/scenes/links.test.ts`: contacts saved and read back,
+  rejected when they name a missing figure, removed with their figure and
+  back on undo, removal as one undo step, *waiting* until both figures are
+  on screen.
+- `itemStudio.test.ts`: `holdInHand` replaces what the hand held, re-shapes
+  it, and undoes in one step.
+- `e2e/phase65.spec.ts`:
+  - a duel from Scene → Presets: contact made, re-made after a heavier body
+    and after swapping the sword for a gada, restored after a reload, and
+    the template unchanged;
+  - `?scene=` links;
+  - removing a contact and undo;
+  - iconographic sources;
+  - the hand picker;
+  - Settings → Project → *Start from a scene…*;
+  - phone: one-figure presets only, and the sheet steps aside.
+- Scene thumbnails: `npm run thumbs:scenes` with the dev server running.
+
+## Manual happy path (Phase 6.5)
+
+1. On a laptop, Library → Scene → Presets → *Leaping duel*. One figure is in
+   the air with its hair lifting; the blade meets the other's shield.
+2. Body → Type → Heavy for the attacker; the blade still meets the shield.
+3. Items → Gada → *Right hand*: the gada replaces the sword and lands on the
+   shield. The contact list says *Touching*.
+4. Reload: the project is back with its contact. Open the preset again: it
+   still has the sword.
+
 ## Phase 6.2 coverage (simpler workspace & hand gestures)
 
 - `src/data/mudras/hastas.test.ts`:

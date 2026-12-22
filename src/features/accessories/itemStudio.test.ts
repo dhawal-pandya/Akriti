@@ -18,6 +18,8 @@ import {
   detachToScene,
   duplicateAttachment,
   findItem,
+  heldBy,
+  holdInHand,
   missingAssetCount,
   resetAttachmentTransform,
   setAttachmentTransform,
@@ -47,7 +49,7 @@ describe('asset catalogue (Phase 5)', () => {
   });
 
   it('has the Phase 5 library: weapons, garlands, hair and headwear', () => {
-    for (const id of ['bow', 'arrow', 'sword', 'shield', 'gada', 'parashu', 'vajra', 'ankusha', 'pasha', 'spear', 'shankha', 'pustaka', 'kalasha', 'necklace', 'rudraksha-mala', 'flower-garland', 'mund-mala', 'serpent', 'hair-bun', 'hair-braid', 'karanda-mukuta', 'peacock-feather'])
+    for (const id of ['bow', 'arrow', 'sword', 'shield', 'gada', 'parashu', 'vajra', 'ankusha', 'pasha', 'spear', 'talwar', 'katar', 'staff', 'shankha', 'pustaka', 'kalasha', 'necklace', 'rudraksha-mala', 'flower-garland', 'mund-mala', 'serpent', 'hair-bun', 'hair-braid', 'karanda-mukuta', 'peacock-feather'])
       expect(ASSET_MAP.has(id), id).toBe(true);
   });
 
@@ -77,6 +79,27 @@ describe('asset catalogue (Phase 5)', () => {
 });
 
 describe('item actions (Phase 5)', () => {
+  it('the hand picker puts an item in the chosen hand, replacing what it held, as one undo step', () => {
+    const swordId = holdInHand('sword', { jointId: 'hand.R' })!;
+    holdInHand('shield', { jointId: 'hand.L' });
+    expect(heldBy({ jointId: 'hand.R' }).map((a) => a.assetId)).toEqual(['sword']);
+    expect(fig().pose['index1.R']).toEqual(holdingHand('R', fig().bodyModelId)['index1.R']);
+    // Swapping the sword for a gada in the same hand.
+    holdInHand('gada', { jointId: 'hand.R' });
+    expect(heldBy({ jointId: 'hand.R' }).map((a) => a.assetId)).toEqual(['gada']);
+    expect(fig().attachments.some((a) => a.id === swordId)).toBe(false);
+    expect(heldBy({ jointId: 'hand.L' }).map((a) => a.assetId)).toEqual(['shield']);
+    // An item held on the open palm re-shapes the hand that gripped.
+    const gripped = fig().pose['index2.R'];
+    holdInHand('kapala', { jointId: 'hand.R' });
+    expect(fig().pose['index2.R']).not.toEqual(gripped);
+    undo();
+    expect(heldBy({ jointId: 'hand.R' }).map((a) => a.assetId)).toEqual(['gada']);
+    expect(fig().pose['index2.R']).toEqual(gripped);
+    undo();
+    expect(heldBy({ jointId: 'hand.R' }).map((a) => a.assetId)).toEqual(['sword']);
+  });
+
   it('resize, hide, duplicate and remove are undoable', () => {
     const id = addAttachment('sword', { jointId: 'hand.R' })!;
     setAttachmentTransform(id, { scale: 1.6 });

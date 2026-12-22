@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import { getBodyModel } from '../../data/models/bodyModels';
 import { BACKGROUND_SWATCHES, LIGHTING_PRESETS } from '../../data/defaults/lighting';
@@ -10,23 +10,124 @@ import { useShallow } from 'zustand/react/shallow';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type FloorStyle, type Guides } from '../../store/workspaceStore';
 import type { FigureData } from '../../types/figure';
+import type { FigureLink } from '../../types/link';
+import { linkState, remakeLinks, removeLink } from '../../features/scenes/linkActions';
+import { onFigureProbe } from '../../engine/scene/figureProbes';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
+import { SubTabs } from '../controls/SubTabs';
+import { ScenePresets } from './ScenePresets';
+import { newProject } from '../../features/projects/projectService';
 
 const HEADING = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
 const SMALL_BUTTON = 'h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover disabled:opacity-40 disabled:hover:bg-transparent';
 
+const SECTIONS = [
+  { id: 'new', label: 'New scene' },
+  { id: 'presets', label: 'Presets' },
+] as const;
+
 /**
- * The scene (Phase 6): its figures as an outline (each with its arms and items),
- * the scene's items, then the scene's look and the guides.
+ * The scene, in two sub-tabs (6.5). New scene: the scene being built — its
+ * figures as an outline (each with its arms and items), the scene's items,
+ * the contacts between figures, the look and the guides. Presets: ready-made
+ * scenes to start a project from.
  */
 export function SceneTab() {
+  const section = useWorkspaceStore((s) => s.sceneSection);
+  const setSection = useWorkspaceStore((s) => s.setSceneSection);
   return (
-    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <FigureOutline />
-      <SceneLook />
-      <GuideControls />
+    <>
+      <SubTabs label="Scene sections" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="scene-section" />
+      {section === 'presets' ? (
+        <ScenePresets />
+      ) : (
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="scene-tab">
+          <BlankScene />
+          <FigureOutline />
+          <ContactList />
+          <SceneLook />
+          <GuideControls />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Start over with one figure at rest (the current project stays saved). */
+function BlankScene() {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-xs leading-relaxed text-fg-subtle">Build your own: add figures, pose them and arrange them. Or start from a preset.</p>
+      <button type="button" className={`${SMALL_BUTTON} shrink-0`} data-testid="blank-scene" title="Start a new project with one figure (this one stays saved)" onClick={() => void newProject()}>
+        Blank scene
+      </button>
     </div>
+  );
+}
+
+const sideName = (s: 'L' | 'R') => (s === 'L' ? 'left' : 'right');
+
+/** "Attacker's sword", "Elder's right palm", "Defender's shield". */
+function reachLabel(name: string, data: FigureData | undefined, part: FigureLink['reach'] | FigureLink['goal']): string {
+  if (part.kind === 'palm') return `${name}'s ${sideName(part.side)} palm`;
+  if (part.kind === 'sole') return `${name}'s ${sideName(part.side)} foot`;
+  if (part.kind === 'item') {
+    const item = data?.attachments.find((a) => a.target.jointId === `hand.${part.side}` && !a.target.limbId);
+    return `${name}'s ${(item && ASSET_MAP.get(item.assetId)?.name.replace(/ \(.*\)$/, '').toLowerCase()) ?? `${sideName(part.side)}-hand item`}`;
+  }
+  return `${name}'s ${jointRefLabel({ jointId: part.joint }, []).toLowerCase()}`;
+}
+
+/**
+ * Contacts between figures (Phase 6.5): what touches what, whether it holds
+ * now, Re-make (after posing by hand pulled one apart) and Remove.
+ */
+function ContactList() {
+  const links = useCompositionStore((s) => s.links);
+  const figures = useCompositionStore((s) => s.figures);
+  const parked = useCompositionStore((s) => s.parked);
+  const activeId = useCompositionStore((s) => s.activeId);
+  const live = useFigureStore(useShallow(pickFigureData));
+  // A figure finishing loading changes no data, but makes its contacts measurable.
+  const [loaded, setLoaded] = useState(0);
+  useEffect(() => onFigureProbe(() => setLoaded((n) => n + 1)), []);
+  // Re-measured whenever a figure changes (cheap: a few probe reads per contact).
+  const states = useMemo(() => links.map((l) => linkState(l)), [links, live, parked, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!links.length) return null;
+  const nameOf = (id: string) => figures.find((f) => f.id === id)?.name ?? 'Missing figure';
+  const dataOf = (id: string) => (id === activeId ? live : parked[id]);
+  return (
+    <section className="space-y-2" aria-label="Contacts between figures" data-testid="contact-list">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={HEADING}>Contacts</h3>
+        <button type="button" className={SMALL_BUTTON} data-testid="remake-contacts" onClick={() => remakeLinks()} title="Make every contact touch again">
+          Re-make
+        </button>
+      </div>
+      <ul className="space-y-1">
+        {links.map((l, i) => {
+          const st = states[i]!;
+          const status =
+            st.kind === 'holds' ? 'Touching' : st.kind === 'apart' ? `${Math.round(st.distance * 100)} cm apart` : st.kind === 'waiting' ? 'Loading…' : 'Missing (an item or figure is gone)';
+          return (
+            <li key={l.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-surface-hover" data-testid={`contact-${i}`} data-state={st.kind}>
+              <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${st.kind === 'holds' ? 'bg-accent' : st.kind === 'waiting' ? 'bg-fg-subtle' : 'bg-danger'}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-fg">
+                  {reachLabel(nameOf(l.from), dataOf(l.from), l.reach)} → {reachLabel(nameOf(l.to), dataOf(l.to), l.goal)}
+                </span>
+                <span className="block text-xs text-fg-subtle">{status}</span>
+              </span>
+              <button type="button" className="h-8 rounded px-2 text-xs text-fg-muted hover:text-fg" data-testid={`contact-remove-${i}`} onClick={() => removeLink(l.id)} aria-label="Remove this contact">
+                Remove
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs leading-relaxed text-fg-subtle">Contacts are made again when a body, a placement or a held item changes. Posing by hand never fights them.</p>
+    </section>
   );
 }
 

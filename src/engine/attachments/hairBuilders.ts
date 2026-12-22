@@ -86,20 +86,6 @@ export function jataTopknot(fit: SkullFit, material = M.hair): Group {
   return g;
 }
 
-/** Locks radiating from the head (solid fallback for the flowing locks). */
-function radiating(fit: SkullFit, count: number, length: number, lift: number) {
-  const g = new Group();
-  for (let i = 0; i < count; i++) {
-    const phi = 90 + (i * 180) / (count - 1);
-    for (const side of [1, -1]) {
-      const at = skullPoint(fit, 85, side * phi, 0.01);
-      const lock = part(new CapsuleGeometry(0.009, length, 4, 8), M.hair, [at[0] + side * Math.sin((phi * Math.PI) / 180) * length * 0.5, at[1] + lift, at[2] + Math.cos((phi * Math.PI) / 180) * length * 0.5], [0, 0, side * (Math.PI / 2 - lift * 3)]);
-      g.add(lock);
-    }
-  }
-  return g;
-}
-
 export const HAIR_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
   'hair-short': (body) => group(scalp(skullFit(body))),
 
@@ -168,9 +154,39 @@ export const HAIR_BUILDERS: Record<string, (bodyModelId: string | undefined) => 
     }
     return g;
   },
-  'hair-locks': (body) => {
+  // Solid fallbacks for the 6.5 styles.
+  'hair-crew': (body) => group(scalp(skullFit(body), { crown: 0.004, edge: 0.001 })),
+  'hair-side-part': (body) => group(scalp(skullFit(body), { crown: 0.016 })),
+  'hair-swept': (body) => group(scalp(skullFit(body), { crown: 0.02 })),
+  'hair-tousled': (body) => group(scalp(skullFit(body), { extra: 4, crown: 0.026, edge: 0.01 })),
+  'hair-shoulder': (body) => {
     const fit = skullFit(body);
-    return group(scalp(fit, { extra: 4 }), radiating(fit, 6, 0.32, 0.03));
+    const g = group(scalp(fit, { extra: 6, crown: 0.018 }));
+    for (let i = -3; i <= 3; i++) {
+      const phi = 180 + i * 26;
+      const top = skullPoint(fit, hairline(phi, 6) - 8, phi, 0.014);
+      g.add(part(new CapsuleGeometry(0.02, 0.16, 4, 8), M.hair, [top[0], top[1] - 0.09, top[2]]));
+    }
+    return g;
+  },
+  'hair-topknot': (body) => {
+    const fit = skullFit(body);
+    return group(scalp(fit), part(new SphereGeometry(0.036, 16, 12), M.hair, skullPoint(fit, 44, 180, 0.034), [0, 0, 0], [1, 0.85, 1]));
+  },
+  'hair-shikha': (body) => {
+    const fit = skullFit(body);
+    const tie = skullPoint(fit, 48, 180, 0.02);
+    return group(part(new SphereGeometry(0.014, 12, 10), M.hair, tie), part(new CapsuleGeometry(0.008, 0.12, 4, 8), M.hair, [tie[0], tie[1] - 0.07, tie[2] - 0.012], [-10 * DEG, 0, 0]));
+  },
+  'hair-dreads': (body) => {
+    const fit = skullFit(body);
+    const g = group(scalp(fit, { extra: 4, crown: 0.014 }));
+    for (let i = -4; i <= 4; i++) {
+      const phi = 180 + i * 24;
+      const top = skullPoint(fit, hairline(phi, 4) - 6, phi, 0.012);
+      g.add(part(new CapsuleGeometry(0.009, 0.24, 4, 8), M.hair, [top[0], top[1] - 0.13, top[2]], [-8 * DEG, 0, i * 3 * DEG]));
+    }
+    return g;
   },
 };
 

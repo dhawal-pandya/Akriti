@@ -36,7 +36,8 @@ describe.each(BODIES)('presets on %s', (body) => {
       lab.set(data.joints, [0, 0, 0]);
       const y = +(-lab.lowest()).toFixed(3);
       measured[p.id] = y;
-      if (Math.abs(y - data.hips[1]) > 0.002) wrong.push(p.id);
+      // A leap is grounded, then lifted clear of the floor by its `airborne` height.
+      if (Math.abs(y + (p.airborne ?? 0) - data.hips[1]) > 0.002) wrong.push(p.id);
     }
     // On failure, paste the measured values into FALLBACK_HIPS_Y in poses.ts.
     expect(wrong, JSON.stringify(measured)).toEqual([]);

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Attachment, FigureData, FigureEntry, FigureTransform, LimbInstance, SceneObject, SkinColour, Wind } from '../types/figure';
 import type { BodyShape } from '../types/bodyShape';
 import type { Pose, Vec3 } from '../types/pose';
+import type { FigureLink } from '../types/link';
 import { useFigureStore } from './figureStore';
 import { useCompositionStore } from './compositionStore';
 
@@ -35,6 +36,7 @@ export interface HistorySnapshot {
   figures: FigureEntry[];
   activeId: string;
   parked: Record<string, FigureData>;
+  links: FigureLink[];
 }
 
 interface HistoryState {
@@ -71,14 +73,17 @@ function currentSnapshot(): HistorySnapshot {
     figures: c.figures,
     activeId: c.activeId,
     parked: c.parked,
+    links: c.links,
   };
 }
 
-const KEYS = ['pose', 'hips', 'transform', 'bodyModelId', 'limbs', 'attachments', 'sceneObjects', 'skin', 'shape', 'wind', 'figures', 'activeId', 'parked'] as const;
+const KEYS = ['pose', 'hips', 'transform', 'bodyModelId', 'limbs', 'attachments', 'sceneObjects', 'skin', 'shape', 'wind', 'figures', 'activeId', 'parked', 'links'] as const;
 const sameSnapshot = (a: HistorySnapshot, b: HistorySnapshot) => KEYS.every((k) => a[k] === b[k]);
 
 /** The composition as last recorded: the "before" of the next change (both stores feed it). */
 let last = currentSnapshot();
+/** Inside asHistoryStep: everything is one step, however long it takes. */
+let stepDepth = 0;
 
 function onChange() {
   if (applying) return;
@@ -88,11 +93,14 @@ function onChange() {
   last = now;
   const t = Date.now();
   // Sculpting is its own undo step: a shape change never merges with a pose edit (and back).
+  // Inside one discrete step (e.g. removing a figure swaps in another's shape) it never splits it.
   const sculpt = now.shape !== prev.shape && now.activeId === prev.activeId;
-  if (sculpt !== lastWasSculpt) boundary = true;
+  if (sculpt !== lastWasSculpt && stepDepth === 0) boundary = true;
   lastWasSculpt = sculpt;
   let push: boolean;
-  if (gestureDepth > 0) {
+  if (stepDepth > 0) {
+    push = boundary;
+  } else if (gestureDepth > 0) {
     push = gestureFresh;
     gestureFresh = false;
   } else {
@@ -114,13 +122,18 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useCompositionStore.setState({ figures: snap.figures, activeId: snap.activeId, parked: snap.parked });
+    useCompositionStore.setState({ figures: snap.figures, activeId: snap.activeId, parked: snap.parked, links: snap.links });
     useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape, wind: snap.wind });
   } finally {
     applying = false;
     boundary = true;
     last = currentSnapshot();
   }
+}
+
+/** True while undo / redo restores a snapshot (watchers should not react with edits of their own). */
+export function historyApplying(): boolean {
+  return applying;
 }
 
 export function undo(): boolean {
@@ -166,9 +179,14 @@ export function amendLastStep(fn: () => void): void {
 
 /** Runs a discrete edit as exactly one undo step. */
 export function asHistoryStep(fn: () => void): void {
-  boundary = true;
-  fn();
-  boundary = true;
+  if (stepDepth === 0) boundary = true;
+  stepDepth++;
+  try {
+    fn();
+  } finally {
+    stepDepth--;
+    if (stepDepth === 0) boundary = true;
+  }
 }
 
 /** Everything between begin and end (e.g. one gizmo drag) is one undo step. */

@@ -116,9 +116,10 @@ export function dropToFloor(): void {
  * height is re-measured on the current body so the pose rests on the floor
  * (bodies differ in leg length); the stored height is the fallback.
  */
-export function applyPoseData(data: PoseData, options: { ground?: boolean; limbPoses?: Record<string, Pose> } = {}): number {
+export function applyPoseData(data: PoseData, options: { ground?: boolean; lift?: number; limbPoses?: Record<string, Pose> } = {}): number {
   let hips: Vec3 = [...data.hips];
-  if (options.ground) hips = [hips[0], groundedHipsY(data.joints, hips, hips[1]), hips[2]];
+  // Airborne poses: grounded, then lifted (the stored height already includes the lift).
+  if (options.ground) hips = [hips[0], options.lift ? round4(groundedHipsY(data.joints, [hips[0], hips[1] - options.lift, hips[2]], hips[1] - options.lift) + options.lift) : groundedHipsY(data.joints, hips, hips[1]), hips[2]];
   let skipped = 0;
   asHistoryStep(() => {
     const store = useFigureStore.getState();

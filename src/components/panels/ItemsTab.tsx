@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { ASSET_CATEGORIES, ASSET_MAP, ASSETS, searchAssets, type AssetCategory, type AssetDef } from '../../data/assets/catalogue';
 import { SubTabs } from '../controls/SubTabs';
-import { addAttachment, deleteAttachment, setAttachmentVisible } from '../../features/accessories/attachmentActions';
+import { addAttachment, chooseTarget, deleteAttachment, holdInHand, mountTargets, setAttachmentVisible } from '../../features/accessories/attachmentActions';
+import { limbLabel } from '../../features/figures/limbActions';
+import type { JointRef } from '../../types/figure';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -28,6 +30,8 @@ export function ItemsTab() {
   const selection = useWorkspaceStore((s) => s.selection);
   const select = useWorkspaceStore((s) => s.select);
   const [query, setQuery] = useState('');
+  /** The held item whose hand picker is open. */
+  const [picking, setPicking] = useState<string | null>(null);
   const [section, setSection] = useState<ItemSection>(() => (attachments.some((a) => ASSET_MAP.get(a.assetId)?.category !== 'hair') ? 'figure' : 'headwear'));
   const selectedId = selection?.kind === 'attachment' ? selection.id : null;
   const searching = query.trim().length > 0;
@@ -39,21 +43,57 @@ export function ItemsTab() {
     ...sceneObjects.map((o) => ({ id: o.id, assetId: o.assetId, visible: o.visible, where: 'Free in the scene' })),
   ];
 
-  const assetButton = (asset: AssetDef) => (
-    <li key={asset.id}>
-      <button
-        type="button"
-        data-testid={`asset-${asset.id}`}
-        data-hold={asset.mounts.includes('hand') ? (asset.hold ?? 'grip') : undefined}
-        onClick={() => addAttachment(asset.id)}
-        title={asset.mounts.includes('hand') ? 'Adds to the selected hand, or the next free hand' : undefined}
-        className="w-full rounded-md px-3 py-1.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent"
-      >
-        <span className="block text-sm font-medium text-fg">{asset.name}</span>
-        <span className="block text-xs leading-snug text-fg-muted">{asset.description}</span>
-      </button>
-    </li>
-  );
+  const held = heldNames(attachments);
+  const handName = (h: JointRef) => {
+    const limb = h.limbId ? limbs.find((l) => l.id === h.limbId) : undefined;
+    return limb ? `${limbLabel(limb, limbs)}` : h.jointId === 'hand.R' ? 'Right hand' : 'Left hand';
+  };
+
+  const assetButton = (asset: AssetDef) => {
+    const inHand = asset.mounts[0] === 'hand';
+    const open = picking === asset.id;
+    return (
+      <li key={asset.id}>
+        <button
+          type="button"
+          data-testid={`asset-${asset.id}`}
+          data-hold={inHand ? (asset.hold ?? 'grip') : undefined}
+          aria-expanded={inHand ? open : undefined}
+          onClick={() => (inHand ? setPicking(open ? null : asset.id) : addAttachment(asset.id))}
+          title={inHand ? 'Choose the hand that holds it' : undefined}
+          className={`w-full rounded-md px-3 py-1.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent ${open ? 'bg-surface-hover' : ''}`}
+        >
+          <span className="block text-sm font-medium text-fg">{asset.name}</span>
+          <span className="block text-xs leading-snug text-fg-muted">{asset.description}</span>
+        </button>
+        {open && (
+          <div className="flex flex-wrap gap-1.5 px-3 pb-2 pt-1" role="group" aria-label={`Which hand holds the ${asset.name}`} data-testid="hand-picker">
+            {handChoices(asset).map(({ hand: h, suggested }) => {
+              const key = h.limbId ?? h.jointId;
+              const now = held.get(key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  data-testid={`hand-pick-${key}`}
+                  data-suggested={suggested || undefined}
+                  title={suggested ? 'The selected arm, or the first free hand' : undefined}
+                  onClick={() => {
+                    holdInHand(asset.id, h);
+                    setPicking(null);
+                  }}
+                  className={`rounded-full border px-3 py-1 text-xs text-fg hover:border-accent hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent ${suggested ? 'border-accent' : 'border-line'}`}
+                >
+                  {handName(h)}
+                  {now && <span className="text-fg-subtle"> · {now}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <>
@@ -155,4 +195,27 @@ function OnFigure({ rows, selectedId, select }: { rows: Row[]; selectedId: strin
       </section>
 
   );
+}
+
+/** What each hand holds now, by hand ('hand.L', 'hand.R' or an extra arm's id): item names. */
+function heldNames(attachments: readonly { assetId: string; target: JointRef }[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const a of attachments) {
+    if (!a.target.jointId.startsWith('hand.')) continue;
+    const key = a.target.limbId ?? a.target.jointId;
+    const name = ASSET_MAP.get(a.assetId)?.name ?? a.assetId;
+    out.set(key, out.has(key) ? `${out.get(key)}, ${name}` : name);
+  }
+  return out;
+}
+
+/**
+ * The hands to offer for a held item: the suggested one first (the selected
+ * arm's hand, else the first free hand), then the rest in their usual order.
+ */
+function handChoices(asset: AssetDef): { hand: JointRef; suggested: boolean }[] {
+  const all = mountTargets('hand');
+  const pick = chooseTarget(asset);
+  const same = (h: JointRef) => !!pick && h.jointId === pick.jointId && (h.limbId ?? null) === (pick.limbId ?? null);
+  return [...all.filter(same), ...all.filter((h) => !same(h))].map((hand) => ({ hand, suggested: same(hand) }));
 }

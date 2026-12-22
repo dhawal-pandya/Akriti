@@ -55,8 +55,8 @@ with three tabs:
 
 ### Library tabs
 
-Library tabs: **Body, Poses, Items, Scene**. Body, Items and Body → Hands
-have rounded sub-tabs, like the pose categories (Phase 6.2).
+Library tabs: **Body, Poses, Items, Scene**. Body, Items, Body → Hands and
+Scene have rounded sub-tabs, like the pose categories (Phase 6.2, Scene in 6.5).
 
 - The library sheet keeps one height whichever tab is open (52% on a phone),
   and the panels keep room for a scroll bar, so switching tabs never makes the
@@ -83,8 +83,12 @@ have rounded sub-tabs, like the pose categories (Phase 6.2).
   have to be picked out of a crowded fan on a small screen.
 - **Items:** search at the top (it looks through every kind), then sub-tabs:
   *On figure* (what it wears and holds: tap to select, *Hide*, ×), Headwear,
-  Ornaments, Weapons, Held. Tapping an asset adds it to the head, or to the
-  selected arm's hand, otherwise the next free hand. Hair is in Body → Hair.
+  Ornaments, Weapons, Held. Tapping a worn asset adds it to its place (head,
+  chest). Tapping a held one opens the **hand picker** under it (6.5): one
+  large button per hand (Right hand, Left hand, each extra arm), each saying
+  what that hand holds now. The chosen hand puts down what it held and takes
+  the new item, shaped to hold it; one undo restores the old item. Hair is in
+  Body → Hair.
 
 - **Body** (Phase 5.5, sub-tabs in 6.2): *Type* (Masculine / Feminine, body
   types as a two-column grid of thumbnailed buttons, iconographic proportions
@@ -101,13 +105,24 @@ have rounded sub-tabs, like the pose categories (Phase 6.2).
   Solid turns the drape off. Drapes run in a worker and only when the
   composition changes, so orbiting stays smooth.
 
-- **Scene** (Phase 6): the figures as an outline. Each row shows the name,
+- **Scene → Presets** (6.5): ready-made scenes to start a project from, as
+  thumbnails grouped One figure / Action / Together / Iconography, with an
+  *About the iconographic scenes* note naming their sources. A tap opens an
+  editable copy as a new project (the current one stays saved), switches to
+  *New scene* and, on a phone, lowers the sheet so the scene is in view. A
+  phone lists only one-figure scenes. Settings → Project → *Start from a
+  scene…* opens this tab.
+
+- **Scene → New scene** (Phase 6; sub-tab in 6.5): *Blank scene* (a new
+  project with one figure), then the figures as an outline. Each row shows the name,
   body and size, with Rename, Duplicate and Remove buttons and a *With*
   checkbox (move together). Rows expand to the figure's arms and items. Then
   *Add figure*, the scene's free items, Lighting (seven presets and a
   strength slider), Background (theme, swatches, custom colour), Floor
   (shadows, solid, none), and the Guides (measure, joint angles,
-  heights).
+  heights). With contacts between figures (6.5), a *Contacts* list sits
+  under the outline: what touches what, *Touching* or how far apart, and
+  *Re-make* and *Remove*.
 
   **On a phone** a composition has one figure: *Add figure* is disabled, with
   a note. A project made on a laptop opens with all its figures. You can tap

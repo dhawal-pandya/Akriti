@@ -8,6 +8,7 @@ import type { Pose, Vec3 } from '../../types/pose';
 import type { BodyShape } from '../../types/bodyShape';
 import { bodyKeyOf } from '../../data/bodies/shapeParams';
 import { applyPoseData } from './poseActions';
+import { addAttachment } from '../accessories/attachmentActions';
 
 /**
  * Contacts in the app (Phase 5.3): presets and mudras re-establish what must
@@ -48,11 +49,31 @@ export function solveOnFigure(joints: Pose, hips: Vec3, contacts: readonly Conta
   return runtime.withProbe((probe) => timed(() => solveContacts(probe, joints, hips, contacts, { limits: limits() })).joints);
 }
 
-/** Applies a pose preset: the body's values, contacts re-established, grounded; one undo step. */
+/**
+ * Applies a pose preset: the body's values, contacts re-established, grounded
+ * (or lifted, for airborne poses); one undo step. Items the pose holds are put
+ * in its hands when those hands are empty.
+ */
 export function applyPreset(preset: PosePreset): void {
   const data = presetPoseData(preset, useFigureStore.getState().bodyModelId);
   const hips: Vec3 = [...data.hips];
-  applyPoseData({ joints: solveOnFigure(data.joints, hips, preset.contacts), hips }, { ground: preset.ground });
+  applyPoseData({ joints: solveOnFigure(data.joints, hips, preset.contacts), hips }, { ground: preset.ground, lift: preset.airborne });
+  if (!preset.holds?.length) return;
+  amendLastStep(() => {
+    for (const h of preset.holds!) {
+      const hand = `hand.${h.side}`;
+      if (useFigureStore.getState().attachments.some((a) => a.target.jointId === hand && !a.target.limbId)) continue;
+      addAttachment(h.assetId, { jointId: hand }, { select: false });
+    }
+    // The pose's own grip stays (adding an item may shape the hand for it).
+    const s = useFigureStore.getState();
+    s.setPoseData({ joints: { ...s.pose, ...pickHands(data.joints) }, hips: s.hips });
+  });
+}
+
+/** The hand and finger joints of a pose. */
+function pickHands(joints: Pose): Pose {
+  return Object.fromEntries(Object.entries(joints).filter(([id]) => /^(hand|thumb|index|middle|ring|pinky)\d?\.(L|R)$/.test(id)));
 }
 
 /** What the pose makes on the figure's body now (contacts, standing on the floor); null without a renderer. */

@@ -18,7 +18,8 @@ const TABS: { id: Tab; label: string }[] = [
 
 /**
  * Settings: everything used rarely, kept off the workspace. The project (save,
- * export, import, other projects), view options, and defaults for new projects.
+ * export, import, other projects), view options, and defaults
+ * for new projects.
  * A sheet from the bottom on phones, a centred panel on wide screens.
  */
 export function SettingsDialog() {

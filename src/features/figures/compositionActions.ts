@@ -168,12 +168,13 @@ export function removeFigure(id: string): boolean {
       const parked = { ...c.parked };
       const data = parked[next.id]!;
       delete parked[next.id];
-      useCompositionStore.setState({ figures, activeId: next.id, parked });
+      useCompositionStore.setState({ figures, activeId: next.id, parked, links: c.links.filter((l) => l.from !== id && l.to !== id) });
       writeLive(data);
     } else {
       const parked = { ...c.parked };
       delete parked[id];
-      useCompositionStore.setState({ figures, parked });
+      // Its contacts with other figures go with it.
+      useCompositionStore.setState({ figures, parked, links: c.links.filter((l) => l.from !== id && l.to !== id) });
     }
   });
   const w = useWorkspaceStore.getState();

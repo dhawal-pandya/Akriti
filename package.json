@@ -17,7 +17,8 @@
     "audit:presets": "node scripts/audit-presets.mjs",
     "audit:items": "node scripts/audit-items.mjs",
     "audit:bodies": "node scripts/audit-bodies.mjs",
-    "thumbs:bodies": "node scripts/render-body-thumbs.mjs"
+    "thumbs:bodies": "node scripts/render-body-thumbs.mjs",
+    "thumbs:scenes": "node scripts/render-scene-thumbs.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

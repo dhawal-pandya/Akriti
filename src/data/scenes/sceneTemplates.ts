@@ -1,0 +1,444 @@
+import type { LightingPresetId } from '../../store/workspaceStore';
+import type { HairParams, LimbAttach, Wind } from '../../types/figure';
+import type { LinkGoal, LinkReach } from '../../types/link';
+import type { Pose, Vec3 } from '../../types/pose';
+
+/**
+ * Starter scenes (Phase 6.5): ready-made compositions to start a project
+ * from. A template is data that names things (a pose preset, catalogue items,
+ * body types) rather than storing a finished project: `features/scenes/
+ * sceneDocument.ts` builds a fresh project from it on the bodies it names,
+ * with new ids every time, so opening a scene never touches the template and
+ * every part of it stays editable.
+ *
+ * Placement: metres on the floor. A figure at turn 0 faces the default
+ * camera (+Z), its left towards +X. `turn` is degrees about the vertical:
+ * 90 faces +X, −90 faces −X, 180 faces away.
+ */
+
+type Side = 'L' | 'R';
+
+/** An additional arm: where it attaches (default: the fan of `fanAttach`) and its pose, holding an item. */
+export interface SceneArm {
+  side: Side;
+  attach?: LimbAttach;
+  /** Joint angles of the arm (its own side's ids: `upperArm.L`, `forearm.L`, `hand.L`). */
+  pose: Pose;
+  item?: string;
+}
+
+export interface SceneFigure {
+  name: string;
+  /** Body model (`ubc-male`, `ubc-female`). */
+  body: string;
+  /** Built-in body type (bodyTypes.ts), when not the stock build. */
+  type?: string;
+  /** Slider values on top of the type (shapeParams.ts), e.g. a child's head and limbs. */
+  shape?: Record<string, number>;
+  /** Pose preset id. */
+  pose: string;
+  /** Use the pose left-right mirrored (its items swap hands too). */
+  mirror?: boolean;
+  at?: Vec3;
+  turn?: number;
+  scale?: number;
+  /** Hair style asset; default: the body's default hair; `null`: none. */
+  hair?: string | null;
+  hairParams?: HairParams;
+  /** Items in the base hands, replacing what the pose holds; `null` empties the hand. */
+  hands?: Partial<Record<Side, string | null>>;
+  /** Worn items (crowns, malas, the crescent moon): placed at their default mount. */
+  worn?: string[];
+  arms?: SceneArm[];
+}
+
+/** A contact between two figures of the scene (indices into `figures`). */
+export interface SceneLink {
+  from: number;
+  reach: LinkReach;
+  to: number;
+  goal: LinkGoal;
+  gap?: number;
+}
+
+export type SceneKind = 'action' | 'gentle' | 'deity';
+
+export interface SceneTemplate {
+  id: string;
+  name: string;
+  description: string;
+  kind: SceneKind;
+  /** Iconographic scenes: what they are inspired by, with sources. Never presented as canonical. */
+  inspiredBy?: { note: string; sources: string[] };
+  figures: SceneFigure[];
+  links?: SceneLink[];
+  /** Items standing on their own in the scene (a ring of fire behind a dancer). */
+  objects?: { assetId: string; at: Vec3; rotation?: Vec3; scale?: number }[];
+  wind?: Wind;
+  lighting?: LightingPresetId;
+  camera?: { position: Vec3; target: Vec3 };
+}
+
+const breeze = (direction: number, strength = 0.3): Wind => ({ direction: ((direction % 360) + 360) % 360, strength });
+
+/** Facing each other across X: the left figure faces +X, the right one −X. */
+const FACE_RIGHT = 90;
+const FACE_LEFT = -90;
+
+const ITEM_STRIKE = (side: Side): LinkReach => ({ kind: 'item', side, point: 'strike' });
+/**
+ * An extra arm hung just behind the shoulder, unturned: its angles then mean
+ * exactly what they mean on the base arm, so each one is solved like a base
+ * arm towards its own target (the k-th sits a little further back).
+ */
+const BEHIND = (k = 0): LimbAttach => ({ parentJoint: 'spine3', offset: [-0.01, 0.01, -0.035 - 0.012 * k], rotation: [0, 0, 0], scale: 1 });
+
+export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
+  {
+    id: 'single.swordsman',
+    name: 'Swordsman on guard',
+    description: 'A swordsman in a low guard, the point raised, his hair caught by the wind.',
+    kind: 'action',
+    figures: [{ name: 'Swordsman', body: 'ubc-male', pose: 'action.sword-guard', hair: 'hair-long', turn: 30 }],
+    wind: breeze(-60, 0.35),
+  },
+  {
+    id: 'single.archer',
+    name: 'Archer at full draw',
+    description: 'An archer side-on to the target, the string drawn to the cheek, a braid swinging in the breeze.',
+    kind: 'action',
+    figures: [{ name: 'Archer', body: 'ubc-female', pose: 'action.bow-draw', hair: 'hair-braid', turn: 60 }],
+    wind: breeze(-90, 0.3),
+  },
+  {
+    id: 'single.leap',
+    name: 'Leaping strike',
+    description: 'In mid-air, the sword raised high behind the head for a downward cut.',
+    kind: 'action',
+    figures: [{ name: 'Warrior', body: 'ubc-male', pose: 'action.leaping-strike', hair: 'hair-long', turn: 40 }],
+    wind: breeze(-120, 0.25),
+  },
+  {
+    id: 'single.trishul',
+    name: 'Trishul at the ready',
+    description: 'Both hands on the trishul, its prongs raised, feet set wide.',
+    kind: 'action',
+    figures: [{ name: 'Warrior', body: 'ubc-female', pose: 'action.two-handed-ready', hair: 'hair-ponytail', turn: 20 }],
+    wind: breeze(-90, 0.2),
+  },
+  {
+    id: 'single.mace',
+    name: 'Mace swing',
+    description: 'Both hands on the gada, swung across the body at shoulder height.',
+    kind: 'action',
+    figures: [{ name: 'Warrior', body: 'ubc-male', type: 'muscular', pose: 'action.mace-swing', turn: 20 }],
+  },
+  {
+    id: 'single.nataraja',
+    name: 'Nataraja-inspired dance',
+    description: 'Four arms, matted locks flying, the right hand saying "fear not", the damaru and the flame behind, framed by a ring of fire.',
+    kind: 'deity',
+    inspiredBy: {
+      note: 'Inspired by Chola bronzes of Shiva as Nataraja, Lord of the Dance (10th–11th century). An approximation for reference, not a canonical depiction: the dwarf Apasmara under the right foot is left out.',
+      sources: [
+        'Shiva as Lord of Dance (Nataraja), Chola period, c. 11th century — Metropolitan Museum of Art, New York (1987.80.1)',
+        'Ananda Coomaraswamy, “The Dance of Shiva” (1918)',
+      ],
+    },
+    figures: [
+      {
+        name: 'Nataraja',
+        body: 'ubc-male',
+        pose: 'deity.nataraja',
+        hair: 'hair-jata',
+        worn: ['crescent-moon'],
+        arms: [
+          { side: 'R', attach: BEHIND(), pose: { 'upperArm.R': { x: -74.5, y: -16.2, z: -10.6 }, 'forearm.R': { x: -90, y: 89.8, z: 0 }, 'hand.R': { x: 45, y: -30, z: -70 } }, item: 'damaru' },
+          { side: 'L', attach: BEHIND(), pose: { 'upperArm.L': { x: -89, y: -9.6, z: -1.8 }, 'forearm.L': { x: -90, y: 89.8, z: 0 }, 'hand.L': { x: 32.9, y: 35, z: -70 } }, item: 'agni' },
+        ],
+      },
+    ],
+    objects: [{ assetId: 'prabha', at: [0, 1.05, -0.2] }],
+    wind: breeze(90, 0.45),
+  },
+
+  // ---- action: two and three figures ----------------------------------------------------
+  {
+    id: 'duel.swords',
+    name: 'Sword duel',
+    description: 'Sword against sword and shield: the attacker’s blade meets the raised shield.',
+    kind: 'action',
+    figures: [
+      { name: 'Attacker', body: 'ubc-male', pose: 'action.sword-guard', at: [-0.72, 0, 0], turn: FACE_RIGHT, hair: 'hair-long' },
+      { name: 'Defender', body: 'ubc-female', pose: 'action.shield-block', at: [0.72, 0, 0], turn: FACE_LEFT, hair: 'hair-ponytail' },
+    ],
+    links: [{ from: 0, reach: ITEM_STRIKE('R'), to: 1, goal: { kind: 'item', side: 'L', point: 'face' } }],
+    wind: breeze(0, 0.25),
+    camera: { position: [0.9, 1.5, 4.4], target: [0, 1, 0] },
+  },
+  {
+    id: 'duel.leaping',
+    name: 'Duel: leaping strike',
+    description: 'One warrior comes down out of a leap, sword first; the other takes the blow on a shield raised overhead.',
+    kind: 'action',
+    figures: [
+      { name: 'Attacker', body: 'ubc-male', pose: 'action.leaping-blow', at: [-0.75, 0, 0], turn: FACE_RIGHT, hair: 'hair-long', worn: ['rudraksha-mala'] },
+      { name: 'Defender', body: 'ubc-female', pose: 'action.shield-high', at: [0.55, 0, 0], turn: FACE_LEFT, hair: 'hair-braid' },
+    ],
+    links: [{ from: 0, reach: ITEM_STRIKE('R'), to: 1, goal: { kind: 'item', side: 'L', point: 'face' } }],
+    wind: breeze(0, 0.3),
+    camera: { position: [0.8, 1.5, 4.6], target: [0, 1.05, 0] },
+  },
+  {
+    id: 'battle.archer-spearman',
+    name: 'Archer and spearman',
+    description: 'A kneeling archer takes aim at a spearman charging in.',
+    kind: 'action',
+    figures: [
+      { name: 'Archer', body: 'ubc-female', pose: 'action.kneeling-archer', at: [-1.5, 0, 0], turn: FACE_RIGHT, hair: 'hair-ponytail' },
+      { name: 'Spearman', body: 'ubc-male', pose: 'action.thrust', at: [1.3, 0, 0.3], turn: -100, hair: 'hair-short' },
+    ],
+    wind: breeze(-90, 0.3),
+    camera: { position: [0, 1.4, 5.4], target: [0, 0.85, 0] },
+  },
+  {
+    id: 'battle.three-way',
+    name: 'Three-way fight',
+    description: 'A flying kick lands on a fighter thrown back by it, while a third swings a mace in from the side.',
+    kind: 'action',
+    figures: [
+      { name: 'Kicker', body: 'ubc-male', pose: 'action.flying-kick', at: [-0.57, 0, -0.13], turn: FACE_RIGHT, hair: 'hair-short' },
+      { name: 'Struck', body: 'ubc-male', type: 'heavy', pose: 'action.recoil', at: [0.3, 0, 0], turn: FACE_LEFT, hair: 'hair-curly' },
+      { name: 'Mace bearer', body: 'ubc-female', pose: 'action.mace-swing', at: [1.1, 0, -1.1], turn: -140, hair: 'hair-bun' },
+    ],
+    links: [{ from: 0, reach: { kind: 'sole', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'spine3', dir: [0, 0, 1] } }],
+    wind: breeze(90, 0.25),
+    camera: { position: [0.4, 1.6, 5.4], target: [0.1, 0.95, -0.3] },
+  },
+  {
+    id: 'battle.one-against-two',
+    name: 'One against two',
+    description: 'A trishul bearer stands firm between a mace swung overhead and a spear thrust from the other side.',
+    kind: 'action',
+    figures: [
+      { name: 'Hero', body: 'ubc-female', pose: 'action.two-handed-ready', hair: 'hair-long', worn: ['headband'] },
+      { name: 'Mace', body: 'ubc-male', type: 'muscular', pose: 'action.overhead-swing', at: [-1.35, 0, -0.3], turn: 75, hair: 'hair-short' },
+      { name: 'Spear', body: 'ubc-male', pose: 'action.thrust', at: [1.45, 0, 0.2], turn: -100, hair: 'hair-wild' },
+    ],
+    wind: breeze(0, 0.25),
+    camera: { position: [0, 1.5, 5.6], target: [0, 0.95, 0] },
+  },
+  {
+    id: 'battle.victory',
+    name: 'Victory over a fallen foe',
+    description: 'The victor stands with one foot on the fallen foe’s chest, the trishul raised high.',
+    kind: 'action',
+    figures: [
+      { name: 'Victor', body: 'ubc-male', type: 'athletic', pose: 'action.victory', at: [0.5, 0, 0.5], hair: 'hair-long' },
+      { name: 'Fallen', body: 'ubc-male', pose: 'action.fallen', at: [0.55, 0, 0.75], turn: 90 },
+    ],
+    links: [{ from: 0, reach: { kind: 'sole', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'spine2', dir: [0, 0, 1] } }],
+    wind: breeze(-90, 0.3),
+    camera: { position: [1.4, 1.5, 3.8], target: [0.2, 0.75, 0.3] },
+  },
+
+  // ---- iconography (inspired by; with sources) ------------------------------------------
+  {
+    id: 'deity.durga-mahishasura',
+    name: 'Durga and Mahishasura',
+    description: 'The eight-armed goddess springs at the buffalo demon, one foot lifted, and drives her trishul into his chest as he fights back, her left hand reaching for his hair; the weapons of the gods fan out in her other hands.',
+    kind: 'deity',
+    inspiredBy: {
+      note: 'Inspired by Mahishasuramardini (“slayer of the buffalo demon”) images. Iconography varies between regions and periods (eight, ten or eighteen arms; the lion; the buffalo’s head); this is an approximation for reference, not a canonical depiction.',
+      sources: [
+        'Devi Mahatmya (Markandeya Purana, chapters 81–93), the battle with Mahishasura in chapters 2–3',
+        'Mahishasuramardini panel, Mahishasuramardini Mandapa, Mamallapuram (7th century)',
+        'Durga as Slayer of the Buffalo Demon Mahishasura, Pala period — Metropolitan Museum of Art, New York (1986.498): she grips the demon by the hair and transfixes him with the trident',
+        'The Goddess Durga Slaying the Buffalo Demon (Mahisasura Mardini) — Metropolitan Museum of Art, New York (38418)',
+      ],
+    },
+    figures: [
+      {
+        name: 'Durga',
+        body: 'ubc-female',
+        pose: 'deity.durga-slaying',
+        hair: 'hair-long',
+        worn: ['karanda-mukuta', 'necklace'],
+        // Six more arms fanned out behind the shoulders, each solved on its own so no two weapons cross:
+        // high, level and low on each side, alternating forward and back (and opposite on the other side).
+        // Right: the chakra spinning on a raised finger, sword, arrow. Left: bow, shield, conch.
+        arms: [
+          { side: 'R', attach: BEHIND(0), pose: { 'upperArm.R': { x: -89.9, y: 30.4, z: 7.2 }, 'forearm.R': { x: 18.8, y: 94.8, z: 0 }, 'hand.R': { x: 1.9, y: 0, z: -8.3 } }, item: 'chakra' },
+          { side: 'R', attach: BEHIND(1), pose: { 'upperArm.R': { x: -90, y: -8.5, z: -34.4 }, 'forearm.R': { x: 18.9, y: 67, z: 0 }, 'hand.R': { x: -34.5, y: -30, z: 56.9 } }, item: 'sword' },
+          { side: 'R', attach: BEHIND(2), pose: { 'upperArm.R': { x: 4, y: 21.7, z: -31.7 }, 'forearm.R': { x: -63.9, y: 72, z: 0 }, 'hand.R': { x: -8.3, y: 11.5, z: -4.5 } }, item: 'arrow' },
+          { side: 'L', attach: BEHIND(0), pose: { 'upperArm.L': { x: -90, y: -61.8, z: 3.2 }, 'forearm.L': { x: 66.1, y: 74.2, z: 0 }, 'hand.L': { x: 45, y: -30, z: -70 } }, item: 'bow' },
+          { side: 'L', attach: BEHIND(1), pose: { 'upperArm.L': { x: -69.5, y: 4.5, z: -31.4 }, 'forearm.L': { x: 9.6, y: 60.9, z: 0 }, 'hand.L': { x: 0, y: -2.6, z: 27.8 } }, item: 'shield' },
+          { side: 'L', attach: BEHIND(2), pose: { 'upperArm.L': { x: 48.3, y: -75.2, z: -33.7 }, 'forearm.L': { x: -49.2, y: 61.5, z: 0 }, 'hand.L': { x: -37, y: 31.8, z: -52.8 } }, item: 'shankha' },
+        ],
+      },
+      { name: 'Mahishasura', body: 'ubc-male', type: 'muscular', pose: 'deity.mahisha', at: [0.15, 0, 1.02], turn: -160, hair: 'hair-short', worn: ['buffalo-horns'] },
+    ],
+    links: [
+      { from: 0, reach: ITEM_STRIKE('R'), to: 1, goal: { kind: 'skin', joint: 'spine3', dir: [0, 0, 1] } },
+    ],
+    wind: breeze(-90, 0.35),
+    camera: { position: [-3.1, 1.6, 2.4], target: [0.1, 0.9, 0.5] },
+  },
+  {
+    id: 'deity.nataraja-group',
+    name: 'Nataraja with Shivakami and a devotee',
+    description: 'Shiva dances in his ring of fire; Shivakami stands beside him in the thrice-bent pose and a devotee kneels with folded hands.',
+    kind: 'deity',
+    inspiredBy: {
+      note: 'Inspired by the Chola bronze groups of Nataraja and Shivakami (Uma) made for temple processions. Figures and placement are approximations for reference, not a canonical depiction.',
+      sources: [
+        'Shiva as Lord of Dance (Nataraja), Chola period, c. 11th century — Metropolitan Museum of Art, New York (1987.80.1)',
+        'Shivakami, Chola period, c. 10th century — Metropolitan Museum of Art, New York (accession 57.51.4)',
+        'Vidya Dehejia, “Art of the Imperial Cholas” (1990)',
+      ],
+    },
+    figures: [
+      {
+        name: 'Nataraja',
+        body: 'ubc-male',
+        pose: 'deity.nataraja',
+        hair: 'hair-jata',
+        worn: ['crescent-moon'],
+        arms: [
+          { side: 'R', attach: BEHIND(), pose: { 'upperArm.R': { x: -74.5, y: -16.2, z: -10.6 }, 'forearm.R': { x: -90, y: 89.8, z: 0 }, 'hand.R': { x: 45, y: -30, z: -70 } }, item: 'damaru' },
+          { side: 'L', attach: BEHIND(), pose: { 'upperArm.L': { x: -89, y: -9.6, z: -1.8 }, 'forearm.L': { x: -90, y: 89.8, z: 0 }, 'hand.L': { x: 32.9, y: 35, z: -70 } }, item: 'agni' },
+        ],
+      },
+      { name: 'Shivakami', body: 'ubc-female', pose: 'dance.tribhanga', at: [1.15, 0, 0.15], turn: -15, scale: 0.9, hair: 'hair-bun', worn: ['karanda-mukuta'] },
+      { name: 'Devotee', body: 'ubc-male', pose: 'together.kneel-anjali', at: [-1.05, 0, 0.7], turn: 50, hair: 'hair-short' },
+    ],
+    objects: [{ assetId: 'prabha', at: [0, 1.05, -0.2] }],
+    wind: breeze(90, 0.4),
+    camera: { position: [0, 1.4, 5], target: [0, 1, 0] },
+  },
+
+  // ---- gentle and affectionate ----------------------------------------------------------
+  {
+    id: 'gentle.ashirwad',
+    name: 'Ashirwad: a blessing',
+    description: 'An elder rests a hand on the head of someone bowing before him with folded hands.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Elder', body: 'ubc-male', type: 'elder', pose: 'together.bless', hair: 'hair-short', hairParams: { colour: '#d8d4cf' } },
+      { name: 'Receiving', body: 'ubc-female', pose: 'together.bow-anjali', at: [0, 0, 1.0], turn: 180, hair: 'hair-braid' },
+    ],
+    links: [{ from: 0, reach: { kind: 'palm', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'head', dir: [0, 1, 0.25] }, gap: 0.03 }],
+    camera: { position: [2.6, 1.5, 2.6], target: [0, 0.8, 0.3] },
+  },
+  {
+    id: 'gentle.pranam',
+    name: 'Pranam: touching the feet',
+    description: 'A young man bows to touch an elder’s feet; the elder raises a hand in blessing over him.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Elder', body: 'ubc-female', type: 'elder', pose: 'together.bless', hair: 'hair-bun', hairParams: { colour: '#cfcac4' } },
+      { name: 'Bowing', body: 'ubc-male', pose: 'together.pranam', at: [0, 0, 0.73], turn: 180, hair: 'hair-short' },
+    ],
+    links: [
+      { from: 1, reach: { kind: 'palm', side: 'R' }, to: 0, goal: { kind: 'skin', joint: 'foot.L', dir: [0, 1, 0.9] } },
+      { from: 1, reach: { kind: 'palm', side: 'L' }, to: 0, goal: { kind: 'skin', joint: 'foot.R', dir: [0, 1, 0.9] } },
+    ],
+    camera: { position: [2.8, 1.4, 2.4], target: [0, 0.7, 0.45] },
+  },
+  {
+    id: 'gentle.hug',
+    name: 'An embrace',
+    description: 'Two people hold each other close, one arm high round the shoulders, the other low round the waist.',
+    kind: 'gentle',
+    figures: [
+      { name: 'One', body: 'ubc-male', pose: 'together.hug', at: [0, 0, -0.15], hair: 'hair-short' },
+      { name: 'Two', body: 'ubc-female', pose: 'together.hug', at: [0, 0, 0.15], turn: 180, hair: 'hair-long' },
+    ],
+    links: [
+      { from: 0, reach: { kind: 'palm', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'spine3', dir: [0.5, 0.2, -1] } },
+      { from: 0, reach: { kind: 'palm', side: 'L' }, to: 1, goal: { kind: 'skin', joint: 'spine1', dir: [-1, 0.2, -0.8] } },
+      { from: 1, reach: { kind: 'palm', side: 'R' }, to: 0, goal: { kind: 'skin', joint: 'spine3', dir: [0.5, 0.2, -1] } },
+      { from: 1, reach: { kind: 'palm', side: 'L' }, to: 0, goal: { kind: 'skin', joint: 'spine1', dir: [-1, 0.2, -0.8] } },
+    ],
+    camera: { position: [2.6, 1.5, 2.4], target: [0, 1.1, 0] },
+  },
+  {
+    id: 'gentle.lead',
+    name: 'Led by the hand',
+    description: 'One walks ahead looking back, leading the other by the hand.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Leading', body: 'ubc-female', pose: 'together.lead', at: [0.05, 0, 0.5], hair: 'hair-ponytail' },
+      { name: 'Following', body: 'ubc-male', pose: 'together.follow', at: [-0.42, 0, -0.45], hair: 'hair-curly' },
+    ],
+    links: [{ from: 1, reach: { kind: 'palm', side: 'L' }, to: 0, goal: { kind: 'palm', side: 'R' } }],
+    wind: breeze(-30, 0.2),
+    camera: { position: [3.4, 1.5, 1.6], target: [0, 0.95, 0] },
+  },
+  {
+    id: 'gentle.feeding',
+    name: 'Feeding a sweet',
+    description: 'At a celebration, one feeds the other a laddu.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Feeding', body: 'ubc-female', pose: 'together.feed', at: [0, 0, -0.3], hair: 'hair-long' },
+      { name: 'Fed', body: 'ubc-male', pose: 'yoga.prayer', at: [0, 0, 0.3], turn: 180, hair: 'hair-short' },
+    ],
+    links: [{ from: 0, reach: { kind: 'item', side: 'R', point: 'centre' }, to: 1, goal: { kind: 'skin', joint: 'head', dir: [0, -0.45, 1] }, gap: 0.005 }],
+    camera: { position: [2.6, 1.55, 1.8], target: [0, 1.25, 0] },
+  },
+  {
+    id: 'gentle.friends',
+    name: 'Friends, side by side',
+    description: 'Two friends stand together, one arm over a shoulder, the other round a waist.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Left', body: 'ubc-male', pose: 'together.shoulder-arm', at: [-0.23, 0, 0], hair: 'hair-tousled' },
+      { name: 'Right', body: 'ubc-female', pose: 'together.waist-arm', at: [0.17, 0, 0], hair: 'hair-curly' },
+    ],
+    links: [
+      { from: 0, reach: { kind: 'palm', side: 'L' }, to: 1, goal: { kind: 'skin', joint: 'upperArm.L', dir: [0, 1, 0] } },
+      { from: 1, reach: { kind: 'palm', side: 'R' }, to: 0, goal: { kind: 'skin', joint: 'pelvis', dir: [-1, 0.2, -0.3] } },
+    ],
+    camera: { position: [0.6, 1.45, 3.6], target: [0, 1, 0] },
+  },
+  {
+    id: 'gentle.shoulder-ride',
+    name: 'On a parent’s shoulders',
+    description: 'A child rides on a parent’s shoulders, hands on the parent’s head; the parent holds the child’s ankles.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Parent', body: 'ubc-male', type: 'average', pose: 'together.carry-shoulders', hair: 'hair-short' },
+      {
+        name: 'Child',
+        body: 'ubc-female',
+        pose: 'together.ride-shoulders',
+        // A small child: a big head on short limbs, then scaled down.
+        shape: { headSize: 1.3, armLength: 0.9, shoulderWidth: 0.85, height: 0.85, hipWidth: 0.92, bust: -0.6, glutes: -0.4, handSize: 0.9 },
+        scale: 0.7,
+        at: [0, 1.224, -0.15],
+        hair: 'hair-curly',
+      },
+    ],
+    links: [
+      { from: 1, reach: { kind: 'palm', side: 'L' }, to: 0, goal: { kind: 'skin', joint: 'head', dir: [0.45, 0.85, 0.1] } },
+      { from: 1, reach: { kind: 'palm', side: 'R' }, to: 0, goal: { kind: 'skin', joint: 'head', dir: [-0.45, 0.85, 0.1] } },
+      { from: 0, reach: { kind: 'palm', side: 'L' }, to: 1, goal: { kind: 'skin', joint: 'foot.L', dir: [0.3, 0.2, 1] } },
+      { from: 0, reach: { kind: 'palm', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'foot.R', dir: [-0.3, 0.2, 1] } },
+    ],
+    camera: { position: [1.1, 1.6, 2.2], target: [0, 1.3, 0] },
+  },
+  {
+    id: 'gentle.back-to-back',
+    name: 'Back to back',
+    description: 'A playful standoff: back to back, fists on hips, each looking over a shoulder.',
+    kind: 'gentle',
+    figures: [
+      { name: 'One', body: 'ubc-female', pose: 'together.back-to-back', at: [0, 0, 0.16], hair: 'hair-ponytail' },
+      { name: 'Two', body: 'ubc-male', pose: 'together.back-to-back', at: [0, 0, -0.16], turn: 180, hair: 'hair-short' },
+    ],
+    camera: { position: [2.8, 1.5, 2], target: [0, 1, 0] },
+  },
+];
+
+export const SCENE_TEMPLATE_MAP: ReadonlyMap<string, SceneTemplate> = new Map(SCENE_TEMPLATES.map((t) => [t.id, t]));

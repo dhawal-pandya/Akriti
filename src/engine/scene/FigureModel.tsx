@@ -28,6 +28,7 @@ import { onMeasuredFits } from '../../data/assets/measuredFits';
 import { holdingHand } from '../../data/presets/handShapes';
 import { fitCollisionModel, limitRotation, overlaps, placeCapsules, segmentClosest } from '../posing/bodyCollision';
 import { registerFigureRuntime } from './figureRuntime';
+import { registerFigureProbe } from './figureProbes';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
 import { FigureParts, findBodyMesh } from './figureParts';
@@ -253,6 +254,23 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     return { restore, restoreLimbs, capsules, measureFits };
   }, [binding, root, parts, probe, collision, model.id, invalidate, read]);
 
+  // Every figure's probe, for contacts between figures (Phase 6.5).
+  useEffect(
+    () =>
+      registerFigureProbe(figureId, {
+        bodyKey,
+        withProbe: (fn) => {
+          try {
+            return fn(probe);
+          } finally {
+            tools.restoreLimbs();
+            tools.restore();
+          }
+        },
+      }),
+    [figureId, bodyKey, probe, tools],
+  );
+
   useEffect(() => {
     if (!active) return;
     const skinned = skinnedMeshes;
@@ -368,6 +386,11 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
         const down = new Vector3(0, -1, 0).transformDirection(figInv);
         const a = MathUtils.degToRad(s.wind.direction);
         const blow = new Vector3(Math.sin(a), 0, Math.cos(a)).transformDirection(figInv).multiplyScalar(s.wind.strength * 0.9);
+        // In the air (a leap, a flying kick), hair and malas float up (Phase 6.5): an
+        // upward pull growing with the height above the floor, 60% of gravity at 30 cm.
+        const floorY = new Vector3(0, probe.lowestApprox(), 0).applyMatrix4(root.parent ? root.parent.matrixWorld : new Matrix4()).y;
+        const air = MathUtils.clamp((floorY - 0.03) / 0.27, 0, 1) * 0.6;
+        if (air > 0) blow.addScaledVector(down, -air);
         const instances = new Map<string, SoftInstance>();
         const reqItems = items.map(({ id, object, soft }) => {
           instances.set(id, soft);

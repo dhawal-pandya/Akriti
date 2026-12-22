@@ -54,6 +54,43 @@ export const WEAPON_BUILDERS: Record<string, () => GroupT> = {
     );
   },
 
+  /**
+   * Dhanush at full draw: the limbs bent back, the string drawn to a point
+   * 0.62 m behind the grip with an arrow nocked on it, resting by the grip and
+   * pointing forwards (+Z). Held in the bow hand; the drawing hand meets the
+   * nock (point `nock`).
+   */
+  bowDrawn: () => {
+    const limb: [number, number, number][] = [];
+    for (let i = 0; i <= 12; i++) {
+      const y = -0.56 + (i / 12) * 1.12;
+      const u = Math.abs(y) / 0.56;
+      const z = 0.02 - 0.27 * u * u + 0.06 * Math.max(0, u - 0.85) / 0.15;
+      limb.push([0, y, z]);
+    }
+    const tip = limb.at(-1)!;
+    const nock: [number, number, number] = [0.012, 0, -0.62];
+    const strand = (y: number) => tube([[0, y, tip[2] - 0.004], nock], 0.0016, M.ivory, false, 2, 5);
+    const arrowShaft = part(new CylinderGeometry(0.005, 0.005, 0.74, 8), M.wood, [0.012, 0, -0.25], [90 * DEG, 0, 0]);
+    const head = part(new ConeGeometry(0.014, 0.06, 4), M.steel, [0.012, 0, 0.15], [90 * DEG, 0, 0], [1, 1, 0.35]);
+    const g = group(
+      tube(limb, 0.011, M.wood, false, 64),
+      part(new CylinderGeometry(0.016, 0.016, 0.11, 12), M.leather, [0, 0, 0.02]),
+      strand(tip[1]),
+      strand(-tip[1]),
+      part(new SphereGeometry(0.013, 10, 8), M.gold, [0, tip[1], tip[2]]),
+      part(new SphereGeometry(0.013, 10, 8), M.gold, [0, -tip[1], tip[2]]),
+      arrowShaft,
+      head,
+    );
+    for (let i = 0; i < 3; i++) {
+      const f = part(new BoxGeometry(0.022, 0.0015, 0.08), M.cloth, [0.012, 0, -0.56], [0, 0, (i * 120) * DEG]);
+      f.geometry.translate(0, 0.011, 0);
+      g.add(f);
+    }
+    return g;
+  },
+
   /** Bana: an arrow, held about a third of the way up the shaft. */
   arrow: () => {
     const g = group(
@@ -208,6 +245,113 @@ export const WEAPON_BUILDERS: Record<string, () => GroupT> = {
         0.006,
       ),
     ),
+
+  /** Talwar: a sabre whose blade sweeps back towards the wrist (−X), its edge on the finger side (+X); disc pommel (the "Hindu hilt"). */
+  talwar: () => {
+    const front: [number, number][] = [];
+    const back: [number, number][] = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      const y = 0.072 + 0.72 * t;
+      const x = -0.12 * t * t; // sweeps back towards the wrist; the edge (+X) leads
+      const w = 0.017 - 0.004 * t;
+      front.push([x + w, y]);
+      back.push([x - w, y]);
+    }
+    return group(
+      shaft(-0.05, 0.05, 0.014, M.dark),
+      part(new CylinderGeometry(0.034, 0.034, 0.008, 20), M.gold, [0, -0.06, 0]),
+      part(new SphereGeometry(0.012, 10, 8), M.gold, [0, -0.07, 0]),
+      part(new BoxGeometry(0.12, 0.014, 0.024), M.gold, [0, 0.062, 0]),
+      blade([...front, [-0.128, 0.83], ...back.reverse()], 0.005),
+    );
+  },
+
+  /** Katar: a push dagger. The fist closes on the cross grip (+Y), the blade runs out past the knuckles (+Z). */
+  katar: () => {
+    const edge = blade(
+      [
+        [0.03, -0.048],
+        [0.03, 0.048],
+        [0.12, 0.036],
+        [0.26, 0.012],
+        [0.32, 0],
+        [0.26, -0.012],
+        [0.12, -0.036],
+      ],
+      0.006,
+    );
+    edge.rotation.y = -90 * DEG; // outline x → +Z, thickness across X
+    return group(
+      shaft(-0.05, 0.05, 0.011, M.gold),
+      part(new BoxGeometry(0.009, 0.012, 0.13), M.gold, [0, 0.062, -0.035]),
+      part(new BoxGeometry(0.009, 0.012, 0.13), M.gold, [0, -0.062, -0.035]),
+      part(new BoxGeometry(0.014, 0.136, 0.016), M.gold, [0, 0, 0.03]),
+      edge,
+    );
+  },
+
+  /** Danda / lathi: a long staff bound with metal rings at both ends, held a little off its middle. */
+  staff: () =>
+    group(
+      shaft(-0.75, 0.85, 0.014),
+      part(new CylinderGeometry(0.016, 0.016, 0.05, 12), M.copper, [0, 0.825, 0]),
+      part(new CylinderGeometry(0.016, 0.016, 0.05, 12), M.copper, [0, -0.725, 0]),
+    ),
+
+  /** Laddu: a round sweet, about 4 cm across, its surface knobbly with gram-flour pearls. */
+  laddu: () => {
+    const g = group(part(new SphereGeometry(0.018, 16, 12), M.sweet));
+    // Pearls on a golden spiral, so the ball reads as made of many grains.
+    for (let i = 0; i < 40; i++) {
+      const y = 1 - (2 * (i + 0.5)) / 40;
+      const rr = Math.sqrt(1 - y * y);
+      const a = i * 2.39996;
+      g.add(part(new SphereGeometry(0.0042, 6, 4), M.sweet, [0.018 * rr * Math.cos(a), 0.018 * y, 0.018 * rr * Math.sin(a)]));
+    }
+    return g;
+  },
+
+  /** Agni: a flame standing on the open palm (+Y up out of the palm), as Nataraja carries it. */
+  agni: () => {
+    const tongue = (h: number, w: number) => {
+      const pts: Vector2[] = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        pts.push(new Vector2(w * Math.sin(Math.PI * Math.pow(t, 0.7)) * (1 - t * 0.35), h * t));
+      }
+      return new LatheGeometry(pts, 14);
+    };
+    return group(
+      part(tongue(0.12, 0.03), M.flame, [0, 0.005, 0]),
+      part(tongue(0.085, 0.022), M.flame, [0.018, 0.004, 0.008], [0, 0, -18 * DEG]),
+      part(tongue(0.08, 0.02), M.flame, [-0.016, 0.004, -0.006], [0, 0, 20 * DEG]),
+      part(tongue(0.06, 0.014), M.flameCore, [0, 0.008, 0]),
+    );
+  },
+
+  /**
+   * Prabha mandala: the ring of fire framing a dancing Shiva, about 2 m
+   * across, flame tongues all round its rim. Stands upright in its XY plane
+   * (seen from ±Z), its centre at the origin.
+   */
+  prabha: () => {
+    const R = 0.98;
+    const g = group(part(new TorusGeometry(R, 0.022, 10, 96), M.gold), part(new TorusGeometry(R - 0.07, 0.012, 8, 96), M.gold));
+    const n = 33;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      // Three-tongued flames, standing out from the rim.
+      for (const [da, len, side] of [[0, 0.13, 0], [0.05, 0.08, 1], [-0.05, 0.08, -1]] as const) {
+        const cone = part(new ConeGeometry(0.022, len, 8), M.gold);
+        const out = R + 0.01 + len / 2;
+        cone.position.set(Math.cos(a + da) * out, Math.sin(a + da) * out, 0);
+        cone.rotation.z = a + da - Math.PI / 2 + side * 0.25;
+        g.add(cone);
+      }
+    }
+    return g;
+  },
 
   /** Shankha: a conch, held round its body with its spire up. */
   shankha: () => {

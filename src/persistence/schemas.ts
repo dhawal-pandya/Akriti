@@ -194,6 +194,25 @@ export const sceneObjectSchema = z.strictObject({
   visible: z.boolean(),
 });
 
+const pointName = z.string().min(1).max(40);
+/** A contact between figures (Phase 6.5, types/link.ts). */
+export const figureLinkSchema = z.strictObject({
+  id,
+  from: id,
+  reach: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('palm'), side }),
+    z.strictObject({ kind: z.literal('item'), side, point: pointName }),
+    z.strictObject({ kind: z.literal('sole'), side }),
+  ]),
+  to: id,
+  goal: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('skin'), joint: z.string().min(1).max(40), dir: vec3(-1, 1, 'Contact direction') }),
+    z.strictObject({ kind: z.literal('palm'), side }),
+    z.strictObject({ kind: z.literal('item'), side, point: pointName }),
+  ]),
+  gap: finite(0, 0.2, 'Contact gap').optional(),
+});
+
 export const sceneDocumentSchema = z.strictObject({
   showGrid: z.boolean(),
   materialMode: z.enum(['clay', 'textured']),
@@ -208,6 +227,8 @@ export const sceneDocumentSchema = z.strictObject({
   }),
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Background must be #rrggbb').nullable(),
   floor: z.enum(['shadow', 'solid', 'none']),
+  /** Contacts between figures (Phase 6.5); absent in older files. */
+  links: z.array(figureLinkSchema).max(32).default([]),
 });
 
 export const projectDocumentSchema = z.strictObject({
@@ -238,6 +259,10 @@ export const projectDocumentSchema = z.strictObject({
   doc.scene.objects.forEach((o, i) => {
     if (seen.has(o.id)) ctx.addIssue({ code: 'custom', path: ['scene', 'objects', i, 'id'], message: 'Duplicate item id' });
     seen.add(o.id);
+  });
+  // Contacts join figures of this project.
+  doc.scene.links.forEach((l, i) => {
+    if (!figureIds.has(l.from) || !figureIds.has(l.to)) ctx.addIssue({ code: 'custom', path: ['scene', 'links', i], message: 'A contact names a figure that is not in the project' });
   });
 });
 
