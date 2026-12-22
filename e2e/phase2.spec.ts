@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { dragCornerRing, readJson } from './helpers';
 
 /**
  * Phase 2 acceptance tests: pose library, undo/redo, persistence and
@@ -104,14 +104,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     await page.getByTestId('inspector-toggle').click();
     await page.getByTestId('joint-upperArm.R').click();
     await page.getByTestId('mode-edit').click();
-    const c = await page.evaluate(() => window.__akritiE2E!.projectJoint('upperArm.R')!);
-    await page.mouse.move(c.x + 3, c.y + 3);
-    await page.mouse.down();
-    for (let i = 1; i <= 10; i++) {
-      await page.mouse.move(c.x + 3, c.y + 3 + i * 8);
-      await page.waitForTimeout(80); // a slow drag: still one undo step
-    }
-    await page.mouse.up();
+    await dragCornerRing(page, 10, 80); // a slow drag: still one undo step
     await expect.poll(async () => JSON.stringify((await pose(page))['upperArm.R'])).not.toBe(JSON.stringify(mirrored['upperArm.R']));
 
     await page.getByTestId('undo').click();

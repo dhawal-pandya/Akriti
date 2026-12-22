@@ -13,6 +13,7 @@ import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
 import { createBodyProbe } from '../rigging/bodyProbe';
+import { fitCollisionModel, limitRotation, overlaps, placeCapsules, segmentClosest } from '../posing/bodyCollision';
 import { registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
@@ -116,6 +117,8 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
   const probe = useMemo(() => createBodyProbe(root, binding, skinnedMeshes), [root, binding, skinnedMeshes]);
+  // Collision capsules, fitted while the probe still has the skeleton at rest.
+  const collision = useMemo(() => fitCollisionModel(probe), [probe]);
 
   // Geometry queries for pose actions (e.g. "drop to floor", grounded presets).
   useEffect(() => {
@@ -126,8 +129,64 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       root.updateMatrixWorld(true);
       invalidate();
     };
+    const limbRigs = () =>
+      useFigureStore
+        .getState()
+        .limbs.filter((l) => l.visible && parts.rigs.has(l.id))
+        .map((l) => ({ id: l.id, side: l.side }));
+    const capsules = () => {
+      root.updateMatrixWorld(true);
+      return placeCapsules(
+        collision,
+        (group, id) => {
+          if (group === 'body') return binding.bones.has(id) ? probe.boneMatrix(id) : null;
+          const bone = parts.rigs.get(group)?.byId.get(id);
+          return bone ? probe.figureMatrixOf(bone) : null;
+        },
+        limbRigs(),
+      );
+    };
+    const restoreLimbs = () => {
+      for (const l of useFigureStore.getState().limbs) parts.rigs.get(l.id)?.applyPose(l.pose);
+    };
     return registerFigureRuntime({
       bodyModelId: model.id,
+      limitJoint: (jointId, from, to, limbId) => {
+        const s = useFigureStore.getState();
+        try {
+          return limitRotation(from, to, (r) => {
+            if (limbId) {
+              const limb = s.limbs.find((l) => l.id === limbId);
+              parts.rigs.get(limbId)?.applyPose({ ...(limb?.pose ?? {}), [jointId]: r });
+              applyPose(binding, s.pose, s.hips);
+            } else {
+              applyPose(binding, { ...s.pose, [jointId]: r }, s.hips);
+            }
+            return overlaps(capsules());
+          });
+        } finally {
+          restoreLimbs();
+          restore();
+        }
+      },
+      keepOutside: (point, margin) => {
+        const toWorld = probe.figureToWorld();
+        const local = point.clone().applyMatrix4(toWorld.clone().invert());
+        let moved = false;
+        for (let pass = 0; pass < 3; pass++) {
+          for (const c of capsules()) {
+            const near = segmentClosest(c.a, c.b, local, local);
+            const r = c.r + (c.rb - c.r) * near.s + margin;
+            if (near.d >= r) continue;
+            const onAxis = c.a.clone().lerp(c.b, near.s);
+            const out = local.clone().sub(onAxis);
+            if (out.lengthSq() < 1e-10) out.set(0, 0, 1);
+            local.copy(onAxis.add(out.normalize().multiplyScalar(r)));
+            moved = true;
+          }
+        }
+        return moved ? local.applyMatrix4(toWorld) : null;
+      },
       withProbe: (fn) => {
         try {
           return fn(probe);
@@ -162,7 +221,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         };
       },
     });
-  }, [binding, skinnedMeshes, root, parts, probe, model.id, invalidate]);
+  }, [binding, skinnedMeshes, root, parts, probe, collision, model.id, invalidate]);
 
   useEffect(() => {
     reportModelReady(binding.report);

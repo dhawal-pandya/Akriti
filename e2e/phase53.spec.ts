@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CORNER_RING } from './helpers';
 import { hexToRgb, naturalSkinHex, NEUTRAL_CLAY_HEX } from '../src/data/defaults/skinTones';
 
 /**
@@ -98,5 +99,70 @@ test.describe('Phase 5.3 — skin colour on touch', () => {
     await page.getByTestId('skin-hex').fill('2b4c9a');
     await expectSkin(page, '#2b4c9a');
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Phase 5.3 — body parts stay out of the body', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'desktop flow');
+
+  const pose = async (page: Page) => JSON.parse((await page.getByTestId('viewport').getAttribute('data-pose')) ?? '{}');
+  const field = (page: Page, axis: string) => page.getByTestId(`axis-${axis}`).getByRole('spinbutton');
+
+  test('an elbow cannot fold the forearm into the chest unless limits are off', async ({ page }) => {
+    const errors = await open(page);
+    await page.getByTestId('inspector-toggle').click();
+    await page.getByTestId('joint-upperArm.L').click();
+    await field(page, 'y').fill('90');
+    await field(page, 'z').fill('-10');
+    await page.getByTestId('joint-forearm.L').click();
+    await field(page, 'y').fill('150');
+    const stopped = (await pose(page))['forearm.L'].y as number;
+    expect(stopped).toBeGreaterThan(60);
+    expect(stopped).toBeLessThan(140);
+    // Moving back out is always allowed.
+    await field(page, 'y').fill('30');
+    await expect.poll(async () => (await pose(page))['forearm.L'].y).toBe(30);
+    await page.getByTestId('limits-toggle').uncheck();
+    await field(page, 'y').fill('150');
+    await expect.poll(async () => (await pose(page))['forearm.L'].y).toBe(150);
+    expect(errors).toEqual([]);
+  });
+
+  test('zooming in never puts the camera inside the body', async ({ page }) => {
+    await open(page);
+    const v = (await page.getByTestId('viewport').boundingBox())!;
+    const belly = await page.evaluate(() => window.__akritiE2E!.projectJoint('spine1')!);
+    await page.mouse.move(belly.x, belly.y);
+    for (let i = 0; i < 50; i++) await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(1200);
+    const cam = JSON.parse((await page.getByTestId('viewport').getAttribute('data-camera'))!) as { position: number[] };
+    const spine = await page.evaluate(() => window.__akritiE2E!.jointWorld('spine1')!);
+    expect(Math.hypot(...cam.position.map((p, i) => p - spine[i]!))).toBeGreaterThan(0.18);
+    expect(v.width).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Phase 5.3 — corner joint handle on touch', () => {
+  test.skip(({ isMobile }) => !isMobile, 'touch flow');
+
+  test('one-finger drag in the corner panel turns the selected joint', async ({ page, context }) => {
+    await open(page);
+    await page.getByTestId('inspector-toggle').tap();
+    await page.getByTestId('joint-forearm.R').tap();
+    await page.getByTestId('mode-edit').tap();
+    await expect(page.getByTestId('corner-gizmo')).toContainText('Right elbow');
+    await expect(page.getByTestId('corner-gizmo')).toHaveAttribute('data-ready', 'true');
+    const box = (await page.getByTestId('corner-gizmo').boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: { x: number; y: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, id) => ({ x: Math.round(p.x), y: Math.round(p.y), id })) });
+    const cx = box.x + box.width / 2;
+    const top = box.y + box.height / 2 - box.height * CORNER_RING;
+    const cam = await page.getByTestId('viewport').getAttribute('data-camera');
+    await touch('touchStart', [{ x: cx, y: top }]);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x: cx + i * 6, y: top + i * 3 }]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-pose')) ?? '{}')['forearm.R']).toBeTruthy();
+    expect(await page.getByTestId('viewport').getAttribute('data-camera')).toBe(cam);
   });
 });

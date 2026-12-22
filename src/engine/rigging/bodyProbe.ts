@@ -1,4 +1,4 @@
-import { Matrix3, Matrix4, Vector3, type Object3D, type SkinnedMesh } from 'three';
+import { Matrix3, Matrix4, Vector3, type Bone, type Object3D, type SkinnedMesh } from 'three';
 import type { Pose, Vec3 } from '../../types/pose';
 import { lowestSkinnedPoint } from './grounding';
 import { applyPose, type RigBinding } from './rigBinding';
@@ -38,6 +38,12 @@ export interface BodyProbe {
   /** Applies a pose; `hips` 'ground' rests the lowest skin point on the floor. */
   set(joints: Pose, hips?: Vec3 | 'ground'): void;
   pos(jointId: string): Vector3;
+  /** A joint's bone matrix in figure space (a new matrix). */
+  boneMatrix(jointId: string): Matrix4;
+  /** Any bone's matrix in figure space (e.g. an extra arm's), for the skeleton as currently posed. */
+  figureMatrixOf(bone: Bone): Matrix4;
+  /** Figure space → world (the figure's placement). */
+  figureToWorld(): Matrix4;
   palm(side: BodySide): Palm;
   /** Fingertip estimate: past the last joint by most of the last phalanx. */
   tip(digit: ProbeDigit, side: BodySide): Vector3;
@@ -146,6 +152,20 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
     body,
     set,
     pos,
+    boneMatrix(id) {
+      const bone = binding.bones.get(id);
+      if (!bone) throw new Error(`No joint ${id}`);
+      bone.updateWorldMatrix(true, false);
+      return new Matrix4().multiplyMatrices(toFigure, bone.matrixWorld);
+    },
+    figureMatrixOf(bone) {
+      bone.updateWorldMatrix(true, false);
+      return new Matrix4().multiplyMatrices(toFigure, bone.matrixWorld);
+    },
+    figureToWorld() {
+      refresh();
+      return toFigure.clone().invert();
+    },
     palm(side) {
       const { wrist, middle, fingers, normal } = rawPalm(side);
       // Centre of the palm: 55% of the way to the finger roots, on the skin.

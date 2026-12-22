@@ -13,6 +13,7 @@ import {
 } from '../../store/workspaceStore';
 import { frameSubject } from '../camera/framing';
 import { viewDirection } from '../camera/views';
+import { getFigureRuntime } from './figureRuntime';
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const SETTLE_MS = 120;
@@ -136,7 +137,17 @@ export function CameraRig() {
   useFrame(() => {
     const t = transition.current;
     const c = controls.current;
-    if (!t || !c) return;
+    if (!c) return;
+    if (!t) {
+      // Never inside the body: zooming or orbiting into a part stops just outside its skin.
+      const outside = getFigureRuntime()?.keepOutside?.(camera.position, 0.15);
+      if (outside) {
+        camera.position.copy(outside);
+        c.update();
+        handleChange();
+      }
+      return;
+    }
     const k = Math.min(1, (performance.now() - t.start) / TRANSITION_MS);
     const e = 1 - (1 - k) ** 3; // ease-out cubic
     camera.position.lerpVectors(t.fromPos, t.toPos, e);

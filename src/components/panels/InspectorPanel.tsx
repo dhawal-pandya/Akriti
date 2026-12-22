@@ -23,6 +23,8 @@ export function InspectorPanel() {
   const setLimitsEnabled = useWorkspaceStore((s) => s.setLimitsEnabled);
   const gizmoSpace = useWorkspaceStore((s) => s.gizmoSpace);
   const setGizmoSpace = useWorkspaceStore((s) => s.setGizmoSpace);
+  const gizmoPlacement = useWorkspaceStore((s) => s.gizmoPlacement);
+  const setGizmoPlacement = useWorkspaceStore((s) => s.setGizmoPlacement);
 
   if (!open) return null;
 
@@ -66,7 +68,7 @@ export function InspectorPanel() {
           <label className="flex items-center justify-between gap-3 text-sm text-fg">
             <span>
               Anatomical limits
-              <span className="block text-xs text-fg-subtle">Turn off for stylised or impossible poses</span>
+              <span className="block text-xs text-fg-subtle">Joints stay in range and body parts stay out of the body. Turn off for stylised or impossible poses.</span>
             </span>
             <input
               type="checkbox"
@@ -88,6 +90,18 @@ export function InspectorPanel() {
               options={[
                 { value: 'local', label: 'Joint', testId: 'gizmo-space-local' },
                 { value: 'world', label: 'World', testId: 'gizmo-space-world' },
+              ]}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 text-sm text-fg">
+            <span>Joint handle</span>
+            <Segmented
+              label="Joint handle"
+              value={gizmoPlacement}
+              onChange={setGizmoPlacement}
+              options={[
+                { value: 'corner', label: 'Corner', testId: 'gizmo-placement-corner' },
+                { value: 'body', label: 'On body', testId: 'gizmo-placement-body' },
               ]}
             />
           </div>

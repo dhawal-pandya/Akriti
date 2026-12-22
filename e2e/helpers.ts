@@ -42,7 +42,7 @@ export async function viewportCentre(page: Page) {
 
 /** Pixel snapshot of the WebGL canvas, for "did the render change" assertions. */
 export async function canvasSnapshot(page: Page): Promise<Buffer> {
-  return page.locator('[data-testid="viewport"] canvas').screenshot();
+  return page.locator('[data-testid="viewport"] canvas').first().screenshot();
 }
 
 /** Body model picker: in the top bar on wide screens, in the whole-figure inspector on phones. */
@@ -64,4 +64,26 @@ export async function toggleTheme(page: Page) {
 
 export async function readJson<T>(page: Page, attr: string): Promise<T> {
   return JSON.parse((await page.getByTestId('viewport').getAttribute(attr)) ?? 'null') as T;
+}
+
+/** The corner handle's outer ring, as a fraction of the panel's height from its centre. */
+export const CORNER_RING = 0.41;
+
+/**
+ * Drags the corner joint handle's outer (view-facing) ring: a press on the ring
+ * near its top, then a slow sweep. `steps` × `pause` ms keeps it one gesture.
+ */
+export async function dragCornerRing(page: Page, steps = 8, pause = 0) {
+  await expect(page.getByTestId('corner-gizmo')).toHaveAttribute('data-ready', 'true');
+  const box = (await page.getByTestId('corner-gizmo').boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const r = box.height * CORNER_RING;
+  await page.mouse.move(cx, cy - r);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(cx + i * 6, cy - r + i * 3);
+    if (pause) await page.waitForTimeout(pause);
+  }
+  await page.mouse.up();
 }

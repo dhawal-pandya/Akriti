@@ -25,7 +25,12 @@ export function getJointRotation(id: CanonicalJointId, limbId?: string): JointRo
 
 /** Sets a joint's full rotation, clamped to anatomical limits when they are on. */
 export function setJoint(id: CanonicalJointId, rotation: JointRotation, limbId?: string): void {
-  const limited = useWorkspaceStore.getState().limitsEnabled ? clampRotation(id, rotation) : rotation;
+  let limited = useWorkspaceStore.getState().limitsEnabled ? clampRotation(id, rotation) : rotation;
+  // Body parts stay out of the body (same switch as the joint limits).
+  const runtime = getFigureRuntime();
+  if (useWorkspaceStore.getState().limitsEnabled && runtime?.limitJoint && runtime.bodyModelId === useFigureStore.getState().bodyModelId) {
+    limited = runtime.limitJoint(id, getJointRotation(id, limbId), limited, limbId);
+  }
   if (limbId) {
     if (limbOf(limbId)) useFigureStore.getState().setLimbJointRotation(limbId, id, limited);
     return;

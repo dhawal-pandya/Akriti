@@ -11,6 +11,7 @@ import { jointRotationToQuaternion, quaternionToJointRotation } from '../rigging
 import type { JointHandle } from '../rigging/limbRig';
 import { anchorWorld, type FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
+import { liveView, publishLiveView } from './liveView';
 
 const COARSE_POINTER = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 /** Larger handles on touch screens; TransformControls sizes in screen space. */
@@ -32,7 +33,7 @@ const startGesture = () => {
  * World rotation of a joint's FRAME (figure axes carried by the parent's
  * current motion): frame = parentWorld · P⁻¹. See jointFrames.ts / limbRig.ts.
  */
-function jointFrameWorld(handle: JointHandle, target: Quaternion): Quaternion {
+export function jointFrameWorld(handle: JointHandle, target: Quaternion): Quaternion {
   (handle.bone.parent ?? handle.bone).getWorldQuaternion(_parentQ);
   return target.copy(_parentQ).multiply(_q.copy(handle.P).invert());
 }
@@ -48,6 +49,7 @@ export function JointManipulator({ parts, version }: { parts: FigureParts; versi
   const selection = useWorkspaceStore((s) => s.selection);
   const mode = useWorkspaceStore((s) => s.mode);
   const space = useWorkspaceStore((s) => s.gizmoSpace);
+  const placement = useWorkspaceStore((s) => s.gizmoPlacement);
   const invalidate = useThree((s) => s.invalidate);
   const proxy = useMemo(() => new Object3D(), []);
   const marker = useRef<Mesh>(null);
@@ -61,9 +63,21 @@ export function JointManipulator({ parts, version }: { parts: FigureParts; versi
   const jointId = handle && jointSel ? jointSel.jointId : null;
   const limbId = jointSel?.limbId;
 
-  useEffect(() => invalidate(), [handle, mode, space, invalidate]);
+  useEffect(() => invalidate(), [handle, mode, space, placement, invalidate]);
 
-  useFrame(() => {
+  // Share the joint with the corner handle (its own canvas).
+  useEffect(() => {
+    liveView.joint = handle && jointId ? { handle, jointId, limbId } : null;
+    publishLiveView();
+    return () => {
+      liveView.joint = null;
+    };
+  }, [handle, jointId, limbId]);
+
+  useFrame(({ camera }) => {
+    // After the pose and camera are updated for this frame, the corner handle redraws to match.
+    liveView.camera = camera;
+    publishLiveView();
     if (!handle || !jointId) return;
     handle.bone.getWorldPosition(proxy.position);
     const r = getJointRotation(jointId, limbId) ?? ZERO_ROTATION;
@@ -88,7 +102,7 @@ export function JointManipulator({ parts, version }: { parts: FigureParts; versi
         <sphereGeometry args={[0.022, 16, 12]} />
         <meshBasicMaterial color="#e0a84f" depthTest={false} transparent opacity={0.95} />
       </mesh>
-      {mode === 'edit' && (
+      {mode === 'edit' && placement === 'body' && (
         <TransformControls
           object={proxy}
           mode="rotate"

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readJson } from './helpers';
+import { dragCornerRing, readJson } from './helpers';
 
 /**
  * Phase 3 acceptance tests: additional arms, independent posing, placement,
@@ -88,11 +88,8 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
     // The rotation gizmo works on extra-arm joints too (one drag = one change).
     await page.getByTestId('limb-joint-1-upperArm').click();
     await page.getByTestId('mode-edit').click();
-    const c = await page.evaluate((k) => window.__akritiE2E!.projectJoint(k)!, `${r2.id}/upperArm.R`);
-    await page.mouse.move(c.x + 3, c.y + 3);
-    await page.mouse.down();
-    for (let i = 1; i <= 8; i++) await page.mouse.move(c.x + 3, c.y + 3 + i * 8);
-    await page.mouse.up();
+    await expect(page.getByTestId('corner-gizmo')).toContainText('Right arm 2');
+    await dragCornerRing(page);
     await expect.poll(async () => Object.keys((await limbs(page))[1]!.pose).length).toBeGreaterThan(0);
     await page.getByTestId('mode-camera').click();
 
@@ -116,8 +113,9 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
     // The object stays attached when its parent limb moves.
     const gap = dist(await itemWorld(page, trishul), await jointWorld(page, `${l2.id}/hand.L`));
     const before = await itemWorld(page, trishul);
+    // (Raise it: lowering this bent arm would push it into the body, which collision stops.)
     await page.getByTestId('limb-joint-0-upperArm').click();
-    await page.getByTestId('axis-z').getByRole('spinbutton').fill('-40');
+    await page.getByTestId('axis-z').getByRole('spinbutton').fill('40');
     await expect.poll(async () => dist(await itemWorld(page, trishul), before)).toBeGreaterThan(0.1);
     expect(Math.abs(dist(await itemWorld(page, trishul), await jointWorld(page, `${l2.id}/hand.L`)) - gap)).toBeLessThan(1e-4);
 

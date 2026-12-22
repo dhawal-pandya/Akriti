@@ -1,6 +1,7 @@
 import type { AttachmentTransform } from '../../types/figure';
 import type { BodyProbe } from '../rigging/bodyProbe';
-import type { Pose, Vec3 } from '../../types/pose';
+import type { JointRotation, Pose, Vec3 } from '../../types/pose';
+import type { Vector3 } from 'three';
 
 /**
  * Narrow, read-only queries that need the loaded figure geometry (not state).
@@ -22,6 +23,13 @@ export interface FigureRuntime {
    * on the floor, keeping the hips' X/Z offset.
    */
   groundedHipsY: (pose: Pose, hips: Readonly<Vec3>) => number;
+  /**
+   * The furthest a joint can turn from `from` towards `to` without pushing a
+   * body part deeper into another (base joints, or an extra arm's with `limbId`).
+   */
+  limitJoint?: (jointId: string, from: JointRotation, to: JointRotation, limbId?: string) => JointRotation;
+  /** A world point moved just outside the body when it is inside (or within `margin` of) it; null when already clear. */
+  keepOutside?: (point: Vector3, margin: number) => Vector3 | null;
   /** Where an attached item is in the world right now (for detaching it in place). */
   attachmentWorld?: (id: string) => AttachmentTransform | null;
 }

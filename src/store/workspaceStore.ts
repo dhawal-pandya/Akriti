@@ -12,6 +12,8 @@ export type RendererStatus = 'ok' | 'unsupported' | 'lost' | 'failed';
  */
 export type InteractionMode = 'camera' | 'edit';
 export type GizmoSpace = 'local' | 'world';
+/** Where the joint rotation handle is drawn: in a corner panel (the body shows only a marker) or on the body. */
+export type GizmoPlacement = 'corner' | 'body';
 export type FigureGizmoMode = 'translate' | 'rotate';
 /** Item gizmo: move, rotate or resize (uniform). */
 export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
@@ -40,6 +42,15 @@ export const DEFAULT_VIEW_DIRECTION: [number, number, number] = [0.16, 0.1, 1];
 export const CAMERA_FOV_DEG = 35;
 
 const THEME_KEY = 'akriti.theme';
+const GIZMO_PLACEMENT_KEY = 'akriti.gizmoPlacement';
+
+function readGizmoPlacement(): GizmoPlacement {
+  try {
+    return localStorage.getItem(GIZMO_PLACEMENT_KEY) === 'body' ? 'body' : 'corner';
+  } catch {
+    return 'corner';
+  }
+}
 
 function readTheme(): Theme {
   try {
@@ -76,6 +87,7 @@ interface WorkspaceState {
   mode: InteractionMode;
   selection: Selection;
   gizmoSpace: GizmoSpace;
+  gizmoPlacement: GizmoPlacement;
   figureGizmoMode: FigureGizmoMode;
   itemGizmoMode: ItemGizmoMode;
   /** Anatomical joint limits on/off (off allows any rotation for artistic poses). */
@@ -104,6 +116,7 @@ interface WorkspaceState {
   setMode: (m: InteractionMode) => void;
   select: (s: Selection) => void;
   setGizmoSpace: (s: GizmoSpace) => void;
+  setGizmoPlacement: (p: GizmoPlacement) => void;
   setFigureGizmoMode: (m: FigureGizmoMode) => void;
   setItemGizmoMode: (m: ItemGizmoMode) => void;
   setLimitsEnabled: (on: boolean) => void;
@@ -126,6 +139,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   mode: 'camera',
   selection: null,
   gizmoSpace: 'local',
+  gizmoPlacement: readGizmoPlacement(),
   figureGizmoMode: 'translate',
   itemGizmoMode: 'translate',
   limitsEnabled: true,
@@ -160,6 +174,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   select: (selection) =>
     set(selection ? { selection, inspectorOpen: true, ...(isNarrow() ? { libraryOpen: false } : {}) } : { selection }),
   setGizmoSpace: (gizmoSpace) => set({ gizmoSpace }),
+  setGizmoPlacement: (gizmoPlacement) => {
+    try {
+      localStorage.setItem(GIZMO_PLACEMENT_KEY, gizmoPlacement);
+    } catch {
+      /* storage unavailable — applies for this session */
+    }
+    set({ gizmoPlacement });
+  },
   setFigureGizmoMode: (figureGizmoMode) => set({ figureGizmoMode }),
   setItemGizmoMode: (itemGizmoMode) => set({ itemGizmoMode }),
   setLimitsEnabled: (limitsEnabled) => set({ limitsEnabled }),

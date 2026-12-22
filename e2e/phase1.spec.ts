@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvasSnapshot, readCamera, viewportCentre, waitForCameraChange } from './helpers';
+import { canvasSnapshot, dragCornerRing, readCamera, viewportCentre, waitForCameraChange } from './helpers';
 
 /**
  * Phase 1 acceptance tests: the core posing engine on the real figure.
@@ -38,17 +38,26 @@ test.describe('Phase 1 — posing (desktop)', () => {
     expect(Math.hypot(...centred.target.map((v, i) => v - shoulder[i]!))).toBeLessThan(0.01);
     await expect(page.getByTestId('selected-joint-label')).toHaveText('Left shoulder');
 
-    // Gizmo: drag a rotation ring in Edit mode. (The shoulder is now at the centre of the view,
-    // where an edge-on ring covers the free-rotation handle; the rings are what users grab.)
+    // Gizmo: in Edit mode the joint's rotation handle sits in the corner panel; drag its ring.
     await page.getByTestId('mode-edit').click();
+    await expect(page.getByTestId('corner-gizmo')).toContainText('Left shoulder');
     const before = await canvasSnapshot(page);
+    await dragCornerRing(page);
+    await expect.poll(async () => (await pose(page))['upperArm.L']).toBeTruthy();
+    await expect.poll(async () => (await canvasSnapshot(page)).equals(before)).toBe(false);
+
+    // The handle can also be drawn on the body. (The shoulder is at the centre of the view,
+    // where an edge-on ring covers the free-rotation handle; the rings are what users grab.)
+    await page.getByTestId('gizmo-placement-body').click();
+    await expect(page.getByTestId('corner-gizmo')).toHaveCount(0);
+    const dragged = (await pose(page))['upperArm.L'];
     const c = await joint(page, 'upperArm.L');
     await page.mouse.move(c.x, c.y - 70);
     await page.mouse.down();
     await page.mouse.move(c.x + 60, c.y - 70, { steps: 12 });
     await page.mouse.up();
-    await expect.poll(async () => (await pose(page))['upperArm.L']).toBeTruthy();
-    await expect.poll(async () => (await canvasSnapshot(page)).equals(before)).toBe(false);
+    await expect.poll(async () => JSON.stringify((await pose(page))['upperArm.L'])).not.toBe(JSON.stringify(dragged));
+    await page.getByTestId('gizmo-placement-corner').click();
 
     // Inspector sliders write the same state: lower the arm, bend the elbow, bend the torso.
     await page.getByTestId('axis-z').getByRole('spinbutton').fill('-70');

@@ -9,6 +9,7 @@ import { ViewportStatus } from './ViewportStatus';
 
 // The 3D stack is code-split so the shell paints before three.js downloads.
 const Viewport = lazy(() => import('../../engine/scene/Viewport').then((m) => ({ default: m.Viewport })));
+const CornerGizmo = lazy(() => import('../../engine/scene/CornerGizmo').then((m) => ({ default: m.CornerGizmo })));
 
 /** `jointId`, `limbId/jointId`, `figure` or `attachment:id` (read by e2e tests). */
 function selectionKey(selection: Selection): string {
@@ -59,6 +60,7 @@ export function WorkspaceViewport() {
         >
           <Suspense fallback={null}>
             <Viewport />
+            <CornerGizmo />
           </Suspense>
           <ViewportStatus />
           <ModeSwitch />
