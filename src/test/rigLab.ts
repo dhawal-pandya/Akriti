@@ -35,12 +35,17 @@ export function loadLab(bodyId: string): Promise<Lab> {
   return p;
 }
 
-/** A private lab, not cached: for tests that change the body's proportions. */
-export async function buildLab(bodyId: string): Promise<Lab> {
+/**
+ * A private lab, not cached: for tests that change the body's proportions.
+ * `adjust` runs on the bound skeleton before measuring starts (e.g. moving a
+ * joint along its bone to lengthen a limb, or scaling the head).
+ */
+export async function buildLab(bodyId: string, adjust?: (binding: import('../engine/rigging/rigBinding').RigBinding) => void): Promise<Lab> {
   const model = getBodyModel(bodyId);
   if (!model) throw new Error(`Unknown body ${bodyId}`);
   const root = await loadSkeletonFromGlb(model.path, { meshes: true });
   const binding = bindRig(root, UE_MANNEQUIN_MAPPING);
+  adjust?.(binding);
   const meshes = findSkinnedMeshes(root);
   return Object.assign(createBodyProbe(root, binding, meshes), { bodyId, root });
 }

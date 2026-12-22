@@ -1,3 +1,4 @@
+import { carryContactsTo } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
 import { cuppedHand, fingerJointIds, holdingHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
@@ -248,6 +249,8 @@ export function switchBodyModel(bodyModelId: string): void {
   const store = useFigureStore.getState();
   const from = store.bodyModelId;
   if (from === bodyModelId) return;
+  // What the pose makes on this body (palms together, feet on the floor…) is kept on the next one.
+  carryContactsTo(bodyModelId);
   asHistoryStep(() => {
     const s = useFigureStore.getState();
     const attachments = s.attachments.map((a) => {

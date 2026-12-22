@@ -51,6 +51,8 @@ export interface BodyProbe {
   vertexIndices(jointId: string, minWeight: number): number[];
   /** Positions of body-mesh vertices by index. */
   vertices(indices: readonly number[]): Vector3[];
+  /** Body-mesh vertex indices of a foot's sole (foot and toes, found at rest as the lowest skin of the foot). */
+  soleIndices(side: BodySide): number[];
   /** Skin points with outward normals; valid in the rest pose only, where skinned and bind geometry coincide. */
   restSurfaceOf(jointId: string, minWeight?: number): { p: Vector3; n: Vector3 }[];
 }
@@ -130,6 +132,13 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
     const n = rawPalm(side).normal;
     for (const v of vertices(vertexIndices(`hand.${side}`, 0.6))) palmDepth[side] = Math.max(palmDepth[side], v.clone().sub(wrist).dot(n));
   }
+  const soles = { L: [] as number[], R: [] as number[] };
+  for (const side of ['L', 'R'] as const) {
+    const idx = [...new Set([...vertexIndices(`foot.${side}`, 0.3), ...vertexIndices(`toes.${side}`, 0.3)])];
+    const ps = vertices(idx);
+    const minY = Math.min(...ps.map((p) => p.y));
+    soles[side] = idx.filter((_, i) => ps[i]!.y < minY + 0.015);
+  }
 
   return {
     binding,
@@ -171,6 +180,7 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
     },
     vertexIndices,
     vertices,
+    soleIndices: (side) => soles[side],
     restSurfaceOf(jointId, minWeight = 0.5) {
       refresh();
       const normals = body.geometry.getAttribute('normal');

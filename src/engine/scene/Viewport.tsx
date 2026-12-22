@@ -66,7 +66,12 @@ export function Viewport() {
       style={{ touchAction: 'none' }}
       onPointerMissed={() => {
         // A tap on empty space deselects — unless it was a press on a gizmo handle.
-        if (performance.now() - gizmoPress.at > 400) useWorkspaceStore.getState().select(null);
+        // It also re-centres the view on the whole figure (a tapped part had become the centre).
+        if (performance.now() - gizmoPress.at > 400) {
+          const w = useWorkspaceStore.getState();
+          w.select(null);
+          w.requestFocus(null);
+        }
       }}
       data-testid="viewport-canvas"
     >

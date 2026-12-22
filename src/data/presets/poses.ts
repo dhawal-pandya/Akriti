@@ -1,3 +1,4 @@
+import type { Contact } from '../../types/contact';
 import type { JointRotation, Pose, PoseData } from '../../types/pose';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { fist, flatHand, relaxedHand } from './handShapes';
@@ -38,6 +39,12 @@ export interface PosePreset {
    * contacts — palms together, hands on thighs — need their own values.
    */
   bodies?: Partial<Record<string, Pose>>;
+  /**
+   * What must touch for the pose to read right. When the pose is applied, these
+   * are re-established on the figure's actual body (Phase 5.3), so the pose
+   * keeps its meaning on any body shape.
+   */
+  contacts?: Contact[];
   ground: boolean;
 }
 
@@ -67,6 +74,9 @@ const hands = (left: (s: 'L' | 'R') => Pose, right: (s: 'L' | 'R') => Pose = lef
 
 const pose = (joints: Pose, hips: [number, number, number] = [0, 0, 0]): PoseData => ({ joints, hips });
 
+const flat = (...sides: ('L' | 'R')[]): Contact[] => sides.map((side) => ({ kind: 'foot-flat', side }));
+const palmsOn = (on: (s: 'L' | 'R') => string[]): Contact[] => (['L', 'R'] as const).map((side) => ({ kind: 'palm-on', side, on: on(side) }));
+
 // ---- presets ---------------------------------------------------------------
 
 const AUTHORED_PRESETS: PosePreset[] = [
@@ -77,6 +87,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
     category: 'basic',
     description: 'Arms straight out to the sides — the rig’s rest pose.',
     pose: pose({}),
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -85,6 +96,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
     category: 'basic',
     description: 'Arms angled down about 45°, a common modelling reference pose.',
     pose: pose({ ...both('upperArm', { z: -45 }) }),
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -105,6 +117,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('hand', { x: -9, y: -4, z: 3 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -146,6 +159,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('foot', 'R', { z: 6 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
 
@@ -215,6 +229,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('foot', { x: 7, y: -7, z: 2 }),
       },
     },
+    contacts: [...palmsOn((s) => [`thigh.${s}`]), ...flat('L', 'R')],
     ground: true,
   },
   {
@@ -273,6 +288,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('toes', { x: 40 }),
       },
     },
+    contacts: [{ kind: 'knee-down', side: 'L' }, { kind: 'knee-down', side: 'R' }],
     ground: true,
   },
   {
@@ -316,6 +332,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('toes', 'R', { x: 4 }),
       },
     },
+    contacts: [...flat('L'), { kind: 'knee-down', side: 'R' }],
     ground: true,
   },
   {
@@ -344,6 +361,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('shin', { x: 6 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
 
@@ -423,6 +441,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('foot', { x: -22, y: -5, z: 2 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -465,6 +484,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('toes', 'R', { x: -44 }),
       },
     },
+    contacts: [...palmsOn(() => ['pelvis', 'spine1']), ...flat('L')],
     ground: true,
   },
   {
@@ -494,6 +514,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('hand', 'L', { x: -2, y: -6, z: -8 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
 
@@ -524,6 +545,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('hand', { x: 45, y: 13, z: -14 }),
       },
     },
+    contacts: [{ kind: 'palms' }, { kind: 'sole-on', side: 'L', on: ['thigh.R'] }, ...flat('R')],
     ground: true,
   },
   {
@@ -559,6 +581,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('foot', 'R', { y: 6, z: 20 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -595,6 +618,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('foot', 'R', { x: 52, y: -30, z: 30 }),
       },
     },
+    contacts: palmsOn((s) => [`shin.${s}`, `thigh.${s}`]),
     ground: true,
   },
   {
@@ -616,6 +640,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('hand', { x: -3, y: 3, z: -58 }),
       },
     },
+    contacts: [{ kind: 'palms' }, ...flat('L', 'R')],
     ground: true,
   },
 
@@ -641,6 +666,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('thigh', { x: 38, y: 60, z: 33 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -665,6 +691,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('foot', { x: -10, y: -2, z: 9 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -708,6 +735,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('foot', 'R', { x: 22, y: 12, z: 8 }),
       },
     },
+    contacts: flat('L'),
     ground: true,
   },
   {
@@ -745,6 +773,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('foot', 'L', { x: -8, y: 4, z: 6 }),
       },
     },
+    contacts: flat('L'),
     ground: true,
   },
 
@@ -772,6 +801,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...both('foot', { x: -2, y: -30, z: 3 }),
       },
     },
+    contacts: flat('L', 'R'),
     ground: true,
   },
   {
@@ -856,6 +886,7 @@ const AUTHORED_PRESETS: PosePreset[] = [
         ...side('foot', 'R', { x: 47 }),
       },
     },
+    contacts: flat('L'),
     ground: true,
   },
   {

@@ -122,6 +122,21 @@ export function markHistoryBoundary(): void {
   boundary = true;
 }
 
+/**
+ * Applies a change that completes the most recent step instead of starting a
+ * new one: e.g. contacts re-solved once a newly chosen body has loaded. Undo
+ * then reverts the step and this change together.
+ */
+export function amendLastStep(fn: () => void): void {
+  const was = applying;
+  applying = true;
+  try {
+    fn();
+  } finally {
+    applying = was;
+  }
+}
+
 /** Runs a discrete edit as exactly one undo step. */
 export function asHistoryStep(fn: () => void): void {
   boundary = true;

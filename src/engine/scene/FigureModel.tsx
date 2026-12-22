@@ -12,6 +12,7 @@ import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
+import { createBodyProbe } from '../rigging/bodyProbe';
 import { registerFigureRuntime } from './figureRuntime';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
@@ -113,10 +114,27 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
     invalidate();
   }, [parts, partsVersion, attachments, limbs, invalidate]);
 
+  // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
+  const probe = useMemo(() => createBodyProbe(root, binding, skinnedMeshes), [root, binding, skinnedMeshes]);
+
   // Geometry queries for pose actions (e.g. "drop to floor", grounded presets).
   useEffect(() => {
     const skinned = skinnedMeshes;
+    const restore = () => {
+      const current = useFigureStore.getState();
+      applyPose(binding, current.pose, current.hips);
+      root.updateMatrixWorld(true);
+      invalidate();
+    };
     return registerFigureRuntime({
+      bodyModelId: model.id,
+      withProbe: (fn) => {
+        try {
+          return fn(probe);
+        } finally {
+          restore();
+        }
+      },
       groundedHipsY: (candidate, candidateHips) => {
         applyPose(binding, candidate, [candidateHips[0], 0, candidateHips[2]]);
         const lowest = lowestSkinnedPoint(root, skinned);
@@ -144,7 +162,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
         };
       },
     });
-  }, [binding, skinnedMeshes, root, parts]);
+  }, [binding, skinnedMeshes, root, parts, probe, model.id, invalidate]);
 
   useEffect(() => {
     reportModelReady(binding.report);
@@ -157,6 +175,13 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
   }, [root]);
   useEffect(() => () => skeletonHelper.dispose(), [skeletonHelper]);
 
+  /** A tapped body part (or item) becomes the centre of the view. */
+  const focusOn = (obj: Object3D | undefined) => {
+    if (!obj) return;
+    const p = obj.getWorldPosition(new Vector3());
+    useWorkspaceStore.getState().requestFocus([p.x, p.y, p.z]);
+  };
+
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     // Raycasts ignore visibility: take the nearest hit on something actually shown.
     const hit = e.intersections.find((i) => isShown(i.object));
@@ -166,6 +191,7 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       const attachmentId = o.userData.attachmentId as string | undefined;
       if (attachmentId) {
         select({ kind: 'attachment', id: attachmentId });
+        focusOn(parts.items.get(attachmentId)?.object);
         return;
       }
     }
@@ -177,12 +203,18 @@ export function FigureModel({ model, materialMode, showSkeleton }: FigureModelPr
       const id = mesh.isSkinnedMesh && hit.face
         ? pickJointFromFace(mesh.geometry, mesh.skeleton, hit.face, rig.jointOfBone, isSelectableJoint)
         : (hit.object.userData.jointId as string | undefined);
-      if (id) select({ kind: 'joint', jointId: id, limbId });
+      if (id) {
+        select({ kind: 'joint', jointId: id, limbId });
+        focusOn(parts.resolve({ jointId: id, limbId })?.bone);
+      }
       return;
     }
     if (!mesh.isSkinnedMesh || !hit.face) return;
     const id = pickJointFromFace(mesh.geometry, mesh.skeleton, hit.face, binding.jointOfBone, isSelectableJoint);
-    if (id) select({ kind: 'joint', jointId: id });
+    if (id) {
+      select({ kind: 'joint', jointId: id });
+      focusOn(binding.bones.get(id));
+    }
   };
 
   const [rx, ry, rz] = transform.rotation;

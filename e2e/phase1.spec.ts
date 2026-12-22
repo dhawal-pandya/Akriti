@@ -28,19 +28,24 @@ test.describe('Phase 1 — posing (desktop)', () => {
   test('happy path: select shoulder on the figure, rotate it, bend the elbow and torso, view from another angle', async ({ page }) => {
     const errors = await open(page);
 
-    // Select by clicking the actual mesh (skin-weight picking).
+    // Select by clicking the actual mesh (skin-weight picking). The view then centres on it.
     const upperArm = await between(page, 'upperArm.L', 'forearm.L', 0.5);
+    const framed = await readCamera(page);
     await page.mouse.click(upperArm.x, upperArm.y);
     await expect(viewport(page)).toHaveAttribute('data-selection', 'upperArm.L');
+    const centred = await waitForCameraChange(page, framed);
+    const shoulder = await page.evaluate(() => window.__akritiE2E!.jointWorld('upperArm.L')!);
+    expect(Math.hypot(...centred.target.map((v, i) => v - shoulder[i]!))).toBeLessThan(0.01);
     await expect(page.getByTestId('selected-joint-label')).toHaveText('Left shoulder');
 
-    // Gizmo: drag from the centre (free rotation handle) in Edit mode.
+    // Gizmo: drag a rotation ring in Edit mode. (The shoulder is now at the centre of the view,
+    // where an edge-on ring covers the free-rotation handle; the rings are what users grab.)
     await page.getByTestId('mode-edit').click();
     const before = await canvasSnapshot(page);
     const c = await joint(page, 'upperArm.L');
-    await page.mouse.move(c.x + 3, c.y + 3);
+    await page.mouse.move(c.x, c.y - 70);
     await page.mouse.down();
-    await page.mouse.move(c.x + 3, c.y + 90, { steps: 12 });
+    await page.mouse.move(c.x + 60, c.y - 70, { steps: 12 });
     await page.mouse.up();
     await expect.poll(async () => (await pose(page))['upperArm.L']).toBeTruthy();
     await expect.poll(async () => (await canvasSnapshot(page)).equals(before)).toBe(false);
@@ -161,8 +166,10 @@ test.describe('Phase 1 — posing (touch)', () => {
     };
 
     const knee = await between(page, 'shin.L', 'foot.L', 0.3);
+    const framed = await readCamera(page);
     await page.touchscreen.tap(knee.x, knee.y);
     await expect(viewport(page)).toHaveAttribute('data-selection', 'shin.L');
+    await waitForCameraChange(page, framed); // the tapped knee becomes the centre of the view
     await expect(page.getByTestId('inspector')).toBeVisible();
 
     await page.getByTestId('mode-edit').tap();

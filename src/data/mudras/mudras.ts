@@ -45,6 +45,9 @@ export interface MudraVariant {
 
 export type MudraGroup = 'mudra' | 'basic';
 
+/** A mudra's contact: two fingertips of the hand meet, or (two-handed) the palms press together. */
+export type MudraContact = { kind: 'tips'; a: 'thumb'; b: 'index' | 'middle' | 'ring' | 'pinky' } | { kind: 'palms' };
+
 export interface MudraDefinition extends MudraVariant {
   id: string;
   /** Common English name. */
@@ -62,6 +65,11 @@ export interface MudraDefinition extends MudraVariant {
   intendedHand: 'right' | 'left' | 'either' | 'both';
   /** What the arm placement assumes (e.g. a seated figure). */
   placementNote?: string;
+  /**
+   * What must touch (side-less: on the hand it is applied to). Re-established
+   * on the figure's actual body when applied (Phase 5.3).
+   */
+  contacts?: MudraContact[];
   bodies?: Partial<Record<string, Partial<MudraVariant>>>;
   sources: MudraSource[];
 }
@@ -171,6 +179,7 @@ export const MUDRAS: readonly MudraDefinition[] = [
     shape: FLAT_SHAPE,
     arm: prayerArm(DEFAULT_BODY_MODEL_ID),
     bodies: { 'ubc-female': { arm: prayerArm('ubc-female') } },
+    contacts: [{ kind: 'palms' }],
     sources: [SRC.wikiMudra, SRC.wikiYoga, SRC.smithsonian],
   },
   {
@@ -190,6 +199,7 @@ export const MUDRAS: readonly MudraDefinition[] = [
     bodies: {
       'ubc-female': { shape: CIRCLE_FEMALE, arm: arm({ x: -24, y: 10, z: -69 }, { x: -62, y: 90 }, { x: -45, y: -8, z: -8 }) },
     },
+    contacts: [{ kind: 'tips', a: 'thumb', b: 'index' }],
     sources: [SRC.wikiYoga, SRC.yinYoga, SRC.habuild],
   },
   {
@@ -209,6 +219,7 @@ export const MUDRAS: readonly MudraDefinition[] = [
     bodies: {
       'ubc-female': { shape: CIRCLE_FEMALE, arm: arm({ x: 16, y: 5, z: -32 }, { x: 9, y: 89 }, { x: 12, y: -30, z: -23 }) },
     },
+    contacts: [{ kind: 'tips', a: 'thumb', b: 'index' }],
     sources: [SRC.wikiYoga, SRC.yinYoga, SRC.habuild],
   },
   {
@@ -247,6 +258,7 @@ export const MUDRAS: readonly MudraDefinition[] = [
     shape: CIRCLE_MALE,
     arm: arm({ x: -21, y: 18, z: -73 }, { x: 50, y: 115 }, { x: 25, y: 13, z: -59 }),
     bodies: { 'ubc-female': { shape: CIRCLE_FEMALE } },
+    contacts: [{ kind: 'tips', a: 'thumb', b: 'index' }],
     sources: [SRC.lionsRoar, SRC.tricycle, SRC.wikiMudra],
   },
 

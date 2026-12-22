@@ -1,4 +1,5 @@
 import type { AttachmentTransform } from '../../types/figure';
+import type { BodyProbe } from '../rigging/bodyProbe';
 import type { Pose, Vec3 } from '../../types/pose';
 
 /**
@@ -9,6 +10,13 @@ import type { Pose, Vec3 } from '../../types/pose';
  * becomes the source of truth.
  */
 export interface FigureRuntime {
+  /** The body model this runtime measures. */
+  bodyModelId: string;
+  /**
+   * Runs `fn` with a probe of the real skinned mesh (it may pose the skeleton
+   * freely), then puts the stored pose back on screen.
+   */
+  withProbe<T>(fn: (probe: BodyProbe) => T): T;
   /**
    * The hips height offset (Y) that puts the lowest point of `pose` exactly
    * on the floor, keeping the hips' X/Z offset.
@@ -19,9 +27,17 @@ export interface FigureRuntime {
 }
 
 let current: FigureRuntime | null = null;
+const listeners = new Set<(runtime: FigureRuntime) => void>();
+
+/** Called whenever a figure's runtime becomes available (e.g. after a body switch loads). Returns an unsubscribe. */
+export function onFigureRuntime(listener: (runtime: FigureRuntime) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 export function registerFigureRuntime(runtime: FigureRuntime): () => void {
   current = runtime;
+  for (const l of [...listeners]) l(runtime);
   return () => {
     if (current === runtime) current = null;
   };

@@ -43,6 +43,7 @@ export function CameraRig() {
   const resetToken = useWorkspaceStore((s) => s.cameraResetToken);
   const viewRequest = useWorkspaceStore((s) => s.viewRequest);
   const cameraRequest = useWorkspaceStore((s) => s.cameraRequest);
+  const focusRequest = useWorkspaceStore((s) => s.focusRequest);
   const mode = useWorkspaceStore((s) => s.mode);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -118,6 +119,20 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on restore requests only
   }, [cameraRequest]);
 
+  // Centre on a tapped part (or back on the figure), keeping the direction and distance of view.
+  useEffect(() => {
+    const c = controls.current;
+    if (!focusRequest || !c) return;
+    const target = focusRequest.target
+      ? new Vector3(...focusRequest.target)
+      : new Vector3(...framedState(DEFAULT_VIEW_DIRECTION).target);
+    if (target.distanceTo(c.target) < 0.005) return;
+    const offset = camera.position.clone().sub(c.target);
+    const pos = target.clone().add(offset);
+    moveTo({ position: [pos.x, pos.y, pos.z], target: [target.x, target.y, target.z] }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on focus requests only
+  }, [focusRequest]);
+
   useFrame(() => {
     const t = transition.current;
     const c = controls.current;
@@ -160,6 +175,7 @@ export function CameraRig() {
       enableDamping
       dampingFactor={0.15}
       minDistance={0.3}
+      zoomToCursor
       maxDistance={14}
       mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
       touches={mode === 'edit' ? { ONE: NO_TOUCH_ACTION, TWO: TOUCH.DOLLY_ROTATE } : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}

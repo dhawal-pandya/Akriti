@@ -1,3 +1,5 @@
+import type { Contact } from '../../types/contact';
+import { solveOnFigure } from './contactActions';
 import { MUDRA_MAP, mudraVariant, type ArmPlacement, type MudraDefinition } from '../../data/mudras/mudras';
 import {
   FINGER_JOINT_BASES,
@@ -78,7 +80,7 @@ function writeJoints(pose: Pose, side: Side, values: HandShape, replace: readonl
 }
 
 /** Applies several hand writes in one store update. Unknown arms are ignored. */
-function commit(writes: { hand: HandRef; values: HandShape; replace?: readonly string[] }[]): void {
+function commit(writes: { hand: HandRef; values: HandShape; replace?: readonly string[] }[], finish?: (pose: Pose) => Pose): void {
   const s = useFigureStore.getState();
   let pose = s.pose;
   let limbs = s.limbs;
@@ -89,6 +91,7 @@ function commit(writes: { hand: HandRef; values: HandShape; replace?: readonly s
       pose = writeJoints(pose, w.hand.side, w.values, w.replace);
     }
   }
+  if (finish) pose = finish(pose);
   asHistoryStep(() => useFigureStore.setState({ pose, limbs }));
 }
 
@@ -119,8 +122,14 @@ export function applyMudra(hand: HandRef, mudra: MudraDefinition | string, optio
   const shapeFor = (side: Side) => (side === 'R' && v.shapeRight ? v.shapeRight : v.shape);
   const armFor = (side: Side) => (placeArm ? armValues(side === 'R' && v.armRight ? v.armRight : v.arm) : {});
   const write = (h: HandRef) => ({ hand: h, values: { ...shapeFor(h.side), ...armFor(h.side) }, replace: FINGER_JOINT_BASES });
-  if (m.hands === 'both' && !hand.limbId) commit([write({ side: 'L' }), write({ side: 'R' })]);
-  else commit([write(hand)]);
+  const sides: Side[] = m.hands === 'both' && !hand.limbId ? ['L', 'R'] : [hand.side];
+  // Contacts (fingertips meeting, palms pressed) are re-established on this body. Natural hands only.
+  const contacts: Contact[] = hand.limbId
+    ? []
+    : (m.contacts ?? []).flatMap((c): Contact[] => (c.kind === 'palms' ? [{ kind: 'palms' }] : sides.map((side) => ({ kind: 'tips', side, a: c.a, b: c.b }))));
+  const finish = contacts.length ? (pose: Pose) => solveOnFigure(pose, useFigureStore.getState().hips, contacts) : undefined;
+  if (m.hands === 'both' && !hand.limbId) commit([write({ side: 'L' }), write({ side: 'R' })], finish);
+  else commit([write(hand)], finish);
   return true;
 }
 

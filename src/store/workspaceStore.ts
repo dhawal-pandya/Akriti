@@ -88,6 +88,8 @@ interface WorkspaceState {
   viewRequest: { view: CameraViewId; token: number } | null;
   /** A pending request to restore an exact camera state (opening a project). */
   cameraRequest: { state: CameraState; token: number } | null;
+  /** Centre the orbit on a world point (a tapped body part), or on the whole figure (null), keeping the viewing distance. */
+  focusRequest: { target: [number, number, number] | null; token: number } | null;
   /** Library panel — poses, arms, items (left sidebar on desktop, sheet on mobile). */
   libraryOpen: boolean;
   libraryTab: LibraryTab;
@@ -108,6 +110,7 @@ interface WorkspaceState {
   setCamera: (c: CameraState) => void;
   requestCameraReset: () => void;
   requestView: (view: CameraViewId) => void;
+  requestFocus: (target: [number, number, number] | null) => void;
   requestCamera: (state: CameraState) => void;
   setLibraryOpen: (open: boolean) => void;
   setLibraryTab: (tab: LibraryTab) => void;
@@ -130,6 +133,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   cameraResetToken: 0,
   viewRequest: null,
   cameraRequest: null,
+  focusRequest: null,
   libraryOpen: false,
   libraryTab: 'poses',
   rendererStatus: 'ok',
@@ -163,6 +167,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
     set((s) => (sameCamera(s.camera, camera) ? s : { camera })),
   requestCameraReset: () => set((s) => ({ cameraResetToken: s.cameraResetToken + 1 })),
   requestView: (view) => set((s) => ({ viewRequest: { view, token: (s.viewRequest?.token ?? 0) + 1 } })),
+  requestFocus: (target) => set((s) => ({ focusRequest: { target, token: (s.focusRequest?.token ?? 0) + 1 } })),
   requestCamera: (state) => set((s) => ({ camera: state, cameraRequest: { state, token: (s.cameraRequest?.token ?? 0) + 1 } })),
   setRendererStatus: (rendererStatus) => set({ rendererStatus }),
 }));
