@@ -244,4 +244,4 @@ silhouette better than the textured skin for reference work. Textured is one tap
   edited there, so there is no mode switch.
 - *Share* opens the phone's share sheet; a shared link opens straight on
   the piece, and chat apps show its preview image.
-- The 3D view downloads only when asked (0.5–2 MB per piece today).
+- The 3D view downloads only when asked (0.5–3.5 MB per piece today).

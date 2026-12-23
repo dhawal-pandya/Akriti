@@ -47,7 +47,7 @@ in chat apps, which read the page without running it. The site is static
 
 - Phones never run simulation in the gallery: they load baked geometry.
 - Pieces are not limited to three figures; size is bounded by the download
-  budget (a piece under 8 MB on first view; the first three are 0.5–2 MB).
+  budget (a piece under 8 MB on first view; the first three are 0.5–3.5 MB).
 - The studio downloads nothing new: its three.js chunk is unchanged.
 - A frozen piece does not follow later improvements until it is published
   again. *Open in studio* always builds from the current template, so the

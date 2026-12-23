@@ -1,4 +1,5 @@
 import { pieceCredit } from '../gallery/pieces';
+import { HAIR_RANGES } from '../assets/hairStyles';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { HairParams, LimbAttach, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
@@ -256,6 +257,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         body: 'ubc-female',
         pose: 'deity.durga-slaying',
         hair: 'hair-long',
+        // Her hair loose and as long as it grows (the longest the hair allows).
+        hairParams: { length: HAIR_RANGES.length[1] },
         worn: ['karanda-mukuta', 'necklace'],
         // Six more arms fanned out behind the shoulders, each solved on its own so no two weapons cross:
         // high, level and low on each side, alternating forward and back (and opposite on the other side).

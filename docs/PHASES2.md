@@ -161,6 +161,7 @@ visited; the gallery works on a phone; the studio is not slower to load.
 |-----|--------|
 | The chakra spins *on* the raised forefinger: the finger is its axle, the fingertip seated in a deeper hub (it used to balance on its rim, facing out, and looked as if it floated). Durga's chakra arm raised so the wheel clears the trishul and the crown. Also on `main`. | ✅ |
 | An audit hook measuring the clearance between two items (`itemGap`), for checks like this one | ✅ |
+| Durga's hair loose and at its longest (2.5× the style), as she is shown; her model is now 3.5 MB (20 MB before compression) | ✅ |
 | Durga's cover framed with room above the raised weapons; the piece republished | ✅ |
 
 ## Phase 9 — Look development ⏸
