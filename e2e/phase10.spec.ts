@@ -29,18 +29,27 @@ async function openStudy(page: Page) {
 test.describe('Phase 10 — clothing spike', () => {
   test.skip(({ isMobile }) => !!isMobile, 'desktop flow');
 
-  test('the study dresses Rama: the dhoti at the hips, its pleats settled in front, saved and back after a reload', async ({ page }) => {
+  test('the study dresses Rama: the dhoti at the hips, its pleats settled in front, the uttariya over his shoulder; saved and back after a reload', async ({ page }) => {
     const errors = await open(page);
     expect(await garments(page)).toEqual([]);
     await openStudy(page);
-    await expect.poll(async () => (await garments(page)).map((g) => g.kind).sort()).toEqual(['fitted', 'sheet']);
+    // Built in the background: the dhoti and its fan, the uttariya and its end.
+    await expect.poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 15000 }).toEqual([
+      'garment:dhoti-kaccha/fitted',
+      'garment:dhoti-kaccha/sheet',
+      'garment:uttariya/fitted',
+      'garment:uttariya/sheet',
+    ]);
     const before = await fulls(page);
     await expect.poll(() => fulls(page), { timeout: 10000 }).toBeGreaterThan(before);
 
     const list = await garments(page);
-    const fitted = list.find((g) => g.kind === 'fitted')!;
-    const fan = list.find((g) => g.kind === 'sheet')!;
-    expect(fitted.material).toBe('garment:dhoti-kaccha');
+    const fitted = list.find((g) => g.kind === 'fitted' && g.material === 'garment:dhoti-kaccha')!;
+    const fan = list.find((g) => g.kind === 'sheet' && g.material === 'garment:dhoti-kaccha')!;
+    const uttariya = list.find((g) => g.kind === 'fitted' && g.material === 'garment:uttariya')!;
+    // Over the chest and up to the left shoulder.
+    expect(uttariya.max[1]).toBeGreaterThan(1.4);
+    expect(uttariya.max[0]).toBeGreaterThan(0.1);
     // Waist to mid-shin on a standing figure about 1.8 m tall.
     expect(fitted.max[1]).toBeGreaterThan(0.95);
     expect(fitted.max[1]).toBeLessThan(1.15);
@@ -55,20 +64,20 @@ test.describe('Phase 10 — clothing spike', () => {
     await waitSaved(page);
     await page.reload();
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-    await expect.poll(async () => (await garments(page)).length).toBe(2);
+    await expect.poll(async () => (await garments(page)).length, { timeout: 15000 }).toBe(4);
     expect(errors).toEqual([]);
   });
 
   test('the fan follows a new pose: seated, it falls between the knees to the floor, not through the legs', async ({ page }) => {
     const errors = await open(page);
     await openStudy(page);
-    await expect.poll(async () => (await garments(page)).length).toBe(2);
+    await expect.poll(async () => (await garments(page)).length, { timeout: 15000 }).toBe(4);
     await libraryTab(page, 'poses');
     await page.getByTestId('pose-category-everyday').click();
     const before = await fulls(page);
     await page.getByTestId('preset-everyday.sitting').click();
     await expect.poll(() => fulls(page), { timeout: 10000 }).toBeGreaterThan(before);
-    const fan = (await garments(page)).find((g) => g.kind === 'sheet')!;
+    const fan = (await garments(page)).find((g) => g.kind === 'sheet' && g.material === 'garment:dhoti-kaccha')!;
     const [kneeL, kneeR, pelvis] = await page.evaluate(() => ['shin.L', 'shin.R', 'pelvis'].map((j) => window.__akritiE2E!.jointWorld(j)!));
     // Between the knees (spreading a little where it lies on the floor), in front of the hips, from about the lap down to the floor and not under it.
     expect(fan.min[0]).toBeGreaterThan(kneeR![0] - 0.05);

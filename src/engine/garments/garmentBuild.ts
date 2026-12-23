@@ -1,5 +1,5 @@
 import { buildFitted, type FittedBuild, type FittedSpec, type GarmentBody } from './fitted';
-import type { Surface } from './garmentSurface';
+import { weldKeys, type Surface } from './garmentSurface';
 
 /**
  * Building a figure's fitted garments (Roadmap 2, Phase 10), layer by layer:
@@ -18,11 +18,44 @@ export interface StackItem {
 /** Builds garments in order, each over the ones before it. */
 export function buildStack(body: GarmentBody, items: readonly StackItem[]): FittedBuild[] {
   const under = new Float32Array(body.surface.n);
+  let near: number[][] | null = null;
   return items.map((item) => {
-    const build = buildFitted({ ...body, surface: { ...body.surface, under: under.slice() } }, item.spec);
+    // A cloth over another spans its creases and rolls rather than following each one: what lies beneath
+    // is widened (each point as high as its highest neighbour), then softened.
+    const beneath = under.some((u) => u > 0) ? bridged(under, (near ??= neighbours(body.surface))) : under.slice();
+    const build = buildFitted({ ...body, surface: { ...body.surface, under: beneath } }, item.spec);
     for (let i = 0; i < under.length; i++) under[i] = Math.max(under[i]!, build.cover[i]!);
     return build;
   });
+}
+
+/** Each vertex's neighbours on the body (its UV seams welded). */
+function neighbours(s: Surface): number[][] {
+  const weld = weldKeys(s);
+  const sets = Array.from({ length: s.n }, () => new Set<number>());
+  for (let t = 0; t < s.index.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = weld[s.index[t + k]!]!, b = weld[s.index[t + ((k + 1) % 3)]!]!;
+      if (a === b) continue;
+      sets[a]!.add(b);
+      sets[b]!.add(a);
+    }
+  // Seam copies share their twin's neighbours.
+  return Array.from({ length: s.n }, (_, i) => [...sets[weld[i]!]!]);
+}
+
+/** The height beneath, widened twice (max of the neighbours) and softened twice (their mean), never lowered. */
+function bridged(under: Float32Array, near: number[][]): Float32Array {
+  let h = under.slice();
+  const pass = (f: (i: number) => number) => {
+    const next = new Float32Array(h.length);
+    for (let i = 0; i < h.length; i++) next[i] = f(i);
+    h = next;
+  };
+  for (let k = 0; k < 2; k++) pass((i) => near[i]!.reduce((m, j) => Math.max(m, h[j]!), h[i]!));
+  for (let k = 0; k < 2; k++) pass((i) => (near[i]!.length ? (h[i]! + near[i]!.reduce((sum, j) => sum + h[j]!, 0)) / (near[i]!.length + 1) : h[i]!));
+  for (let i = 0; i < h.length; i++) h[i] = Math.max(h[i]!, under[i]!);
+  return h;
 }
 
 /** Identifies a garment's build: the body and every garment from the skin up to it. */

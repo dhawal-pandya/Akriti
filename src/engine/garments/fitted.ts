@@ -32,8 +32,8 @@ export interface Spot {
 export interface FittedSpec {
   /** Top edge (a waistline). `frontDrop`: how much lower it sits at the front than at the back (m). */
   top?: Level & { frontDrop?: number };
-  /** Bottom edge (a hem). `outerRise`: how much higher at the outside of each leg than the inside (m). */
-  bottom?: Level & { outerRise?: number };
+  /** Bottom edge (a hem). `outerRise`: how much higher at the outside of each leg than the inside (m); `frontDrop` as for the top (a band at the hips). */
+  bottom?: Level & { outerRise?: number; frontDrop?: number };
   /** A band between two places, across the front and the back (a cloth over one shoulder, a sash). */
   band?: { from: Spot; to: Spot; width: number };
   /** Only skin these joints mostly carry: keeps a torso garment off the arms, neck and head. */
@@ -115,10 +115,12 @@ export function cutLines(spec: FittedSpec, marks: Landmarks) {
   const topY = spec.top ? level(marks, spec.top) : null;
   const bottomY = spec.bottom ? level(marks, spec.bottom) : null;
   const drop = spec.top?.frontDrop ?? 0;
+  const bottomDrop = spec.bottom?.frontDrop ?? 0;
   const rise = spec.bottom?.outerRise ?? 0;
-  // The waistline dips towards the front over the front half of the body.
-  const top = topY === null ? null : (_x: number, z: number) => topY - drop * Math.min(1, Math.max(0, (z - front + 0.12) / 0.24));
-  const bottom = bottomY === null ? null : (x: number) => bottomY + rise * Math.max(-1, Math.min(1, (Math.abs(x) - legX) / 0.07));
+  // A line dips towards the front over the front half of the body.
+  const towardsFront = (z: number) => Math.min(1, Math.max(0, (z - front + 0.12) / 0.24));
+  const top = topY === null ? null : (_x: number, z: number) => topY - drop * towardsFront(z);
+  const bottom = bottomY === null ? null : (x: number, z: number) => bottomY + rise * Math.max(-1, Math.min(1, (Math.abs(x) - legX) / 0.07)) - bottomDrop * towardsFront(z);
   // A band: the plane through both places that holds the front-to-back axis; `side` > 0 above it.
   let band: { side: (x: number, y: number) => number; half: number; along: (x: number, y: number) => number } | null = null;
   if (spec.band) {
@@ -146,7 +148,7 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   }
   if (lines.bottom) {
     const bottom = lines.bottom;
-    bare = clip(bare, (x, y) => y - bottom(x));
+    bare = clip(bare, (x, y, z) => y - bottom(x, z));
   }
   if (lines.band) {
     const { side, half } = lines.band;
@@ -170,7 +172,7 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
     const fromTop = new Float32Array(s.n).fill(NO_EDGE);
     for (let i = 0; i < s.n; i++) {
       const x = s.rest[i * 3]!, y = s.rest[i * 3 + 1]!, z = s.rest[i * 3 + 2]!;
-      if (lines.bottom) fromHem[i] = Math.max(0, y - lines.bottom(x));
+      if (lines.bottom) fromHem[i] = Math.max(0, y - lines.bottom(x, z));
       if (lines.top) fromTop[i] = Math.max(0, lines.top(x, z) - y);
       if (lines.band) {
         const d = lines.band.side(x, y);
@@ -266,16 +268,20 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   const atTop = (loop: number[]) => loop.reduce((sum, v) => sum + fromTop[v]!, 0) / loop.length < 0.01;
   const topLoop = loops.find(atTop) ?? [];
   const hemLoops = loops.filter((l) => l !== topLoop);
+  // Borders are measured from the edges as they lie on the finished cloth: smoothing slides the cloth a
+  // little over the places it was cut from, and a border drawn from those would wobble.
+  if (topLoop.length) distanceFrom(s, [topLoop], units, fromTop);
+  if (hemLoops.length) distanceFrom(s, hemLoops, units, fromHem);
   // 5. Rolled edges: a waistband along the top, turned hems along the rest.
   const rolls: { loop: number[]; radius: number; top: boolean }[] = [];
   if (spec.rolls?.top && topLoop.length) rolls.push({ loop: topLoop, radius: spec.rolls.top, top: true });
   if (spec.rolls?.edge) for (const l of hemLoops) rolls.push({ loop: l, radius: spec.rolls.edge, top: false });
   const rolled = rolls.length ? addRolls(s, rolls, fromHem, fromTop, offset, units) : { surface: s, fromHem, fromTop, offset };
-  for (const r of rolls)
-    for (const v of r.loop) {
-      const src = s.source[v]!;
-      if (src >= 0) cover[src] = Math.max(cover[src]!, offset[v]! + 2 * r.radius);
-    }
+  // Near every edge, the body is covered as thickly as the edge stands (with its roll): the edges run
+  // between the body's vertices, so the copies alone would miss them, and a garment over this one
+  // would cut through its rolled edge.
+  const edgeRolls = [{ loop: topLoop, radius: spec.rolls?.top ?? 0 }, ...hemLoops.map((loop) => ({ loop, radius: spec.rolls?.edge ?? 0 }))];
+  coverEdges(body.surface, s, edgeRolls, offset, cover);
   return { surface: rolled.surface, fromHem: rolled.fromHem, fromTop: rolled.fromTop, offset: rolled.offset, topLoop, hemLoops, cover };
 }
 
@@ -286,11 +292,84 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
  */
 function onlyMorphsWithin(s: Surface, lines: ReturnType<typeof cutLines>): Surface {
   const near = (x: number, y: number, z: number) =>
-    (!lines.top || lines.top(x, z) - y > -0.02) && (!lines.bottom || y - lines.bottom(x) > -0.02) && (!lines.band || lines.band.half - Math.abs(lines.band.side(x, y)) > -0.02);
+    (!lines.top || lines.top(x, z) - y > -0.02) && (!lines.bottom || y - lines.bottom(x, z) > -0.02) && (!lines.band || lines.band.half - Math.abs(lines.band.side(x, y)) > -0.02);
   const inside: number[] = [];
   for (let i = 0; i < s.n; i++) if (near(s.rest[i * 3]!, s.rest[i * 3 + 1]!, s.rest[i * 3 + 2]!)) inside.push(i);
   const keep = s.morphPos.map((m) => inside.some((i) => Math.abs(m[i * 3]!) + Math.abs(m[i * 3 + 1]!) + Math.abs(m[i * 3 + 2]!) > 1e-7));
   return { ...s, morphPos: s.morphPos.filter((_, j) => keep[j]), morphNrm: s.morphNrm.filter((_, j) => keep[j]), morphIndex: s.morphIndex.filter((_, j) => keep[j]) };
+}
+
+/**
+ * Writes into `out` each vertex's distance (m) from the nearest of `loops`,
+ * where `out` (the estimate from the rest places) is within 15 cm; borders
+ * are never wider.
+ */
+function distanceFrom(s: Surface, loops: number[][], units: number, out: Float32Array): void {
+  const CELL = 0.03 * units;
+  const key = (cx: number, cy: number, cz: number) => ((cx + 4096) * 8192 + (cy + 4096)) * 8192 + (cz + 4096);
+  const grid = new Map<number, number[]>();
+  const pts: number[] = [];
+  for (const l of loops)
+    for (const v of l) {
+      const k = key(Math.floor(s.pos[v * 3]! / CELL), Math.floor(s.pos[v * 3 + 1]! / CELL), Math.floor(s.pos[v * 3 + 2]! / CELL));
+      (grid.get(k) ?? grid.set(k, []).get(k)!).push(pts.length / 3);
+      pts.push(s.pos[v * 3]!, s.pos[v * 3 + 1]!, s.pos[v * 3 + 2]!);
+    }
+  const reach = 5;
+  for (let i = 0; i < s.n; i++) {
+    if (out[i]! > 0.15) continue;
+    const x = s.pos[i * 3]!, y = s.pos[i * 3 + 1]!, z = s.pos[i * 3 + 2]!;
+    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
+    let best = Infinity;
+    // Rings of cells outwards, stopping once the nearest found is nearer than the next ring.
+    for (let ring = 0; ring <= reach && best > ((ring - 1) * CELL) ** 2; ring++)
+      for (let a = -ring; a <= ring; a++)
+        for (let b = -ring; b <= ring; b++)
+          for (let c = -ring; c <= ring; c++) {
+            if (Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) !== ring) continue;
+            const list = grid.get(key(cx + a, cy + b, cz + c));
+            if (!list) continue;
+            for (const p of list) {
+              const d = (pts[p * 3]! - x) ** 2 + (pts[p * 3 + 1]! - y) ** 2 + (pts[p * 3 + 2]! - z) ** 2;
+              if (d < best) best = d;
+            }
+          }
+    out[i] = Math.min(NO_EDGE, Math.sqrt(best) / units);
+  }
+}
+
+/**
+ * Raises `cover` on body vertices beside an edge (at rest) to the edge's
+ * height off the skin: the cloth's own up to 5 mm away, and its roll's round
+ * profile over the roll's width.
+ */
+function coverEdges(body: Surface, s: Surface, edges: { loop: number[]; radius: number }[], offset: Float32Array, cover: Float32Array): void {
+  const CELL = 0.025;
+  const grid = new Map<string, { x: number; y: number; z: number; h: number; r: number }[]>();
+  const cell = (x: number, y: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
+  for (const { loop, radius } of edges)
+    for (const v of loop) {
+      const x = s.rest[v * 3]!, y = s.rest[v * 3 + 1]!, z = s.rest[v * 3 + 2]!;
+      const k = cell(x, y, z);
+      (grid.get(k) ?? grid.set(k, []).get(k)!).push({ x, y, z, h: offset[v]!, r: radius });
+    }
+  if (!grid.size) return;
+  for (let i = 0; i < body.n; i++) {
+    const x = body.rest[i * 3]!, y = body.rest[i * 3 + 1]!, z = body.rest[i * 3 + 2]!;
+    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
+    let h = 0;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (let c = -1; c <= 1; c++)
+          for (const p of grid.get(`${cx + a},${cy + b},${cz + c}`) ?? []) {
+            const d = Math.sqrt((p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2);
+            // At least the body's own vertex spacing, or the garment above would interpolate across it.
+            const wide = Math.max(1.5 * p.r, 0.015);
+            if (d < 0.005) h = Math.max(h, p.h);
+            if (p.r > 0 && d < wide) h = Math.max(h, p.h + 2 * p.r * Math.sqrt(1 - (d / wide) ** 2));
+          }
+    if (h > 0) cover[i] = Math.max(cover[i]!, h);
+  }
 }
 
 /**

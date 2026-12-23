@@ -114,6 +114,113 @@ export const GARMENTS: readonly GarmentDef[] = [
     ],
     look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45 },
   },
+  {
+    id: 'dhoti-silk',
+    name: 'Dhoti, kaccha, yellow silk',
+    note: 'The kaccha dhoti in yellow silk with a broad gold border and a red line: the "gold-coloured and yellow garments" Valmiki gives Ravana (Sundara Kanda 10, 49).',
+    layer: 0,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.62, frontDrop: 0.025 },
+      // Longer than the cotton one: to the middle of the calf.
+      bottom: { from: 'shin.L', to: 'foot.L', t: 0.42, outerRise: 0.05 },
+      ease: [
+        [0, 0.04],
+        [0.35, 0.02],
+        [0.7, 0.009],
+        [1, 0.005],
+      ],
+      folds: { count: 7, depth: 0.016, lean: 1.2 },
+      gather: { count: 5, depth: 0.012, width: 0.12 },
+      drape: 40,
+      minEase: 0.005,
+      detail: 2,
+      rolls: { top: 0.012, edge: 0.0025 },
+    },
+    hanging: [
+      {
+        kind: 'pleats',
+        pleats: 8,
+        widthTop: 0.09,
+        widthBottom: 0.19,
+        depth: 0.024,
+        bottom: { from: 'shin.L', to: 'foot.L', t: 0.72 },
+        spacing: 0.024,
+        bend: 0.75,
+        stagger: 0.03,
+        bow: 0.01,
+      },
+    ],
+    look: { base: '#e2a72c', border: '#f0c45a', line: '#a3161c', hemBorder: 0.07, topBorder: 0.022, silk: 0.9 },
+  },
+  {
+    id: 'sash-hips',
+    name: 'Sash at the hips',
+    note: 'A cloth tied round the hips over the dhoti, its two ends hanging at the left hip. White silk by default (Valmiki gives Ravana white silk as well as yellow).',
+    layer: 1,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.42, frontDrop: 0.03 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0, frontDrop: 0.03 },
+      ease: [
+        [0, 0.006],
+        [1, 0.005],
+      ],
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [
+      { kind: 'strip', from: { joint: 'thigh.L', offset: [0.05, 0.07, 0.03] }, across: [0, -0.2, 1], width: 0.075, widthEnd: 0.09, length: 0.42, spacing: 0.02, bend: 0.3 },
+      { kind: 'strip', from: { joint: 'thigh.L', offset: [0.06, 0.06, -0.02] }, across: [0, -0.2, 1], width: 0.07, widthEnd: 0.085, length: 0.32, spacing: 0.02, bend: 0.3 },
+    ],
+    look: { base: '#efe9dc', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.03, topBorder: 0.012, silk: 0.85 },
+  },
+  {
+    id: 'uttariya',
+    name: 'Uttariya',
+    note: 'An upper cloth worn over the left shoulder, across the chest and back to the right hip, knotted there with its end hanging. Yellow, with a gold border.',
+    layer: 1,
+    fitted: {
+      band: { from: { joint: 'upperArm.L', offset: [-0.035, 0.075, 0] }, to: { joint: 'thigh.R', offset: [-0.07, 0.11, 0] }, width: 0.13 },
+      region: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
+      ease: [
+        [0, 0.007],
+        [1, 0.006],
+      ],
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [
+      { kind: 'strip', from: { joint: 'thigh.R', offset: [-0.1, 0.1, 0.02] }, across: [0, -0.3, 1], width: 0.1, widthEnd: 0.13, length: 0.45, spacing: 0.02, bend: 0.3 },
+    ],
+    look: { base: '#efb72e', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.025, topBorder: 0.025, silk: 0.7 },
+  },
+  {
+    id: 'kati-bandha',
+    name: 'Girdle (kati-bandha)',
+    note: 'A cloth girdle on the hips over the dhoti, dipping low in front, with a loop of cloth hanging on each thigh, as on Chola bronzes. Red silk with gold.',
+    layer: 1,
+    fitted: {
+      // On the hips at the back, dipping low in front.
+      top: { from: 'thigh.L', to: 'spine2', t: 0.3, frontDrop: 0.09 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.06, frontDrop: 0.09 },
+      ease: [
+        [0, 0.006],
+        [1, 0.005],
+      ],
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [
+      { kind: 'strip', from: { joint: 'thigh.L', offset: [0, -0.05, 0.1] }, to: { joint: 'thigh.L', offset: [0.09, 0.01, 0] }, across: [0, 1, 0], width: 0.04, length: 0.26, spacing: 0.02, bend: 0.4 },
+      { kind: 'strip', from: { joint: 'thigh.R', offset: [0, -0.05, 0.1] }, to: { joint: 'thigh.R', offset: [-0.09, 0.01, 0] }, across: [0, 1, 0], width: 0.04, length: 0.26, spacing: 0.02, bend: 0.4 },
+    ],
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.012, topBorder: 0.012, silk: 0.85 },
+  },
 ];
 
 export const GARMENT_MAP: ReadonlyMap<string, GarmentDef> = new Map(GARMENTS.map((g) => [g.id, g]));

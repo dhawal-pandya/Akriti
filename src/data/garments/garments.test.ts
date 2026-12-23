@@ -89,8 +89,8 @@ describe('garments on a figure', () => {
   it('scenes dress their figures; an unknown garment is refused', () => {
     const study = SCENE_TEMPLATES.find((t) => t.id === 'study.rama-dhoti')!;
     const doc = sceneDocument(study);
-    expect(doc.figures[0]!.garments.map((g) => g.garmentId)).toEqual(['dhoti-kaccha']);
-    expect(parseProjectDocument(parseJsonText(JSON.stringify(doc))).figures[0]!.garments).toHaveLength(1);
+    expect(doc.figures[0]!.garments.map((g) => g.garmentId)).toEqual(['dhoti-kaccha', 'uttariya']);
+    expect(parseProjectDocument(parseJsonText(JSON.stringify(doc))).figures[0]!.garments).toHaveLength(2);
     expect(() => sceneDocument({ ...study, figures: [{ ...study.figures[0]!, garments: ['no-such-cloth'] }] })).toThrow(/no-such-cloth/);
   });
 });

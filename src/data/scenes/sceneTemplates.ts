@@ -131,10 +131,10 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     // Phase 10 spike: the first garment, for a go or no-go on the clothing engine.
     id: 'study.rama-dhoti',
-    name: 'Rama in a dhoti (clothing study)',
-    description: 'A first garment: an orange dhoti worn kaccha-style, fitted round the hips and legs, its fan of pleats hanging in front.',
+    name: 'Rama in dhoti and uttariya (clothing study)',
+    description: 'An orange dhoti worn kaccha-style, its fan of pleats in front and its end tucked at the back; a yellow uttariya over the left shoulder, knotted at the right hip.',
     kind: 'deity',
-    figures: [{ name: 'Rama', body: 'ubc-male', pose: 'basic.relaxed-standing', hair: 'hair-jata', skin: { mode: 'custom', rgb: '#3e3846' }, face: { expression: 'serene', amount: 0.3 }, garments: ['dhoti-kaccha'] }],
+    figures: [{ name: 'Rama', body: 'ubc-male', pose: 'basic.relaxed-standing', hair: 'hair-jata', skin: { mode: 'custom', rgb: '#3e3846' }, face: { expression: 'serene', amount: 0.3 }, garments: ['dhoti-kaccha', 'uttariya'] }],
     inspiredBy: {
       note: 'Rama as a forest dweller: dark (śyāma) skin and matted hair. The orange dhoti follows popular painting; in Valmiki he wears bark cloth in exile.',
       sources: [
@@ -142,6 +142,27 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         'Valmiki, Ramayana, Bala Kanda 1.1.9–11: broad shoulders, long arms, a full chest, limbs in proportion',
       ],
     },
+  },
+  {
+    id: 'study.ravana-dress',
+    name: "Ravana's dress (clothing study)",
+    description: 'A dhoti of yellow silk with a broad gold border, and a white silk sash at the hips with its ends at the left side.',
+    kind: 'deity',
+    figures: [{ name: 'Ravana', body: 'ubc-male', pose: 'basic.relaxed-standing', skin: { mode: 'custom', rgb: '#2e2c3a' }, garments: ['dhoti-silk', 'sash-hips'] }],
+    inspiredBy: {
+      note: 'Ravana as Valmiki describes him: dark as a rain cloud, in gold-coloured and yellow garments and white silk.',
+      sources: [
+        'Valmiki, Ramayana, Sundara Kanda 10.7: jīmūtasaṃkāśaṃ, like a dark rain cloud',
+        'Valmiki, Ramayana, Sundara Kanda 10.26–27 and 49.4: gold-coloured and yellow garments, white silk',
+      ],
+    },
+  },
+  {
+    id: 'study.girdle',
+    name: 'Dhoti and girdle (clothing study)',
+    description: 'A yellow silk dhoti with a red girdle on the hips, dipping in front, a loop of cloth hanging on each thigh.',
+    kind: 'gentle',
+    figures: [{ name: 'Dancer', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['dhoti-silk', 'kati-bandha'] }],
   },
   {
     id: 'single.archer',

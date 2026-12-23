@@ -269,6 +269,14 @@ and read correctly beside the references.
   figure in the project file.
 - The rough parts it showed are the *From the spike* tasks above.
 
+**Paused 23 Dec 2026 (resume here):** done since the spike: garments built
+in a worker and cached; layers; band and region cuts; rolled waistband and
+hems; the kaccha's gather at the back; thinner, uneven pleats; hanging ends
+and loops; new garments (yellow silk dhoti, hip sash, uttariya, girdle) and
+studies for Ravana and the girdle. Next: run `npx playwright test
+e2e/phase10.spec.ts` (not rerun since the new thumbnails), then hands on
+the cloth, export borders, textiles, the stress bench, docs.
+
 ## Phase 11 — Character kit ⏸
 
 **Goal:** what Ravana needs, built to be reused.

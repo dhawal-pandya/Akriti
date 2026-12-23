@@ -91,7 +91,7 @@ describe.each(['ubc-male', 'ubc-female'])('the kaccha dhoti on %s', (body) => {
     expect(fit.hemLoops).toHaveLength(2);
     const s = fit.surface;
     for (const v of fit.topLoop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.top!(s.rest[v * 3]!, s.rest[v * 3 + 2]!))).toBeLessThan(0.0045);
-    for (const loop of fit.hemLoops) for (const v of loop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.bottom!(s.rest[v * 3]!))).toBeLessThan(0.0045);
+    for (const loop of fit.hemLoops) for (const v of loop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.bottom!(s.rest[v * 3]!, s.rest[v * 3 + 2]!))).toBeLessThan(0.0045);
   });
 
   it('sits below the navel at the front and above the knee joint nowhere at the hem', () => {
