@@ -1,5 +1,5 @@
 import { StorageUnavailableError } from '../../persistence/database';
-import { DocumentError, parseJsonText, parsePoseDocument, parseProjectDocument } from '../../persistence/migrations';
+import { DocumentError, parseJsonText, parsePoseDocument, readProjectFile } from '../../persistence/migrations';
 import { projectRepository } from '../../persistence/repositories/projectRepository';
 import type { ProjectDocument } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
@@ -304,8 +304,9 @@ export function exportPoseFile(): void {
  */
 export async function importProjectText(text: string): Promise<boolean> {
   let doc: ProjectDocument;
+  let repairs: string[];
   try {
-    doc = parseProjectDocument(parseJsonText(text));
+    ({ doc, repairs } = readProjectFile(parseJsonText(text)));
   } catch (e) {
     showNotice('error', e instanceof DocumentError ? e.message : `Couldn't read the file. ${errorMessage(e)}`);
     return false;
@@ -327,7 +328,8 @@ export async function importProjectText(text: string): Promise<boolean> {
   openDocument(doc, { persisted, restoreCamera: true });
   if (persisted) rememberLast(doc.id);
   await refreshProjectList();
-  showNotice('info', `Opened “${doc.name}”.`);
+  if (repairs.length) showNotice('info', `Opened “${doc.name}”, with repairs: ${repairs.join('; ')}.`);
+  else showNotice('info', `Opened “${doc.name}”.`);
   return true;
 }
 

@@ -12,6 +12,7 @@ import { CameraRig } from './CameraRig';
 import { FigureModel } from './FigureModel';
 import { SceneObjects } from './SceneObjects';
 import { gizmoPress } from './Manipulators';
+import { ExportBridge } from './ExportBridge';
 
 const THEME_SCENE = {
   dark: { background: '#1f1e1d', cell: '#3a3734', section: '#57514b', shadow: 0.35 },
@@ -164,6 +165,7 @@ function floorColour(bg: string): string {
 export function Viewport() {
   const theme = useWorkspaceStore((s) => s.theme);
   const showGrid = useWorkspaceStore((s) => s.showGrid);
+  const capturing = useWorkspaceStore((s) => s.capturing);
   const background = useWorkspaceStore((s) => s.background);
   const setRendererStatus = useWorkspaceStore((s) => s.setRendererStatus);
   const figures = useCompositionStore((s) => s.figures);
@@ -197,7 +199,7 @@ export function Viewport() {
       <color attach="background" args={[bg]} />
       <SceneLights shadowsOn />
       <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} />
-      {showGrid && (
+      {showGrid && !capturing && (
         <Grid
           position={[0, 0.001, 0]}
           infiniteGrid
@@ -216,7 +218,8 @@ export function Viewport() {
         <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={reduced && f.id !== activeId} />
       ))}
       <SceneObjects />
-      <MeasureGuide />
+      {!capturing && <MeasureGuide />}
+      <ExportBridge />
 
       <CameraRig />
     </Canvas>

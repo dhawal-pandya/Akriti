@@ -40,7 +40,7 @@ IMPLEMENTED:
     Posing by hand never fights a contact;
   - the Scene tab lists contacts: Touching or how far apart, Re-make,
     Remove.
-- 23 starter scenes as templates (`data/scenes/sceneTemplates.ts`), built
+- 22 starter scenes as templates (`data/scenes/sceneTemplates.ts`), built
   into a fresh project with new ids each time; the template never changes.
   All use studio lighting.
   - One figure: swordsman, archer, leaping strike, trishul, mace,

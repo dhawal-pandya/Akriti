@@ -280,6 +280,40 @@ See [ADR 0015](decisions/0015-figure-links-and-starter-scenes.md).
   upward pull in its drape request, up to 60% of gravity at 30 cm, so hair
   and malas float in a leap.
 
+## Export and finishing (Phase 7)
+
+See [ADR 0016](decisions/0016-image-and-model-export.md).
+
+- **Image** (`engine/rendering/capture.ts`, `features/export/`):
+  - the live renderer draws one more frame at the export size and shape,
+    with the screen's lights and tone mapping, then is restored;
+  - a different shape widens the camera to keep everything that is on
+    screen;
+  - transparent captures clear the background and keep shadows or not;
+  - `ExportBridge` (inside the Canvas) hands the renderer, scene and camera
+    to the export actions;
+  - a `capturing` flag hides the grid, guides, gizmos, skeleton and
+    selection marks.
+- **3D model** (`export/modelExport.ts`):
+  - every visible mesh is baked to static world-space geometry (CPU
+    skinning, morphs, extra arms, instanced meshes, hair ribbons facing the
+    camera);
+  - grouped per figure and written as GLB by `GLTFExporter`, loaded on
+    demand.
+- **Settings → Export** holds size, shape, background and floor shadows,
+  remembered on the device (`akriti.export`).
+- **Import repairs** (`persistence/migrations/repair.ts`). A project file is
+  upgraded, then repaired, then validated:
+  - unknown joints are dropped;
+  - items on missing arms or joints are dropped;
+  - repeated ids are renumbered;
+  - contacts naming missing figures are dropped;
+  - unknown bodies get the default body.
+  The notice lists each repair. Stored projects still use the strict
+  parser.
+- **First-run hint** (`components/layout/FirstRunHint.tsx`): once per device,
+  beside the mode switch.
+
 ## Source layout
 
 ```

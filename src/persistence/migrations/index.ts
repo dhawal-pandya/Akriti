@@ -10,6 +10,7 @@ import {
   type PoseDocument,
   type ProjectDocument,
 } from '../schemas';
+import { repairProject } from './repair';
 
 /**
  * Reading documents from storage or files: format check → version migration →
@@ -108,13 +109,31 @@ function checkEnvelope(raw: unknown, format: string, current: number, noun: stri
   return raw;
 }
 
-export function parseProjectDocument(raw: unknown): ProjectDocument {
+function upgradeProject(raw: unknown): Record<string, unknown> {
   let doc = checkEnvelope(raw, PROJECT_FORMAT, PROJECT_VERSION, 'project');
   for (let v = doc.version as number; v < PROJECT_VERSION; v++) {
     const step = PROJECT_MIGRATIONS[v];
     if (!step) throw new DocumentError('invalid', `No upgrade path from project format ${v}.`);
     doc = step(doc);
   }
+  return doc;
+}
+
+/**
+ * Reads a project file being imported: as parseProjectDocument, after
+ * repairing broken references (repair.ts). `repairs` says what was changed.
+ */
+export function readProjectFile(raw: unknown): { doc: ProjectDocument; repairs: string[] } {
+  const doc = structuredClone(upgradeProject(raw));
+  const repairs = repairProject(doc);
+  return { doc: validateProject(doc), repairs };
+}
+
+export function parseProjectDocument(raw: unknown): ProjectDocument {
+  return validateProject(upgradeProject(raw));
+}
+
+function validateProject(doc: Record<string, unknown>): ProjectDocument {
   const result = projectDocumentSchema.safeParse(doc);
   if (!result.success) throw new DocumentError('invalid', `The project file is damaged or invalid:\n${describeIssues(result.error)}`);
   for (const figure of result.data.figures) {

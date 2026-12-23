@@ -21,7 +21,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 6 | Advanced figure & scene composition | ✅ complete | PASS — live | [phase-6](phase-reports/phase-6.md) |
 | 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
 | 6.5 | Action poses & starter scenes | ✅ complete | PASS — live | [phase-6.5](phase-reports/phase-6.5.md) |
-| 7 | Export & finishing | 🟡 in progress | — | — |
+| 7 | Export & finishing | ✅ complete | PASS — live | [phase-7](phase-reports/phase-7.md) |
 
 ---
 
@@ -533,21 +533,21 @@ Completed 2026-12-23.
 
 ---
 
-## Phase 7 — Export & finishing 🟡
+## Phase 7 — Export & finishing ✅
 
 **Happy path:** build a deity composition, save it, export a PNG, export a GLB, open the exported project in a fresh browser session and reproduce the original scene.
 
 | Task | Status |
 |------|--------|
-| High-quality PNG export: rendered again at the chosen size (×1, ×2, ×4 of the screen, or 1080p / 4K), as on screen or square / portrait / landscape, without grid, guides, gizmos or selection marks | ⏸ |
-| Transparent-background export (floor shadows optional) | ⏸ |
-| GLB / glTF export (figure, arms, accessories, transforms): posed static meshes by default, or rigged with the skeleton | ⏸ |
-| Complete project export | ⏸ (JSON export since Phase 2) |
-| Pose-only export | ⏸ (since Phase 2; extra-arm poses since Phase 3) |
-| Import validation improvements | ⏸ |
-| Asset portability improvements (user-imported assets) | ⏸ |
-| Export settings (Settings → Export, remembered between visits) | ⏸ |
-| Polish: mobile usability, loading states, error handling, empty states, accessibility, performance, visual consistency | ⏸ |
-| Tests + phase report + commit | ⏸ |
+| High-quality PNG export: rendered again at the chosen size (×1, ×2, ×4 of the screen, or 1080p / 4K), as on screen or square / portrait / landscape, without grid, guides, gizmos or selection marks | ✅ Settings → Export. The live renderer draws one more frame at the export size, with the screen's lights and tone mapping. A different shape widens the view so nothing on screen is cut. Capped at what the device's GPU can draw. |
+| Transparent-background export (floor shadows optional) | ✅ checked in the browser: clear corners, solid figure |
+| GLB / glTF export (figure, arms, accessories, transforms): posed static meshes by default, or rigged with the skeleton | ✅ posed static meshes. Every visible mesh is baked in world space: skinning, body-shape morphs, extra arms, hair ribbons, items; grouped per figure, and checked against three.js's skinning on both bodies. Reloaded in a plain glTF viewer, it shows the same composition. Rigged export (with the skeleton) is not done: see Known limitations in the report. |
+| Complete project export | ✅ (since Phase 2): now proven for a two-figure scene with eight arms, items and a contact. Exported, imported in a fresh browser and exported again, the files are identical. |
+| Pose-only export | ✅ (since Phase 2; extra-arm poses since Phase 3; contacts since 5.5) |
+| Import validation improvements | ✅ an imported file is repaired, not refused, for broken references: unknown joints, items on missing arms, repeated ids, contacts to missing figures, unknown bodies. The notice lists every repair. Damaged files are still refused with a message. |
+| Asset portability improvements (user-imported assets) | ✅ every asset is bundled and built in-house, so a project file is complete. An unknown asset is kept and shown as a placeholder. Akriti does not import user meshes, so nothing needs packaging (ADR 0006, updated). |
+| Export settings (Settings → Export, remembered between visits) | ✅ size, shape, background, floor shadows (`akriti.export`) |
+| Polish: mobile usability, loading states, error handling, empty states, accessibility, performance, visual consistency | ✅ a first-run hint (once, beside the mode switch: how to pose, where the library is); "Screen" size in real drawing pixels on phones; every button has an accessible name (tested); export errors and unavailable 3D shown as notices. Further ideas are in the improvement list. |
+| Tests + phase report + commit | ✅ 572 unit tests and 88 e2e tests pass (desktop and phone); report in phase-reports/phase-7.md |
 
 **Win condition:** exports are valid; imported projects reproduce the original composition; no required backend; all core workflows work on desktop and mobile; GitHub Pages deployment succeeds.

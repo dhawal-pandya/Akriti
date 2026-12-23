@@ -534,3 +534,21 @@ id is already present.
 | LocalStorage `akriti.lastProjectId` | project to reopen after a refresh |
 | LocalStorage `akriti.defaults` | Settings → Defaults (Phase 6.2): `{ lighting, floor, startMode }` for new projects and app start |
 | LocalStorage `akriti.hairQuality` | hair detail: `solid` \| `low` \| `medium` \| `high` (default: low on touch screens, medium elsewhere) |
+| LocalStorage `akriti.export` | Settings → Export (Phase 7): `{ size: x1\|x2\|x4\|1080\|4k, shape: screen\|square\|portrait\|landscape, background: scene\|transparent, shadows }` |
+| LocalStorage `akriti.hint.seen` | `1` once the first-run hint has been dismissed or outgrown |
+
+## Import repairs (Phase 7)
+
+Importing a project file runs `upgrade → repair → validate`
+(`persistence/migrations/repair.ts`). The repair pass fixes broken
+references and lists each fix in the notice:
+
+- unknown joints in a pose or an arm's pose are dropped;
+- items on an arm or joint that is not in the file are dropped;
+- repeated figure, arm, item and scene-object ids are renumbered (a repeated
+  arm is dropped);
+- contacts naming a figure that is not in the file are dropped;
+- an unknown body becomes the default body.
+
+Anything else (bad numbers, a damaged structure, a newer format) is refused
+with a message, as before. Stored projects are read strictly.

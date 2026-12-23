@@ -38,8 +38,12 @@ files must never crash the app or silently overwrite anything.
 6. **Import never overwrites:** importing a project whose id already exists
    creates a copy. Duplicates are deep copies with new project and figure ids.
 7. **Assets** are referenced by stable bundled ids (`ubc-male`), never by URL.
-   No user-imported assets exist yet. ADR 0004 and Phase 5 will define how
-   they get packaged.
+   Every asset is bundled and built in-house, so a project file is complete
+   on its own. An asset id this version does not have is kept in the project
+   and shown as a placeholder, with a notice (ADR 0008). Akriti does not
+   import user meshes, so nothing needs packaging with a project. Since
+   Phase 7, importing repairs broken references instead of refusing the file
+   (ADR 0016, `migrations/repair.ts`).
 
 ## Consequences
 

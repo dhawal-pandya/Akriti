@@ -221,3 +221,14 @@ persists (LocalStorage key `akriti.theme`).
 
 Default is **clay** (matte neutral, `#c9bcae`), which reads form and
 silhouette better than the textured skin for reference work. Textured is one tap away.
+
+## Export on a phone (Phase 7)
+
+- Settings → Export works the same on a phone. "Screen" means the
+  viewport's drawing pixels (up to 2× the CSS size), so a ×1 image is as
+  sharp as the display.
+- The largest size is capped at what the phone's GPU can draw. The size
+  line says when an image was made smaller.
+- The first visit shows one hint beside the mode switch: how to switch to
+  Edit and pose, and where the library is. It goes for good when dismissed,
+  when the user switches to Edit, or when they open the library.

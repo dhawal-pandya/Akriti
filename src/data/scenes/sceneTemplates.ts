@@ -426,7 +426,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { from: 0, reach: { kind: 'palm', side: 'L' }, to: 1, goal: { kind: 'skin', joint: 'foot.L', dir: [0.3, 0.2, 1] } },
       { from: 0, reach: { kind: 'palm', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'foot.R', dir: [-0.3, 0.2, 1] } },
     ],
-    camera: { position: [1.1, 1.6, 2.2], target: [0, 1.3, 0] },
+    camera: { position: [1.5, 1.7, 3.3], target: [0, 1.12, 0] },
   },
   {
     id: 'gentle.back-to-back',

@@ -21,6 +21,7 @@ export type LibraryTab = 'body' | 'poses' | 'items' | 'scene';
 /** Sub-sections of the Body tab. */
 export type BodySection = 'type' | 'shape' | 'hair' | 'arms' | 'hands' | 'skin';
 /** Scene tab: the scene being built, or ready-made scenes to start from (6.5). */
+export type SettingsTab = 'project' | 'export' | 'view' | 'defaults';
 export type SceneSection = 'new' | 'presets';
 export type Projection = 'perspective' | 'orthographic';
 /** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
@@ -129,6 +130,8 @@ interface WorkspaceState {
   materialMode: MaterialMode;
   showSkeleton: boolean;
   showGrid: boolean;
+  /** An image or model is being exported: grid, guides, gizmos and selection marks are hidden. */
+  capturing: boolean;
   inspectorOpen: boolean;
   mode: InteractionMode;
   selection: Selection;
@@ -175,6 +178,7 @@ interface WorkspaceState {
   setBackground: (colour: string | null) => void;
   setFloor: (floor: FloorStyle) => void;
   setShowGrid: (on: boolean) => void;
+  setCapturing: (on: boolean) => void;
   setProjection: (p: Projection) => void;
   setGuide: (key: keyof Guides, on: boolean) => void;
   addMeasurePoint: (p: [number, number, number]) => void;
@@ -198,8 +202,8 @@ interface WorkspaceState {
   setSceneSection: (s: SceneSection) => void;
   /** Opens the library on Scene → Presets (from Settings → Project). */
   showScenePresets: () => void;
-  settingsOpen: false | 'project' | 'view' | 'defaults';
-  openSettings: (tab?: 'project' | 'view' | 'defaults') => void;
+  settingsOpen: false | SettingsTab;
+  openSettings: (tab?: SettingsTab) => void;
   closeSettings: () => void;
   setGizmoSpace: (s: GizmoSpace) => void;
   setGizmoPlacement: (p: GizmoPlacement) => void;
@@ -221,6 +225,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   materialMode: 'clay',
   showSkeleton: false,
   showGrid: true,
+  capturing: false,
   inspectorOpen: startMode() === 'edit' && !isNarrow(),
   mode: startMode(),
   selection: null,
@@ -256,6 +261,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setBackground: (background) => set({ background: background && /^#[0-9a-f]{6}$/i.test(background) ? background.toLowerCase() : null }),
   setFloor: (floor) => set({ floor }),
   setShowGrid: (showGrid) => set({ showGrid }),
+  setCapturing: (capturing) => set({ capturing }),
   setProjection: (projection) => set({ projection }),
   setGuide: (key, on) => set((s) => ({ guides: { ...s.guides, [key]: on }, ...(key === 'measure' && !on ? { measurePoints: [] } : {}) })),
   addMeasurePoint: (p) => set((s) => ({ measurePoints: s.measurePoints.length >= 2 ? [p] : [...s.measurePoints, p] })),

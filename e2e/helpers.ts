@@ -109,7 +109,7 @@ export async function openInspector(page: Page) {
 }
 
 /** Settings overlay, on a tab. */
-export async function openSettings(page: Page, tab: 'project' | 'view' | 'defaults' = 'project') {
+export async function openSettings(page: Page, tab: 'project' | 'export' | 'view' | 'defaults' = 'project') {
   if (!(await page.getByTestId('settings-dialog').isVisible())) await page.getByTestId('settings-toggle').click();
   await page.getByTestId(`settings-tab-${tab}`).click();
 }

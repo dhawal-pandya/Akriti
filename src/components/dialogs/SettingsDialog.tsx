@@ -2,23 +2,24 @@ import { useEffect, useRef } from 'react';
 import { LIGHTING_PRESETS } from '../../data/defaults/lighting';
 import { enforceLimits } from '../../features/posing/poseActions';
 import { usePreferences, type Defaults } from '../../store/preferences';
-import { useWorkspaceStore, type FloorStyle, type InteractionMode } from '../../store/workspaceStore';
+import { useWorkspaceStore, type FloorStyle, type InteractionMode, type SettingsTab } from '../../store/workspaceStore';
+import { ExportSection } from './ExportSection';
 import { IconButton } from '../common/IconButton';
 import { Segmented } from '../controls/Segmented';
 import { QualityControl } from '../panels/SoftItemControls';
 import { RigInfo } from '../panels/RigInfo';
 import { ProjectSection } from './ProjectSection';
 
-type Tab = 'project' | 'view' | 'defaults';
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'project', label: 'Project' },
+  { id: 'export', label: 'Export' },
   { id: 'view', label: 'View' },
   { id: 'defaults', label: 'Defaults' },
 ];
 
 /**
  * Settings: everything used rarely, kept off the workspace. The project (save,
- * export, import, other projects), view options, and defaults
+ * import, other projects), exports (image, 3D model), view options, and defaults
  * for new projects.
  * A sheet from the bottom on phones, a centred panel on wide screens.
  */
@@ -74,6 +75,7 @@ export function SettingsDialog() {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {open === 'project' && <ProjectSection onClose={close} />}
+          {open === 'export' && <ExportSection />}
           {open === 'view' && <ViewSection />}
           {open === 'defaults' && <DefaultsSection />}
         </div>

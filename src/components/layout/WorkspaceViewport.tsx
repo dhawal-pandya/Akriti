@@ -4,6 +4,7 @@ import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type Selection } from '../../store/workspaceStore';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { ModeSwitch } from './ModeSwitch';
+import { FirstRunHint } from './FirstRunHint';
 import { ViewportControls } from './ViewportControls';
 import { ViewportStatus } from './ViewportStatus';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -81,6 +82,7 @@ export function WorkspaceViewport() {
           <ViewportStatus />
           <MeasureBanner />
           <ModeSwitch />
+          <FirstRunHint />
         </ErrorBoundary>
       )}
       {/* Outside the renderer: the library opens even when 3D is unavailable. */}

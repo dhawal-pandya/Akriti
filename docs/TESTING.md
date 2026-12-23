@@ -10,6 +10,39 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 7 coverage (export & finishing)
+
+- `src/export/modelExport.test.ts`: the GLB bake matches three.js's own
+  skinning (morphs and bones) on both bodies' real meshes, posed, to 0.1 mm.
+- `src/features/export/exportSettings.test.ts`: image sizes (screen
+  multiples, HD / 4K, shapes, device caps). A different shape keeps the
+  screen's view (perspective and orthographic).
+- `src/persistence/migrations/repair.test.ts`: import repairs for unknown
+  joints, items on missing arms, repeated ids, contacts to missing figures
+  and unknown bodies. Each repair is reported. A sound file is unchanged,
+  the input is never modified, and a damaged file is still refused.
+- `e2e/phase7.spec.ts` (desktop and phone):
+  - PNG at ×2 screen size, opaque; settings remembered after a reload;
+  - square HD with a transparent background, decoded in the browser: clear
+    corners, solid figure;
+  - a two-figure scene as GLB, parsed: both figures named, more than 15
+    meshes, posed on the floor;
+  - the first-run hint shows once and goes when the user switches to Edit;
+  - every visible button in the workspace, library tabs and settings tabs
+    has an accessible name.
+
+## Manual happy path (Phase 7)
+
+1. Library → Scene → Presets → Durga and Mahishasura.
+2. Settings → Export: 4K, Landscape, Save image. The PNG matches the view,
+   with no grid or handles.
+3. Transparent, Portrait, Save image: the figures and their shadows on a
+   clear background.
+4. Save 3D model: open the GLB in a glTF viewer. Both figures are posed,
+   with Durga's eight arms, weapons, hair and horns.
+5. Settings → Project → Export project. In a private window, import the
+   file: the same scene opens.
+
 ## Phase 6.5 coverage (action poses, contacts & starter scenes)
 
 - `src/data/presets/actionPoses.generate.test.ts`: solves the Action,

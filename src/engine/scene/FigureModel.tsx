@@ -68,6 +68,7 @@ function useFigureData(figureId: string, active: boolean): FigureData | null {
 export function FigureModel({ figureId, active, reduced, model, materialMode, showSkeleton }: FigureModelProps) {
   const gltf = useGLTF(bodyModelUrl(model));
   const invalidate = useThree((s) => s.invalidate);
+  const capturing = useWorkspaceStore((s) => s.capturing);
   const data = useFigureData(figureId, active)!;
   const { pose, hips, transform, limbs, attachments, shape } = data;
   const skinColour = skinHex(data.skin);
@@ -535,10 +536,10 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       >
         <primitive object={root} />
       </group>
-      <SelectionRing figureId={figureId} active={active} position={transform.position} scale={scale} />
-      <FigureGuides figureId={figureId} root={root} meshes={skinnedMeshes} pose={pose} hips={hips} transform={transform} shapeStamp={appliedShape} />
-      {active && showSkeleton && <primitive object={skeletonHelper} />}
-      {active && (
+      {!capturing && <SelectionRing figureId={figureId} active={active} position={transform.position} scale={scale} />}
+      {!capturing && <FigureGuides figureId={figureId} root={root} meshes={skinnedMeshes} pose={pose} hips={hips} transform={transform} shapeStamp={appliedShape} />}
+      {active && showSkeleton && !capturing && <primitive object={skeletonHelper} />}
+      {active && !capturing && (
         <>
           <JointManipulator parts={parts} version={partsVersion} />
           <AngleGuide parts={parts} binding={binding} />
