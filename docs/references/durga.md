@@ -61,11 +61,11 @@ and parasu; the asura's "chest is pierced by the trisula".
 | Arms | Eight at Mamallapuram; ten in the *Shilparatna* and Katyayani; eight to eighteen across regions | ✅ Eight, as at Mamallapuram |
 | What the hands hold | The gods' gifts (*Devi Mahatmya*) | ✅ Every item is one of the gifts: trident, discus, conch, bow, arrow, sword, shield; the main left hand empty, reaching for his hair (as on the Met's Pala image) |
 | The trident | In his neck (*Shilparatna*) or his chest (Katyayani) | ✅ In his chest, in the main right hand |
-| Which side holds what | *Shilparatna*: trident, sword, spear, discus and bow on the right; noose, goad, shield, axe and bell on the left | Partly: trident, sword and discus are on the right and the shield on the left, as there. The bow is on the left and the arrow on the right (drawing a bow, as at Mamallapuram); the conch is on the left. Moving to the *Shilparatna*'s full set would mean ten arms and new items (noose, goad, bell): a choice for the gate |
-| Mahisha | Buffalo-headed at Mamallapuram; in the *Shilparatna*, a man half out of the beheaded buffalo's neck, with sword and shield | Partly: a man with buffalo horns, with sword and shield. The buffalo (its head or its body) comes with the creatures (Phases 11–12) |
-| The lion | Her mount (Himavat's gift); her right foot on its back in the *Shilparatna* | ⏸ Comes with the creatures |
+| Which side holds what | *Shilparatna*: trident, sword, spear, discus and bow on the right; noose, goad, shield, axe and bell on the left | Partly: trident, sword and discus are on the right and the shield on the left, as there. The bow is on the left and the arrow on the right (drawing a bow, as at Mamallapuram); the conch is on the left. Moving to the *Shilparatna*'s full set would mean ten arms and new items (noose, goad, bell). **Kept at eight** (Phase 9.5 gate), as at Mamallapuram |
+| Mahisha | Buffalo-headed at Mamallapuram; in the *Shilparatna*, a man half out of the beheaded buffalo's neck, with sword and shield | Partly: a man with buffalo horns, with sword and shield. A buffalo-headed Mahisha comes with the buffalo and the animal heads (Phase 16) |
+| The lion | Her mount (Himavat's gift); her right foot on its back in the *Shilparatna* | ⏸ Comes with the lion (Phase 14) |
 | Her head | The *Shilparatna*: a *jata-makuta* with the crescent moon | Not followed: the *karanda-mukuta* and her hair loose and long, as you asked |
-| Her colour | "Like that of the atasi flower" (blue) in the *Shilparatna*; "of gold" in the *Vishnudharmottara* (Gopinatha Rao, p. 345) | The stock skin: the texts disagree. A choice for the gate (Shyama for the atasi flower) |
+| Her colour | "Like that of the atasi flower" (blue) in the *Shilparatna*; "of gold" in the *Vishnudharmottara* (Gopinatha Rao, p. 345) | The stock skin, kept at the Phase 9.5 gate: the texts disagree. Body → Skin → *Shyama* gives the atasi flower's blue in the studio |
 
 The composition (her spring with one foot lifted, the distance to Mahisha,
 his pose) stays as you approved it.

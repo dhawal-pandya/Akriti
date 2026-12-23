@@ -64,7 +64,7 @@ dance.
 | Front left hand | *Gaja hasta* or *danda hasta* across the body. On the bronze: the arm almost straight, the hand hanging from the wrist, pointing down to the raised foot | ✅ Swung across and in front of the body, the hand hanging, within 2–18 mm and 1° |
 | Back right hand | The damaru. On the bronze: far out to the side, about chin height, the forearm rising | ✅ Within 0.05 torso lengths; the drum upright in the fist |
 | Back left hand | Agni "upon the palm itself". On the bronze: as far out, the forearm rising at about 45° | ✅ The flame upright on the open palm |
-| Snake bracelet | A *sarpa-valaya* on the abhaya forearm | Not modelled: no snake bracelet in the item library yet |
+| Snake bracelet | A *sarpa-valaya* on the abhaya forearm | ⏸ Planned with the jewellery sets (Phase 11) |
 | Standing leg | The right, "slightly bent", on Apasmara. On the bronze: bent and turned out, the foot under the head | ✅ Bent and turned out, the foot under the neck and flat |
 | Raised leg | The left, "lifted up, somewhat turned towards the right leg and kept across it"; the foot no higher than the standing knee. On the bronze: the thigh level, the knee in front of the right hip, the shin on down and out, the foot past the standing leg | ✅ The knee across the body at hip height; the foot past the standing leg, level with its knee (within 1.5 cm); pointed |
 | Hips | On the bronze: pushed out to the left past the standing foot, and turned so the left hip comes forward (the back view shows the buttocks at three-quarters) | ✅ A quarter of a torso to the left of the foot; turned about 35° |
@@ -73,15 +73,25 @@ dance.
 | Hair | The *jatamakuta*, locks spread to the sides; the crescent on the left | ✅ The *jata* hairstyle, the locks moved by the scene's breeze; the crescent moon on the left |
 | Ring of fire | The *prabha*; on the bronze the head and the standing foot are on its centre line | ✅ The prabha ring, the figure placed so the head and the standing foot are on its centre line |
 | Material | Cast in bronze | ✅ The solo piece takes the bronze finish: figure, hair, damaru, flame and ring as one casting |
-| Apasmara | Under the right foot, "his head on the right side and his legs on the left side of Siva", playing with a snake | ⏸ Left out: see below |
+| Apasmara | Under the right foot, "his head on the right side and his legs on the left side of Siva", playing with a snake | ⏸ Planned for Phase 11: see below |
 
 ### Apasmara
 
-Adding Apasmara to the solo piece makes it a two-figure scene. Phones open
-single-figure scenes only, so the solo Nataraja would leave the phone's
-scene library (the gallery page would still show it). The group piece
-already has three figures, the most a composition takes. Left out until
-that trade-off is decided.
+Planned for Phase 11, with the character kit, and his snake with the
+serpents (Phase 16). What he needs:
+
+- **A dwarf's build:** short, thick limbs, a large head and a round belly,
+  from the body sculpts. The same build serves the *ganas* and Vamana.
+- **His pose:** lying face down under the standing foot, his head on
+  Nataraja's right and his legs on the left, as the *Amsumadbhedagama*
+  says; on the bronzes his head turns up and he plays with a snake.
+- **Contact:** the standing foot on his back, settled the way figures'
+  contacts are kept now.
+- **The pieces:** both Nataraja pieces gain him and are republished. The
+  solo piece gets a gallery-only scene with him, so the solo starter scene
+  stays a single figure (phones list only single-figure starter scenes;
+  *Open in studio* opens any scene whole). The group piece goes to four
+  figures, past the studio's three, so its *Open in studio* is checked then.
 
 ## Shivakami
 

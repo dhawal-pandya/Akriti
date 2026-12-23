@@ -15,7 +15,7 @@ and the live site stay as they are until then. The deploy runs only from
 | — | Planning (this document, open questions below) | ✅ complete (one question open, needed by Phase 12) |
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
-| 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | 🟡 in progress |
+| 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
@@ -182,7 +182,7 @@ before Phase 10. ✅ Approved on 23 Dec 2026, after one round: the Pandal
 light made less warm, expressions rescaled (50% the usual look, 100% the
 extreme), Shyama kept. See [the phase report](phase-reports/phase-9.md).
 
-## Phase 9.5 — Canon pass: the gallery pieces checked against their texts 🟡
+## Phase 9.5 — Canon pass: the gallery pieces checked against their texts ✅
 
 **Goal:** each piece already in the gallery follows a documented
 description, limb by limb, not only an impression of it. Done after Phase 9
@@ -212,13 +212,14 @@ Texts and images to start from:
 |------|--------|
 | **Face and body colours** (Body → Face): eye colour, lips, eyelids, palms and fingertips, soles; each *as modelled* or a colour. The iconographic skins bring theirs: Shyama has pink eyelids, lips and fingertips (Valmiki's *tritāmra*, coppery-red in three places). Done before the pieces are republished, so they can use it. | ✅ Body → Face → Colours: each part *As is*, a swatch (Kumkum red, Alta, Henna, Kajal…) or any colour. Part weights per vertex from the face's landmarks and the hand and foot bones (extra arms too); the irises recoloured inside the painted iris. Shyama brings pink lids, lips, palms and fingertips, and soles, in one undo step. Saved per figure; scenes can set them; clay model exports carry them as vertex colours. |
 | **Nataraja:** the front hands. The front left in *gaja-hasta* (also *danda-hasta*): swung across the body, the hand hanging loose, the fingers pointing down towards the raised left foot (ours points too high and out). The front right in *abhaya*, held forward from the body at about shoulder height (ours sits too close in). | ✅ Measured off the Cleveland bronze (1930.331, front, side and back photographs) in torso lengths and solved on both bodies. *Abhaya* well out in front, the palm to the front and the fingers up, the middle fingertip at the throat line as the *Amsumadbhedagama* asks. *Gaja hasta* almost straight, swung across in front of the body, the hand hanging towards the raised foot. A `fingers` target for solved arms. |
-| **Nataraja:** the rest checked against the board: damaru and fire in the back hands; the supporting leg bent on Apasmara, the raised leg swung across; the head level and serene; flying locks. | 🟡 All but Apasmara. The hips pushed out and turned (left hip forward), the torso leaning back over the standing foot, the head tilted right with the *Serene* face; the raised leg across the body with the foot level with the standing knee (higher is *Bhujanga-lalita*); the back arms spread wide as on the bronze, the damaru and the flame upright. The head and the standing foot on the ring's centre line. The solo piece cast in **bronze** (Scene → Finish). Apasmara would make the solo piece two figures, which phones cannot open: your call at the gate. Board: `docs/references/nataraja.md`. |
+| **Nataraja:** the rest checked against the board: damaru and fire in the back hands; the supporting leg bent on Apasmara, the raised leg swung across; the head level and serene; flying locks. | ✅ All but Apasmara, who moves to Phase 11. The hips pushed out and turned (left hip forward), the torso leaning back over the standing foot, the head tilted right with the *Serene* face; the raised leg across the body with the foot level with the standing knee (higher is *Bhujanga-lalita*); the back arms spread wide as on the bronze, the damaru and the flame upright. The head and the standing foot on the ring's centre line. The solo piece cast in **bronze** (Scene → Finish). Board: `docs/references/nataraja.md`. |
 | **Nataraja with Shivakami:** Nataraja as above. Shivakami (Sivakami) checked against her own description: her stance, which hand holds the flower, and the hanging hand. | ✅ Her own pose, *Shivakami (Uma) standing*, in place of Krishna's flute-playing *Tribhanga*. As the *Sritatva-nidhi* has it: three bends, the right leg planted, the left eased; the right hand in *Katakamukha* before the breast (arms measured from the Met's Standing Parvati, 57.51.3); the left hanging loose. Stands on Nataraja's left. Action poses can now name a hasta for an empty hand. |
 | **Durga Mahishasuramardini:** the number of arms and what each hand holds, against the texts that describe this form (Devi Mahatmya for the story; the iconographic texts for the hands), and the Mamallapuram relief; Mahisha's form. | ✅ Checked, composition unchanged. Eight arms, as at Mamallapuram; every item is one of the gods' gifts in the *Devi Mahatmya* (Pargiter, canto 82); the trident in his chest (Katyayani); Mahisha with sword and shield (*Shilparatna*). Choices for the gate, on `docs/references/durga.md`: the *Shilparatna*'s ten-armed set and sides, a buffalo-headed Mahisha (with the creatures), her colour. |
 | A check per piece that keeps the corrections from regressing: each hand's hasta, the direction it points, the held item (tests, as for the scene presets) | ✅ `src/data/gallery/canon.test.ts`: each rule checked on both bodies, naming its text or bronze |
 | Republish the three pieces; sources and checklists on their pages | ✅ All three republished (images and walk-round models): Nataraja in bronze; Shivakami's new stance in the group; Durga as approved. The sources on each page; the checklists on the reference boards (`docs/references/`). |
 
 **Gate:** each piece side by side with its board; you approve it.
+Approved on 23 Dec 2026, with Apasmara planned for Phase 11.
 
 ## Phase 10 — Clothing engine I: fitted garments and hanging cloth ⏸
 
@@ -255,8 +256,9 @@ and read correctly beside the references.
 |------|--------|
 | **Many heads:** extra heads mounted like extra arms, each with its own turn, crown and earrings; layouts (one row, tiers). Ravana 10; later Brahma 4, Kartikeya 6, Dattatreya 3. | ⏸ |
 | **More arms:** the limit is 16 extra; Ravana needs 18. Raise it with performance checks. | ⏸ |
+| **Dwarfs and Apasmara:** a dwarf's build from the body sculpts (short, thick limbs, a large head, a round belly), for Apasmara, the *ganas* and Vamana. Apasmara lying face down under Nataraja's standing foot, his head on Nataraja's right, as the *Amsumadbhedagama* says; both Nataraja pieces gain him and are republished (the solo piece through a gallery-only scene, so the starter scene stays one figure). His snake comes with the serpents (Phase 16). Plan on the [Nataraja board](references/nataraja.md#apasmara). | ⏸ |
 | **Giants:** Ravana taller than a man. Figure scale already allows 0.25–4×; check proportions, contacts, hair and cloth at that size. | ⏸ |
-| **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura; silver as well as gold, and more set stones (pearls, emeralds) | ⏸ |
+| **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura; Nataraja's snake bracelet (*sarpa-valaya*); silver as well as gold, and more set stones (pearls, emeralds) | ⏸ |
 | **Face and skin detail from the boards:** fangs, scars (Airavata's tusks, the thunderbolt, the discus), sandal-paste designs; each extra head takes the figure's expression | ⏸ |
 | **Ravana's weapons:** Chandrahas (his sword), shakti, pasha (noose), ankusha (goad), mudgar, and more, beside the ones we have | ⏸ |
 | **Rama's kit:** Kodanda bow, quiver on the back, arrows | ⏸ |
@@ -335,10 +337,10 @@ side with the references; reads well on a phone.
 | Task | Status |
 |------|--------|
 | Birds: Garuda (a human figure with wings and a beak), hamsa, peacock, vulture (Jatayu), owl | ⏸ |
-| Serpents: Shesha (many-hooded), Vasuki, Kaliya, Shiva's snakes; on a chain rig, reusing the strand simulation | ⏸ |
+| Serpents: Shesha (many-hooded), Vasuki, Kaliya, Shiva's snakes, Apasmara's snake; on a chain rig, reusing the strand simulation | ⏸ |
 | Others: mouse, cow (Kamadhenu), deer (the golden deer), buffalo (Mahisha, Yama's), tiger, tortoise (Yamuna), fish (Matsya) | ⏸ |
 | Ganga's makara: built from kit parts (a crocodile's body, an elephant's trunk, a fish's tail) | ⏸ |
-| Animal heads on human bodies, from the many-heads kit: Ganesha, Narasimha, Hanuman, Hayagriva, Varaha, Garuda | ⏸ |
+| Animal heads on human bodies, from the many-heads kit: Ganesha, Narasimha, Hanuman, Hayagriva, Varaha, Garuda; a buffalo-headed Mahisha for the Durga piece | ⏸ |
 
 ## Phase 17 — Gallery series ⏸
 
