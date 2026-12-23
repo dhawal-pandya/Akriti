@@ -14,7 +14,7 @@ and the live site stay as they are until then. The deploy runs only from
 |---|-------|--------|
 | — | Planning (this document, open questions below) | ✅ complete (one question open, needed by Phase 12) |
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
-| 9 | Look development: lifelike skin, gold, light; reference boards | ⏸ not started |
+| 9 | Look development: lifelike skin, gold, light; reference boards | 🟡 in progress |
 | 9.5 | Canon pass: the gallery pieces checked against their texts | ⏸ not started |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
@@ -164,18 +164,18 @@ visited; the gallery works on a phone; the studio is not slower to load.
 | Durga's hair loose and at its longest (2.5× the style), as she is shown; her model is now 3.5 MB (20 MB before compression) | ✅ |
 | Durga's cover framed with room above the raised weapons; the piece republished | ✅ |
 
-## Phase 9 — Look development ⏸
+## Phase 9 — Look development 🟡
 
 **Goal:** figures that look alive, before clothes go on them.
 
 | Task | Status |
 |------|--------|
 | Reference boards for Rama and Ravana | ⏸ |
-| A *pandal* light set: warm key, rim and fill, with reflections for gold | ⏸ |
-| Skin: richer shading (a soft, light-through look), fine detail; tones including Rama's (see open questions) | ⏸ |
-| Metals and stones: gold, bronze, silver, set stones | ⏸ |
+| A *pandal* light set: warm key, rim and fill, with reflections for gold | ✅ *Pandal* light preset (warm floods front and above, a glow behind the head, dim surroundings). Reflections for every light: each preset's sky, ground and lights built in code as surroundings for metals and polished stones (no image downloaded), in the studio, exports and the gallery viewer. |
+| Skin: richer shading (a soft, light-through look), fine detail; tones including Rama's (see open questions) | 🟡 Light-through shading done: direct light wraps past the shadow's edge, red furthest, so skin turns warm into shade (clay and textured, extra arms too). Iconographic colours beside Custom RGB: Shyama (Rama, Krishna; `#3e3846`, to confirm at the gate), Nila, Kala, Bhasma, Gaura. Fine detail (pores) not started. |
+| Metals and stones: gold, bronze, silver, set stones | 🟡 Gold, steel and copper fully metallic with reflections; crown and necklace stones are rubies (polished, clear-coated). Silver and more stones come with the jewellery sets (Phase 11). |
 | Faces: more detail than the base model has; expressions as face shapes (serene, fierce, smiling) | ⏸ |
-| An optional bronze or stone finish for a whole piece (a *murti* look) | ⏸ |
+| An optional bronze or stone finish for a whole piece (a *murti* look) | ✅ Scene → Finish: *As is*, *Bronze* (Chola brown), *Stone* (dark temple granite, oiled sheen). Bodies, extra arms, hair, ornaments and held items all take it; saved with the project; scenes can ask for it. |
 
 **Gate:** renders side by side with the references; you approve the look
 before Phase 10.

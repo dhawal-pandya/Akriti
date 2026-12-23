@@ -1,3 +1,4 @@
+import type { Finish } from '../engine/materials/finishes';
 import { create } from 'zustand';
 import type { CameraViewId } from '../engine/camera/views';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
@@ -26,7 +27,7 @@ export type SceneSection = 'new' | 'presets';
 export type Projection = 'perspective' | 'orthographic';
 /** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
 export type FloorStyle = 'shadow' | 'solid' | 'none';
-export type LightingPresetId = 'studio' | 'soft' | 'dramatic' | 'rim' | 'warm' | 'top' | 'flat';
+export type LightingPresetId = 'studio' | 'soft' | 'dramatic' | 'rim' | 'warm' | 'pandal' | 'top' | 'flat';
 
 /** Measurement and angle guides drawn over the scene (view aids, not part of the work). */
 export interface Guides {
@@ -166,6 +167,8 @@ interface WorkspaceState {
   /** Background colour; null = the theme's own. */
   background: string | null;
   floor: FloorStyle;
+  /** The whole composition as it is, or as a bronze or stone murti (Phase 9). */
+  finish: Finish;
   /** The projection asked for; the camera rig follows it. */
   projection: Projection;
   guides: Guides;
@@ -177,6 +180,7 @@ interface WorkspaceState {
   setLightIntensity: (k: number) => void;
   setBackground: (colour: string | null) => void;
   setFloor: (floor: FloorStyle) => void;
+  setFinish: (finish: Finish) => void;
   setShowGrid: (on: boolean) => void;
   setCapturing: (on: boolean) => void;
   setProjection: (p: Projection) => void;
@@ -251,6 +255,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   lightIntensity: 1,
   background: null,
   floor: 'shadow',
+  finish: 'natural',
   projection: 'perspective',
   guides: { measure: false, angles: false, heights: false },
   measurePoints: [],
@@ -260,6 +265,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   setLightIntensity: (k) => set({ lightIntensity: Math.min(1.6, Math.max(0.4, Math.round(k * 100) / 100)) }),
   setBackground: (background) => set({ background: background && /^#[0-9a-f]{6}$/i.test(background) ? background.toLowerCase() : null }),
   setFloor: (floor) => set({ floor }),
+  setFinish: (finish) => set({ finish }),
   setShowGrid: (showGrid) => set({ showGrid }),
   setCapturing: (capturing) => set({ capturing }),
   setProjection: (projection) => set({ projection }),

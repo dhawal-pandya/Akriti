@@ -280,6 +280,7 @@ Switching projection keeps the visible extent at the orbit target.
              "lighting": { "preset": "studio", "intensity": 1 },
              "background": null,              // or "#23324a"; null = the theme's own
              "floor": "shadow",               // "shadow" | "solid" | "none"
+             "finish": "natural",             // "natural" | "bronze" | "stone" (Roadmap 2, Phase 9; default natural)
              "links": [{ "id": "uuid-e", "from": "<figure id>", "to": "<figure id>",   // Phase 6.5, max 32
                          "reach": { "kind": "item", "side": "R", "point": "strike" },
                          "goal": { "kind": "item", "side": "L", "point": "face" } }] },
@@ -312,9 +313,12 @@ are plain `FigureData` records in the composition store; which figure is being
 edited is not saved (a project opens on its first figure).
 
 **Scene look** (Phase 6): `lighting.preset` is one of `studio`, `soft`,
-`dramatic`, `rim`, `warm` (lamp-lit), `top`, `flat`
+`dramatic`, `rim`, `warm` (lamp-lit), `pandal`, `top`, `flat`
 (`src/data/defaults/lighting.ts`), `intensity` 0.4–1.6 scales every light.
-Lighting, background and floor are saved with the project but are not undo
+`finish` shows the whole composition as it is, or cast in bronze or carved in
+stone (a murti look): a view of the same figures, not a change to their skin
+or items, which come back unchanged.
+Lighting, background, floor and finish are saved with the project but are not undo
 steps (like the grid). Guides (measure, joint angles, heights) are view aids
 and are not saved.
 

@@ -17,7 +17,7 @@ export interface Defaults {
 export const FACTORY_DEFAULTS: Defaults = { lighting: 'studio', floor: 'shadow', startMode: 'camera' };
 
 const KEY = 'akriti.defaults';
-const LIGHTS: readonly LightingPresetId[] = ['studio', 'soft', 'dramatic', 'rim', 'warm', 'top', 'flat'];
+const LIGHTS: readonly LightingPresetId[] = ['studio', 'soft', 'dramatic', 'rim', 'warm', 'pandal', 'top', 'flat'];
 
 function read(): Defaults {
   try {

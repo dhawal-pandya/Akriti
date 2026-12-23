@@ -127,7 +127,7 @@ export const HEADWEAR_BUILDERS: Record<string, (bodyModelId: string | undefined)
       part(new ConeGeometry(0.02, 0.075, 16), M.gold, [0, topY + 0.071, cz]),
       // Front medallion on the wall, set with a red stone.
       part(new CylinderGeometry(0.024, 0.024, 0.007, 20), M.gold, [medallion[0], medallion[1], medallion[2] + 0.004], [Math.PI / 2 - 0.3, 0, 0]),
-      part(new SphereGeometry(0.009, 12, 8), M.hibiscus, [medallion[0], medallion[1], medallion[2] + 0.009]),
+      part(new SphereGeometry(0.009, 12, 8), M.ruby, [medallion[0], medallion[1], medallion[2] + 0.009]),
     );
   },
 
@@ -154,7 +154,7 @@ export const HEADWEAR_BUILDERS: Record<string, (bodyModelId: string | undefined)
     g.add(part(new SphereGeometry(0.02, 14, 10), M.gold, [0, peak + 0.012, cz]));
     g.add(part(new ConeGeometry(0.011, 0.04, 12), M.gold, [0, peak + 0.045, cz]));
     const jewel = front(wall.ring(0.35));
-    g.add(part(new CylinderGeometry(0.022, 0.022, 0.006, 20), M.hibiscus, [jewel[0], jewel[1], jewel[2] + 0.004], [Math.PI / 2 - 0.3, 0, 0]));
+    g.add(part(new CylinderGeometry(0.022, 0.022, 0.006, 20), M.ruby, [jewel[0], jewel[1], jewel[2] + 0.004], [Math.PI / 2 - 0.3, 0, 0]));
     return g;
   },
 
@@ -167,7 +167,7 @@ export const HEADWEAR_BUILDERS: Record<string, (bodyModelId: string | undefined)
     return group(
       tube(ring, 0.006, M.gold, true, 144),
       part(new SphereGeometry(0.011, 14, 10), M.gold, [mid[0] + n[0] * 0.006, mid[1] + n[1] * 0.006, mid[2] + n[2] * 0.006]),
-      part(new SphereGeometry(0.006, 10, 8), M.hibiscus, [mid[0] + n[0] * 0.015, mid[1] + n[1] * 0.015, mid[2] + n[2] * 0.015]),
+      part(new SphereGeometry(0.006, 10, 8), M.ruby, [mid[0] + n[0] * 0.015, mid[1] + n[1] * 0.015, mid[2] + n[2] * 0.015]),
     );
   },
 };

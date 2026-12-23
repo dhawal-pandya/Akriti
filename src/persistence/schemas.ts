@@ -222,11 +222,13 @@ export const sceneDocumentSchema = z.strictObject({
   wind: windSchema,
   /** Scene look (since version 7). */
   lighting: z.strictObject({
-    preset: z.enum(['studio', 'soft', 'dramatic', 'rim', 'warm', 'top', 'flat']),
+    preset: z.enum(['studio', 'soft', 'dramatic', 'rim', 'warm', 'pandal', 'top', 'flat']),
     intensity: finite(0.4, 1.6, 'Light intensity'),
   }),
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Background must be #rrggbb').nullable(),
   floor: z.enum(['shadow', 'solid', 'none']),
+  /** The whole composition as it is, or as a bronze or stone murti (Phase 9). */
+  finish: z.enum(['natural', 'bronze', 'stone']).default('natural'),
   /** Contacts between figures (Phase 6.5); absent in older files. */
   links: z.array(figureLinkSchema).max(32).default([]),
 });

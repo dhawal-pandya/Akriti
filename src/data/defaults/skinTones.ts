@@ -35,6 +35,27 @@ export const SKIN_STOPS: readonly SkinStop[] = [
   { name: 'Porcelain', tone: 1, hex: '#f0d8c6' },
 ];
 
+/**
+ * Iconographic colours (Phase 9): named custom colours for figures whose
+ * colour is part of how they are described. Chosen by eye on the bodies, in
+ * clay and textured modes; the shading adds warmth at the shadow's edge, so
+ * the dark ones still read as skin.
+ */
+export interface IconicSkin {
+  readonly id: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly note: string;
+}
+
+export const ICONIC_SKINS: readonly IconicSkin[] = [
+  { id: 'shyama', name: 'Shyama', hex: '#3e3846', note: 'Dark, with a cool, faintly blue cast, like a rain cloud: Rama and Krishna as the texts describe them (śyāma).' },
+  { id: 'nila', name: 'Nila', hex: '#41609c', note: 'The blue of Krishna and Vishnu in Pahari and Rajput paintings.' },
+  { id: 'kala', name: 'Kala', hex: '#24222b', note: 'Black, as Kali is shown.' },
+  { id: 'bhasma', name: 'Bhasma', hex: '#c9c6c0', note: 'Ash-white, as Shiva smeared with sacred ash.' },
+  { id: 'gaura', name: 'Gaura', hex: '#e8c79a', note: 'Fair and golden, as Gauri (Parvati).' },
+];
+
 /** The skin new figures start with: Sand, on the natural scale. */
 export const DEFAULT_SKIN = { mode: 'natural', tone: 0.778 } as const satisfies SkinColour;
 

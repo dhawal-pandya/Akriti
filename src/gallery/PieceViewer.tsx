@@ -9,6 +9,8 @@ import type { LightingPresetId } from '../store/workspaceStore';
 import { containedFov } from '../engine/rendering/capture';
 import { detectWebGL } from '../engine/rendering/webgl';
 import { pieceFile } from './route';
+import { Reflections } from '../engine/scene/Reflections';
+import { materialsUnder } from '../engine/rendering/reflections';
 
 /**
  * A published piece in 3D (Roadmap 2, Phase 8): the baked, frozen model
@@ -95,11 +97,13 @@ function Piece({ id, view, shadowOpacity, onReady, onError }: { id: string; view
     const size = box.getSize(new Vector3());
     return { centre, half: Math.max(size.x, size.z) / 2 + 1.2 };
   }, [model]);
+  const materials = useMemo(() => (model ? materialsUnder(model) : []), [model]);
 
   return (
     <>
       <FitCamera view={view} />
       <Lights view={view} centre={extent.centre} half={extent.half} />
+      {model && <Reflections preset={lightingPreset(view.lighting as LightingPresetId)} intensity={view.lightIntensity} materials={materials} />}
       {view.floor !== 'none' && (
         <mesh rotation-x={-Math.PI / 2} position={[extent.centre.x, 0, extent.centre.z]} receiveShadow>
           <planeGeometry args={[60, 60]} />

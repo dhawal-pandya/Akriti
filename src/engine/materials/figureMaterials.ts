@@ -1,4 +1,4 @@
-import { FrontSide, MeshStandardMaterial, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
+import { FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
 
 export type MaterialRole = 'skin' | 'eyes' | 'brows';
 
@@ -13,8 +13,48 @@ const CLAY: Record<MaterialRole, MeshStandardMaterial> = {
 };
 
 export function clayMaterial(role: MaterialRole): Material {
-  return CLAY[role];
+  return role === 'skin' ? withSkinShading(CLAY.skin) : CLAY[role];
 }
+
+/**
+ * Skin lets light through (Phase 9). Three.js has no subsurface scattering,
+ * so skin uses the usual stand-in: direct light wraps a little past the edge
+ * of the shadow, red furthest, then green, then blue, so the turn from light
+ * to shade glows warm, as skin does, instead of ending in a hard grey line.
+ * Only the diffuse part changes (highlights are as before), and cast shadows
+ * still cut it off.
+ */
+export const SKIN_SCATTER: readonly [number, number, number] = [0.3, 0.15, 0.1];
+
+const DIFFUSE_LINE = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
+const SKIN_LIGHTS = ShaderChunk.lights_physical_pars_fragment.includes(DIFFUSE_LINE)
+  ? ShaderChunk.lights_physical_pars_fragment.replace(
+      DIFFUSE_LINE,
+      `vec3 akritiWrap = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + akritiScatter ) / ( 1.0 + akritiScatter ) );
+	reflectedLight.directDiffuse += akritiWrap * directLight.color * diffuseBRDF * ( 1.0 - F );`,
+    )
+  : null;
+const skinShaded = new WeakSet<Material>();
+
+/** Gives a skin material the light-through shading (once; keeps any shader change it already has). */
+export function withSkinShading<M extends Material>(m: M): M {
+  if (!SKIN_LIGHTS || skinShaded.has(m) || !(m instanceof MeshStandardMaterial)) return m;
+  skinShaded.add(m);
+  const before = m.onBeforeCompile;
+  const beforeKey = m.customProgramCacheKey();
+  const scatter = { value: new Vector3(...SKIN_SCATTER) };
+  m.onBeforeCompile = (shader, renderer) => {
+    before.call(m, shader, renderer);
+    shader.uniforms.akritiScatter = scatter;
+    shader.fragmentShader = `uniform vec3 akritiScatter;\n${shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_LIGHTS)}`;
+  };
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-skin-scatter`;
+  m.needsUpdate = true;
+  return m;
+}
+
+/** Whether a material has the skin shading (for tests and audits). */
+export const hasSkinShading = (m: Material) => skinShaded.has(m);
 
 const BROW_COLOUR = '#141210';
 const texturedBrows = new WeakMap<Material, Material>();
@@ -25,6 +65,7 @@ const texturedBrows = new WeakMap<Material, Material>();
  * near-black copy of their own material, keeping its texture and alpha.
  */
 export function texturedMaterial(role: MaterialRole | undefined, original: Material): Material {
+  if (role === 'skin') return withSkinShading(original);
   if (role !== 'brows' || !(original instanceof MeshStandardMaterial)) return original;
   let m = texturedBrows.get(original);
   if (!m) {
@@ -118,6 +159,7 @@ export class SkinMaterials {
       if (!this.clay) {
         this.clay = CLAY.skin.clone();
         this.clay.name = 'akriti-clay-skin-tinted';
+        withSkinShading(this.clay);
       }
       this.clay.color.set(this.hex);
       return this.clay;
@@ -144,6 +186,7 @@ export class SkinMaterials {
         };
         m.customProgramCacheKey = () => 'akriti-skin-neutralised';
       }
+      withSkinShading(m);
       this.textured.set(original, m);
     }
     m.color.set(this.hex);

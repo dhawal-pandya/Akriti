@@ -53,7 +53,7 @@ export const GARLAND_OBJECTS: Record<GarlandKind, (loop: P3[]) => GroupT> = {
     return group(
       tube(loop, 0.003, M.gold, true, 120),
       part(new CylinderGeometry(0.016, 0.016, 0.005, 20), M.gold, [low[0], low[1] - 0.014, low[2] + 0.002], [90 * DEG, 0, 0]),
-      part(new SphereGeometry(0.006, 10, 8), M.hibiscus, [low[0], low[1] - 0.014, low[2] + 0.006]),
+      part(new SphereGeometry(0.006, 10, 8), M.ruby, [low[0], low[1] - 0.014, low[2] + 0.006]),
     );
   },
 

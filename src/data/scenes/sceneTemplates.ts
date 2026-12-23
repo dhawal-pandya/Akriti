@@ -1,6 +1,7 @@
 import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import type { LightingPresetId } from '../../store/workspaceStore';
+import type { Finish } from '../../engine/materials/finishes';
 import type { HairParams, LimbAttach, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { Pose, Vec3 } from '../../types/pose';
@@ -80,6 +81,8 @@ export interface SceneTemplate {
   objects?: { assetId: string; at: Vec3; rotation?: Vec3; scale?: number }[];
   wind?: Wind;
   lighting?: LightingPresetId;
+  /** A bronze or stone murti instead of the figures as they are (Phase 9). */
+  finish?: Finish;
   camera?: { position: Vec3; target: Vec3 };
 }
 

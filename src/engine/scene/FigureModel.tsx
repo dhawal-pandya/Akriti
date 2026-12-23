@@ -12,6 +12,7 @@ import { activateFigure, toggleInGroup } from '../../features/figures/compositio
 import { AngleGuide, FigureGuides, SelectionRing } from './Guides';
 import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
 import { clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
+import { naturalMaterial } from '../materials/finishes';
 import { skinHex } from '../../data/defaults/skinTones';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
@@ -167,7 +168,8 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
 
   // Runs after the material effect above, so extra arms get the body's current material.
   useLayoutEffect(() => {
-    const material = (bodyMesh?.material as Material | undefined) ?? clayMaterial('skin');
+    // The body's own material, even while a finish shows in its place (the finish covers the arms by itself).
+    const material = (bodyMesh ? (naturalMaterial(bodyMesh) as Material) : undefined) ?? clayMaterial('skin');
     if (parts.syncLimbs(limbs, material)) bumpParts();
     // Extra arms follow the arm sculpt (each keeps its own length scale).
     const values = read().shape?.values ?? {};

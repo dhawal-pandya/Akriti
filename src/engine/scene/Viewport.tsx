@@ -1,5 +1,5 @@
 import { Grid } from '@react-three/drei';
-import { Canvas, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import { Color, Object3D } from 'three';
 import { isPhone, useCompositionStore } from '../../store/compositionStore';
@@ -13,6 +13,9 @@ import { FigureModel } from './FigureModel';
 import { SceneObjects } from './SceneObjects';
 import { gizmoPress } from './Manipulators';
 import { ExportBridge } from './ExportBridge';
+import { Reflections } from './Reflections';
+import { ASSET_MATERIALS } from '../attachments/assetKit';
+import { applyFinish, finishMaterials, isCompositionRoot } from '../materials/finishes';
 
 const THEME_SCENE = {
   dark: { background: '#1f1e1d', cell: '#3a3734', section: '#57514b', shadow: 0.35 },
@@ -120,6 +123,26 @@ function SceneLights({ shadowsOn }: { shadowsOn: boolean }) {
   );
 }
 
+const ITEM_MATERIALS = [...Object.values(ASSET_MATERIALS), ...finishMaterials()];
+
+/** Shows the scene's finish (as it is, bronze or stone) on every figure and item, each frame before drawing. */
+function FinishPass() {
+  const finish = useWorkspaceStore((s) => s.finish);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => invalidate(), [finish, invalidate]);
+  useFrame(({ scene }) => {
+    for (const child of scene.children) if (isCompositionRoot(child)) applyFinish(child, finish);
+  });
+  return null;
+}
+
+/** Reflections for the metals (gold, steel, copper, a bronze finish) under the current light. */
+function ItemReflections() {
+  const presetId = useWorkspaceStore((s) => s.lighting);
+  const k = useWorkspaceStore((s) => s.lightIntensity);
+  return <Reflections preset={lightingPreset(presetId)} intensity={k} materials={ITEM_MATERIALS} />;
+}
+
 /** The floor: catches shadows (default), shows as a surface, or is absent. Taps on it measure or deselect. */
 function Floor({ colour, shadowOpacity }: { colour: string; shadowOpacity: number }) {
   const floor = useWorkspaceStore((s) => s.floor);
@@ -198,6 +221,8 @@ export function Viewport() {
     >
       <color attach="background" args={[bg]} />
       <SceneLights shadowsOn />
+      <ItemReflections />
+      <FinishPass />
       <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} />
       {showGrid && !capturing && (
         <Grid

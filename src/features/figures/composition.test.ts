@@ -202,6 +202,7 @@ describe('project format v7 (Phase 6)', () => {
     w.setLightIntensity(1.25);
     w.setBackground('#23324A');
     w.setFloor('solid');
+    w.setFinish('bronze');
     return captureProject();
   };
 
@@ -215,6 +216,7 @@ describe('project format v7 (Phase 6)', () => {
     expect(doc.scene.lighting).toEqual({ preset: 'dramatic', intensity: 1.25 });
     expect(doc.scene.background).toBe('#23324a');
     expect(doc.scene.floor).toBe('solid');
+    expect(doc.scene.finish).toBe('bronze');
     const parsed = parseProjectDocument(parseJsonText(JSON.stringify(doc)));
     expect(parsed).toEqual(doc);
 
@@ -228,6 +230,7 @@ describe('project format v7 (Phase 6)', () => {
     expect(figureData(doc.figures[1]!.id)!.bodyModelId).toBe('ubc-female');
     expect(useWorkspaceStore.getState().lighting).toBe('dramatic');
     expect(useWorkspaceStore.getState().floor).toBe('solid');
+    expect(useWorkspaceStore.getState().finish).toBe('bronze');
     expect(captureProject()).toEqual(doc);
   });
 
@@ -244,6 +247,7 @@ describe('project format v7 (Phase 6)', () => {
     expect(doc.scene.lighting).toEqual({ preset: 'studio', intensity: 1 });
     expect(doc.scene.background).toBeNull();
     expect(doc.scene.floor).toBe('shadow');
+    expect(doc.scene.finish).toBe('natural');
   });
 
   it('a phone opening a three-figure project keeps all three (work is never dropped)', () => {

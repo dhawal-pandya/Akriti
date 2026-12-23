@@ -64,6 +64,15 @@ export const LIGHTING_PRESETS: readonly LightingPreset[] = [
     fill: { position: [-1.2, 0.8, 2.2], intensity: 0.9, colour: '#ff9a40' },
   },
   {
+    id: 'pandal',
+    label: 'Pandal',
+    description: 'Staged as in a pandal: warm floods from the front and above, a glow behind the head and shoulders, the surroundings dim.',
+    hemisphere: { sky: '#ffdcb0', ground: '#2a1a10', intensity: 0.4 },
+    key: { position: [1.4, 3.6, 3.4], intensity: 2.5, colour: '#ffdcae', shadowRadius: 3 },
+    fill: { position: [-2.6, 1.5, 2.8], intensity: 0.75, colour: '#ffe6c4' },
+    rim: { position: [0.4, 3.8, -3.6], intensity: 2.6, colour: '#ffc27a' },
+  },
+  {
     id: 'top',
     label: 'Top light',
     description: 'Light from straight above: strong form shadows under brows and limbs.',

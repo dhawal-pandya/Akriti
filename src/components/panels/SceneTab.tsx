@@ -9,6 +9,7 @@ import { figureLimit, pickFigureData, useCompositionStore } from '../../store/co
 import { useShallow } from 'zustand/react/shallow';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type FloorStyle, type Guides } from '../../store/workspaceStore';
+import type { Finish } from '../../engine/materials/finishes';
 import type { FigureData } from '../../types/figure';
 import type { FigureLink } from '../../types/link';
 import { linkState, remakeLinks, removeLink } from '../../features/scenes/linkActions';
@@ -342,11 +343,18 @@ function FigureRow({ index, id, name, data, active, selected, grouped, canGroup,
   );
 }
 
+const FINISH_NOTES: Record<Finish, string> = {
+  natural: 'Skin, hair and ornaments in their own colours.',
+  bronze: 'The whole composition cast in one piece of bronze, as a Chola murti.',
+  stone: 'The whole composition carved in dark temple stone.',
+};
+
 function SceneLook() {
   const lighting = useWorkspaceStore((s) => s.lighting);
   const intensity = useWorkspaceStore((s) => s.lightIntensity);
   const background = useWorkspaceStore((s) => s.background);
   const floor = useWorkspaceStore((s) => s.floor);
+  const finish = useWorkspaceStore((s) => s.finish);
   const showGrid = useWorkspaceStore((s) => s.showGrid);
   const w = useWorkspaceStore.getState();
   const preset = LIGHTING_PRESETS.find((p) => p.id === lighting);
@@ -372,6 +380,19 @@ function SceneLook() {
       </div>
       {preset && <p className="text-xs text-fg-muted">{preset.description}</p>}
       <AxisSlider testId="light-intensity" label="Strength" unit="×" step={0.05} min={0.4} max={1.6} value={intensity} onChange={(v) => w.setLightIntensity(v)} />
+
+      <h3 className={HEADING}>Finish</h3>
+      <Segmented<Finish>
+        label="Finish"
+        value={finish}
+        onChange={(f) => w.setFinish(f)}
+        options={[
+          { value: 'natural', label: 'As is', testId: 'finish-natural' },
+          { value: 'bronze', label: 'Bronze', testId: 'finish-bronze' },
+          { value: 'stone', label: 'Stone', testId: 'finish-stone' },
+        ]}
+      />
+      <p className="text-xs text-fg-muted">{FINISH_NOTES[finish]}</p>
 
       <h3 className={HEADING}>Background</h3>
       <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Background colour">

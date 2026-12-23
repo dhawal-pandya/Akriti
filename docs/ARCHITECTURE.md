@@ -344,6 +344,26 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
 - **The studio's door**: a *Gallery* link in the top bar; Library → Scene →
   Presets points there too.
 
+## Look (Roadmap 2, Phase 9)
+
+- **Reflections** (`engine/rendering/reflections.ts`, `scene/Reflections.tsx`):
+  each light preset's surroundings (its sky and ground, a softbox per light,
+  strips overhead) are built in code and turned into an environment map
+  (`PMREMGenerator.fromScene`, 128 px) given only to metals and polished
+  stones (metalness ≥ 0.5 or clear coat ≥ 0.5). Skin, hair and cloth keep the
+  lights they had. The gallery viewer gives the same map to the loaded
+  piece's metals.
+- **Skin** (`materials/figureMaterials.ts`, `withSkinShading`): the standard
+  lighting chunk with one change: the direct diffuse light wraps past the
+  shadow's edge per channel (red furthest), a stand-in for subsurface
+  scattering. Applied to every skin material (clay, tinted, textured), once.
+- **Finishes** (`materials/finishes.ts`, `FinishPass` in `Viewport.tsx`):
+  each frame before drawing, every mesh under a figure or the scene's items
+  shows the finish's shared material (per side), its own kept in `userData`;
+  strand hair keeps its shader and takes the finish's colour. Extra arms are
+  given the body's own material (`naturalMaterial`), so a finish never
+  sticks to them. Exports render and bake what is shown.
+
 ## Source layout
 
 ```

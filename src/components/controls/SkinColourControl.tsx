@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import {
   DEFAULT_SKIN,
   hexToRgb,
+  ICONIC_SKINS,
   naturalSkinHex,
   nearestNaturalTone,
   nearestSkinStop,
@@ -140,6 +141,22 @@ function CustomColour({ hex, onChange }: { hex: string; onChange: (hex: string) 
   const valid = normaliseHex(draft) !== null;
   return (
     <div className="space-y-2">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Iconographic colours">
+        {ICONIC_SKINS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            data-testid={`skin-iconic-${s.id}`}
+            title={s.note}
+            aria-pressed={hex === s.hex}
+            onClick={() => onChange(s.hex)}
+            className={`flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs ${hex === s.hex ? 'border-accent text-fg' : 'border-line text-fg-muted hover:text-fg'}`}
+          >
+            <span aria-hidden className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: s.hex }} />
+            {s.name}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center gap-2">
         <label className="sr-only" htmlFor="skin-picker">
           Pick a colour

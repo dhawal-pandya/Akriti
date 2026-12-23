@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Color, DoubleSide, Group, Mesh, TubeGeometry, Vector3, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
+import { CatmullRomCurve3, Color, DoubleSide, Group, Mesh, TubeGeometry, Vector3, MeshPhysicalMaterial, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
 
 /**
  * Shared building blocks for procedural assets: one set of materials reused by
@@ -10,8 +10,9 @@ export const mat = (color: string, roughness: number, metalness = 0, side?: type
 
 export const ASSET_MATERIALS = {
   hair: Object.assign(mat('#2b221d', 0.85, 0, DoubleSide), { name: 'hair' }),
-  gold: mat('#c9a24a', 0.35, 0.75, DoubleSide),
-  steel: mat('#aeb4bd', 0.3, 0.8),
+  // Metals are fully metallic: their colour is what they reflect (Phase 9 gives them surroundings to reflect).
+  gold: Object.assign(mat('#dcae55', 0.3, 1, DoubleSide), { name: 'gold' }),
+  steel: Object.assign(mat('#c2c7cc', 0.26, 1), { name: 'steel' }),
   wood: mat('#6b4a2b', 0.7),
   ivory: mat('#ece4cf', 0.5),
   bone: mat('#ddd2b8', 0.6, 0, DoubleSide),
@@ -25,7 +26,9 @@ export const ASSET_MATERIALS = {
   serpent: mat('#46553f', 0.45, 0.1),
   serpentBelly: mat('#b9ae86', 0.55),
   rope: mat('#9a6a3a', 0.85),
-  copper: mat('#b06a3b', 0.35, 0.7),
+  copper: Object.assign(mat('#c7835a', 0.35, 1), { name: 'copper' }),
+  /** Set stones: polished, under a clear coat that catches the light. */
+  ruby: new MeshPhysicalMaterial({ name: 'ruby', color: '#9e0f22', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76 }),
   leather: mat('#5a3a26', 0.8),
   cloth: mat('#b23a2e', 0.75, 0, DoubleSide),
   dark: mat('#221c18', 0.7),

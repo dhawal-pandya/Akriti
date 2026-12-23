@@ -161,7 +161,8 @@ function installAutosave() {
       s.lighting !== prev.lighting ||
       s.lightIntensity !== prev.lightIntensity ||
       s.background !== prev.background ||
-      s.floor !== prev.floor
+      s.floor !== prev.floor ||
+      s.finish !== prev.finish
     )
       markDirty(true);
     else if (s.camera !== prev.camera) markDirty(false);
