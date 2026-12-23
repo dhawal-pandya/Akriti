@@ -152,6 +152,16 @@ export interface BodyColours {
   feet: string | null;
 }
 
+/**
+ * A garment worn by a figure (Roadmap 2, Phase 10): which garment from the
+ * catalogue, and its colours (null: the garment's own).
+ */
+export interface GarmentInstance {
+  id: string;
+  garmentId: string;
+  colours: { base: string | null; border: string | null } | null;
+}
+
 export interface FigureData {
   bodyModelId: string;
   pose: Pose;
@@ -165,6 +175,8 @@ export interface FigureData {
   face: FaceExpression | null;
   /** null: every part as modelled. */
   colours: BodyColours | null;
+  /** Garments worn (Phase 10), innermost first. */
+  garments: GarmentInstance[];
 }
 
 /** A figure's entry in the composition (display order). */

@@ -46,7 +46,7 @@ edition; other editions can be off by a verse or a sarga.
   painting, not Valmiki's bark cloth. The piece's note says so.
 - Hair: the *jata* style in the studio, as a forest dweller.
 - Facial hair: Valmiki does not describe a beard for Rama, and temple
-  images show him clean-shaven. Facial hair stays planned (Phase 10), but
+  images show him clean-shaven. Facial hair stays planned (Phase 11, in Body → Face), but
   Rama does not need it.
 
 ## Images to compare with

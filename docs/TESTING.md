@@ -10,6 +10,40 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 10 coverage (Roadmap 2: clothing engine, the spike)
+
+- `src/engine/garments/garments.test.ts` (node, both real bodies):
+  - cutting: on the line (within the snap), winding kept, subdivision splits
+    each triangle in four, a cut through both legs leaves the right rings;
+  - the kaccha dhoti: a waistline and a hem round each leg, each on its cut
+    line; the front of the waist between the hips and the navel, the hem
+    below the knee joint; clear of the skin almost everywhere (the drape's
+    own skin search, at rest), loosest at the hem; no spikes; built in well
+    under a second; carries the body's morphs where the skin under it
+    moves;
+  - the pleat fan: settled outside the body (measured from the skin) and
+    above the floor when standing, seated, kneeling and cross-legged; the
+    same every time;
+  - colliders over a garment keep a point clear of the cloth, not only the
+    skin.
+- `src/data/garments/garments.test.ts`: the catalogue is data the engine
+  can build (known joints, levels in range, ease from top to hem, colours);
+  garments are per figure and one undo step; saved and restored; an older
+  file without garments opens bare; a bad colour is refused; the study
+  scene dresses Rama; an unknown garment in a scene is refused.
+- `e2e/phase10.spec.ts` (desktop): the study scene dresses Rama (the dhoti
+  from the hips to mid-shin, its fan in front), still dressed after a
+  reload; seated, the fan falls between the knees to the floor, not through
+  the legs or under the floor.
+
+## Manual happy path (Phase 10 spike)
+
+1. Library → Scene → Presets → *Rama in a dhoti (clothing study)*.
+2. The dhoti sits just under the navel; the pleats hang straight in front.
+3. Poses → Everyday → Sitting: within a second the pleats fall between the
+   knees to the floor. Try the lunge, kneeling and cross-legged poses.
+4. Body → Type: another body type; the dhoti follows the shape.
+
 ## Phase 9.5 coverage (Roadmap 2: canon pass; face and body colours)
 
 - `src/engine/rigging/bodyRegions.test.ts` (both real bodies): part

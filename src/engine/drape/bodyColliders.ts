@@ -28,6 +28,8 @@ export interface ColliderInput {
   weights: Float32Array;
   /** Each skeleton bone's matrix at rest, figure space (B × 16). */
   rest: Float32Array;
+  /** How far out each point's skin is covered by fitted garments (m; Phase 10), or absent. */
+  clear?: Float32Array;
 }
 
 export interface Colliders {
@@ -45,6 +47,8 @@ export interface PosedColliders {
   start: Int32Array;
   items: Int32Array;
   capsules: CapsuleData;
+  /** Garment cover per point (m), or null: kept clear of as well as the skin. */
+  clear: Float32Array | null;
 }
 
 const SPACING = 0.011;
@@ -61,8 +65,11 @@ const invert = (m: ArrayLike<number>, out: Float64Array, o: number) => {
   out[o + 15] = 1;
 };
 
-/** Reads the body's skin at rest (the probe's skeleton is left at rest). */
-export function extractColliders(probe: BodyProbe, bodyKey: string): ColliderInput {
+/**
+ * Reads the body's skin at rest (the probe's skeleton is left at rest).
+ * `cover`: per body-mesh vertex, how far out fitted garments cover it (m).
+ */
+export function extractColliders(probe: BodyProbe, bodyKey: string, cover?: Float32Array | null): ColliderInput {
   probe.set({}, [0, 0, 0]);
   const mesh = probe.body;
   const geometry = mesh.geometry;
@@ -122,7 +129,8 @@ export function extractColliders(probe: BodyProbe, bodyKey: string): ColliderInp
       weights[i * 4 + k] = total > 0 ? sw.getComponent(v, k) / total : 0;
     }
   });
-  return { bodyKey, points, normals, bones, weights, rest: skinMatrices(probe) };
+  const clear = cover ? Float32Array.from(keep, (v) => cover[v] ?? 0) : undefined;
+  return { bodyKey, points, normals, bones, weights, rest: skinMatrices(probe), ...(clear ? { clear } : {}) };
 }
 
 /** The body's skeleton bones' matrices as posed now, figure space (B × 16). */
@@ -195,7 +203,7 @@ export function poseColliders(colliders: Colliders, skin: ArrayLike<number>, cap
   const fill = start.slice(0, TABLE);
   const items = new Int32Array(n);
   for (let i = 0; i < n; i++) items[fill[cellOf[i]!]!++] = i;
-  return { points, normals, start, items, capsules };
+  return { points, normals, start, items, capsules, clear: colliders.input.clear ?? null };
 }
 
 /**
@@ -227,6 +235,9 @@ export function pushOutPosed(body: PosedColliders, p: Float32Array | Float64Arra
   const i0 = near[0]!;
   let nx = N[i0 * 3]!, ny = N[i0 * 3 + 1]!, nz = N[i0 * 3 + 2]!;
   const gap = (x - P[i0 * 3]!) * nx + (y - P[i0 * 3 + 1]!) * ny + (z - P[i0 * 3 + 2]!) * nz;
+  // Over a garment, the clearance counts from the cloth, not the skin.
+  const C = body.clear;
+  if (C && radius !== -Infinity) radius += C[i0]!;
   if (gap >= radius) return gap;
   let push = radius - gap;
   // In a crease (a near point on a surface facing another way, also too close): out along both normals,
@@ -240,7 +251,8 @@ export function pushOutPosed(body: PosedColliders, p: Float32Array | Float64Arra
     const ex = P[i * 3]! - P[i0 * 3]!, ey = P[i * 3 + 1]! - P[i0 * 3 + 1]!, ez = P[i * 3 + 2]! - P[i0 * 3 + 2]!;
     if (ex * nx + ey * ny + ez * nz < 0.002 || -(ex * mx + ey * my + ez * mz) < 0.002) continue;
     const g = (x - P[i * 3]!) * mx + (y - P[i * 3 + 1]!) * my + (z - P[i * 3 + 2]!) * mz;
-    if (g >= radius) break;
+    const ri = C ? radius - C[i0]! + C[i]! : radius;
+    if (g >= ri) break;
     let sx = nx + mx, sy = ny + my, sz = nz + mz;
     const sl = Math.hypot(sx, sy, sz);
     if (sl < 0.2) break;
@@ -248,7 +260,7 @@ export function pushOutPosed(body: PosedColliders, p: Float32Array | Float64Arra
     sy /= sl;
     sz /= sl;
     // Far enough along the bisector to clear both surfaces.
-    push = Math.max((radius - gap) / Math.max(0.3, sx * nx + sy * ny + sz * nz), (radius - g) / Math.max(0.3, sx * mx + sy * my + sz * mz));
+    push = Math.max((radius - gap) / Math.max(0.3, sx * nx + sy * ny + sz * nz), (ri - g) / Math.max(0.3, sx * mx + sy * my + sz * mz));
     nx = sx;
     ny = sy;
     nz = sz;

@@ -36,7 +36,7 @@ export const hasColliders = (bodyKey: string) => sent.has(bodyKey);
 export function sendColliders(input: ColliderInput): void {
   const w = start();
   sent.add(input.bodyKey);
-  w.postMessage({ type: 'colliders', input }, [input.points.buffer, input.normals.buffer, input.bones.buffer, input.weights.buffer, input.rest.buffer]);
+  w.postMessage({ type: 'colliders', input }, [input.points.buffer, input.normals.buffer, input.bones.buffer, input.weights.buffer, input.rest.buffer, ...(input.clear ? [input.clear.buffer] : [])]);
 }
 
 /** Each figure numbers its own requests: the client gives every request a unique id on the wire. */

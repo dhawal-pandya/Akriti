@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { Color, Vector3, type Material, type Mesh, type Object3D } from 'three';
+import { Color, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
@@ -41,6 +41,8 @@ export interface AkritiE2EHooks {
   /** Milliseconds the last contact solve took on the main thread. */
   lastSolveMs: () => number;
   drapeStats: () => { coarse: number; full: number; failed: number; lastFullMs: number };
+  /** The active figure's garment meshes: fitted (skinned) or hanging sheets, their vertex counts, world bounds and material. */
+  garments: (sample?: number[]) => { name: string; kind: 'fitted' | 'sheet'; vertices: number; min: [number, number, number]; max: [number, number, number]; centre: [number, number, number]; material: string; samples: [number, number, number][] }[];
   /** World scale of an item's object (its size as seen), or null when it is not in the scene. */
   attachmentWorldScale: (id: string) => number | null;
   /** The displayed body's key (`<body>` or `<body>~<shape>`), and whether fits were measured for it in the browser. */
@@ -157,6 +159,33 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       },
       lastSolveMs: () => solveTiming.lastMs,
       drapeStats: () => ({ ...drapeStats }),
+      garments: (sample = []) => {
+        if (!bodyMesh) return [];
+        let root: Object3D = bodyMesh;
+        while (root.parent && !root.name.startsWith('figure:')) root = root.parent;
+        root.updateMatrixWorld(true);
+        const out: ReturnType<AkritiE2EHooks['garments']> = [];
+        root.traverse((o) => {
+          const mesh = o as Mesh;
+          if (!mesh.isMesh || !mesh.name.startsWith('garment:')) return;
+          const v = new Vector3();
+          const min = new Vector3(Infinity, Infinity, Infinity);
+          const max = new Vector3(-Infinity, -Infinity, -Infinity);
+          const centre = new Vector3();
+          const count = mesh.geometry.getAttribute('position').count;
+          for (let i = 0; i < count; i++) {
+            mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+            min.min(v);
+            max.max(v);
+            centre.add(v);
+          }
+          centre.divideScalar(count || 1);
+          const r = (p: Vector3) => [Math.round(p.x * 1e4) / 1e4, Math.round(p.y * 1e4) / 1e4, Math.round(p.z * 1e4) / 1e4] as [number, number, number];
+          const samples = sample.filter((i) => i < count).map((i) => r(mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld)));
+          out.push({ name: mesh.name, kind: (mesh as SkinnedMesh).isSkinnedMesh ? 'fitted' : 'sheet', vertices: count, min: r(min), max: r(max), centre: r(centre), material: (mesh.material as Material).name, samples });
+        });
+        return out;
+      },
       attachmentWorldScale: (id) => {
         const item = parts.items.get(id);
         return item?.anchor.parent ? item.object.getWorldScale(new Vector3()).x : null;

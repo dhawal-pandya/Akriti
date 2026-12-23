@@ -148,6 +148,7 @@ function installAutosave() {
       s.shape !== prev.shape ||
       s.face !== prev.face ||
       s.colours !== prev.colours ||
+      s.garments !== prev.garments ||
       s.wind !== prev.wind
     )
       markDirty(true);

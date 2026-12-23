@@ -390,6 +390,50 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   The model export writes the parts into vertex colours on plain-colour
   (clay) skin.
 
+## Clothing (Roadmap 2, Phase 10: the spike)
+
+The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
+
+- **Data** (`data/garments/garments.ts`): a garment is a fitted part (where
+  it is cut, how loose it is, its folds) plus hanging parts (a pleat fan for
+  now) and a look (base colour, gold border, inner line, silk). A figure
+  lists what it wears in `figure.garments`.
+- **Fitted part** (`engine/garments/fitted.ts`, `garmentSurface.ts`): cut
+  from the body's own mesh at rest, between a waistline (dipping at the
+  front) and a hem (rising at the outer leg), both measured from the
+  skeleton's rest joints. Points within 4 mm of a cut line are moved onto it,
+  so the cut leaves no sliver triangles. The cut is then shaped into cloth:
+  pushed off the skin and smoothed (Taubin) into an envelope that bridges
+  over muscle, kept clear of the skin after each round; subdivided with the
+  skin; smoothed again, lightly; then eased out towards the hem, with folds
+  round each leg. A last pass pushes it clear of the skin in the creases
+  (crotch, groin), using the drape's own skin search. It is a
+  `SkinnedMesh` on the body's skeleton with the skin weights of the skin it
+  grew from, and copies the body's shape morphs that move it (about 12 of
+  21), so it follows every pose, body type and sculpt like the skin.
+- **Hanging part** (`clothSolve.ts`, run in the drape worker): a grid of
+  points (here an accordion of pleats with a constant fold width) solved
+  with position-based dynamics: stretch, shear and bend constraints, the
+  body's skin as colliders, a floor with friction. Its top row is pinned to
+  points on the fitted garment (`pinsNow`: CPU-skinned garment vertices plus
+  an offset), so it rides the waist exactly. A full solve walks the bones
+  from rest to the pose in 10 stages (4 for a coarse one) before settling,
+  so a thigh rising into a seated pose lifts the cloth instead of passing
+  through it.
+- **Colliders over cloth**: the body's colliders carry a clearance per point
+  (`coverage`: how far the fitted garment stands off the skin there). Hair,
+  malas and the fan are kept that much further out, so they lie on the
+  dhoti, not on the skin under it. The colliders' key includes the garments,
+  so they are rebuilt when the garments change.
+- **Material** (`textiles.ts`): a `MeshPhysicalMaterial` with sheen; the gold
+  border and the inner line are drawn in the shader from a per-vertex
+  attribute (distance from the hem and from the top). Finishes (bronze,
+  stone) replace it like any other part of the figure.
+- **In the scene** (`figureGarments.ts`, `FigureModel.tsx`): `FigureGarments`
+  builds and disposes the meshes when `figure.garments` changes, keeps
+  their morphs in step with the body's, and adds the hanging parts to the
+  drape requests; the drape scheduler's coarse and full solves settle them.
+
 ## Source layout
 
 ```
@@ -419,6 +463,7 @@ src/
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
+│   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), clothSolve (hanging cloth, PBD), textiles (cloth material), figureGarments (meshes on a figure)
 │   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
 ├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/

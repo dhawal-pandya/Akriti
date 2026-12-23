@@ -6,7 +6,7 @@ import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
-import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR, type FaceExpression, type BodyColours } from '../types/figure';
+import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR, type FaceExpression, type BodyColours, type GarmentInstance } from '../types/figure';
 import { normaliseSkin } from '../data/defaults/skinTones';
 import { normaliseFace } from '../data/defaults/faceExpressions';
 import { normaliseColours, sameColours } from '../data/defaults/bodyColours';
@@ -37,6 +37,8 @@ interface FigureState {
   /** Face expression (Roadmap 2, Phase 9); null = neutral. */
   face: FaceExpression | null;
   colours: BodyColours | null;
+  /** Garments worn (Roadmap 2, Phase 10), innermost first. */
+  garments: GarmentInstance[];
   /** Wind on hair and flowing items (Phase 5.8); strength 0 = still air. */
   wind: Wind;
   modelStatus: ModelStatus;
@@ -49,6 +51,7 @@ interface FigureState {
   setFace: (face: FaceExpression | null) => void;
   /** Sets some or all of the colours (null in a field: as modelled). */
   setColours: (colours: Partial<BodyColours> | null) => void;
+  setGarments: (garments: GarmentInstance[]) => void;
   setWind: (wind: Wind) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
@@ -95,6 +98,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   shape: null,
   face: null,
   colours: null,
+  garments: [],
   wind: STILL_AIR,
   modelStatus: 'loading',
   modelError: null,
@@ -118,6 +122,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
       return sameColours(s.colours, next) ? s : { colours: next };
     });
   },
+  setGarments: (garments) => set((s) => (JSON.stringify(s.garments) === JSON.stringify(garments) ? s : { garments: structuredClone(garments) })),
   setWind: (wind) => {
     const next: Wind = { direction: ((Math.round(wind.direction) % 360) + 360) % 360, strength: Math.min(1, Math.max(0, wind.strength)) };
     set((s) => (s.wind.direction === next.direction && s.wind.strength === next.strength ? s : { wind: next }));

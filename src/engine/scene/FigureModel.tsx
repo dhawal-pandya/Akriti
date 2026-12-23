@@ -41,6 +41,7 @@ import { drapeAvailable } from '../drape/drapeClient';
 import { anchorMatrix, capsuleData, PIN_JOINTS } from '../drape/drapeFrames';
 import { DrapeScheduler } from '../drape/drapeScheduler';
 import type { SoftInstance } from './figureParts';
+import { FigureGarments } from '../garments/figureGarments';
 
 interface FigureModelProps {
   figureId: string;
@@ -54,6 +55,7 @@ interface FigureModelProps {
 }
 
 const EMPTY = null;
+const NO_GARMENTS: never[] = [];
 
 /** A figure's data: live from the figure store when active, else its parked record. */
 function useFigureData(figureId: string, active: boolean): FigureData | null {
@@ -74,6 +76,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const capturing = useWorkspaceStore((s) => s.capturing);
   const data = useFigureData(figureId, active)!;
   const { pose, hips, transform, limbs, attachments, shape } = data;
+  const garmentList = data.garments ?? NO_GARMENTS;
   const skinColour = skinHex(data.skin);
   const colours = data.colours ?? null;
   const wind = useFigureStore((s) => s.wind);
@@ -148,6 +151,14 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   }, [binding, bodyMesh, model.id, shapeRig, faceMeshes]);
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
+  // Garments (Roadmap 2, Phase 10): fitted parts on the body's skeleton, hanging parts draped.
+  const garments = useMemo(() => (bodyMesh ? new FigureGarments(bodyMesh, binding, (jointId) => parts.resolve({ jointId }), root) : null), [bodyMesh, binding, parts, root]);
+  useEffect(() => () => garments?.dispose(), [garments]);
+  const [garmentsVersion, bumpGarments] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    if (garments?.sync(garmentList)) bumpGarments();
+    invalidate();
+  }, [garments, garmentList, invalidate]);
 
   // This figure's own skin materials (each figure can have its own colour).
   const skinMaterials = useMemo(() => new SkinMaterials(), []);
@@ -173,6 +184,11 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     return shapeStamp;
   }, [shapeRig, shapeStamp]);
   const bodyKey = bodyKeyOf(model.id, shape);
+  // Fitted garments follow the body's sculpt and face morphs.
+  useLayoutEffect(() => {
+    garments?.syncMorphs();
+    invalidate();
+  }, [garments, garmentsVersion, appliedShape, data.face, invalidate]);
 
   useLayoutEffect(() => {
     void appliedShape;
@@ -389,7 +405,8 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     const scheduler = new DrapeScheduler(
       () => {
         const items = parts.softItems();
-        if (!items.length) return null;
+        const sheets = garments?.sheets() ?? [];
+        if (!items.length && !sheets.length) return null;
         root.updateMatrixWorld(true);
         const figInv = root.parent ? root.parent.matrixWorld.clone().invert() : new Matrix4();
         const s = { ...read(), wind: useFigureStore.getState().wind };
@@ -416,25 +433,35 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
         const floorY = new Vector3(0, probe.lowestApprox(), 0).applyMatrix4(root.parent ? root.parent.matrixWorld : new Matrix4()).y;
         const air = MathUtils.clamp((floorY - 0.03) / 0.27, 0, 1) * 0.6;
         if (air > 0) blow.addScaledVector(down, -air);
-        const instances = new Map<string, SoftInstance>();
+        const instances = new Map<string, SoftInstance | object>();
         const reqItems = items.map(({ id, object, soft }) => {
           instances.set(id, soft);
           return { id, toFigure: new Matrix4().multiplyMatrices(figInv, object.matrixWorld).elements.slice(), plan: soft.plan };
         });
+        const cloths = sheets.map((sheet) => {
+          instances.set(sheet.id, sheet.stamp);
+          return { id: sheet.id, toFigure: new Matrix4().multiplyMatrices(figInv, sheet.mesh.matrixWorld).elements.slice(), bone: sheet.bone, spec: sheet.spec, pinned: garments!.pinsNow(sheet) };
+        });
+        const floor = new Vector3(0, 0, 0).applyMatrix4(figInv);
+        // Colliders are read per body and what it wears (garments keep things out past the cloth).
+        const worn = garments?.signature() ?? '';
+        const colliderKey = worn ? `${bodyKey}#${worn}` : bodyKey;
         return {
           request: {
-            bodyKey,
+            bodyKey: colliderKey,
             skin: skinMatrices(probe),
             capsules: capsuleData(capsules),
             frames,
             gravity: [down.x, down.y, down.z],
             wind: [blow.x, blow.y, blow.z],
             items: reqItems,
+            cloths,
+            floor: [floor.x, floor.y, floor.z] as [number, number, number],
           },
           instances,
           colliders: () => {
             try {
-              return extractColliders(probe, bodyKey);
+              return extractColliders(probe, colliderKey, garments?.cover());
             } finally {
               restore();
             }
@@ -443,8 +470,14 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       },
       (results, instances) => {
         for (const r of results) {
+          if (r.cloth) {
+            const stamp = instances.get(r.id);
+            if (stamp) garments?.apply(r.id, stamp, r.cloth);
+            continue;
+          }
           const item = parts.items.get(r.id);
           if (!item?.soft || item.soft !== instances.get(r.id)) continue;
+
           item.soft.render.update(r.chains, r.strands);
         }
         invalidate();
@@ -455,10 +488,10 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       scheduler.dispose();
       if (drapeRef.current === scheduler) drapeRef.current = null;
     };
-  }, [parts, root, binding, probe, collision, bodyKey, invalidate, read]);
+  }, [parts, garments, root, binding, probe, collision, bodyKey, invalidate, read]);
   useEffect(() => {
     drapeRef.current?.request();
-  }, [pose, hips, limbs, attachments, appliedShape, wind, hairQuality, transform, partsVersion, fitsVersion, bodyKey, probe]);
+  }, [pose, hips, limbs, attachments, appliedShape, wind, hairQuality, transform, partsVersion, fitsVersion, bodyKey, probe, garmentsVersion]);
 
   // A reshaped body without fits gets them measured in the browser (debounced: a slider drag fits once, at the end).
   useEffect(() => {

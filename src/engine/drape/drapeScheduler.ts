@@ -12,8 +12,8 @@ import type { SoftInstance } from '../scene/figureParts';
 
 export interface DrapeSnapshot {
   request: Omit<DrapeRequest, 'seq' | 'full'>;
-  /** The soft build each item was draped for (a result for a rebuilt item is dropped). */
-  instances: Map<string, SoftInstance>;
+  /** The soft build each item (or cloth sheet) was draped for (a result for a rebuilt one is dropped). */
+  instances: Map<string, SoftInstance | object>;
   /** Reads the body's colliders (once per body key). */
   colliders: () => ColliderInput;
 }
@@ -38,7 +38,7 @@ export class DrapeScheduler {
 
   constructor(
     private readonly snapshot: () => DrapeSnapshot | null,
-    private readonly apply: (results: DrapeItemResult[], instances: Map<string, SoftInstance>) => void,
+    private readonly apply: (results: DrapeItemResult[], instances: Map<string, SoftInstance | object>) => void,
   ) {}
 
   /** Something changed: drape soon. */

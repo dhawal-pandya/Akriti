@@ -1,0 +1,274 @@
+import { poseColliders, pushOutPosed, type Colliders, type PosedColliders } from '../drape/bodyColliders';
+import { invertAffine, transform, type Mat4, type SolveOptions } from '../drape/softChain';
+
+/**
+ * Hanging cloth (Roadmap 2, Phase 10): a sheet of points settled by
+ * position-based dynamics against the posed body, like the soft chains
+ * (hair, malas) and in the same worker.
+ *
+ * The body moves into its pose during the solve: the sheet starts hanging
+ * from the figure at rest (a T-pose, legs straight) and the bones are
+ * blended from rest to the pose over the first part of the solve, so a
+ * rising thigh lifts the cloth onto the lap instead of starting inside it.
+ * Then the sheet settles on the posed body and the floor.
+ *
+ * Deterministic: every solve starts from the sheet's rest shape, runs a
+ * fixed number of steps in a fixed order and uses no randomness, so the same
+ * pose always gives the same drape.
+ */
+
+export interface ClothSpec {
+  /** Grid size: columns across, rows down (row 0 is the top). */
+  cols: number;
+  rows: number;
+  /** Rest shape in the item's frame (cols × rows × 3, row by row). */
+  rest: Float32Array;
+  /** Pinned points (indices); their places come with each request. */
+  pins: number[];
+  /** Clearance kept from the skin, past any garment it covers (m). */
+  radius: number;
+  /** 0 (limp) … 1 (holds its rest folds): pleats keep their creases by this. */
+  bend: number;
+}
+
+export interface ClothRequest {
+  id: string;
+  /** Item frame → figure space (column-major 4×4). */
+  toFigure: number[];
+  /** The skeleton bone that carries the item frame (index into the skin matrices). */
+  bone: number;
+  spec: ClothSpec;
+  /** The pinned points' places now, in the item frame (pins × 3). */
+  pinned: Float32Array;
+}
+
+/** The posed body the cloth meets: colliders, bone matrices now and at rest, capsules, the floor. */
+export interface ClothBody {
+  colliders: Colliders;
+  skin: ArrayLike<number>;
+  capsules: Float32Array;
+  /** A point on the floor (figure space); the floor faces against gravity. */
+  floor: [number, number, number] | null;
+}
+
+/** Share of the steps spent moving from rest into the pose, and in how many stages. */
+const MOVE = 0.6;
+const STAGES = { full: 10, coarse: 4 };
+
+/** Pull per step at gravity 1, as for chains. */
+const G = 0.0006;
+const DAMPING = 0.92;
+
+interface Link {
+  a: number;
+  b: number;
+  rest: number;
+  k: number;
+}
+
+function links(spec: ClothSpec): Link[] {
+  const { cols, rows, rest } = spec;
+  const out: Link[] = [];
+  const add = (a: number, b: number, k: number) =>
+    out.push({ a, b, k, rest: Math.hypot(rest[b * 3]! - rest[a * 3]!, rest[b * 3 + 1]! - rest[a * 3 + 1]!, rest[b * 3 + 2]! - rest[a * 3 + 2]!) });
+  const id = (c: number, r: number) => r * cols + c;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      // Stretch (along and across), shear, then bend (every other point).
+      if (c + 1 < cols) add(id(c, r), id(c + 1, r), 1);
+      if (r + 1 < rows) add(id(c, r), id(c, r + 1), 1);
+      if (c + 1 < cols && r + 1 < rows) {
+        add(id(c, r), id(c + 1, r + 1), 0.5);
+        add(id(c + 1, r), id(c, r + 1), 0.5);
+      }
+      if (spec.bend > 0) {
+        if (c + 2 < cols) add(id(c, r), id(c + 2, r), spec.bend * 0.5);
+        if (r + 2 < rows) add(id(c, r), id(c, r + 2), spec.bend * 0.5);
+      }
+    }
+  return out;
+}
+
+/** Settles one sheet; returns its points in figure space. */
+export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: SolveOptions & { full: boolean }): Float64Array {
+  const { spec } = req;
+  const n = spec.cols * spec.rows;
+  // The item frame relative to its bone, so it can ride the bone from rest into the pose.
+  const skin = world?.skin;
+  const bone = req.bone;
+  const local = skin && bone >= 0 ? multiply(invertAffine(Array.from({ length: 16 }, (_, k) => skin[bone * 16 + k]!)), req.toFigure) : null;
+  const rest = world?.colliders.input.rest;
+  const frameAt = (t: number): Mat4 => {
+    if (!local || !rest || !skin || t >= 1) return req.toFigure;
+    return multiply(blend(rest, skin, bone, t), local);
+  };
+
+  const p = new Float64Array(n * 3);
+  const start = frameAt(world ? 0 : 1);
+  for (let i = 0; i < n; i++) transform(start, spec.rest[i * 3]!, spec.rest[i * 3 + 1]!, spec.rest[i * 3 + 2]!, p, i * 3);
+  const pinPos = new Float64Array(spec.pins.length * 3);
+  const placePins = (m: Mat4) => spec.pins.forEach((_, k) => transform(m, req.pinned[k * 3]!, req.pinned[k * 3 + 1]!, req.pinned[k * 3 + 2]!, pinPos, k * 3));
+  placePins(start);
+  const pinned = new Int32Array(n).fill(-1);
+  spec.pins.forEach((index, k) => (pinned[index] = k));
+  const prev = Float64Array.from(p);
+  const all = links(spec);
+  const inv = new Float64Array(n).map((_, i) => (pinned[i]! >= 0 ? 0 : 1));
+  const acc = [0, 1, 2].map((k) => G * (opts.gravity[k]! + opts.wind[k]!));
+
+  const pinAll = () => {
+    for (let i = 0; i < n; i++) {
+      const k = pinned[i]!;
+      if (k < 0) continue;
+      p[i * 3] = pinPos[k * 3]!;
+      p[i * 3 + 1] = pinPos[k * 3 + 1]!;
+      p[i * 3 + 2] = pinPos[k * 3 + 2]!;
+    }
+  };
+  let body: PosedColliders | null = null;
+  const floor = world?.floor ?? null;
+  const up = [-opts.gravity[0], -opts.gravity[1], -opts.gravity[2]] as const;
+  const collide = () => {
+    if (body) for (let i = 0; i < n; i++) if (inv[i]) pushOutPosed(body, p, i * 3, spec.radius);
+    if (floor)
+      for (let i = 0; i < n; i++) {
+        if (!inv[i]) continue;
+        const h = (p[i * 3]! - floor[0]) * up[0] + (p[i * 3 + 1]! - floor[1]) * up[1] + (p[i * 3 + 2]! - floor[2]) * up[2] - spec.radius;
+        if (h >= 0) continue;
+        for (let k = 0; k < 3; k++) {
+          p[i * 3 + k] = p[i * 3 + k]! - up[k]! * h;
+          // Friction: cloth on the floor stays put.
+          prev[i * 3 + k] = p[i * 3 + k]!;
+        }
+      }
+  };
+
+  // Stages: the body blended from rest into the pose, then the pose held while the sheet settles.
+  const stages = world ? (opts.full ? STAGES.full : STAGES.coarse) : 0;
+  const moving = stages ? Math.floor(opts.steps * MOVE) : 0;
+  const stageOf = (step: number) => (step < moving ? Math.floor((step / moving) * stages) + 1 : stages + 1);
+  let stage = -1;
+  const enter = (k: number) => {
+    stage = k;
+    const t = Math.min(1, k / Math.max(1, stages));
+    if (world) body = poseColliders(world.colliders, t >= 1 ? world.skin : blendAll(world.colliders.input.rest, world.skin, t), t >= 1 ? world.capsules : new Float32Array(0));
+    placePins(frameAt(t));
+  };
+  enter(world ? 0 : 1);
+  pinAll();
+  collide();
+  prev.set(p);
+  for (let step = 0; step < opts.steps; step++) {
+    if (world && stageOf(step) !== stage) enter(stageOf(step));
+    for (let i = 0; i < n; i++) {
+      if (!inv[i]) continue;
+      for (let k = 0; k < 3; k++) {
+        const v = (p[i * 3 + k]! - prev[i * 3 + k]!) * DAMPING;
+        prev[i * 3 + k] = p[i * 3 + k]!;
+        p[i * 3 + k] = p[i * 3 + k]! + v + acc[k]!;
+      }
+    }
+    for (let it = 0; it < opts.iterations; it++) {
+      for (const { a, b, rest, k } of all) {
+        const wa = inv[a]!, wb = inv[b]!;
+        if (wa + wb === 0) continue;
+        const dx = p[b * 3]! - p[a * 3]!, dy = p[b * 3 + 1]! - p[a * 3 + 1]!, dz = p[b * 3 + 2]! - p[a * 3 + 2]!;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
+        const c = ((d - rest) / d / (wa + wb)) * k;
+        p[a * 3] = p[a * 3]! + dx * c * wa;
+        p[a * 3 + 1] = p[a * 3 + 1]! + dy * c * wa;
+        p[a * 3 + 2] = p[a * 3 + 2]! + dz * c * wa;
+        p[b * 3] = p[b * 3]! - dx * c * wb;
+        p[b * 3 + 1] = p[b * 3 + 1]! - dy * c * wb;
+        p[b * 3 + 2] = p[b * 3 + 2]! - dz * c * wb;
+      }
+      pinAll();
+      if (it === opts.iterations - 1) collide();
+    }
+  }
+  for (let k = 0; k < 3; k++) collide();
+  return p;
+}
+
+// ---- bones between rest and pose ---------------------------------------------
+
+/** a × b (column-major 4×4). */
+function multiply(a: ArrayLike<number>, b: ArrayLike<number>): Float64Array {
+  const out = new Float64Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++) {
+      let sum = 0;
+      for (let k = 0; k < 4; k++) sum += a[k * 4 + r]! * b[c * 4 + k]!;
+      out[c * 4 + r] = sum;
+    }
+  return out;
+}
+
+type Q = [number, number, number, number];
+
+function quatOf(m: ArrayLike<number>, o: number, s: number): Q {
+  const m00 = m[o]! / s, m10 = m[o + 1]! / s, m20 = m[o + 2]! / s;
+  const m01 = m[o + 4]! / s, m11 = m[o + 5]! / s, m21 = m[o + 6]! / s;
+  const m02 = m[o + 8]! / s, m12 = m[o + 9]! / s, m22 = m[o + 10]! / s;
+  const tr = m00 + m11 + m22;
+  if (tr > 0) {
+    const k = 0.5 / Math.sqrt(tr + 1);
+    return [(m21 - m12) * k, (m02 - m20) * k, (m10 - m01) * k, 0.25 / k];
+  }
+  if (m00 > m11 && m00 > m22) {
+    const k = 2 * Math.sqrt(1 + m00 - m11 - m22);
+    return [0.25 * k, (m01 + m10) / k, (m02 + m20) / k, (m21 - m12) / k];
+  }
+  if (m11 > m22) {
+    const k = 2 * Math.sqrt(1 + m11 - m00 - m22);
+    return [(m01 + m10) / k, 0.25 * k, (m12 + m21) / k, (m02 - m20) / k];
+  }
+  const k = 2 * Math.sqrt(1 + m22 - m00 - m11);
+  return [(m02 + m20) / k, (m12 + m21) / k, 0.25 * k, (m10 - m01) / k];
+}
+
+function slerp(a: Q, b: Q, t: number): Q {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  const bb: Q = d < 0 ? [-b[0], -b[1], -b[2], -b[3]] : b;
+  d = Math.abs(d);
+  if (d > 0.9995) {
+    const q = a.map((v, i) => v + (bb[i]! - v) * t) as Q;
+    const l = Math.hypot(...q) || 1;
+    return q.map((v) => v / l) as Q;
+  }
+  const th = Math.acos(d);
+  const sa = Math.sin((1 - t) * th) / Math.sin(th);
+  const sb = Math.sin(t * th) / Math.sin(th);
+  return a.map((v, i) => v * sa + bb[i]! * sb) as Q;
+}
+
+/** One bone's matrix `t` of the way from rest to the pose (rotation slerped, place and size blended). */
+function blend(rest: ArrayLike<number>, pose: ArrayLike<number>, b: number, t: number, out = new Float64Array(16), o = 0): Float64Array {
+  const ro = b * 16;
+  const sa = Math.hypot(rest[ro]!, rest[ro + 1]!, rest[ro + 2]!) || 1;
+  const sb = Math.hypot(pose[ro]!, pose[ro + 1]!, pose[ro + 2]!) || 1;
+  const s = sa + (sb - sa) * t;
+  const [x, y, z, w] = slerp(quatOf(rest, ro, sa), quatOf(pose, ro, sb), t);
+  out[o] = (1 - 2 * (y * y + z * z)) * s;
+  out[o + 1] = 2 * (x * y + z * w) * s;
+  out[o + 2] = 2 * (x * z - y * w) * s;
+  out[o + 3] = 0;
+  out[o + 4] = 2 * (x * y - z * w) * s;
+  out[o + 5] = (1 - 2 * (x * x + z * z)) * s;
+  out[o + 6] = 2 * (y * z + x * w) * s;
+  out[o + 7] = 0;
+  out[o + 8] = 2 * (x * z + y * w) * s;
+  out[o + 9] = 2 * (y * z - x * w) * s;
+  out[o + 10] = (1 - 2 * (x * x + y * y)) * s;
+  out[o + 11] = 0;
+  for (let k = 12; k < 15; k++) out[o + k] = rest[ro + k]! + (pose[ro + k]! - rest[ro + k]!) * t;
+  out[o + 15] = 1;
+  return out;
+}
+
+/** Every bone `t` of the way from rest to the pose. */
+function blendAll(rest: ArrayLike<number>, pose: ArrayLike<number>, t: number): Float64Array {
+  const out = new Float64Array(pose.length);
+  for (let b = 0; b < pose.length / 16; b++) blend(rest, pose, b, t, out, b * 16);
+  return out;
+}

@@ -14,6 +14,7 @@ interface AkritiE2EHooks {
   /** Milliseconds the last contact solve took on the main thread. */
   lastSolveMs: () => number;
   drapeStats: () => { coarse: number; full: number; failed: number; lastFullMs: number };
+  garments: (sample?: number[]) => { name: string; kind: 'fitted' | 'sheet'; vertices: number; min: [number, number, number]; max: [number, number, number]; centre: [number, number, number]; material: string; samples: [number, number, number][] }[];
   lookAtJoint: (id: string, offset: [number, number, number]) => boolean;
   attachmentWorldScale: (id: string) => number | null;
   body: () => { key: string; measured: boolean } | null;

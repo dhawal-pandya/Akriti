@@ -1,4 +1,5 @@
 import { ASSET_MAP, MOUNT_JOINT, defaultTransform } from '../../data/assets/catalogue';
+import { GARMENT_MAP } from '../../data/garments/garments';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { BODY_TYPE_MAP, bodyTypeValues, genderOf, type BodyType } from '../../data/bodies/bodyTypes';
 import { normaliseShape } from '../../data/bodies/shapeParams';
@@ -105,6 +106,10 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
     shape: shapeOf(f, type),
     face: f.face ? { ...f.face } : null,
     colours: normaliseColours(f.colours),
+    garments: (f.garments ?? []).map((garmentId) => {
+      if (!GARMENT_MAP.has(garmentId)) throw new Error(`Scene garment “${garmentId}” is not in the catalogue.`);
+      return { id: createId(), garmentId, colours: null };
+    }),
     transform: {
       position: [...(f.at ?? [0, 0, 0])],
       rotation: [0, f.turn ?? 0, 0],

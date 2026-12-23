@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test';
+import { libraryTab } from './helpers';
+
+/**
+ * Roadmap 2, Phase 10 (spike): a fitted kaccha dhoti and its hanging pleat
+ * fan on Rama, in the clothing study scene.
+ */
+
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('./?e2e');
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  return errors;
+}
+
+const garments = (page: Page) => page.evaluate(() => window.__akritiE2E!.garments());
+const fulls = (page: Page) => page.evaluate(() => window.__akritiE2E!.drapeStats().full);
+const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+
+async function openStudy(page: Page) {
+  await libraryTab(page, 'scene');
+  await page.getByTestId('scene-section-presets').click();
+  await page.getByTestId('scene-study.rama-dhoti').click();
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+}
+
+test.describe('Phase 10 — clothing spike', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'desktop flow');
+
+  test('the study dresses Rama: the dhoti at the hips, its pleats settled in front, saved and back after a reload', async ({ page }) => {
+    const errors = await open(page);
+    expect(await garments(page)).toEqual([]);
+    await openStudy(page);
+    await expect.poll(async () => (await garments(page)).map((g) => g.kind).sort()).toEqual(['fitted', 'sheet']);
+    const before = await fulls(page);
+    await expect.poll(() => fulls(page), { timeout: 10000 }).toBeGreaterThan(before);
+
+    const list = await garments(page);
+    const fitted = list.find((g) => g.kind === 'fitted')!;
+    const fan = list.find((g) => g.kind === 'sheet')!;
+    expect(fitted.material).toBe('garment:dhoti-kaccha');
+    // Waist to mid-shin on a standing figure about 1.8 m tall.
+    expect(fitted.max[1]).toBeGreaterThan(0.95);
+    expect(fitted.max[1]).toBeLessThan(1.15);
+    expect(fitted.min[1]).toBeGreaterThan(0.25);
+    expect(fitted.min[1]).toBeLessThan(0.5);
+    // The fan hangs in front of the figure, at its middle, from the waist down.
+    expect(Math.abs(fan.centre[0])).toBeLessThan(0.05);
+    expect(fan.max[2]).toBeGreaterThan(fitted.centre[2]);
+    expect(fan.max[1]).toBeLessThan(fitted.max[1] + 0.02);
+    expect(fan.min[1]).toBeGreaterThan(0.05);
+
+    await waitSaved(page);
+    await page.reload();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(async () => (await garments(page)).length).toBe(2);
+    expect(errors).toEqual([]);
+  });
+
+  test('the fan follows a new pose: seated, it falls between the knees to the floor, not through the legs', async ({ page }) => {
+    const errors = await open(page);
+    await openStudy(page);
+    await expect.poll(async () => (await garments(page)).length).toBe(2);
+    await libraryTab(page, 'poses');
+    await page.getByTestId('pose-category-everyday').click();
+    const before = await fulls(page);
+    await page.getByTestId('preset-everyday.sitting').click();
+    await expect.poll(() => fulls(page), { timeout: 10000 }).toBeGreaterThan(before);
+    const fan = (await garments(page)).find((g) => g.kind === 'sheet')!;
+    const [kneeL, kneeR, pelvis] = await page.evaluate(() => ['shin.L', 'shin.R', 'pelvis'].map((j) => window.__akritiE2E!.jointWorld(j)!));
+    // Between the knees (spreading a little where it lies on the floor), in front of the hips, from about the lap down to the floor and not under it.
+    expect(fan.min[0]).toBeGreaterThan(kneeR![0] - 0.05);
+    expect(fan.max[0]).toBeLessThan(kneeL![0] + 0.05);
+    expect(fan.centre[2]).toBeGreaterThan(pelvis![2]);
+    expect(fan.min[1]).toBeGreaterThan(-0.001);
+    expect(fan.min[1]).toBeLessThan(0.05);
+    expect(fan.max[1]).toBeGreaterThan(pelvis![1]);
+    expect(errors).toEqual([]);
+  });
+});

@@ -54,6 +54,8 @@ export interface SceneFigure {
   face?: FaceExpression;
   /** Face and body colours (fields left out: as modelled). */
   colours?: Partial<BodyColours>;
+  /** Garments worn, by catalogue id, innermost first (Roadmap 2, Phase 10). */
+  garments?: string[];
   /** Items in the base hands, replacing what the pose holds; `null` empties the hand. */
   hands?: Partial<Record<Side, string | null>>;
   /** Worn items (crowns, malas, the crescent moon): placed at their default mount. */
@@ -125,6 +127,21 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     figures: [{ name: 'Swordsman', body: 'ubc-male', pose: 'action.sword-guard', hair: 'hair-long', turn: 30 }],
     wind: breeze(-60, 0.35),
     camera: { position: [-0.45, 1.5, 3.9], target: [-0.1, 1.12, 0] },
+  },
+  {
+    // Phase 10 spike: the first garment, for a go or no-go on the clothing engine.
+    id: 'study.rama-dhoti',
+    name: 'Rama in a dhoti (clothing study)',
+    description: 'A first garment: an orange dhoti worn kaccha-style, fitted round the hips and legs, its fan of pleats hanging in front.',
+    kind: 'deity',
+    figures: [{ name: 'Rama', body: 'ubc-male', pose: 'basic.relaxed-standing', hair: 'hair-jata', skin: { mode: 'custom', rgb: '#3e3846' }, face: { expression: 'serene', amount: 0.3 }, garments: ['dhoti-kaccha'] }],
+    inspiredBy: {
+      note: 'Rama as a forest dweller: dark (śyāma) skin and matted hair. The orange dhoti follows popular painting; in Valmiki he wears bark cloth in exile.',
+      sources: [
+        'Valmiki, Ramayana, Sundara Kanda 35.16: śyāmaṃ varṇam samāśritaḥ, a dark complexion',
+        'Valmiki, Ramayana, Bala Kanda 1.1.9–11: broad shoulders, long arms, a full chest, limbs in proportion',
+      ],
+    },
   },
   {
     id: 'single.archer',

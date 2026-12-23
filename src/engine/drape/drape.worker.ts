@@ -17,7 +17,7 @@ self.onmessage = (e: MessageEvent<Message>) => {
   }
   try {
     const results = solveDrape(m.req, colliders.get(m.req.bodyKey) ?? null);
-    const transfer = results.flatMap((r) => [...r.chains.map((c) => c.buffer), ...(r.strands ? [r.strands.buffer] : [])]);
+    const transfer = results.flatMap((r) => [...r.chains.map((c) => c.buffer), ...(r.strands ? [r.strands.buffer] : []), ...(r.cloth ? [r.cloth.buffer] : [])]);
     (self as unknown as Worker).postMessage({ seq: m.req.seq, results }, transfer as Transferable[]);
   } catch (err) {
     (self as unknown as Worker).postMessage({ seq: m.req.seq, error: String(err) });

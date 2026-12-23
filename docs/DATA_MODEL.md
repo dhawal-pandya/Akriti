@@ -263,6 +263,7 @@ Switching projection keeps the visible extent at the orbit target.
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
     "face": { "expression": "serene", "amount": 0.6 },   // or null: the face at rest (Roadmap 2, Phase 9)
     "colours": { "eyes": null, "lips": "#c4707c", "lids": "#b8707e", "hands": "#c47080", "feet": "#c47080" },  // or null: all as modelled (Phase 9.5)
+    "garments": [{ "id": "uuid-g", "garmentId": "dhoti-kaccha", "colours": null }],  // Roadmap 2, Phase 10; colours { "base": "#d4a017", "border": null } or null; at most 12; missing means none
     "transform": { "position": [0,0,0], "rotation": [0,30,0], "scale": 1.3 },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
@@ -432,6 +433,31 @@ interface FigureLink {
 
 Both figures must exist in the project; a link to a figure that is removed
 goes with it. The `default([])` keeps v7 files without links valid.
+
+## Garment (bundled data, Roadmap 2, Phase 10)
+
+`src/data/garments/garments.ts`. Lengths in metres on a body about 1.8 m
+tall; levels are measured on the skeleton at rest (a point `t` of the way
+from one joint to another).
+
+```ts
+{
+  id: 'dhoti-kaccha', name: 'Dhoti, kaccha', note: '…',
+  fitted: {
+    top:    { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },  // the waistline; dips this much at the front
+    bottom: { from: 'shin.L', to: 'foot.L', t: 0.28, outerRise: 0.06 },   // the hem; rises this much at the outer leg
+    ease: [[0, 0.034], [0.35, 0.018], [0.7, 0.009], [1, 0.005]],          // [0 = hem … 1 = waist, metres off the skin]
+    folds: { count: 6, depth: 0.014, lean: 1.5 },                         // round each leg, fading towards the waist
+    drape: 40, minEase: 0.005, detail: 2,                                 // smoothing passes, closest to the skin, subdivisions
+  },
+  hanging: [{ kind: 'pleats', pleats: 7, widthTop: 0.08, widthBottom: 0.2, depth: 0.034,
+              bottom: { from: 'shin.L', to: 'foot.L', t: 0.6 }, spacing: 0.024, bend: 0.7 }],
+  look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45 },
+}
+```
+
+A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);
+an unknown id is an error when the scene is built.
 
 ## Pose preset (bundled data)
 

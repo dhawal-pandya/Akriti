@@ -16,7 +16,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
 | 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
-| 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
+| 10 | Clothing engine I: fitted garments and hanging cloth | 🟡 in progress (spike built; waiting for your go or no-go) |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
@@ -221,7 +221,7 @@ Texts and images to start from:
 **Gate:** each piece side by side with its board; you approve it.
 Approved on 23 Dec 2026, with Apasmara planned for Phase 11.
 
-## Phase 10 — Clothing engine I: fitted garments and hanging cloth ⏸
+## Phase 10 — Clothing engine I: fitted garments and hanging cloth 🟡
 
 **Goal:** garments that fit every body and pose without looking silly.
 
@@ -237,7 +237,7 @@ Three tiers:
 
 | Task | Status |
 |------|--------|
-| **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. | ⏸ |
+| **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. Built: the kaccha dhoti (fitted) and its pleat fan (hanging), in the scene *Rama in a dhoti (clothing study)*. Approach in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md). | 🟡 |
 | Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). | ⏸ |
 | Fitted garments on every body type and sculpt | ⏸ |
 | Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish | ⏸ |
@@ -247,6 +247,24 @@ Three tiers:
 
 **Win condition:** the first garments pass the stress bench on both bodies
 and read correctly beside the references.
+
+**Spike, as built (23 Dec 2026):**
+
+- The fitted part is cut from the body's own skin and shaped into cloth
+  that bridges over the muscles instead of showing them (your call after
+  the first look). The waist sits just under the navel, so the navel shows.
+- The pleat fan is simulated and pinned to the dhoti's waist. Seated, it
+  falls between the knees to the floor; kneeling and cross-legged, it lies
+  on the floor.
+- It follows every pose, both bodies, body types and sculpts. A full settle
+  takes about 0.2–0.3 s in the background.
+- Saved with the project and undoable. The garment list is part of the
+  figure in the project file.
+- Still to do after a go: the tuck at the back (kaccha) and the roll at the
+  waist; the fan reads as a flat slab when seen exactly edge-on; a slight V
+  shows at the crotch; edges are paper-thin up close; a hand can pass
+  through the cloth at the hip in some poses; the GLB export loses the gold
+  border; the fitted part is built on the main thread (0.2–0.3 s).
 
 ## Phase 11 — Character kit ⏸
 
@@ -398,7 +416,7 @@ Each piece gets a reference board, sources, and a side-by-side check.
 ### Answered
 
 - Rama's skin: dark with a slight blue undertone, not a bright blue.
-- Rama's head: jata, as a forest dweller in exile; facial hair to be planned.
+- Rama's head: jata, as a forest dweller in exile; facial hair is planned in Phase 11.
 - Ravana's heads: one row of ten (Valmiki's *Dashagriva*, "ten-necked").
 - Open in studio: yes, for every piece on this branch.
 - Gallery door: the top bar.
