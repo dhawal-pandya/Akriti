@@ -8,25 +8,30 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Matrix4, Vector3 } from 'three';
 import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
-import { GARMENT_MAP } from '../../data/garments/garments';
+import { GARMENT_MAP, type PleatsSpec } from '../../data/garments/garments';
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import { fitCollisionModel, placeCapsules } from '../posing/bodyCollision';
 import { buildColliders, extractColliders, gapPosed, poseColliders, pushOutPosed, skinMatrices, type Colliders } from '../drape/bodyColliders';
 import { anchorMatrix, capsuleData } from '../drape/drapeFrames';
 import { FULL } from '../drape/softChain';
 import { solveCloth } from './clothSolve';
-import { buildFitted, coverage, cutLines, type FittedBuild, type Landmarks } from './fitted';
+import { buildFitted, cutLines, landmarks, type FittedBuild, type GarmentBody, type Landmarks } from './fitted';
 import { boundaryLoops, clip, subdivide, surfaceOf, weldKeys, type Surface } from './garmentSurface';
 import { pleatSheet } from './figureGarments';
 
 const DHOTI = GARMENT_MAP.get('dhoti-kaccha')!;
 
-function measure(lab: Lab): { surface: Surface; marks: Landmarks } {
+/** The body as the garment builder takes it (at rest), and its joints. */
+function measure(lab: Lab): { surface: Surface; marks: Landmarks; body: GarmentBody } {
   lab.set({}, [0, 0, 0]);
   lab.root.updateMatrixWorld(true);
   const toRoot = new Matrix4().copy(lab.root.matrixWorld).invert().multiply(lab.body.matrixWorld);
-  const marks: Landmarks = (id) => new Vector3().setFromMatrixPosition(lab.binding.restInRoot.get(id)!).toArray() as [number, number, number];
-  return { surface: surfaceOf(lab.body.geometry, toRoot), marks };
+  const joints: GarmentBody['joints'] = {};
+  for (const [id, m] of lab.binding.restInRoot) joints[id] = new Vector3().setFromMatrixPosition(m).toArray() as [number, number, number];
+  const bones: GarmentBody['bones'] = {};
+  for (const [id, bone] of lab.binding.bones) bones[id] = lab.body.skeleton.bones.indexOf(bone);
+  const surface = surfaceOf(lab.body.geometry, toRoot);
+  return { surface, marks: landmarks(joints), body: { surface, joints, bones, unitsPerMetre: 1 } };
 }
 
 /** Each vertex's distance from its neighbours' average (welded mesh): large where the mesh spikes. */
@@ -73,11 +78,11 @@ describe.each(['ubc-male', 'ubc-female'])('the kaccha dhoti on %s', (body) => {
   let lab: Lab;
   let fit: FittedBuild;
   let marks: Landmarks;
-  let surface: Surface;
+  let garmentBody: GarmentBody;
   beforeAll(async () => {
     lab = await loadLab(body);
-    ({ surface, marks } = measure(lab));
-    fit = buildFitted(surface, DHOTI.fitted, marks, 1);
+    ({ marks, body: garmentBody } = measure(lab));
+    fit = buildFitted(garmentBody, DHOTI.fitted);
   });
 
   it('is cut on clean lines: a waistline, and a hem round each leg', () => {
@@ -85,16 +90,16 @@ describe.each(['ubc-male', 'ubc-female'])('the kaccha dhoti on %s', (body) => {
     expect(fit.topLoop.length).toBeGreaterThan(50);
     expect(fit.hemLoops).toHaveLength(2);
     const s = fit.surface;
-    for (const v of fit.topLoop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.top(s.rest[v * 3]!, s.rest[v * 3 + 2]!))).toBeLessThan(0.0045);
-    for (const loop of fit.hemLoops) for (const v of loop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.bottom(s.rest[v * 3]!))).toBeLessThan(0.0045);
+    for (const v of fit.topLoop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.top!(s.rest[v * 3]!, s.rest[v * 3 + 2]!))).toBeLessThan(0.0045);
+    for (const loop of fit.hemLoops) for (const v of loop) expect(Math.abs(s.rest[v * 3 + 1]! - lines.bottom!(s.rest[v * 3]!))).toBeLessThan(0.0045);
   });
 
   it('sits below the navel at the front and above the knee joint nowhere at the hem', () => {
     const lines = cutLines(DHOTI.fitted, marks);
-    const front = lines.top(0, 0.2);
+    const front = lines.top!(0, 0.2);
     expect(front).toBeGreaterThan(marks('thigh.L')[1] + 0.06);
     expect(front).toBeLessThan(marks('spine2')[1] - 0.05);
-    expect(lines.bottomY).toBeLessThan(marks('shin.L')[1]);
+    expect(lines.bottomY!).toBeLessThan(marks('shin.L')[1]);
   });
 
   it('stays off the skin everywhere, loosest at the hem', () => {
@@ -122,7 +127,7 @@ describe.each(['ubc-male', 'ubc-female'])('the kaccha dhoti on %s', (body) => {
 
   it('builds in well under a second', () => {
     const t0 = performance.now();
-    buildFitted(surface, DHOTI.fitted, marks, 1);
+    buildFitted(garmentBody, DHOTI.fitted);
     expect(performance.now() - t0).toBeLessThan(1500);
   });
 });
@@ -131,10 +136,11 @@ describe('the dhoti follows the sculpts', () => {
   it("carries the body's morphs, moving where the skin under it moves", async () => {
     const { reshape } = await buildShapedLab('ubc-male');
     const lab = reshape({});
-    const { surface, marks } = measure(lab);
-    const fit = buildFitted(surface, DHOTI.fitted, marks, 1);
-    expect(fit.surface.morphPos.length).toBe(surface.morphPos.length);
+    const { surface, body } = measure(lab);
+    const fit = buildFitted(body, DHOTI.fitted);
+    // Only the morphs that move it are kept (the face's are not).
     const moving = fit.surface.morphPos.filter((m) => m.some((v) => Math.abs(v) > 1e-6)).length;
+    expect(moving).toBe(fit.surface.morphPos.length);
     expect(moving).toBeGreaterThan(4);
     expect(moving).toBeLessThan(surface.morphPos.length);
   });
@@ -150,16 +156,16 @@ describe.each(['ubc-male', 'ubc-female'])('the pleat fan on %s', (body) => {
     lab = await loadLab(body);
     const m = measure(lab);
     marks = m.marks;
-    fit = buildFitted(m.surface, DHOTI.fitted, marks, 1);
+    fit = buildFitted(m.body, DHOTI.fitted);
     model = fitCollisionModel(lab);
-    colliders = buildColliders(extractColliders(lab, `${body}#dhoti`, coverage(m.surface, DHOTI.fitted, marks)));
+    colliders = buildColliders(extractColliders(lab, `${body}#dhoti`, fit.cover));
   });
 
   const settle = (pose: string) => {
     const preset = POSE_PRESET_MAP.get(pose)!;
     const data = presetPoseData(preset, body);
     lab.set(data.joints, 'ground');
-    const spec = DHOTI.hanging[0]!;
+    const spec = DHOTI.hanging[0] as PleatsSpec;
     const s = fit.surface;
     let front = -1;
     for (const v of fit.topLoop) if (Math.abs(s.rest[v * 3]!) < 0.03 && (front < 0 || s.rest[v * 3 + 2]! > s.rest[front * 3 + 2]!)) front = v;

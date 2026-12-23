@@ -152,9 +152,18 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
   // Garments (Roadmap 2, Phase 10): fitted parts on the body's skeleton, hanging parts draped.
-  const garments = useMemo(() => (bodyMesh ? new FigureGarments(bodyMesh, binding, (jointId) => parts.resolve({ jointId }), root) : null), [bodyMesh, binding, parts, root]);
-  useEffect(() => () => garments?.dispose(), [garments]);
+  // Built in a worker: when they arrive the figure re-drapes (hair and malas lie on them) and redraws.
   const [garmentsVersion, bumpGarments] = useReducer((n: number) => n + 1, 0);
+  const garmentsBuilt = useRef(() => {});
+  garmentsBuilt.current = () => {
+    bumpGarments();
+    invalidate();
+  };
+  const garments = useMemo(
+    () => (bodyMesh ? new FigureGarments(bodyMesh, binding, (jointId) => parts.resolve({ jointId }), root, model.id, () => garmentsBuilt.current()) : null),
+    [bodyMesh, binding, parts, root, model.id],
+  );
+  useEffect(() => () => garments?.dispose(), [garments]);
   useLayoutEffect(() => {
     if (garments?.sync(garmentList)) bumpGarments();
     invalidate();

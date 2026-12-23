@@ -82,3 +82,13 @@ float akritiZari = 0.0;`,
   m.customProgramCacheKey = () => 'akriti-textile';
   return m;
 }
+
+/** Changes a textile's colours in place (the garment's shape is kept). */
+export function recolour(m: MeshPhysicalMaterial, look: TextileLook): void {
+  const base = new Color(look.base);
+  m.color.copy(base);
+  m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.35));
+  const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color } } | undefined;
+  u?.uZari.value.set(look.border);
+  u?.uLine.value.set(look.line);
+}

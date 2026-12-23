@@ -29,7 +29,10 @@ describe('the garment catalogue (Phase 10)', () => {
     for (const g of GARMENTS) {
       expect(GARMENT_MAP.get(g.id)).toBe(g);
       expect(g.note.length).toBeGreaterThan(30);
-      const levels = [g.fitted.top, g.fitted.bottom, ...g.hanging.map((h) => h.bottom)];
+      const levels = [g.fitted.top, g.fitted.bottom, ...g.hanging.map((h) => (h.kind === 'pleats' ? h.bottom : undefined))].filter((l) => l !== undefined);
+      const spots = [g.fitted.band?.from, g.fitted.band?.to, ...g.hanging.flatMap((h) => (h.kind === 'strip' ? [h.from, h.to, { joint: h.bone ?? 'pelvis' }] : []))].filter((x) => x !== undefined);
+      for (const p of spots) expect(isCanonicalJointId(p.joint), p.joint).toBe(true);
+      for (const j of g.fitted.region ?? []) expect(isCanonicalJointId(j), j).toBe(true);
       for (const l of levels) {
         expect(isCanonicalJointId(l.from), l.from).toBe(true);
         expect(isCanonicalJointId(l.to), l.to).toBe(true);

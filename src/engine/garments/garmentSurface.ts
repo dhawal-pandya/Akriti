@@ -28,6 +28,10 @@ export interface Surface {
   morphIndex: number[];
   /** Triangles. */
   index: Uint32Array;
+  /** How far the layers beneath stand off the skin here (m); carried through cuts like a place. */
+  under: Float32Array;
+  /** The body vertex each vertex is a copy of, or -1 for a vertex made on an edge. */
+  source: Int32Array;
 }
 
 /** Reads the body mesh's surface (`toRoot`: mesh space → root space at rest). */
@@ -60,15 +64,20 @@ export function surfaceOf(geometry: BufferGeometry, toRoot: Matrix4): Surface {
   const morphPos: Float32Array[] = [];
   const morphNrm: Float32Array[] = [];
   const morphIndex: number[] = [];
+  const read = (a: (typeof mp)[number]) => {
+    // Plain float attributes are copied whole; anything else component by component.
+    if (!('isInterleavedBufferAttribute' in a) && a.array instanceof Float32Array && a.itemSize === 3 && !a.normalized) return a.array.slice(0, n * 3);
+    return Float32Array.from({ length: n * 3 }, (_, j) => a.getComponent(Math.floor(j / 3), j % 3));
+  };
   mp.forEach((a, m) => {
-    morphPos.push(Float32Array.from({ length: n * 3 }, (_, j) => a.getComponent(Math.floor(j / 3), j % 3)));
+    morphPos.push(read(a));
     const b = mn[m];
-    morphNrm.push(b ? Float32Array.from({ length: n * 3 }, (_, j) => b.getComponent(Math.floor(j / 3), j % 3)) : new Float32Array(n * 3));
+    morphNrm.push(b ? read(b) : new Float32Array(n * 3));
     morphIndex.push(m);
   });
   const idx = geometry.getIndex();
   const index = idx ? Uint32Array.from({ length: idx.count }, (_, i) => idx.getX(i)) : Uint32Array.from({ length: n }, (_, i) => i);
-  return { n, pos, nrm, rest, bones, weights, morphPos, morphNrm, morphIndex, index };
+  return { n, pos, nrm, rest, bones, weights, morphPos, morphNrm, morphIndex, index, under: new Float32Array(n), source: Int32Array.from({ length: n }, (_, i) => i) };
 }
 
 /** Builds surfaces vertex by vertex, merging new vertices made on the same edge. */
@@ -80,6 +89,8 @@ class SurfaceBuilder {
   weights: number[] = [];
   morphPos: number[][];
   morphNrm: number[][];
+  under: number[] = [];
+  source: number[] = [];
   index: number[] = [];
   private n = 0;
   private readonly edges = new Map<string, number>();
@@ -106,6 +117,8 @@ class SurfaceBuilder {
     }
     s.morphPos.forEach((m, j) => this.morphPos[j]!.push(m[i * 3]!, m[i * 3 + 1]!, m[i * 3 + 2]!));
     s.morphNrm.forEach((m, j) => this.morphNrm[j]!.push(m[i * 3]!, m[i * 3 + 1]!, m[i * 3 + 2]!));
+    this.under.push(s.under[i]!);
+    this.source.push(s.source[i]!);
     this.kept.set(i, this.n);
     return this.n++;
   }
@@ -127,6 +140,8 @@ class SurfaceBuilder {
     this.weights.push(...bw);
     s.morphPos.forEach((m, j) => this.morphPos[j]!.push(lerp(m, 0, 3), lerp(m, 1, 3), lerp(m, 2, 3)));
     s.morphNrm.forEach((m, j) => this.morphNrm[j]!.push(lerp(m, 0, 3), lerp(m, 1, 3), lerp(m, 2, 3)));
+    this.under.push(lerp(s.under, 0, 1));
+    this.source.push(t === 0 ? s.source[a]! : t === 1 ? s.source[b]! : -1);
     this.edges.set(key, this.n);
     return this.n++;
   }
@@ -147,6 +162,8 @@ class SurfaceBuilder {
       morphNrm: this.morphNrm.map((m) => new Float32Array(m)),
       morphIndex: [...this.src.morphIndex],
       index: new Uint32Array(this.index),
+      under: new Float32Array(this.under),
+      source: new Int32Array(this.source),
     };
   }
 }
@@ -176,15 +193,15 @@ const SNAP = 0.004;
 
 /**
  * Keeps the part of the surface where `field` ≥ 0 (`field` is read off each
- * vertex's rest place). Triangles across the line are cut on it, so the edge
+ * vertex's rest place, or its index for fields carried per vertex). Triangles across the line are cut on it, so the edge
  * is a clean line (a hem), not the body's triangle edges. A vertex within
  * `SNAP` of the line counts as on it, so the cut never leaves slivers (their
  * normals are meaningless, and a garment pushed out along them spikes).
  */
-export function clip(s: Surface, field: (x: number, y: number, z: number) => number): Surface {
+export function clip(s: Surface, field: (x: number, y: number, z: number, i: number) => number): Surface {
   const f = new Float64Array(s.n);
   for (let i = 0; i < s.n; i++) {
-    const v = field(s.rest[i * 3]!, s.rest[i * 3 + 1]!, s.rest[i * 3 + 2]!);
+    const v = field(s.rest[i * 3]!, s.rest[i * 3 + 1]!, s.rest[i * 3 + 2]!, i);
     f[i] = Math.abs(v) < SNAP ? 0 : v;
   }
   const out = new SurfaceBuilder(s);

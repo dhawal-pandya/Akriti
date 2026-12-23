@@ -1,19 +1,23 @@
-import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Object3D, SkinnedMesh, Uint16BufferAttribute, Vector3, type Material } from 'three';
-import { GARMENT_MAP, type GarmentDef, type PleatsSpec } from '../../data/garments/garments';
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Object3D, SkinnedMesh, Uint16BufferAttribute, Vector3, type MeshPhysicalMaterial } from 'three';
+import { GARMENT_MAP, type GarmentDef, type PleatsSpec, type StripSpec } from '../../data/garments/garments';
 import type { GarmentInstance } from '../../types/figure';
 import type { JointHandle } from '../rigging/limbRig';
 import type { RigBinding } from '../rigging/rigBinding';
 import type { ClothSpec } from './clothSolve';
-import { buildFitted, coverage, type FittedBuild, type Landmarks } from './fitted';
-import { surfaceOf, type Surface } from './garmentSurface';
-import { GARMENT_ATTRIBUTE, textileMaterial } from './textiles';
+import { landmarks, type FittedBuild, type GarmentBody, type Landmarks, type Spot } from './fitted';
+import { buildGarments, stackKey, type StackItem } from './garmentBuild';
+import { surfaceOf } from './garmentSurface';
+import { GARMENT_ATTRIBUTE, recolour, textileMaterial, type TextileLook } from './textiles';
 
 /**
  * A figure's garments in the scene (Roadmap 2, Phase 10), rebuilt from store
  * data and never the source of truth. Fitted parts are skinned meshes on the
- * body's own skeleton, carrying the body's morphs; hanging parts are cloth
- * sheets on a joint, settled by the drape worker.
+ * body's own skeleton, carrying the body's morphs, built in a worker (and
+ * kept, per body and layers); hanging parts are cloth sheets on a joint,
+ * settled by the drape worker.
  */
+
+type P3 = readonly [number, number, number];
 
 interface Sheet {
   id: string;
@@ -30,41 +34,64 @@ interface Sheet {
 }
 
 interface Built {
+  /** The build's identity (body and the garments beneath), and the colours shown. */
   key: string;
+  colours: string;
   fitted: { mesh: SkinnedMesh; morphIndex: number[] }[];
   sheets: Sheet[];
   cover: Float32Array;
-  material: Material;
+  material: MeshPhysicalMaterial;
 }
+
+const lookOf = (g: GarmentInstance, def: GarmentDef): TextileLook => ({
+  ...def.look,
+  ...(g.colours?.base ? { base: g.colours.base } : {}),
+  ...(g.colours?.border ? { border: g.colours.border } : {}),
+});
 
 export class FigureGarments {
   private readonly built = new Map<string, Built>();
-  private base: Surface | null = null;
+  private body: GarmentBody | null = null;
   private readonly toRoot: Matrix4;
   private readonly marks: Landmarks;
+  private readonly joints: Record<string, P3> = {};
+  /** Counts syncs: a build that arrives after a newer sync (or a dispose) is dropped. */
+  private request = 0;
 
   constructor(
-    private readonly body: SkinnedMesh,
-    binding: RigBinding,
+    private readonly mesh: SkinnedMesh,
+    private readonly binding: RigBinding,
     private readonly resolve: (jointId: string) => JointHandle | null,
     root: Object3D,
+    /** The body model's id: builds are kept per body. */
+    private readonly bodyKey: string,
+    /** Called when garments built in the background are put on. */
+    private readonly onChange: () => void,
   ) {
     root.updateMatrixWorld(true);
-    this.toRoot = new Matrix4().copy(root.matrixWorld).invert().multiply(body.matrixWorld);
-    this.marks = (id) => {
-      const m = binding.restInRoot.get(id);
-      if (!m) throw new Error(`No joint ${id} for a garment`);
+    this.toRoot = new Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
+    for (const [id, m] of binding.restInRoot) {
       const p = new Vector3().setFromMatrixPosition(m);
-      return [p.x, p.y, p.z];
-    };
+      this.joints[id] = [p.x, p.y, p.z];
+    }
+    this.marks = landmarks(this.joints);
   }
 
-  private surface(): Surface {
-    return (this.base ??= surfaceOf(this.body.geometry, this.toRoot));
+  private garmentBody(): GarmentBody {
+    if (this.body) return this.body;
+    const bones: Record<string, number> = {};
+    for (const [id, bone] of this.binding.bones) bones[id] = this.mesh.skeleton.bones.indexOf(bone);
+    const unitsPerMetre = 1 / new Vector3().setFromMatrixScale(this.toRoot).x;
+    return (this.body = { surface: surfaceOf(this.mesh.geometry, this.toRoot), joints: this.joints, bones, unitsPerMetre });
   }
 
-  /** Builds and drops garments to match the figure's list. Returns whether anything changed. */
+  /**
+   * Matches the figure's list: drops what is no longer worn and recolours in
+   * place at once; builds what is new in the background (then `onChange`).
+   * Returns whether anything changed now.
+   */
   sync(garments: readonly GarmentInstance[]): boolean {
+    const req = ++this.request;
     let changed = false;
     const live = new Set(garments.map((g) => g.id));
     for (const [id, b] of this.built)
@@ -73,56 +100,125 @@ export class FigureGarments {
         this.built.delete(id);
         changed = true;
       }
-    for (const g of garments) {
-      const def = GARMENT_MAP.get(g.garmentId);
-      const key = JSON.stringify([g.garmentId, g.colours ?? null]);
-      const had = this.built.get(g.id);
-      if (had?.key === key) continue;
-      if (had) this.drop(had);
-      this.built.delete(g.id);
+    // Layer by layer (then in list order): each garment is built over those beneath it.
+    const stack = garments
+      .map((g, k) => ({ g, def: GARMENT_MAP.get(g.garmentId), k }))
+      .filter((x): x is { g: GarmentInstance; def: GarmentDef; k: number } => !!x.def)
+      .sort((a, b) => a.def.layer - b.def.layer || a.k - b.k);
+    const items: StackItem[] = stack.map((x) => ({ id: x.def.id, spec: x.def.fitted }));
+    const keys = items.map((_, j) => stackKey(this.bodyKey, items, j));
+    stack.forEach((x, j) => {
+      const b = this.built.get(x.g.id);
+      const colours = JSON.stringify(x.g.colours ?? null);
+      if (!b || b.key !== keys[j] || b.colours === colours) return;
+      recolour(b.material, lookOf(x.g, x.def));
+      b.colours = colours;
       changed = true;
-      if (def) this.built.set(g.id, this.build(g, def, key));
-    }
+    });
+    if (stack.some((x, j) => this.built.get(x.g.id)?.key !== keys[j]))
+      buildGarments(this.bodyKey, () => this.garmentBody(), items).then(
+        (builds) => {
+          if (req !== this.request) return;
+          stack.forEach((x, j) => {
+            const had = this.built.get(x.g.id);
+            if (had?.key === keys[j]) return;
+            if (had) this.drop(had);
+            this.built.set(x.g.id, this.build(x.g, x.def, keys[j]!, builds[j]!));
+          });
+          this.syncMorphs();
+          this.onChange();
+        },
+        (err: unknown) => console.error('Garments could not be built', err),
+      );
     if (changed) this.syncMorphs();
     return changed;
   }
 
-  private build(g: GarmentInstance, def: GarmentDef, key: string): Built {
-    const look = { ...def.look, ...(g.colours?.base ? { base: g.colours.base } : {}), ...(g.colours?.border ? { border: g.colours.border } : {}) };
-    const material = textileMaterial(look, `garment:${def.id}`);
-    const units = 1 / new Vector3().setFromMatrixScale(this.toRoot).x;
-    const fit = buildFitted(this.surface(), def.fitted, this.marks, units);
-    const mesh = fittedMesh(fit, this.body, material);
+  private build(g: GarmentInstance, def: GarmentDef, key: string, fit: FittedBuild): Built {
+    const material = textileMaterial(lookOf(g, def), `garment:${def.id}`);
+    const mesh = fittedMesh(fit, this.mesh, material);
     mesh.name = `garment:${g.id}`;
     mesh.userData.garmentId = g.id;
-    this.body.parent?.add(mesh);
-    const sheets = def.hanging.map((h, k) => this.sheet(`garment:${g.id}:${k}`, h, fit, material, mesh));
-    return { key, fitted: [{ mesh, morphIndex: fit.surface.morphIndex }], sheets, cover: coverage(this.surface(), def.fitted, this.marks), material };
+    this.mesh.parent?.add(mesh);
+    const rootOf = this.restInRoot(fit);
+    const sheets = def.hanging.map((h, k) => {
+      const id = `garment:${g.id}:${k}`;
+      return h.kind === 'pleats' ? this.pleats(id, h, fit, rootOf, material, mesh) : this.strip(id, h, fit, rootOf, material, mesh);
+    });
+    return { key, colours: JSON.stringify(g.colours ?? null), fitted: [{ mesh, morphIndex: fit.surface.morphIndex }], sheets, cover: fit.cover, material };
   }
 
-  /** A pleat fan hanging from the front of the fitted waist, carried by the pelvis. */
-  private sheet(id: string, spec: PleatsSpec, fit: FittedBuild, material: Material, fitted: SkinnedMesh): Sheet {
+  /** The garment's vertices and normals at rest in root space (metres). */
+  private restInRoot(fit: FittedBuild): { pos: Float32Array; nrm: Float32Array } {
     const s = fit.surface;
-    // The waist's front centre on the garment (root space at rest).
-    let best = -1;
-    for (const v of fit.topLoop) {
-      const x = s.rest[v * 3]!, z = s.rest[v * 3 + 2]!;
-      if (Math.abs(x) < 0.03 && (best < 0 || z > s.rest[best * 3 + 2]!)) best = v;
+    const pos = new Float32Array(s.n * 3);
+    const nrm = new Float32Array(s.n * 3);
+    const v = new Vector3();
+    for (let i = 0; i < s.n; i++) {
+      v.fromArray(s.pos, i * 3).applyMatrix4(this.toRoot).toArray(pos, i * 3);
+      v.fromArray(s.nrm, i * 3).transformDirection(this.toRoot).toArray(nrm, i * 3);
     }
-    const front = new Vector3(s.pos[best * 3]!, s.pos[best * 3 + 1]!, s.pos[best * 3 + 2]!).applyMatrix4(this.toRoot);
-    const pelvis = new Vector3(...this.marks('pelvis'));
-    const bottomY = this.marks(spec.bottom.from)[1] + (this.marks(spec.bottom.to)[1] - this.marks(spec.bottom.from)[1]) * spec.bottom.t;
-    const top = front.clone().add(new Vector3(0, -0.012, 0.004)).sub(pelvis);
-    const length = Math.max(0.1, front.y - 0.012 - bottomY);
-    const cloth = pleatSheet(spec, [top.x, top.y, top.z], length);
+    return { pos, nrm };
+  }
 
+  /** An anchor on a joint whose axes are the figure's at rest; sheets are built in it (metres from the joint). */
+  private anchorOn(jointId: string, id: string): { anchor: Object3D; origin: Vector3; bone: number } {
     const anchor = new Object3D();
     anchor.name = `garment-anchor:${id}`;
-    const handle = this.resolve('pelvis');
+    const handle = this.resolve(jointId);
     if (handle) {
       handle.bone.add(anchor);
       anchor.quaternion.copy(handle.anchor).invert();
     }
+    return { anchor, origin: new Vector3(...this.marks(jointId)), bone: handle ? this.mesh.skeleton.bones.indexOf(handle.bone) : -1 };
+  }
+
+  /** A pleat fan hanging from the garment's top edge at `angle` round the body, carried by the hips. */
+  private pleats(id: string, spec: PleatsSpec, fit: FittedBuild, at: { pos: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
+    const { anchor, origin, bone } = this.anchorOn('pelvis', id);
+    const a = ((spec.angle ?? 0) * Math.PI) / 180;
+    const out = new Vector3(Math.sin(a), 0, Math.cos(a));
+    const across = new Vector3(Math.cos(a), 0, -Math.sin(a));
+    // The top edge's middle on that side: furthest out, within 3 cm of the line through the body.
+    const side = (v: number) => {
+      const x = at.pos[v * 3]! - origin.x, z = at.pos[v * 3 + 2]! - origin.z;
+      return { out: x * out.x + z * out.z, across: x * across.x + z * across.z };
+    };
+    let best = -1;
+    for (const v of fit.topLoop) {
+      const d = side(v);
+      if (Math.abs(d.across) < 0.03 && (best < 0 || d.out > side(best).out)) best = v;
+    }
+    const front = new Vector3().fromArray(at.pos, best * 3);
+    const bottomY = this.marks(spec.bottom.from)[1] + (this.marks(spec.bottom.to)[1] - this.marks(spec.bottom.from)[1]) * spec.bottom.t;
+    // Tucked in under the waistband, a little out from it.
+    const top = front.clone().add(new Vector3(0, -0.012, 0)).addScaledVector(out, 0.004).sub(origin);
+    const length = Math.max(0.1, front.y - 0.012 - bottomY);
+    const cloth = pleatSheet(spec, [top.x, top.y, top.z], length, spec.angle ?? 0);
+    const sheet = this.sheetMesh(id, anchor, cloth, material);
+    const candidates = fit.topLoop.filter((v) => side(v).out > 0);
+    return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, candidates, at, fitted), stamp: {} };
+  }
+
+  /** An end of cloth hanging from the garment, or a loop pinned at both ends. */
+  private strip(id: string, spec: StripSpec, fit: FittedBuild, at: { pos: Float32Array; nrm: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
+    const { anchor, origin, bone } = this.anchorOn(spec.bone ?? 'pelvis', id);
+    const all = Array.from({ length: fit.surface.n }, (_, i) => i);
+    // Each end: the nearest point of the garment to its place, a little out from the cloth.
+    const end = (s: Spot) => {
+      const p = new Vector3(...this.marks(s.joint)).add(new Vector3(...(s.offset ?? [0, 0, 0])));
+      const v = nearest(at.pos, all, p);
+      const n = new Vector3().fromArray(at.nrm, v * 3);
+      return new Vector3().fromArray(at.pos, v * 3).addScaledVector(n, 0.005).sub(origin);
+    };
+    const from = end(spec.from);
+    const to = spec.to ? end(spec.to) : null;
+    const cloth = stripSheet(spec, [from.x, from.y, from.z], to ? [to.x, to.y, to.z] : null);
+    const sheet = this.sheetMesh(id, anchor, cloth, material);
+    return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, all, at, fitted), stamp: {} };
+  }
+
+  private sheetMesh(id: string, anchor: Object3D, cloth: { spec: ClothSpec; place: Float32Array }, material: MeshPhysicalMaterial): Mesh {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(cloth.spec.rest.slice(), 3));
     geometry.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(cloth.place, 2));
@@ -134,34 +230,27 @@ export class FigureGarments {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     anchor.add(mesh);
-    const bone = handle ? this.body.skeleton.bones.indexOf(handle.bone) : -1;
-    // Each pin hangs from the nearest point of the garment's waist (as it is at rest), at the same offset.
-    const pins = cloth.spec.pins.length;
+    return mesh;
+  }
+
+  /** Each pin hangs from its nearest garment vertex (of `candidates`, as at rest), at the same offset from it. */
+  private pinOn(pinned: Float32Array, origin: Vector3, candidates: number[], at: { pos: Float32Array }, mesh: SkinnedMesh): Sheet['pinOn'] {
+    const pins = pinned.length / 3;
     const vertex = new Int32Array(pins);
     const offset = new Float32Array(pins * 3);
-    const at = new Vector3();
     for (let k = 0; k < pins; k++) {
-      const pin = new Vector3(cloth.pinned[k * 3]!, cloth.pinned[k * 3 + 1]!, cloth.pinned[k * 3 + 2]!).add(pelvis);
-      let near = -1;
-      let nearD = Infinity;
-      for (const v of fit.topLoop) {
-        at.set(s.pos[v * 3]!, s.pos[v * 3 + 1]!, s.pos[v * 3 + 2]!).applyMatrix4(this.toRoot);
-        const d = (at.x - pin.x) ** 2 + (at.z - pin.z) ** 2 * 0.2;
-        if (d < nearD && at.z > pelvis.z) {
-          nearD = d;
-          near = v;
-        }
-      }
-      vertex[k] = near;
-      at.set(s.pos[near * 3]!, s.pos[near * 3 + 1]!, s.pos[near * 3 + 2]!).applyMatrix4(this.toRoot);
-      offset.set([pin.x - at.x, pin.y - at.y, pin.z - at.z], k * 3);
+      const pin = new Vector3().fromArray(pinned, k * 3).add(origin);
+      const v = nearest(at.pos, candidates, pin);
+      if (v < 0) return null;
+      vertex[k] = v;
+      offset.set([pin.x - at.pos[v * 3]!, pin.y - at.pos[v * 3 + 1]!, pin.z - at.pos[v * 3 + 2]!], k * 3);
     }
-    return { id, anchor, mesh, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: near0(vertex) ? null : { mesh: fitted, vertex, offset }, stamp: {} };
+    return { mesh, vertex, offset };
   }
 
   /** The body's morph influences (sculpt, face) copied to the fitted parts. */
   syncMorphs(): void {
-    const from = this.body.morphTargetInfluences;
+    const from = this.mesh.morphTargetInfluences;
     if (!from) return;
     for (const b of this.built.values())
       for (const { mesh, morphIndex } of b.fitted) {
@@ -175,7 +264,7 @@ export class FigureGarments {
   /** How far each body vertex is covered by fitted cloth (m), or null when nothing is worn. */
   cover(): Float32Array | null {
     if (!this.built.size) return null;
-    const out = new Float32Array(this.surface().n);
+    const out = new Float32Array(this.garmentBody().surface.n);
     for (const b of this.built.values()) for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i]!, b.cover[i]!);
     return out;
   }
@@ -194,8 +283,8 @@ export class FigureGarments {
 
   /**
    * Where a sheet's pins are now, in its own frame: on the fitted garment as
-   * posed (skinned here, with its morphs), so the pleats stay tucked in the
-   * waistband whichever way the pelvis and spine turn.
+   * posed (skinned here, with its morphs), so the cloth stays where it is
+   * tucked or tied whichever way the body turns.
    */
   pinsNow(sheet: Sheet): Float32Array {
     const on = sheet.pinOn;
@@ -239,16 +328,30 @@ export class FigureGarments {
     b.material.dispose();
   }
 
+  /** Takes everything off (a later `sync` puts it back: React may unmount and remount the same figure). */
   dispose(): void {
+    this.request++;
     for (const b of this.built.values()) this.drop(b);
     this.built.clear();
   }
 }
 
-const near0 = (vertex: Int32Array) => vertex.some((v) => v < 0);
+/** The nearest of `candidates` (vertex indices into `pos`) to `p`, or -1. */
+function nearest(pos: Float32Array, candidates: readonly number[], p: Vector3): number {
+  let best = -1;
+  let bestD = Infinity;
+  for (const v of candidates) {
+    const d = (pos[v * 3]! - p.x) ** 2 + (pos[v * 3 + 1]! - p.y) ** 2 + (pos[v * 3 + 2]! - p.z) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = v;
+    }
+  }
+  return best;
+}
 
 /** The fitted surface as a skinned mesh on the body's skeleton. */
-function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: Material): SkinnedMesh {
+function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: MeshPhysicalMaterial): SkinnedMesh {
   const s = fit.surface;
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(s.pos, 3));
@@ -285,36 +388,93 @@ function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: Material): Sk
   return mesh;
 }
 
+interface ClothSheet {
+  spec: ClothSpec;
+  pinned: Float32Array;
+  /** Per point: distance from the cloth's free end, and from its side edge (m), for the borders. */
+  place: Float32Array;
+}
+
+/** A tiny deterministic scatter in [0, 1) per index. */
+const scatter = (k: number) => {
+  const x = Math.sin(k * 12.9898 + 4.1414) * 43758.5453;
+  return x - Math.floor(x);
+};
+
 /**
  * A pleat fan: columns folded back and forth (an accordion), gathered at the
- * waist and opening towards the bottom. Every fold keeps one width of cloth;
- * where the fan is narrow the folds stand deeper. Rest shape in the anchor's
- * frame (metres from the pelvis, figure axes).
+ * top and opening towards the bottom, the middle folds standing a little
+ * forward and the folds' ends falling in steps. Every fold keeps one width of
+ * cloth; where the fan is narrow the folds stand deeper. Rest shape in the
+ * anchor's frame (metres from the joint, figure axes), turned to `angle`.
  */
-export function pleatSheet(spec: PleatsSpec, top: [number, number, number], length: number): { spec: ClothSpec; pinned: Float32Array; place: Float32Array } {
+export function pleatSheet(spec: PleatsSpec, top: P3, length: number, angle = 0): ClothSheet {
   const cols = spec.pleats * 2 + 1;
   const rows = Math.max(3, Math.round(length / spec.spacing) + 1);
+  const a = (angle * Math.PI) / 180;
+  const out = [Math.sin(a), 0, Math.cos(a)];
+  const across = [Math.cos(a), 0, -Math.sin(a)];
   const dxBottom = spec.widthBottom / (cols - 1);
   const fold = Math.hypot(dxBottom, spec.depth);
   const rest = new Float32Array(cols * rows * 3);
   const place = new Float32Array(cols * rows * 2);
-  const step = length / (rows - 1);
-  for (let r = 0; r < rows; r++) {
-    const t = r / (rows - 1);
-    const w = spec.widthTop + (spec.widthBottom - spec.widthTop) * Math.pow(t, 0.6);
-    const dx = w / (cols - 1);
-    const deep = Math.sqrt(Math.max(0, fold * fold - dx * dx));
-    for (let c = 0; c < cols; c++) {
+  for (let c = 0; c < cols; c++) {
+    // The fold this column belongs to: its depth and its length vary a little, fold by fold.
+    const f = Math.floor((c + 1) / 2);
+    const short = (spec.stagger ?? 0) * scatter(f);
+    const depthScale = 0.8 + 0.2 * Math.cos(f * 1.7);
+    const reach = length - short;
+    const step = reach / (rows - 1);
+    const middle = 1 - (2 * c / (cols - 1) - 1) ** 2;
+    for (let r = 0; r < rows; r++) {
+      const t = r / (rows - 1);
+      const w = spec.widthTop + (spec.widthBottom - spec.widthTop) * Math.pow(t, 0.6);
+      const dx = w / (cols - 1);
+      const deep = Math.sqrt(Math.max(0, fold * fold - dx * dx)) * depthScale;
+      const lateral = -w / 2 + c * dx;
+      const forward = (c % 2 ? deep : 0) + (spec.bow ?? 0) * middle * Math.min(1, t * 2);
       const i = r * cols + c;
-      rest[i * 3] = top[0] - w / 2 + c * dx;
+      for (let k = 0; k < 3; k++) rest[i * 3 + k] = top[k]! + across[k]! * lateral + out[k]! * forward;
       rest[i * 3 + 1] = top[1] - r * step;
-      rest[i * 3 + 2] = top[2] + (c % 2 ? deep : 0);
       place[i * 2] = (rows - 1 - r) * step;
       place[i * 2 + 1] = c * fold;
     }
   }
   const pins = Array.from({ length: cols }, (_, c) => c);
   const pinned = new Float32Array(cols * 3);
+  pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
+  return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend }, pinned, place };
+}
+
+/**
+ * A strip: hanging straight down from `from` (its top edge across it), or a
+ * loop from `from` to `to`, sagging by its extra length. Rest shape in the
+ * anchor's frame.
+ */
+export function stripSheet(spec: StripSpec, from: P3, to: P3 | null): ClothSheet {
+  const al = Math.hypot(...spec.across) || 1;
+  const across = spec.across.map((v) => v / al);
+  const cols = Math.max(2, Math.round(spec.width / spec.spacing) + 1);
+  const rows = Math.max(3, Math.round(spec.length / spec.spacing) + 1);
+  const rest = new Float32Array(cols * rows * 3);
+  const place = new Float32Array(cols * rows * 2);
+  const chord = to ? Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) : 0;
+  const sag = to ? 0.5 * Math.sqrt(Math.max(0, spec.length ** 2 - chord ** 2)) : 0;
+  for (let r = 0; r < rows; r++) {
+    const t = r / (rows - 1);
+    const w = spec.width + ((spec.widthEnd ?? spec.width) - spec.width) * t;
+    // The strip's middle line: straight down, or a sagging arc between the ends.
+    const centre = to ? [0, 1, 2].map((k) => from[k]! + (to[k]! - from[k]!) * t - (k === 1 ? sag * Math.sin(Math.PI * t) : 0)) : [from[0], from[1] - t * spec.length, from[2]];
+    for (let c = 0; c < cols; c++) {
+      const lateral = (c / (cols - 1) - 0.5) * w;
+      const i = r * cols + c;
+      for (let k = 0; k < 3; k++) rest[i * 3 + k] = centre[k]! + across[k]! * lateral;
+      place[i * 2] = to ? 1 : (1 - t) * spec.length;
+      place[i * 2 + 1] = Math.min(c, cols - 1 - c) * (w / (cols - 1));
+    }
+  }
+  const pins = to ? [...Array.from({ length: cols }, (_, c) => c), ...Array.from({ length: cols }, (_, c) => (rows - 1) * cols + c)] : Array.from({ length: cols }, (_, c) => c);
+  const pinned = new Float32Array(pins.length * 3);
   pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
   return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend }, pinned, place };
 }
