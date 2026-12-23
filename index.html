@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/Akriti/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1a19" />
+    <meta name="description" content="Akriti — a 3D posing and composition studio for human and divine figures." />
+    <title>Akriti</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('akriti.theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/Akriti/assets/index-GDVUloX5.js"></script>
+    <link rel="modulepreload" crossorigin href="/Akriti/assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="/Akriti/assets/react-BqgPmJ7e.js">
+    <link rel="modulepreload" crossorigin href="/Akriti/assets/three-DCH2CZ7_.js">
+    <link rel="stylesheet" crossorigin href="/Akriti/assets/index-CrNgWu4P.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Akriti needs JavaScript to run.</noscript>
+  </body>
+</html>
