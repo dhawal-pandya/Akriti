@@ -258,7 +258,7 @@ and read correctly beside the references.
 | **Face and skin detail from the boards:** tinted eye corners (Rama's coppery, Ravana's red), fangs, scars (Airavata's tusks, the thunderbolt, the discus), sandal-paste designs; each extra head takes the figure's expression | ⏸ |
 | **Ravana's weapons:** Chandrahas (his sword), shakti, pasha (noose), ankusha (goad), mudgar, and more, beside the ones we have | ⏸ |
 | **Rama's kit:** Kodanda bow, quiver on the back, arrows | ⏸ |
-| **Facial hair:** moustaches and beards that fit every face and follow the jaw: trimmed, twirled (Ravana), full and long (rishis, Drona, Bhishma's white beard); colour and length editable. Built like hair (strands or shells), checked on both bodies and on extra heads. | ⏸ |
+| **Facial hair:** moustaches and beards that fit every face and follow the jaw: trimmed, twirled (Ravana), full and long (rishis, Drona, Bhishma's white beard); colour and length editable. Built like hair (strands or shells), checked on both bodies and on extra heads. Its controls go in Body → Face, under the expression (style tiles or None, then colour and length). | ⏸ |
 | **Ravana's ten heads in a row,** each on its own neck: the main head on the body's neck, four on one side and five on the other, the outer ones a little lower and turned outward, so the row sits naturally on the shoulders. Tried in look development against Ellora and effigy references. | ⏸ |
 
 ## Phase 12 — First piece: Rama and Ravana ⏸
