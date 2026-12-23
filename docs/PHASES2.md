@@ -16,7 +16,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
 | 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
-| 10 | Clothing engine I: fitted garments and hanging cloth | 🟡 in progress (spike built; waiting for your go or no-go) |
+| 10 | Clothing engine I: fitted garments and hanging cloth | 🟡 in progress (spike approved; building the engine) |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
@@ -237,7 +237,14 @@ Three tiers:
 
 | Task | Status |
 |------|--------|
-| **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. Built: the kaccha dhoti (fitted) and its pleat fan (hanging), in the scene *Rama in a dhoti (clothing study)*. Approach in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md). | 🟡 |
+| **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. Built: the kaccha dhoti (fitted) and its pleat fan (hanging), in the scene *Rama in a dhoti (clothing study)*. Approach in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md). Approved on 23 Dec 2026. | ✅ |
+| *From the spike:* the fitted part built in the background worker, so changing a garment or body type never freezes the screen | ⏸ |
+| *From the spike:* the waist roll (the cloth folded over at the waistband) and the kaccha tuck at the back (the end passed between the legs and tucked in at the spine) | ⏸ |
+| *From the spike:* pleats with depth: the fan reads as layered folds from every side, not a flat slab when seen edge-on | ⏸ |
+| *From the spike:* no V at the crotch: the cloth spans between the legs as a wrapped cloth does | ⏸ |
+| *From the spike:* cloth with thickness: hems and edges turned over, so they are not paper-thin up close | ⏸ |
+| *From the spike:* hands and arms stay outside the cloth: pose collision and hand contacts count the garment's clearance | ⏸ |
+| *From the spike:* the model export keeps the borders and lines (baked into the exported mesh) | ⏸ |
 | Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). | ⏸ |
 | Fitted garments on every body type and sculpt | ⏸ |
 | Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish | ⏸ |
@@ -260,11 +267,7 @@ and read correctly beside the references.
   takes about 0.2–0.3 s in the background.
 - Saved with the project and undoable. The garment list is part of the
   figure in the project file.
-- Still to do after a go: the tuck at the back (kaccha) and the roll at the
-  waist; the fan reads as a flat slab when seen exactly edge-on; a slight V
-  shows at the crotch; edges are paper-thin up close; a hand can pass
-  through the cloth at the hip in some poses; the GLB export loses the gold
-  border; the fitted part is built on the main thread (0.2–0.3 s).
+- The rough parts it showed are the *From the spike* tasks above.
 
 ## Phase 11 — Character kit ⏸
 

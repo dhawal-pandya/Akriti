@@ -1,6 +1,6 @@
 # ADR 0018: Garments: a fitted part cut from the skin, hanging parts simulated
 
-- **Status:** Proposed (Roadmap 2, Phase 10 spike; awaiting the go or no-go)
+- **Status:** Accepted (Roadmap 2, Phase 10; the spike approved on 23 Dec 2026)
 - **Date:** 2026-12-23
 
 ## Context
