@@ -22,6 +22,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
 | 6.5 | Action poses & starter scenes | ✅ complete | PASS — live | [phase-6.5](phase-reports/phase-6.5.md) |
 | 7 | Export & finishing | ✅ complete | PASS — live | [phase-7](phase-reports/phase-7.md) |
+| — | Post-roadmap review: scenes, first-time use, polish | 🟡 in progress | — | below |
 
 ---
 
@@ -551,3 +552,19 @@ Completed 2026-12-23.
 | Tests + phase report + commit | ✅ 572 unit tests and 88 e2e tests pass (desktop and phone); report in phase-reports/phase-7.md |
 
 **Win condition:** exports are valid; imported projects reproduce the original composition; no required backend; all core workflows work on desktop and mobile; GitHub Pages deployment succeeds.
+
+---
+
+## Post-roadmap review 🟡
+
+Started 2026-12-23, after Phase 7. Every scene is worked through again, and the
+app is used as a first-time user would, to list and fix friction.
+
+| Task | Status |
+|------|--------|
+| **Scene presets load into the open project** instead of starting a new one. One Undo brings back what was there; an untitled project takes the scene's name. Blank scene or New project first, for a separate project. (`?scene=` links still open a new project.) | ✅ tested on laptop and phone |
+| Autosave fix: a camera move during a new project's first save was left "unsaved" until the next edit; it is now written | ✅ unit test |
+| Scene-by-scene pass (every scene from several views) | ✅ **One against two:** the hero now turns to block the raised mace with her trishul held level overhead in both hands (new *Trident block* pose, solved on both bodies), the spear at her back; a three-quarter view. **Victory:** the victor stands clear of the fallen man's raised knee and the whole raised trishul is in view. **Leaping strike, swordsman, shoulder ride:** cameras that keep the raised sword, the blade and the child in frame (checked on laptop and phone). A scene without its own view is framed afresh when it loads. New test: no figure in any scene passes through another (contacts only touch). Thumbnails re-rendered. |
+| First-time-user walkthrough on laptop and phone, and the list of improvements | 🟡 |
+| README brought up to date (all phases, features, live link) | 🟡 |
+

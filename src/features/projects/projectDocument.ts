@@ -115,6 +115,24 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
  * figure instead (new projects). Callers handle history and autosave.
  */
 export function loadIntoStores(doc: ProjectDocument, options: { persisted: boolean; restoreCamera: boolean }): void {
+  loadComposition(doc, options);
+  useProjectStore.setState({
+    id: doc.id,
+    name: doc.name,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    persisted: options.persisted,
+    status: options.persisted ? 'saved' : 'new',
+    statusMessage: null,
+  });
+}
+
+/**
+ * Loads a document's composition (figures, contacts, scene look, camera) into
+ * the stores, leaving the project itself (id, name, dates) as it is: used to
+ * open a project, and to load a starter scene into the current project.
+ */
+export function loadComposition(doc: ProjectDocument, options: { restoreCamera: boolean }): void {
   const [first, ...rest] = doc.figures;
   const active = figureOfDocument(first!);
   cancelPendingContacts();
@@ -152,15 +170,6 @@ export function loadIntoStores(doc: ProjectDocument, options: { persisted: boole
   });
   if (options.restoreCamera) w.requestCamera(doc.camera);
   else w.requestCameraReset();
-  useProjectStore.setState({
-    id: doc.id,
-    name: doc.name,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
-    persisted: options.persisted,
-    status: options.persisted ? 'saved' : 'new',
-    statusMessage: null,
-  });
 }
 
 export function capturePose(): PoseDocument {

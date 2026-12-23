@@ -203,3 +203,33 @@ test('a scene exported as a project opens identically in a fresh browser; a dama
   await expect(page2.getByRole('status').or(page2.getByRole('alert')).filter({ hasText: 'with repairs' }).first()).toContainText(/items? attached to an arm or joint that isn't in the file/);
   await fresh.close();
 });
+
+test('a scene preset loads into the project in hand, as one undo step', async ({ page }) => {
+  await open(page);
+  const name = () => page.getByTestId('top-bar').getAttribute('data-project-name');
+  const held = async () => (JSON.parse((await page.getByTestId('viewport').getAttribute('data-attachments')) ?? '[]') as { assetId: string }[]).map((a) => a.assetId);
+  const preset = async (id: string) => {
+    if (!(await page.getByTestId('library-tab-scene').isVisible())) await page.getByTestId('library-toggle').click();
+    await page.getByTestId('library-tab-scene').click();
+    await page.getByTestId('scene-section-presets').click();
+    await page.getByTestId(`scene-${id}`).click();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  };
+  expect(await name()).toBe('Untitled project');
+  await preset('single.swordsman');
+  // An untitled project takes the scene's name.
+  await expect.poll(name).toBe('Swordsman on guard');
+  await expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 20_000 });
+  await preset('single.archer');
+  await expect.poll(held).toContain('bow-drawn');
+  // Still the same, named project: no new project was made (the list shows the others: none).
+  expect(await name()).toBe('Swordsman on guard');
+  await expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 20_000 });
+  await openSettings(page, 'project');
+  await expect(page.getByTestId('project-name-input')).toHaveValue('Swordsman on guard');
+  await expect(page.getByTestId('project-item')).toHaveCount(0);
+  await page.getByTestId('settings-close').click();
+  // One Undo brings the swordsman back.
+  await page.getByTestId('undo').click();
+  await expect.poll(held).not.toContain('bow-drawn');
+});

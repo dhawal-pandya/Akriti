@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SCENE_TEMPLATES, type SceneKind, type SceneTemplate } from '../../data/scenes/sceneTemplates';
-import { newProjectFromScene } from '../../features/projects/projectService';
+import { loadScene } from '../../features/projects/projectService';
 import { scenesFor } from '../../features/scenes/sceneDocument';
 import { figureLimit } from '../../store/compositionStore';
 import { isNarrow, useWorkspaceStore } from '../../store/workspaceStore';
@@ -39,18 +39,18 @@ function Thumbnail({ scene }: { scene: SceneTemplate }) {
 }
 
 /**
- * Library → Scene → Presets (Phase 6.5): start a new project from a
- * ready-made scene. Opening one builds a fresh copy (the template never
- * changes); the project that was open stays saved. Then the scene being built
- * is shown (on a phone, the viewport). A phone lists only one-figure scenes.
+ * Library → Scene → Presets (Phase 6.5): load a ready-made scene into the
+ * project being worked on, as one undo step. Each load builds a fresh copy
+ * (the template never changes). Then the scene being built is shown (on a
+ * phone, the viewport). A phone lists only one-figure scenes.
  */
 export function ScenePresets() {
   const [busy, setBusy] = useState<string | null>(null);
   const scenes = scenesFor(figureLimit(), SCENE_TEMPLATES);
-  const open = async (id: string) => {
+  const open = (id: string) => {
     setBusy(id);
     try {
-      if (await newProjectFromScene(id)) {
+      if (loadScene(id)) {
         const w = useWorkspaceStore.getState();
         w.setSceneSection('new');
         if (isNarrow()) w.setLibraryOpen(false);
@@ -62,7 +62,7 @@ export function ScenePresets() {
   return (
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="scenes-gallery">
       <p className="text-xs leading-relaxed text-fg-subtle">
-        Start a new project from a ready-made scene. Everything in it stays editable: poses, bodies, items and placement. Your current project stays saved.
+        Load a ready-made scene into this project. Everything in it stays editable: poses, bodies, items and placement. It replaces the figures here; Undo brings them back. For a separate project, start with Blank scene first.
       </p>
       {GROUPS.map((g) => {
         const list = scenes.filter((t) => groupOf(t) === g.id);

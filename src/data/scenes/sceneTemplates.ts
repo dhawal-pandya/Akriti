@@ -101,6 +101,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     kind: 'action',
     figures: [{ name: 'Swordsman', body: 'ubc-male', pose: 'action.sword-guard', hair: 'hair-long', turn: 30 }],
     wind: breeze(-60, 0.35),
+    camera: { position: [-0.45, 1.5, 3.9], target: [-0.1, 1.12, 0] },
   },
   {
     id: 'single.archer',
@@ -117,6 +118,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     kind: 'action',
     figures: [{ name: 'Warrior', body: 'ubc-male', pose: 'action.leaping-strike', hair: 'hair-long', turn: 40 }],
     wind: breeze(-120, 0.25),
+    camera: { position: [1.5, 1.75, 4.6], target: [0, 1.3, 0] },
   },
   {
     id: 'single.trishul',
@@ -218,15 +220,15 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'battle.one-against-two',
     name: 'One against two',
-    description: 'A trishul bearer stands firm between a mace swung overhead and a spear thrust from the other side.',
+    description: 'A trishul bearer turns to block a mace raised overhead, the shaft held level in both hands, while a spear thrusts at her back.',
     kind: 'action',
     figures: [
-      { name: 'Hero', body: 'ubc-female', pose: 'action.two-handed-ready', hair: 'hair-long', worn: ['headband'] },
+      { name: 'Hero', body: 'ubc-female', pose: 'action.staff-block', turn: -95, hair: 'hair-long', worn: ['headband'] },
       { name: 'Mace', body: 'ubc-male', type: 'muscular', pose: 'action.overhead-swing', at: [-1.35, 0, -0.3], turn: 75, hair: 'hair-short' },
       { name: 'Spear', body: 'ubc-male', pose: 'action.thrust', at: [1.45, 0, 0.2], turn: -100, hair: 'hair-wild' },
     ],
     wind: breeze(0, 0.25),
-    camera: { position: [0, 1.5, 5.6], target: [0, 0.95, 0] },
+    camera: { position: [-3.6, 1.9, 4.9], target: [-0.45, 1.2, -0.1] },
   },
   {
     id: 'battle.victory',
@@ -234,12 +236,12 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     description: 'The victor stands with one foot on the fallen foe’s chest, the trishul raised high.',
     kind: 'action',
     figures: [
-      { name: 'Victor', body: 'ubc-male', type: 'athletic', pose: 'action.victory', at: [0.5, 0, 0.5], hair: 'hair-long' },
+      { name: 'Victor', body: 'ubc-male', type: 'athletic', pose: 'action.victory', at: [0.66, 0, 0.47], hair: 'hair-long' },
       { name: 'Fallen', body: 'ubc-male', pose: 'action.fallen', at: [0.55, 0, 0.75], turn: 90 },
     ],
     links: [{ from: 0, reach: { kind: 'sole', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'spine2', dir: [0, 0, 1] } }],
     wind: breeze(-90, 0.3),
-    camera: { position: [1.4, 1.5, 3.8], target: [0.2, 0.75, 0.3] },
+    camera: { position: [2.8, 1.95, 6.2], target: [0.35, 1.35, 0.5] },
   },
 
   // ---- iconography (inspired by; with sources) ------------------------------------------
@@ -426,7 +428,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { from: 0, reach: { kind: 'palm', side: 'L' }, to: 1, goal: { kind: 'skin', joint: 'foot.L', dir: [0.3, 0.2, 1] } },
       { from: 0, reach: { kind: 'palm', side: 'R' }, to: 1, goal: { kind: 'skin', joint: 'foot.R', dir: [-0.3, 0.2, 1] } },
     ],
-    camera: { position: [1.5, 1.7, 3.3], target: [0, 1.12, 0] },
+    camera: { position: [1.9, 1.75, 4.1], target: [0, 1.22, 0] },
   },
   {
     id: 'gentle.back-to-back',

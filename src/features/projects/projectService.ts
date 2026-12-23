@@ -4,14 +4,14 @@ import { projectRepository } from '../../persistence/repositories/projectReposit
 import type { ProjectDocument } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
 import { figureSwap, useCompositionStore } from '../../store/compositionStore';
-import { clearHistory, withoutHistory } from '../../store/historyStore';
+import { asHistoryStep, clearHistory, withoutHistory } from '../../store/historyStore';
 import { showNotice, useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { downloadJson, fileStem } from '../../export/download';
 import { warnAboutMissingAssets } from '../accessories/attachmentActions';
 import { solveOnFigure } from '../posing/contactActions';
 import { applyPoseData } from '../posing/poseActions';
-import { blankProject, capturePose, captureProject, createId, loadIntoStores, nowIso } from './projectDocument';
+import { blankProject, capturePose, captureProject, createId, loadComposition, loadIntoStores, nowIso } from './projectDocument';
 import { SCENE_TEMPLATE_MAP } from '../../data/scenes/sceneTemplates';
 import { sceneDocument } from '../scenes/sceneDocument';
 
@@ -85,8 +85,15 @@ export function saveNow(): Promise<void> {
       // Only report "saved" if nothing changed while writing.
       const stillCurrent = useProjectStore.getState().id === doc.id;
       if (stillCurrent) {
-        useProjectStore.setState({ persisted: true, status: contentDirty || cameraDirty ? 'unsaved' : 'saved', statusMessage: null });
+        const pending = contentDirty || cameraDirty;
+        useProjectStore.setState({ persisted: true, status: pending ? 'unsaved' : 'saved', statusMessage: null });
         rememberLast(doc.id);
+        // A change that arrived mid-write (e.g. the camera settling during a
+        // project's first save, which markDirty skips) still needs writing.
+        if (pending) {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => void saveNow(), AUTOSAVE_MS);
+        }
       }
       await refreshProjectList();
     } catch (e) {
@@ -200,9 +207,11 @@ export async function newProject(): Promise<void> {
 }
 
 /**
- * Starts a new project from a starter scene (Phase 6.5). The scene is built
- * afresh from its template, so editing it never changes the template; it is
- * saved as the user's own project straight away.
+ * Starts a new project from a starter scene (Phase 6.5), for `?scene=` links:
+ * following a link never replaces the work in hand. The scene is built afresh
+ * from its template, so editing it never changes the template; it is saved
+ * as the user's own project straight away. (The Presets gallery loads a scene
+ * into the current project instead: `loadScene`.)
  */
 export async function newProjectFromScene(sceneId: string): Promise<boolean> {
   const template = SCENE_TEMPLATE_MAP.get(sceneId);
@@ -220,6 +229,35 @@ export async function newProjectFromScene(sceneId: string): Promise<boolean> {
   }
   openDocument(doc, { persisted: false, restoreCamera: !!template.camera });
   markDirty(true);
+  return true;
+}
+
+/**
+ * Loads a starter scene into the project being worked on, replacing its
+ * figures, contacts and scene, as one undo step (Undo brings the previous
+ * figures back). The project keeps its id; an untitled one takes the scene's
+ * name. The contacts are made once the figures load, amending the same step.
+ */
+export function loadScene(sceneId: string): boolean {
+  const template = SCENE_TEMPLATE_MAP.get(sceneId);
+  if (!template) {
+    showNotice('error', 'That starter scene does not exist.');
+    return false;
+  }
+  let doc: ProjectDocument;
+  try {
+    doc = sceneDocument(template);
+  } catch (e) {
+    showNotice('error', `Couldn't load the scene. ${errorMessage(e)}`);
+    return false;
+  }
+  asHistoryStep(() => loadComposition(doc, { restoreCamera: !!template.camera }));
+  // A scene without its own view is framed afresh, never left where the last one was.
+  if (!template.camera) useWorkspaceStore.getState().requestCameraReset();
+  if (useProjectStore.getState().name === blankProject().name) renameProject(template.name);
+  markDirty(true);
+  warnAboutMissingAssets();
+  showNotice('info', `Loaded “${template.name}” into this project. Undo brings back what was there.`);
   return true;
 }
 

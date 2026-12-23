@@ -80,7 +80,8 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - removing a contact and undo;
   - iconographic sources;
   - the hand picker;
-  - Settings → Project → *Start from a scene…*;
+  - Settings → Project → *Load a scene…*;
+  - a preset loads into the open project, one Undo brings the old one back;
   - phone: one-figure presets only, and the sheet steps aside.
 - Scene thumbnails: `npm run thumbs:scenes` with the dev server running.
 

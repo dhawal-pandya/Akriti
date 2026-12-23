@@ -11,6 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { Group } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SCENE_TEMPLATES, type SceneTemplate } from '../../data/scenes/sceneTemplates';
+import { fitCollisionModel, placeCapsules, segmentClosest, type Capsule, type CollisionModel } from '../../engine/posing/bodyCollision';
 import { LINK_TOLERANCE, linkError, measureGoal, solveLink } from '../../engine/posing/figureLinks';
 import { projectDocumentSchema, type ProjectDocument } from '../../persistence/schemas';
 import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
@@ -19,6 +20,14 @@ import { plainPose } from '../posing/poseOps';
 import { sceneDocument, scenesFor } from './sceneDocument';
 
 type FigureDoc = ProjectDocument['figures'][0];
+
+/**
+ * How far two figures' body capsules may overlap. Capsules are rounder than
+ * flesh, so touching parts (a palm on a head, arms round a back, a foot on a
+ * chest) overlap their cores by a few centimetres; a limb through a body
+ * overlaps by 10 cm or more.
+ */
+const FIGURE_OVERLAP_MAX = 0.06;
 
 describe('starter scenes', () => {
   it('have unique ids, poses that exist, and two to three figures at most', () => {
@@ -115,6 +124,41 @@ describe('starter scenes', () => {
       }
     };
 
+    /** The scene as it opens: every contact made in turn (memoised: the overlap check reuses it). */
+    const solved = new Map<string, Promise<ProjectDocument>>();
+    const solveScene = (t: SceneTemplate) => {
+      let p = solved.get(t.id);
+      if (!p) {
+        p = (async () => {
+          const doc = sceneDocument(t);
+          const byId = new Map(doc.figures.map((f) => [f.id, f]));
+          for (const link of doc.scene.links) {
+            const B = byId.get(link.to)!;
+            const labB = await labFor(B);
+            place(labB, B);
+            let goal;
+            try {
+              goal = measureGoal(labB, B.pose.joints, B.pose.hips, B.attachments, link.goal);
+            } finally {
+              unplace(labB);
+            }
+            if (!goal) continue;
+            const A = byId.get(link.from)!;
+            const lab = await labFor(A);
+            place(lab, A);
+            try {
+              A.pose.joints = plainPose(solveLink(lab, A.pose.joints, A.pose.hips, A.attachments, link.reach, goal, { limits: true, gap: link.gap }).joints);
+            } finally {
+              unplace(lab);
+            }
+          }
+          return doc;
+        })();
+        solved.set(t.id, p);
+      }
+      return p;
+    };
+
     const report: string[] = [];
     for (const t of SCENE_TEMPLATES.filter((s: SceneTemplate) => s.links?.length)) {
       it(t.id, { timeout: 300_000 }, async () => {
@@ -160,6 +204,53 @@ describe('starter scenes', () => {
           if (process.env.AKRITI_SCENE_REPORT) writeFileSync(process.env.AKRITI_SCENE_REPORT, report.join('\n') + '\n');
           expect(d, `${A.name}'s ${link.reach.kind} reaches its goal`).toBeLessThanOrEqual(LINK_TOLERANCE * 1.5);
         }
+      });
+    }
+
+    // Figures do not pass through each other (contacts touch; nothing crosses).
+    const models = new Map<string, CollisionModel>();
+    const overlapReport: string[] = [];
+    for (const t of SCENE_TEMPLATES.filter((s: SceneTemplate) => s.figures.length > 1)) {
+      it(`${t.id}: no figure passes through another`, { timeout: 300_000 }, async () => {
+        const doc = await solveScene(t);
+        const placed: { name: string; caps: Capsule[] }[] = [];
+        for (const f of doc.figures) {
+          const lab = await labFor(f);
+          const key = `${f.bodyModelId}:${JSON.stringify(f.shape?.values ?? null)}`;
+          if (!models.has(key)) {
+            lab.set({}, 'ground');
+            models.set(key, fitCollisionModel(lab));
+          }
+          place(lab, f);
+          try {
+            lab.set(f.pose.joints, f.pose.hips);
+            const toWorld = lab.figureToWorld();
+            // Base body only: extra arms are not mounted on the lab.
+            const caps = placeCapsules(models.get(key)!, (_g, j) => (lab.binding.bones.has(j) ? lab.boneMatrix(j) : null));
+            const s = f.transform.scale ?? 1;
+            for (const c of caps) {
+              c.a.applyMatrix4(toWorld);
+              c.b.applyMatrix4(toWorld);
+              c.r *= s;
+              c.rb *= s;
+            }
+            placed.push({ name: f.name, caps });
+          } finally {
+            unplace(lab);
+          }
+        }
+        let worst = { pair: '', depth: 0 };
+        for (let i = 0; i < placed.length; i++)
+          for (let j = i + 1; j < placed.length; j++)
+            for (const x of placed[i]!.caps)
+              for (const y of placed[j]!.caps) {
+                const c = segmentClosest(x.a, x.b, y.a, y.b);
+                const depth = x.r + (x.rb - x.r) * c.s + y.r + (y.rb - y.r) * c.t - c.d;
+                if (depth > worst.depth) worst = { pair: `${placed[i]!.name}/${x.part} × ${placed[j]!.name}/${y.part}`, depth };
+              }
+        overlapReport.push(`${t.id}: ${worst.pair || '—'} ${(worst.depth * 1000).toFixed(0)}mm`);
+        if (process.env.AKRITI_OVERLAP_REPORT) writeFileSync(process.env.AKRITI_OVERLAP_REPORT, overlapReport.join('\n') + '\n');
+        expect(worst.depth, worst.pair).toBeLessThanOrEqual(FIGURE_OVERLAP_MAX);
       });
     }
   });

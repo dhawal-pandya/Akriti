@@ -107,10 +107,11 @@ Scene have rounded sub-tabs, like the pose categories (Phase 6.2, Scene in 6.5).
 
 - **Scene → Presets** (6.5): ready-made scenes to start a project from, as
   thumbnails grouped One figure / Action / Together / Iconography, with an
-  *About the iconographic scenes* note naming their sources. A tap opens an
-  editable copy as a new project (the current one stays saved), switches to
+  *About the iconographic scenes* note naming their sources. A tap loads an
+  editable copy into the open project (one Undo brings back what was there;
+  New project first keeps them apart), switches to
   *New scene* and, on a phone, lowers the sheet so the scene is in view. A
-  phone lists only one-figure scenes. Settings → Project → *Start from a
+  phone lists only one-figure scenes. Settings → Project → *Load a
   scene…* opens this tab.
 
 - **Scene → New scene** (Phase 6; sub-tab in 6.5): *Blank scene* (a new

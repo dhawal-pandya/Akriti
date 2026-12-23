@@ -270,8 +270,10 @@ See [ADR 0015](decisions/0015-figure-links-and-starter-scenes.md).
   - `data/scenes/sceneTemplates.ts` holds the templates.
   - `features/scenes/sceneDocument.ts` builds a fresh project document from a
     template.
-  - `newProjectFromScene` opens it as the user's own project; `?scene=<id>`
-    links do the same once.
+  - `loadScene` loads it into the open project as one undo step (figures,
+    contacts, scene look, camera; an untitled project takes the scene's
+    name). `newProjectFromScene` opens it as a new project, for `?scene=<id>`
+    links.
   - The gallery is Library → Scene → Presets (beside New scene); a phone lists one-figure scenes
     only.
 - **Hand picker.** Adding a held item asks which hand. `holdInHand` puts down

@@ -86,6 +86,22 @@ describe('project lifecycle', () => {
     expect(undo()).toBe(false);
   });
 
+  it('a camera move during a new project\'s first save is written afterwards, not left unsaved', async () => {
+    setJointAxis('forearm.L', 'y', 40);
+    const first = saveNow();
+    // Wait until the write is in flight; the project is not yet persisted.
+    while (useProjectStore.getState().status !== 'saving') await Promise.resolve();
+    expect(useProjectStore.getState().persisted).toBe(false);
+    useWorkspaceStore.getState().setCamera({ position: [3, 1, 2], target: [0, 1, 0] });
+    await first;
+    expect(useProjectStore.getState().status).toBe('unsaved');
+    // No further edits and no explicit save: autosave alone must finish the job.
+    for (let i = 0; i < 20 && useProjectStore.getState().status !== 'saved'; i++) await new Promise((r) => setTimeout(r, AUTOSAVE_MS / 4));
+    expect(useProjectStore.getState().status).toBe('saved');
+    const stored = await projectRepository.get(useProjectStore.getState().id);
+    expect(stored?.camera).toMatchObject({ position: [3, 1, 2], target: [0, 1, 0] });
+  });
+
   it('names, lists and reopens projects', async () => {
     renameProject('  Nataraja study  ');
     await saveNow();

@@ -157,7 +157,7 @@ test('on a phone the gallery lists one-figure scenes', async ({ page, isMobile }
   expect(await heldIn(page, 'hand.L')).toEqual(['bow-drawn']);
 });
 
-test('Settings → Project → Start from a scene opens the scene presets in the library', async ({ page }) => {
+test('Settings → Project → Load a scene opens the scene presets in the library', async ({ page }) => {
   await open(page);
   await openSettings(page, 'project');
   await page.getByTestId('start-from-scene').click();

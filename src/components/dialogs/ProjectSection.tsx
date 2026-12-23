@@ -92,8 +92,8 @@ export function ProjectSection({ onClose }: { onClose: () => void }) {
             >
               New project
             </Button>
-            <Button data-testid="start-from-scene" title="Start a new project from a ready-made scene" onClick={() => useWorkspaceStore.getState().showScenePresets()}>
-              Start from a scene…
+            <Button data-testid="start-from-scene" title="Load a ready-made scene into this project" onClick={() => useWorkspaceStore.getState().showScenePresets()}>
+              Load a scene…
             </Button>
             <Button
               data-testid="import-project"

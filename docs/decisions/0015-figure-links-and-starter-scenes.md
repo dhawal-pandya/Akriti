@@ -27,9 +27,11 @@ template it came from.
 4. **Weapons share a `strike` point**, so a duel survives swapping a sword
    for a mace.
 5. **Templates name things** (pose presets, catalogue items, body types).
-   They are turned into a fresh project with new ids on every open. No
+   They are turned into a fresh document with new ids on every open. No
    finished project is stored, so templates adapt as bodies and items
-   improve.
+   improve. From the library a scene loads into the open project as one
+   undo step (amended after Phase 7: users expected the figures to swap, not
+   a new project to appear); a `?scene=` link opens it as a new project.
 6. **Iconographic scenes say what they are inspired by** and name their
    sources. They are never presented as canonical.
 
