@@ -275,7 +275,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { from: 0, reach: ITEM_STRIKE('R'), to: 1, goal: { kind: 'skin', joint: 'spine3', dir: [0, 0, 1] } },
     ],
     wind: breeze(-90, 0.35),
-    camera: { position: [-3.1, 1.6, 2.4], target: [0.1, 0.9, 0.5] },
+    camera: { position: [-3.35, 1.75, 2.55], target: [0.1, 1.0, 0.5] },
   },
   {
     id: 'deity.nataraja-group',

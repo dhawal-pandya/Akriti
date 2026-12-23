@@ -51,7 +51,8 @@ export function part(geometry: BufferGeometry, material: Material, position: [nu
 
 export const group = (...children: Object3D[]) => {
   const g = new Group();
-  g.add(...children);
+  // add() with nothing logs an error in three.js; builders often start empty.
+  if (children.length) g.add(...children);
   return g;
 };
 

@@ -15,6 +15,7 @@ and the live site stay as they are until then. The deploy runs only from
 | — | Planning (this document, open questions below) | ✅ complete (one question open, needed by Phase 12) |
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ⏸ not started |
+| 9.5 | Canon pass: the gallery pieces checked against their texts | ⏸ not started |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
@@ -154,6 +155,14 @@ straight to the piece), then *Open in studio* and edit the copy.
 **Win condition:** links work under the subpath; a piece downloads only when
 visited; the gallery works on a phone; the studio is not slower to load.
 
+**After review:**
+
+| Fix | Status |
+|-----|--------|
+| The chakra spins *on* the raised forefinger: the finger is its axle, the fingertip seated in a deeper hub (it used to balance on its rim, facing out, and looked as if it floated). Durga's chakra arm raised so the wheel clears the trishul and the crown. Also on `main`. | ✅ |
+| An audit hook measuring the clearance between two items (`itemGap`), for checks like this one | ✅ |
+| Durga's cover framed with room above the raised weapons; the piece republished | ✅ |
+
 ## Phase 9 — Look development ⏸
 
 **Goal:** figures that look alive, before clothes go on them.
@@ -169,6 +178,43 @@ visited; the gallery works on a phone; the studio is not slower to load.
 
 **Gate:** renders side by side with the references; you approve the look
 before Phase 10.
+
+## Phase 9.5 — Canon pass: the gallery pieces checked against their texts ⏸
+
+**Goal:** each piece already in the gallery follows a documented
+description, limb by limb, not only an impression of it. Done after Phase 9
+so each piece is republished once, with the new look and the corrections.
+
+Each piece gets a reference board (see *Reference boards*). It holds the
+passages that describe the form, open-access photographs of the best-known
+images, and a checklist: which hand is where, in which hasta, holding what,
+the legs, the head, the turn of the body, the proportions. Then the poses are
+corrected against the checklist and the piece republished, with the
+checklist's sources on its page.
+
+Texts and images to start from:
+
+- **Agamas and shilpa texts** (Kamika, Amshumadbheda, *Shilparatna* and
+  others) as gathered and translated in T. A. Gopinatha Rao, *Elements of
+  Hindu Iconography* (1914–16, public domain), with their proportion
+  systems (*tala-mana*).
+- **Ananda Coomaraswamy**, *The Dance of Shiva* (1918, public domain).
+- **Bronzes and reliefs in open-access collections**, measured from
+  photographs:
+  - Chola Natarajas (the Metropolitan Museum, the Rijksmuseum, LACMA,
+    Cleveland);
+  - the Mamallapuram and Ellora Mahishasuramardini reliefs.
+
+| Task | Status |
+|------|--------|
+| **Nataraja:** the front hands. The front left in *gaja-hasta* (also *danda-hasta*): swung across the body, the hand hanging loose, the fingers pointing down towards the raised left foot (ours points too high and out). The front right in *abhaya*, held forward from the body at about shoulder height (ours sits too close in). | ⏸ |
+| **Nataraja:** the rest checked against the board: damaru and fire in the back hands; the supporting leg bent on Apasmara, the raised leg swung across; the head level and serene; flying locks. | ⏸ |
+| **Nataraja with Shivakami:** Nataraja as above. Shivakami (Sivakami) checked against her own description: her stance, which hand holds the flower, and the hanging hand. | ⏸ |
+| **Durga Mahishasuramardini:** the number of arms and what each hand holds, against the texts that describe this form (Devi Mahatmya for the story; the iconographic texts for the hands), and the Mamallapuram relief; Mahisha's form. | ⏸ |
+| A check per piece that keeps the corrections from regressing: each hand's hasta, the direction it points, the held item (tests, as for the scene presets) | ⏸ |
+| Republish the three pieces; sources and checklists on their pages | ⏸ |
+
+**Gate:** each piece side by side with its board; you approve it.
 
 ## Phase 10 — Clothing engine I: fitted garments and hanging cloth ⏸
 

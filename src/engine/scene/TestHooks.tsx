@@ -12,6 +12,7 @@ import { HAIR_FALLS } from '../../data/assets/hairFalls.data';
 import { SKULL_FITS } from '../../data/assets/skullFits.data';
 import { drapeStats } from '../drape/drapeScheduler';
 import { measuredFits } from '../../data/assets/measuredFits';
+import { minGap, surfaceSamples } from './itemGap';
 
 export interface AkritiE2EHooks {
   /** Client (CSS pixel) coordinates of a joint, or null if unknown/behind camera. */
@@ -22,6 +23,8 @@ export interface AkritiE2EHooks {
   jointWorld: (id: string) => [number, number, number] | null;
   /** World position of an item's object (attached or free in the scene), or null when it is not in the scene. */
   attachmentWorld: (id: string) => [number, number, number] | null;
+  /** The clearance between two items' surfaces (metres; 0 when they touch or cross), or null when either is not in the scene. */
+  itemGap: (a: string, b: string) => number | null;
   /** Client coordinates of an attachment's object. */
   projectAttachment: (id: string) => { x: number; y: number } | null;
   /** Ids of the extra-arm rigs currently in the scene, and whether each is shown. */
@@ -81,7 +84,18 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       const free = sceneObjectNodes.get(id);
       return free?.parent ? free.getWorldPosition(new Vector3()) : null;
     };
+    const itemObject = (id: string) => {
+      const item = parts.items.get(id);
+      if (item?.anchor.parent) return item.object;
+      const free = sceneObjectNodes.get(id);
+      return free?.parent ? free : null;
+    };
     window.__akritiE2E = {
+      itemGap: (a, b) => {
+        const oa = itemObject(a);
+        const ob = itemObject(b);
+        return oa && ob ? minGap(surfaceSamples(oa), surfaceSamples(ob)) : null;
+      },
       projectWorld: (p) => toClient(new Vector3(...p)),
       renderStats: () => ({ frames: gl.info.render.frame, triangles: gl.info.render.triangles, calls: gl.info.render.calls }),
       cameraInfo: () => ({ orthographic: (camera as { isOrthographicCamera?: boolean }).isOrthographicCamera === true, zoom: camera.zoom }),
