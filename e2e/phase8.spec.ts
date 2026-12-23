@@ -49,7 +49,7 @@ test('a piece has its own address with its own preview, and walks round in 3D on
   expect((await page.request.get('./gallery/durga-mahishasuramardini/share.jpg')).ok()).toBe(true);
 
   await expect(page.getByTestId('piece-story')).toContainText('Devi Mahatmya');
-  await expect(page.getByTestId('piece-sources').locator('li')).toHaveCount(4);
+  await expect(page.getByTestId('piece-sources').locator('li')).toHaveCount(5);
   await expect(page.getByTestId('piece-note')).toContainText('not a canonical depiction');
 
   await page.getByTestId('view-3d').click();

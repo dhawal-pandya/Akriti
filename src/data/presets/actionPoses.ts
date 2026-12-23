@@ -36,6 +36,8 @@ export interface ArmTarget {
   itemFace?: Vec3;
   /** Which way the palm faces (empty hands). */
   palm?: Vec3;
+  /** Which way the fingers point (empty hands, with `palm`): turns the hand about its palm, e.g. Abhaya's fingers up. */
+  fingers?: Vec3;
   /** Wrist flex (+) or extension (−) to hold, in degrees: a drooping or bent-back hand. */
   flex?: number;
 }
@@ -77,6 +79,8 @@ export interface ActionSpec {
   body: Pose;
   /** Shape of empty hands. Default fist. */
   emptyHands?: 'fist' | 'relaxed' | 'flat';
+  /** A hasta (`hastas.ts` id) for an empty hand, in place of `emptyHands`: e.g. Katakamukha holding a flower. */
+  hastas?: Partial<Record<Side, string>>;
   /** Hips offset X and Z (m); the height is measured. */
   hips?: [number, number];
   /** Airborne: the lowest point this far above the floor (m). */
@@ -874,28 +878,78 @@ export const ACTION_SPECS: ActionSpec[] = [
     grip: 'none',
     emptyHands: 'flat',
     body: {
-      pelvis: r({ y: -10, z: -6 }),
-      spine1: r({ y: 4, z: 4 }),
-      spine2: r({ y: 4, z: 5 }),
-      spine3: r({ z: 3 }),
+      // The sway and twist of Cleveland 1930.331 (solved on both bodies, in torso lengths): the hips
+      // pushed out to the left a quarter of a torso past the standing foot and turned, the left hip
+      // forward; the spine turns back so the chest faces the front and leans back over the foot; the
+      // head tilted to the right, about 15° off upright.
+      pelvis: r({ y: -36, z: -20 }),
+      spine1: r({ y: 11, z: 4 }),
+      spine2: r({ y: 11, z: 5 }),
+      spine3: r({ y: 11, z: 3 }),
       neck: r({ y: 2, z: -6 }),
-      head: r({ z: -6 }),
-      // Standing leg: bent and turned out, the foot under the body (solved against the bronze's proportions).
-      'thigh.R': r({ x: 34, y: 40, z: 22 }),
+      head: r({ z: -4 }),
+      // Standing leg: bent and turned out, carrying the shifted hips back over the foot.
+      'thigh.R': r({ x: 48, y: 40, z: 35 }),
       'shin.R': r({ x: 64 }),
       'foot.R': r({ x: -24 }),
-      // Raised leg: lifted to the hip, turned out so it swings across; the foot hangs beside the standing knee.
-      'thigh.L': r({ x: 100, y: 40, z: -15 }),
-      'shin.L': r({ x: 92 }),
-      'foot.L': r({ x: 30 }),
+      // Raised leg (measured off the bronze, relative to the shoulders): the thigh lifted level and swung
+      // across, the knee in front of the right hip; the shin carries on down and out, the foot past the
+      // standing leg at the height of its knee. Not higher: the Agamas call that Bhujanga-lalita, a
+      // different dance (Gopinatha Rao, vol. 2, p. 227).
+      'thigh.L': r({ x: 89, y: 31, z: -19 }),
+      'shin.L': r({ x: 36 }),
+      // The foot pointed, the toes down and out.
+      'foot.L': r({ x: 55 }),
     },
     arms: [
-      // Abhaya: forearm up, palm to the front, beside the shoulder.
-      { side: 'R', toward: [-0.4, -0.15, 0.75], reach: 0.6, elbow: [-0.7, -1, -0.2], palm: [0, 0.15, 1], flex: -25 },
-      // Gaja hasta: across the chest, the hand drooping towards the raised foot.
-      { side: 'L', toward: [-0.55, -0.6, 0.6], reach: 0.88, palm: [0.2, -0.5, -0.8], flex: 60 },
+      // Abhaya (measured off the bronze's side view): held well out in front of the shoulder, the wrist a
+      // little below and outside it, the forearm rising, the hand bent back so the palm faces the front
+      // with the fingers up.
+      { side: 'R', toward: [-0.36, -0.26, 0.89], reach: 0.74, elbow: [-0.4, -1, -0.1], palm: [0.05, 0.15, 1], fingers: [-0.15, 1, -0.15], flex: -40 },
+      // Gaja hasta (danda hasta): the arm almost straight, swung across and well out in front of the body;
+      // the hand hangs from the wrist like an elephant's trunk, the palm to the body, pointing down to
+      // the raised foot.
+      { side: 'L', toward: [-0.77, -0.33, 0.55], reach: 0.95, palm: [0.74, -0.51, -0.43], fingers: [-0.39, -0.84, 0.36], flex: 45 },
     ],
     contacts: flat('R'),
+  },
+  {
+    id: 'deity.shivakami',
+    category: 'deity',
+    name: 'Shivakami (Uma) standing',
+    description: 'Uma as Shivakami, the consort on Nataraja’s left: standing in tribhanga, the right leg planted and the left a little bent, the hip out to the right, the body leaning back to the left and the head tilted to the right; the right hand raised before the breast in Katakamukha, as if holding a flower; the left arm hanging loose beside the thigh (lola hasta).',
+    note: 'After the Sritatva-nidhi as given by T. A. Gopinatha Rao (Elements of Hindu Iconography, vol. 2, p. 121): three bends, the right leg planted, the left slightly bent, a flower in the right hand. The arms are measured from Standing Parvati, the Metropolitan Museum of Art, 57.51.3 (Chola, c. first quarter of the 10th century), which stands the other way about. An approximation for reference, not a canonical depiction.',
+    holds: [],
+    grip: 'none',
+    emptyHands: 'relaxed',
+    hastas: { R: 'katakamukha' },
+    body: {
+      // The three bends: the hips out to the right over the planted right foot, the body back to the
+      // left, the head to the right.
+      pelvis: r({ z: 7 }),
+      spine1: r({ z: 3 }),
+      spine2: r({ z: 3 }),
+      spine3: r({ z: 2 }),
+      neck: r({ y: 6, z: -12 }),
+      head: r({ z: -9 }),
+      // Standing on the right leg, planted firmly; the left a little bent beside it, the foot flat and
+      // turned out.
+      // (Limb angles mirror side for side with the same values; only the centre joints above flip.)
+      'thigh.R': r({ x: 1, y: 8, z: -9 }),
+      'shin.R': r({ x: -5 }),
+      'foot.R': r({ x: 5, y: 7 }),
+      'thigh.L': r({ x: 10, y: 12, z: 12 }),
+      'shin.L': r({ x: 14 }),
+      'foot.L': r({ x: -4, y: 10 }),
+    },
+    arms: [
+      // Katakamukha before the right breast: the upper arm down by the side, the forearm rising steeply
+      // forward, the palm to the front and the fingers up, curled as if holding a flower.
+      { side: 'R', toward: [-0.16, -0.73, 0.68], reach: 0.41, elbow: [-0.2, -1, -0.4], palm: [0.3, -0.2, 0.93], fingers: [-0.15, 0.95, 0.27], flex: -30 },
+      // Lola hasta: the arm hanging nearly straight, a little out from the hip, the hand loose.
+      { side: 'L', toward: [0.26, -0.97, 0.03], reach: 0.95, palm: [-0.9, 0, -0.3] },
+    ],
+    contacts: flat('R', 'L'),
   },
   {
     id: 'deity.durga-slaying',

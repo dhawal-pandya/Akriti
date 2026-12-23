@@ -106,6 +106,16 @@ const ITEM_STRIKE = (side: Side): LinkReach => ({ kind: 'item', side, point: 'st
  */
 const BEHIND = (k = 0): LimbAttach => ({ parentJoint: 'spine3', offset: [-0.01, 0.01, -0.035 - 0.012 * k], rotation: [0, 0, 0], scale: 1 });
 
+/**
+ * Nataraja's back arms, as on the Cleveland bronze (1930.331): out to the sides, the elbows a little
+ * below the shoulders, the forearms rising outward; the damaru and the flame at about chin height.
+ * Solved in the app to the bronze's elbow and hand positions, measured in torso lengths.
+ */
+const NATARAJA_BACK_ARMS = [
+  { side: 'R', attach: BEHIND(), pose: { 'upperArm.R': { x: -76.7, y: 0.5, z: -6.6 }, 'forearm.R': { x: -90, y: 74.7, z: 0 }, 'hand.R': { x: 45, y: -30, z: -40 } }, item: 'damaru' },
+  { side: 'L', attach: BEHIND(), pose: { 'upperArm.L': { x: -69.7, y: -11.7, z: -23.5 }, 'forearm.L': { x: -90, y: 51, z: 0 }, 'hand.L': { x: 0, y: 35, z: -40 } }, item: 'agni' },
+] satisfies SceneArm[];
+
 export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'single.swordsman',
@@ -160,16 +170,20 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         name: 'Nataraja',
         body: 'ubc-male',
         pose: 'deity.nataraja',
+        // The head and the standing foot on the ring's centre line, as on the bronzes (the sway puts the
+        // pelvis to his left of it).
+        at: [0.13, 0, 0],
         hair: 'hair-jata',
         worn: ['crescent-moon'],
-        arms: [
-          { side: 'R', attach: BEHIND(), pose: { 'upperArm.R': { x: -74.5, y: -16.2, z: -10.6 }, 'forearm.R': { x: -90, y: 89.8, z: 0 }, 'hand.R': { x: 45, y: -30, z: -70 } }, item: 'damaru' },
-          { side: 'L', attach: BEHIND(), pose: { 'upperArm.L': { x: -89, y: -9.6, z: -1.8 }, 'forearm.L': { x: -90, y: 89.8, z: 0 }, 'hand.L': { x: 32.9, y: 35, z: -70 } }, item: 'agni' },
-        ],
+        // The bronzes' calm face over the dance: eyes lowered, a faint smile.
+        face: { expression: 'serene', amount: 0.5 },
+        arms: NATARAJA_BACK_ARMS,
       },
     ],
     objects: [{ assetId: 'prabha', at: [0, 1.05, -0.2] }],
     wind: breeze(90, 0.45),
+    // Cast in bronze, as the Chola Natarajas are: the figure, its hair, the damaru, the flame and the ring.
+    finish: 'bronze',
   },
 
   // ---- action: two and three figures ----------------------------------------------------
@@ -301,14 +315,16 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         name: 'Nataraja',
         body: 'ubc-male',
         pose: 'deity.nataraja',
+        // The head and the standing foot on the ring's centre line, as on the bronzes (the sway puts the
+        // pelvis to his left of it).
+        at: [0.13, 0, 0],
         hair: 'hair-jata',
         worn: ['crescent-moon'],
-        arms: [
-          { side: 'R', attach: BEHIND(), pose: { 'upperArm.R': { x: -74.5, y: -16.2, z: -10.6 }, 'forearm.R': { x: -90, y: 89.8, z: 0 }, 'hand.R': { x: 45, y: -30, z: -70 } }, item: 'damaru' },
-          { side: 'L', attach: BEHIND(), pose: { 'upperArm.L': { x: -89, y: -9.6, z: -1.8 }, 'forearm.L': { x: -90, y: 89.8, z: 0 }, 'hand.L': { x: 32.9, y: 35, z: -70 } }, item: 'agni' },
-        ],
+        // The bronzes' calm face over the dance: eyes lowered, a faint smile.
+        face: { expression: 'serene', amount: 0.5 },
+        arms: NATARAJA_BACK_ARMS,
       },
-      { name: 'Shivakami', body: 'ubc-female', pose: 'dance.tribhanga', at: [1.15, 0, 0.15], turn: -15, scale: 0.9, hair: 'hair-bun', worn: ['karanda-mukuta'] },
+      { name: 'Shivakami', body: 'ubc-female', pose: 'deity.shivakami', at: [1.15, 0, 0.15], turn: -15, scale: 0.9, hair: 'hair-bun', worn: ['karanda-mukuta'], face: { expression: 'serene', amount: 0.5 } },
       { name: 'Devotee', body: 'ubc-male', pose: 'together.kneel-anjali', at: [-1.05, 0, 0.7], turn: 50, hair: 'hair-short' },
     ],
     objects: [{ assetId: 'prabha', at: [0, 1.05, -0.2] }],

@@ -456,7 +456,8 @@ interface ActionSpec {
   body: Pose;                                      // torso, head, legs as angles
   emptyHands?: 'fist' | 'relaxed' | 'flat';
   hips?: [x, z]; airborne?: number;
-  arms: { side; toward: Vec3; reach: number; elbow?: Vec3; item?: Vec3; itemFace?: Vec3; palm?: Vec3 }[];
+  arms: { side; toward: Vec3; reach: number; elbow?: Vec3; item?: Vec3; itemFace?: Vec3; palm?: Vec3; fingers?: Vec3; flex?: number }[];
+  hastas?: { L?: string; R?: string };   // a hasta (hastas.ts id) for an empty hand, e.g. Katakamukha (Phase 9.5)
   anchors?: { reach: LinkReach; goal: LinkGoal; gap? }[];   // within the figure: a nock at the cheek
   second?: { side; on: { side; at: Vec3 }; elbow? }[];      // a second hand on the other hand's item
   contacts?: Contact[];                                      // planted feet, knees down, palms together

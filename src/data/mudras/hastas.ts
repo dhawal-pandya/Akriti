@@ -144,6 +144,12 @@ const SPECS: HastaSpec[] = [
   { id: 'trishula', name: 'Trishula', sanskrit: 'triśūla · त्रिशूल', shape: TRISHULA, description: 'Trident: index, middle and ring fingers extended and apart, the thumb holding down the bent little finger.', uses: 'the bilva leaf, the three gods, the number three, Shiva’s trident' },
 ];
 
+/** A hasta's hand shape (the body's own where it has one), or undefined for an unknown id. */
+export function hastaShape(id: string, body?: string): HandShape | undefined {
+  const h = SPECS.find((s) => s.id === id);
+  return h && ((body ? h.bodies?.[body]?.shape : undefined) ?? h.shape);
+}
+
 /** The hastas as library entries; `presentation` raises the hand palm forward, the way hastas are shown and learned. */
 export function hastaDefinitions(presentation: ArmPlacement): MudraDefinition[] {
   return SPECS.map((h) => ({

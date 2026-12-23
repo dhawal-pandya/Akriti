@@ -22,7 +22,8 @@ import { BODY_MODELS } from '../models/bodyModels';
 import { ASSET_MAP } from '../assets/catalogue';
 import { ACTION_SPECS, type ActionSpec } from './actionPoses';
 import { ACTION_POSE_DATA } from './actionPoses.data';
-import { fist, flatHand, holdingHand, relaxedHand } from './handShapes';
+import { fist, flatHand, holdingHand, relaxedHand, shapeOnSide } from './handShapes';
+import { hastaShape } from '../mudras/hastas';
 
 const WRITE = process.env.AKRITI_WRITE_POSES === '1';
 const ONLY = process.env.AKRITI_POSES?.split(',').filter(Boolean);
@@ -33,7 +34,17 @@ export function handsOf(spec: ActionSpec, body: string): Pose {
   const gripped = spec.holds.filter((h) => (ASSET_MAP.get(h.assetId)?.hold ?? 'grip') === 'grip');
   const holding = new Set([...gripped.map((h) => h.side), ...(spec.second ?? []).map((h) => h.side)]);
   const empty = { fist, relaxed: relaxedHand, flat: flatHand }[spec.emptyHands ?? 'fist'];
-  return Object.assign({}, ...(['L', 'R'] as const).map((s) => (holding.has(s) ? holdingHand(s, body) : empty(s))));
+  return Object.assign(
+    {},
+    ...(['L', 'R'] as const).map((s) => {
+      if (holding.has(s)) return holdingHand(s, body);
+      const hasta = spec.hastas?.[s];
+      if (!hasta) return empty(s);
+      const shape = hastaShape(hasta, body);
+      if (!shape) throw new Error(`${spec.id}: no hasta ${hasta}`);
+      return shapeOnSide(shape, s);
+    }),
+  );
 }
 
 function solve(spec: ActionSpec, body: string, lab: Awaited<ReturnType<typeof loadLab>>): { joints: Pose; hips: Vec3 } {

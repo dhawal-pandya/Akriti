@@ -24,6 +24,16 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 - `src/features/figures/bodyColours.test.ts`: swatches, normalising,
   Shyama's colours, undo, per-figure colours and duplicates, save and load,
   rejected values, scenes.
+- `src/data/gallery/canon.test.ts` (both real bodies): the gallery pieces
+  keep the canon pass. Nataraja: the damaru and the flame behind, the
+  crescent moon, the jata, the smiling face; *abhaya* to the front with the
+  middle fingertip at the throat line; *gaja hasta* across the body and
+  hanging; the raised leg across, its foot no higher than the standing knee.
+  Shivakami: on Nataraja's left, *Katakamukha* in the right hand, the right
+  leg planted. Durga: eight arms, every item one of the gods' gifts, the
+  trident in the main right hand; Mahisha with sword and shield.
+- `actionPoses.generate.test.ts` now also checks a solved hand's finger
+  direction (`fingers`) and an empty hand's hasta.
 - `e2e/phase95.spec.ts` (desktop): lips, eyes and soles from Body → Face on
   a figure with extra arms, saved, undoable, reset; Shyama brings its
   colours in one undo step.

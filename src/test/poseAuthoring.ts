@@ -126,7 +126,11 @@ function armProblem(probe: BodyProbe, pose: Pose, hips: Vec3, t: ArmTarget, item
       const m = itemMatrix(probe, item)!;
       if (t.item) angle = Math.max(angle, new Vector3(0, 1, 0).transformDirection(m).angleTo(v3(t.item)));
       if (t.itemFace) angle = Math.max(angle, new Vector3(0, 0, 1).transformDirection(m).angleTo(v3(t.itemFace)));
-    } else if (t.palm) angle = probe.palm(t.side).normal.angleTo(v3(t.palm));
+    } else if (t.palm) {
+      const palm = probe.palm(t.side);
+      angle = palm.normal.angleTo(v3(t.palm));
+      if (t.fingers) angle = Math.max(angle, palm.fingers.angleTo(v3(t.fingers)));
+    }
     const elbow = t.elbow ? elbowDirection(probe, t.side).angleTo(v3(t.elbow)) : 0;
     return { position: wrist.distanceTo(target), angle, elbow };
   };
