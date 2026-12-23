@@ -1,0 +1,329 @@
+# Akriti — Roadmap 2: the Gallery, clothing and creatures
+
+At-a-glance status of the second roadmap. The first roadmap (Phases 0–7)
+is in [`PHASES.md`](PHASES.md).
+
+**Branch:** all of this is built on the `gallery` branch. If it works out, it
+is merged into `main` and goes live; if not, the branch is dropped. `main`
+and the live site stay as they are until then. The deploy runs only from
+`main`.
+
+**Legend:** ✅ complete · 🟡 in progress · ⏸ not started · ⛔ blocked
+
+| # | Phase | Status |
+|---|-------|--------|
+| — | Planning (this document, open questions below) | 🟡 in progress |
+| 8 | Gallery shell and shareable pieces | ⏸ not started |
+| 9 | Look development: lifelike skin, gold, light; reference boards | ⏸ not started |
+| 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
+| 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
+| 12 | First piece: Rama and Ravana | ⏸ not started |
+| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
+| 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
+| 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
+| 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
+| 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
+| Later | Clothes and creatures as studio features | ⏸ not started |
+
+---
+
+## The idea: a pandal
+
+A gallery piece is staged like a Durga Puja pandal. The figures, garments,
+ornaments, props, stage and light are arranged once, then **frozen** for
+everyone to see. Each piece has its own address, so it can be shared:
+`https://dhawal-pandya.github.io/Akriti/gallery/<piece>/`.
+
+A visitor can look at the image, read the story and its sources, walk around
+the piece in 3D, and open an editable copy in the studio.
+
+## Decisions so far
+
+- **Look.** The iconography of Chola bronzes and temple stone (proportions,
+  stances, the ornament vocabulary, the cut of garments), rendered as
+  lifelike as we can make it: skin, cloth that falls, gold that shines. Full
+  garments are accepted, so real cloth simulation is in scope.
+- **Clothes are for gallery pieces first.** They are not a studio feature yet,
+  but the data model is built so the studio can get a Clothes tab later.
+- **Animals are in the roadmap.** The main and most repeated ones come first,
+  then all the way through to Ganga's makara. Their colours, placement and
+  size can be changed, like garments.
+- **First piece: Rama and Ravana.** It tests most of the new work at once.
+- **Every piece has its own shareable link.**
+- **Excluded:** Draupadi's disrobing.
+- **Assets are built in-house** (the existing rule). Animals are gated on
+  this: see Phase 14.
+
+## How a piece is made and shown
+
+1. **Authored as data,** like the starter scenes: figures, garments,
+   ornaments, props, stage, lights, camera, and the story and its sources.
+2. **Published by a build step.** The engine runs once in a headless browser,
+   settles cloth and hair at high quality, and writes:
+   - `piece.glb`: the frozen piece, compressed;
+   - `piece.webp`: the cover and share image;
+   - `piece.json`: the project, for *Open in studio*.
+3. **Shown by a light viewer.** Each piece gets a static page with its own
+   title, description and preview image, so a link shared in a chat app
+   shows a picture. The 3D view loads only when asked.
+
+What this gives us:
+
+- Phones never run cloth simulation in the gallery; they show baked geometry.
+- The studio's limit of three figures does not apply to the gallery. A baked
+  piece can hold a crowd.
+- The studio does not get heavier. Each piece is its own download, fetched
+  only when someone visits it.
+
+## Size and loading (to workshop)
+
+Today the whole site is 3.8 MB:
+
+- three.js 1.0 MB;
+- the app 556 KB;
+- each body model about 0.8 MB;
+- scene thumbnails 164 KB.
+
+Proposals:
+
+- The gallery index loads images only.
+- Each piece is a separate, compressed file, fetched on visit. The
+  decompressor is loaded only by the viewer.
+- Textile borders and motifs are drawn in code, not shipped as images. When
+  a piece is published, they may be baked into compressed textures.
+- Garment and creature code is split into chunks that load only when used,
+  when they reach the studio.
+- Budgets, to be measured: gallery index under 1 MB, a piece under 8 MB on
+  first view.
+- Optional: an offline cache, so a visited piece opens again without the
+  network.
+
+## Reference boards
+
+Every subject gets a board in `docs/references/<subject>.md` before it is
+built. A board holds:
+
+- the texts it follows;
+- images from open-access collections or in the public domain (for example
+  the Metropolitan Museum's open-access bronzes, and Raja Ravi Varma's
+  paintings), stored or linked;
+- what we take from each;
+- our renders beside them as work goes on.
+
+Copyrighted works (comics, television serials) are linked or described,
+never copied into the repository.
+
+First boards: Rama; Ravana; the dhoti worn kaccha-style; the uttariya;
+kirita-mukuta; makara-kundala; keyura and kankana; yajnopavita; Rama's bow
+(Kodanda) and quiver; Ravana's weapons.
+
+---
+
+## Phase 8 — Gallery shell and shareable pieces ⏸
+
+**Goal:** a gallery that works end to end with the pieces we already have.
+
+| Task | Status |
+|------|--------|
+| Gallery page: a grid of pieces (image, title, episode, source line) | ⏸ |
+| Piece page: image, story, sources, *inspired by* note; *View in 3D*, *Open in studio*, *Share* | ⏸ |
+| A static page per piece with its own title, description and preview image (made at build time, works under `/Akriti/`) | ⏸ |
+| Publish step: headless render → `piece.glb`, `piece.webp`, `piece.json` | ⏸ |
+| Viewer: the baked piece in 3D, loaded on demand; orbit within limits; light fixed by the piece | ⏸ |
+| Move Nataraja (single and with attendants) and Durga Mahishasuramardini from the scene presets into the gallery | ⏸ |
+| A way into the gallery from the studio, and back | ⏸ |
+| Tests and phase report | ⏸ |
+
+**Happy path:** open `/Akriti/gallery/`, choose Durga Mahishasuramardini,
+walk around it in 3D, copy its link and open it in a new browser (it opens
+straight to the piece), then *Open in studio* and edit the copy.
+
+**Win condition:** links work under the subpath; a piece downloads only when
+visited; the gallery works on a phone; the studio is not slower to load.
+
+## Phase 9 — Look development ⏸
+
+**Goal:** figures that look alive, before clothes go on them.
+
+| Task | Status |
+|------|--------|
+| Reference boards for Rama and Ravana | ⏸ |
+| A *pandal* light set: warm key, rim and fill, with reflections for gold | ⏸ |
+| Skin: richer shading (a soft, light-through look), fine detail; tones including Rama's (see open questions) | ⏸ |
+| Metals and stones: gold, bronze, silver, set stones | ⏸ |
+| Faces: more detail than the base model has; expressions as face shapes (serene, fierce, smiling) | ⏸ |
+| An optional bronze or stone finish for a whole piece (a *murti* look) | ⏸ |
+
+**Gate:** renders side by side with the references; you approve the look
+before Phase 10.
+
+## Phase 10 — Clothing engine I: fitted garments and hanging cloth ⏸
+
+**Goal:** garments that fit every body and pose without looking silly.
+
+Three tiers:
+
+- **Fitted** (this phase): the garment is grown from the body's own
+  surface, pushed out and reshaped. It bends with the skeleton like the
+  skin, so it fits every body type and slider.
+- **Hanging** (this phase): loose parts pinned to a fitted garment and
+  settled by a cloth simulation. It extends what already drapes hair and
+  malas, on the same body-collision shapes, in a background worker.
+- **Full drape:** Phase 13.
+
+| Task | Status |
+|------|--------|
+| **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. | ⏸ |
+| Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). | ⏸ |
+| Fitted garments on every body type and sculpt | ⏸ |
+| Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish | ⏸ |
+| Textiles drawn in code: zari borders, buti motifs, silk and cotton | ⏸ |
+| Stress bench: each garment × each body × hard poses (cross-legged, lunge, leap, kneel), rendered to a contact sheet, with an automatic clipping score | ⏸ |
+| First garments: Rama's orange dhoti (kaccha-style, pleated fan in front), uttariya; Ravana's dhoti and sash; a girdle (kati-bandha) | ⏸ |
+
+**Win condition:** the first garments pass the stress bench on both bodies
+and read correctly beside the references.
+
+## Phase 11 — Character kit ⏸
+
+**Goal:** what Ravana needs, built to be reused.
+
+| Task | Status |
+|------|--------|
+| **Many heads:** extra heads mounted like extra arms, each with its own turn, crown and earrings; layouts (one row, tiers). Ravana 10; later Brahma 4, Kartikeya 6, Dattatreya 3. | ⏸ |
+| **More arms:** the limit is 16 extra; Ravana needs 18. Raise it with performance checks. | ⏸ |
+| **Giants:** Ravana taller than a man. Figure scale already allows 0.25–4×; check proportions, contacts, hair and cloth at that size. | ⏸ |
+| **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura | ⏸ |
+| **Ravana's weapons:** Chandrahas (his sword), shakti, pasha (noose), ankusha (goad), mudgar, and more, beside the ones we have | ⏸ |
+| **Rama's kit:** Kodanda bow, quiver on the back, arrows | ⏸ |
+
+## Phase 12 — First piece: Rama and Ravana ⏸
+
+**Goal:** the first new gallery piece, published.
+
+**Composition (draft):**
+
+- **Rama:** the bow drawn to the ear, the arrow aimed at Ravana's navel; an
+  orange dhoti and uttariya, a quiver on his back.
+- **Ravana:** about 1.35 × Rama's height, facing Rama squarely. Two hands on
+  his hips; the other eighteen spread round him with weapons. Ten crowned
+  heads, extravagant jewellery.
+- **Stage:** a simple plinth and backdrop until Phase 15.
+
+**Sources:**
+
+- Tulsidas, *Ramcharitmanas*, Lanka Kand. Vibhishana tells Rama that
+  Ravana's life rests in the nectar in his navel. Rama draws the bow to his
+  ear and looses thirty-one arrows: one dries the navel, the others strike
+  the heads and arms. This is the moment shown.
+- Valmiki, *Ramayana*, Yuddha Kanda, tells it differently: Rama, on Indra's
+  chariot driven by Matali, kills Ravana with the Brahmastra, which pierces
+  his heart. The piece's note says which telling it follows.
+- For Ravana's many arms in sculpture: the Ravananugraha panels (Ravana
+  shaking Kailasa) at Ellora. For the row of heads: Dussehra effigies.
+
+**Win condition:** published at `/gallery/rama-ravana/`; compared side by
+side with the references; reads well on a phone.
+
+## Phase 13 — Clothing engine II: full drape ⏸
+
+| Task | Status |
+|------|--------|
+| Full cloth simulation for skirts and long drapes: the nivi saree (pleats and pallu), lehenga, ankle-length dhoti, uttariya in the wind | ⏸ |
+| Women's garments for the pieces: Sita, Draupadi, Kunti, Mandodari | ⏸ |
+| Animal skins worn: tiger skin (Shiva), deer skin (ascetics), elephant hide (Gajasurasamhara) | ⏸ |
+| Bark cloth (valkala) for the years of exile | ⏸ |
+
+## Phase 14 — Creature kit I: the main vahanas ⏸
+
+**Approach:**
+
+- One four-legged rig, given each species' proportions, with modular heads
+  and hide, fur and markings drawn in code.
+- Posed like figures: legs, neck, tail.
+- Colour, placement and size editable.
+- Trappings (caparisons) for horses and elephants, made like garments.
+
+| Task | Status |
+|------|--------|
+| **Horse spike first.** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow CC0 rigged animal bases (a change to the in-house rule). | ⏸ |
+| Horse: chariots (Rama's, Arjuna's, Surya's seven) | ⏸ |
+| Lion: Durga's; completes Mahishasuramardini | ⏸ |
+| Bull: Nandi | ⏸ |
+| Elephant: Airavata, Gajalakshmi | ⏸ |
+
+## Phase 15 — Staging and props ⏸
+
+| Task | Status |
+|------|--------|
+| Stage: a plinth; a pandal-style arched backdrop (chalchitra); sets for the Lanka battlefield, a forest, Kurukshetra, a river bank; sky | ⏸ |
+| Props: chariot (ratha), throne (simhasana), lotus pedestal (padmapitha), bed of arrows, Shiva's bow (Pinaka), the Dronagiri mountain, padukas, a boat, lamps | ⏸ |
+| Pieces with more figures (five and more, baked) | ⏸ |
+
+## Phase 16 — Creature kit II ⏸
+
+| Task | Status |
+|------|--------|
+| Birds: Garuda (a human figure with wings and a beak), hamsa, peacock, vulture (Jatayu), owl | ⏸ |
+| Serpents: Shesha (many-hooded), Vasuki, Kaliya, Shiva's snakes; on a chain rig, reusing the strand simulation | ⏸ |
+| Others: mouse, cow (Kamadhenu), deer (the golden deer), buffalo (Mahisha, Yama's), tiger, tortoise (Yamuna), fish (Matsya) | ⏸ |
+| Ganga's makara: built from kit parts (a crocodile's body, an elephant's trunk, a fish's tail) | ⏸ |
+| Animal heads on human bodies, from the many-heads kit: Ganesha, Narasimha, Hanuman, Hayagriva, Varaha, Garuda | ⏸ |
+
+## Phase 17 — Gallery series ⏸
+
+Each piece gets a reference board, sources, and a side-by-side check.
+
+- **Ramayana:**
+  - Rama breaks Shiva's bow;
+  - Bharata receives the padukas;
+  - Shabari's berries;
+  - Kevat;
+  - Hanuman at Rama's feet;
+  - Hanuman with Dronagiri;
+  - Jatayu against Ravana;
+  - the golden deer;
+  - Ram darbar.
+- **Mahabharata:**
+  - the Gita on the chariot;
+  - Bhishma on the bed of arrows;
+  - Bhima against Duryodhana;
+  - Ekalavya;
+  - Karna gives away his armour;
+  - Arjuna's aim at Draupadi's swayamvara.
+
+## Later
+
+- A Clothes tab in the studio.
+- Creatures in the studio.
+- Code that loads only when used, as these reach the studio.
+
+---
+
+## Risks
+
+- **Faces and the base body set the ceiling for "lifelike".** The bundled
+  models are clean but simple; Phase 9 tests how far in-house detail goes.
+- **Cloth on phones.** This is avoided in the gallery by baking; it comes
+  back when clothes reach the studio.
+- **Lifelike animals built in code** are the hardest art problem here, so
+  the horse spike is a gate.
+- **Download size.** Kept in check by per-piece files and budgets.
+- **Cultural accuracy.** Tellings differ. Every piece names its texts, says
+  it is *inspired by*, and never claims to be canonical.
+- **Scope.** This is large. Building the Rama and Ravana piece end to end
+  first keeps every part tested against a real use.
+
+## Open questions
+
+1. **Rama's skin:** dark (shyama), blue as in painting, or another tone?
+2. **Rama's head:** a crown (kirita), as in popular art, or matted hair
+   (jata), as Valmiki describes the exile?
+3. **Ravana's heads:** one row of ten with the main head among them, or
+   tiers?
+4. **Ravana's colours:** for his dhoti and sash (red and gold, black, other)?
+5. **Open in studio for clothed pieces:** garments would show but not yet be
+   editable. Offer it, or hide it until the Clothes tab exists?
+6. **The gallery's door from the studio:** a button in the top bar, in the
+   library, or in Settings?
+7. **Back up the branch on GitHub?** A branch push does not deploy.

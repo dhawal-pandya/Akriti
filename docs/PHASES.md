@@ -6,6 +6,8 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 
 **Legend:** ✅ complete · 🟡 in progress · ⏸ not started · ⛔ blocked
 
+**Roadmap 2** (the Gallery, clothing and creatures; on the `gallery` branch) is in [`PHASES2.md`](PHASES2.md).
+
 | # | Phase | Status | Win condition | Report |
 |---|-------|--------|---------------|--------|
 | 0 | Foundation & technical validation | ✅ complete | PASS — live at [dhawal-pandya.github.io/Akriti](https://dhawal-pandya.github.io/Akriti/) | [phase-0](phase-reports/phase-0.md) |
