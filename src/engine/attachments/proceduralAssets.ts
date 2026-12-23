@@ -117,7 +117,8 @@ const BUILDERS: Record<string, () => Group> = {
   chakra: () => {
     const g = group(
       part(new TorusGeometry(0.085, 0.01, 10, 40), ASSET_MATERIALS.gold),
-      part(new CylinderGeometry(0.02, 0.02, 0.016, 20), ASSET_MATERIALS.gold, [0, 0, 0], [Math.PI / 2, 0, 0]),
+      // The nave: deep enough that the fingertip it spins on sits in it.
+      part(new CylinderGeometry(0.02, 0.02, 0.032, 24), ASSET_MATERIALS.gold, [0, 0, 0], [Math.PI / 2, 0, 0]),
     );
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
