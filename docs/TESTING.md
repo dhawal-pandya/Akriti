@@ -10,6 +10,37 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 8 coverage (Roadmap 2: gallery)
+
+- `src/data/gallery/pieces.test.ts`: piece ids are address-safe and unique;
+  each piece is staged from a template that names it, shares its credit and
+  is left out of the presets; every piece is published (all files, a valid
+  view, a meshopt-compressed GLB under 8 MB).
+- `src/gallery/route.test.ts`: addresses under `/` and `/Akriti/`; index,
+  piece, missing piece, not found; links to pieces, files and the studio.
+- `vite/galleryPages.test.ts`: a piece's page carries its own title,
+  description and preview image (absolute with an origin), escapes text, and
+  replaces only the gallery's tags; the 404 page is not indexed.
+- `src/gallery/GalleryApp.test.tsx`: the index lists every piece; a piece
+  shows its story, note and sources, opens in the studio with its scene, and
+  waits for *View in 3D*; a missing piece says so.
+- `e2e/phase8.spec.ts` (desktop and phone, built under `/akriti/`):
+  - the gallery lists every piece with its image, without loading three.js;
+  - a piece's own page has its preview tags before any script runs, its
+    story and sources, and its 3D view loads;
+  - *Open in studio* gives a three-figure editable copy as a new project;
+  - the studio's *Gallery* link and the gallery's *Studio* link;
+  - unknown addresses get a 404 status and say what is missing;
+  - *Share* copies the link where there is no share sheet.
+
+## Manual happy path (Phase 8)
+
+1. In the studio, press *Gallery* in the top bar.
+2. Open *Durga, slayer of Mahisha*; read the story and sources.
+3. *View in 3D*: walk around the piece, zoom in on the weapons.
+4. *Share*, open the link in another browser: it opens straight on the piece.
+5. *Open in studio*: an editable copy as a new project.
+
 ## Phase 7 coverage (export & finishing)
 
 - `src/export/modelExport.test.ts`: the GLB bake matches three.js's own

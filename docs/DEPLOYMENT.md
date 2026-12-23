@@ -48,5 +48,12 @@ npx vite preview                  # serve dist/ (honours BASE_PATH if set)
 - `vite.config.ts` normalises `BASE_PATH` (adds leading/trailing slashes).
 - All runtime asset URLs derive from `import.meta.env.BASE_URL`.
 - The e2e suite runs against a subpath build, so subpath breakage is caught continuously.
-- No client-side router yet, so no SPA 404 fallback is needed. If one is added,
-  use hash routing or copy `index.html` to `404.html` in the workflow.
+- **Gallery pages** (Roadmap 2): the build writes a real page per piece at
+  `gallery/<id>/index.html` (its own title and link-preview tags) and the
+  site's `404.html` (the gallery page, which says what is missing; GitHub
+  Pages serves it for any unknown address). There is no client-side router.
+- `SITE_ORIGIN` (set in the workflow to `https://<owner>.github.io`) makes
+  the preview image and page addresses absolute, as link previews need.
+  Without it they are relative to the site.
+- Published gallery files (`public/gallery/<id>/`) are committed; re-make
+  them with `node scripts/publish-gallery.mjs` while `npx vite` runs.

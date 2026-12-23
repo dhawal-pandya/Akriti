@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SCENE_TEMPLATES, type SceneKind, type SceneTemplate } from '../../data/scenes/sceneTemplates';
+import { PRESET_SCENES, type SceneKind, type SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { loadScene } from '../../features/projects/projectService';
 import { scenesFor } from '../../features/scenes/sceneDocument';
 import { figureLimit } from '../../store/compositionStore';
@@ -46,7 +46,7 @@ function Thumbnail({ scene }: { scene: SceneTemplate }) {
  */
 export function ScenePresets() {
   const [busy, setBusy] = useState<string | null>(null);
-  const scenes = scenesFor(figureLimit(), SCENE_TEMPLATES);
+  const scenes = scenesFor(figureLimit(), PRESET_SCENES);
   const open = (id: string) => {
     setBusy(id);
     try {
@@ -63,6 +63,13 @@ export function ScenePresets() {
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="scenes-gallery">
       <p className="text-xs leading-relaxed text-fg-subtle">
         Load a ready-made scene into this project. Everything in it stays editable: poses, bodies, items and placement. It replaces the figures here; Undo brings them back. For a separate project, start with Blank scene first.
+      </p>
+      <p className="text-xs leading-relaxed text-fg-subtle">
+        Finished iconographic pieces, such as Nataraja and Durga, are in the{' '}
+        <a href={`${import.meta.env.BASE_URL}gallery/`} className="text-accent underline underline-offset-2" data-testid="presets-gallery-link">
+          Gallery
+        </a>
+        ; each opens in the studio as an editable copy.
       </p>
       {GROUPS.map((g) => {
         const list = scenes.filter((t) => groupOf(t) === g.id);

@@ -316,6 +316,34 @@ See [ADR 0016](decisions/0016-image-and-model-export.md).
 - **First-run hint** (`components/layout/FirstRunHint.tsx`): once per device,
   beside the mode switch.
 
+## Gallery (Roadmap 2, Phase 8)
+
+See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
+[PHASES2.md](PHASES2.md).
+
+- **Pieces** (`data/gallery/pieces.ts`): id (its address), the scene
+  template it is staged from, title, tradition, summary, story, note and
+  sources. Plain data with no imports. The templates take their
+  `inspiredBy` from it, and are marked `gallery`, which keeps them out of
+  the presets (`PRESET_SCENES`).
+- **Publishing** (`scripts/publish-gallery.mjs`, against the dev server):
+  stages each piece in the studio, exports the image and the model with the
+  Phase 7 export, compresses the model (meshopt) and writes
+  `public/gallery/<id>/` (`piece.glb`, `cover.webp`, `card.webp`,
+  `share.jpg`, `view.json`).
+- **Gallery page** (`gallery/index.html`, `src/gallery/`): a second entry.
+  `route.ts` reads the address (index, a piece, a missing piece, or not
+  found). `GalleryApp.tsx` shows the cards and piece pages: image, story,
+  note, sources, *View in 3D*, *Open in studio* (`?scene=`), *Share* (share
+  sheet, else copy). `PieceViewer.tsx` is loaded on demand: the baked GLB
+  through drei's `useGLTF`, the studio's light presets, orbit within limits.
+- **Pages per piece** (`vite/galleryPages.ts`): at build, a copy of the
+  gallery page per piece with its own title and preview tags, and the site's
+  `404.html`. In development, piece addresses are rewritten to the gallery
+  page.
+- **The studio's door**: a *Gallery* link in the top bar; Library → Scene →
+  Presets points there too.
+
 ## Source layout
 
 ```

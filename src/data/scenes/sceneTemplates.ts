@@ -1,3 +1,4 @@
+import { pieceCredit } from '../gallery/pieces';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { HairParams, LimbAttach, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
@@ -70,6 +71,8 @@ export interface SceneTemplate {
   kind: SceneKind;
   /** Iconographic scenes: what they are inspired by, with sources. Never presented as canonical. */
   inspiredBy?: { note: string; sources: string[] };
+  /** Staged as this gallery piece (Roadmap 2): shown in the Gallery, not among the presets. */
+  gallery?: string;
   figures: SceneFigure[];
   links?: SceneLink[];
   /** Items standing on their own in the scene (a ring of fire behind a dancer). */
@@ -140,13 +143,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     name: 'Nataraja-inspired dance',
     description: 'Four arms, matted locks flying, the right hand saying "fear not", the damaru and the flame behind, framed by a ring of fire.',
     kind: 'deity',
-    inspiredBy: {
-      note: 'Inspired by Chola bronzes of Shiva as Nataraja, Lord of the Dance (10th–11th century). An approximation for reference, not a canonical depiction: the dwarf Apasmara under the right foot is left out.',
-      sources: [
-        'Shiva as Lord of Dance (Nataraja), Chola period, c. 11th century — Metropolitan Museum of Art, New York (1987.80.1)',
-        'Ananda Coomaraswamy, “The Dance of Shiva” (1918)',
-      ],
-    },
+    gallery: 'nataraja',
+    inspiredBy: pieceCredit('nataraja'),
     figures: [
       {
         name: 'Nataraja',
@@ -250,15 +248,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     name: 'Durga and Mahishasura',
     description: 'The eight-armed goddess springs at the buffalo demon, one foot lifted, and drives her trishul into his chest as he fights back, her left hand reaching for his hair; the weapons of the gods fan out in her other hands.',
     kind: 'deity',
-    inspiredBy: {
-      note: 'Inspired by Mahishasuramardini (“slayer of the buffalo demon”) images. Iconography varies between regions and periods (eight, ten or eighteen arms; the lion; the buffalo’s head); this is an approximation for reference, not a canonical depiction.',
-      sources: [
-        'Devi Mahatmya (Markandeya Purana, chapters 81–93), the battle with Mahishasura in chapters 2–3',
-        'Mahishasuramardini panel, Mahishasuramardini Mandapa, Mamallapuram (7th century)',
-        'Durga as Slayer of the Buffalo Demon Mahishasura, Pala period — Metropolitan Museum of Art, New York (1986.498): she grips the demon by the hair and transfixes him with the trident',
-        'The Goddess Durga Slaying the Buffalo Demon (Mahisasura Mardini) — Metropolitan Museum of Art, New York (38418)',
-      ],
-    },
+    gallery: 'durga-mahishasuramardini',
+    inspiredBy: pieceCredit('durga-mahishasuramardini'),
     figures: [
       {
         name: 'Durga',
@@ -291,14 +282,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     name: 'Nataraja with Shivakami and a devotee',
     description: 'Shiva dances in his ring of fire; Shivakami stands beside him in the thrice-bent pose and a devotee kneels with folded hands.',
     kind: 'deity',
-    inspiredBy: {
-      note: 'Inspired by the Chola bronze groups of Nataraja and Shivakami (Uma) made for temple processions. Figures and placement are approximations for reference, not a canonical depiction.',
-      sources: [
-        'Shiva as Lord of Dance (Nataraja), Chola period, c. 11th century — Metropolitan Museum of Art, New York (1987.80.1)',
-        'Shivakami, Chola period, c. 10th century — Metropolitan Museum of Art, New York (accession 57.51.4)',
-        'Vidya Dehejia, “Art of the Imperial Cholas” (1990)',
-      ],
-    },
+    gallery: 'nataraja-with-shivakami',
+    inspiredBy: pieceCredit('nataraja-with-shivakami'),
     figures: [
       {
         name: 'Nataraja',
@@ -444,3 +429,6 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
 ];
 
 export const SCENE_TEMPLATE_MAP: ReadonlyMap<string, SceneTemplate> = new Map(SCENE_TEMPLATES.map((t) => [t.id, t]));
+
+/** The scenes offered as presets in the library: every template not staged as a gallery piece. */
+export const PRESET_SCENES: readonly SceneTemplate[] = SCENE_TEMPLATES.filter((t) => !t.gallery);

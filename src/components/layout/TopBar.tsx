@@ -1,6 +1,7 @@
 import { useHistoryStore, redo, undo } from '../../store/historyStore';
 import { useProjectStore, type SaveStatus } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
+import { Icon } from '../common/Icon';
 import { IconButton } from '../common/IconButton';
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -43,6 +44,15 @@ export function TopBar() {
         <IconButton icon="undo" label="Undo" onClick={() => undo()} disabled={!canUndo} data-testid="undo" />
         <IconButton icon="redo" label="Redo" onClick={() => redo()} disabled={!canRedo} data-testid="redo" />
         <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
+        <a
+          href={`${import.meta.env.BASE_URL}gallery/`}
+          aria-label="Gallery"
+          title="Gallery"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+          data-testid="gallery-link"
+        >
+          <Icon name="gallery" />
+        </a>
         <IconButton
           icon={theme === 'dark' ? 'sun' : 'moon'}
           label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}

@@ -1,0 +1,95 @@
+/**
+ * Publish gallery pieces (Roadmap 2, Phase 8). Each piece is staged once in
+ * the studio and frozen into files under public/gallery/<id>/:
+ *
+ *   piece.glb   the composition baked as it is shown (Phase 7 model export),
+ *               compressed with meshopt and quantised;
+ *   cover.webp  the piece's image (1600 × 900), card.webp (800 × 450);
+ *   share.jpg   the link-preview image (1200 × 630);
+ *   view.json   the view it is shown from: camera, light, background, floor.
+ *
+ * Needs a running dev server:   npx vite --port 5173
+ * Then:   node scripts/publish-gallery.mjs [baseUrl] [id,id,…]
+ * Re-run when a piece, a pose, an item or the bodies it uses change.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chromium } from '@playwright/test';
+import sharp from 'sharp';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, meshopt, prune, quantize, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+
+const base = process.argv[2] ?? 'http://127.0.0.1:5173/';
+const only = process.argv[3]?.split(',');
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 1600, height: 960 }, acceptDownloads: true });
+
+const page0 = await ctx.newPage();
+await page0.goto(`${base}?e2e`);
+await page0.waitForSelector('[data-model-status="ready"]');
+const pieces = await page0.evaluate(async () => (await import('/src/data/gallery/pieces.ts')).GALLERY_PIECES.map((p) => ({ id: p.id, scene: p.scene })));
+await page0.close();
+
+await MeshoptEncoder.ready;
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+
+async function download(page, testId) {
+  const [d] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.getByTestId(testId).click()]);
+  return readFileSync(await d.path());
+}
+
+for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) {
+  const out = `public/gallery/${id}`;
+  mkdirSync(out, { recursive: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.error(id, 'PAGEERROR', e.message));
+  await page.goto(`${base}?e2e&scene=${scene}`);
+  await page.waitForSelector('[data-model-status="ready"]');
+  await page.waitForFunction(() => !document.body.textContent?.includes('Loading figure'), null, { timeout: 60_000 });
+  // Contacts are made, then hair and flowing items settle.
+  await page.waitForTimeout(6000);
+
+  // The view, read from the running app's own store (the same module instance it loaded).
+  const view = await page.evaluate(async () => {
+    const entry = performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes('/src/store/workspaceStore.ts'));
+    const ws = await import(entry ?? '/src/store/workspaceStore.ts');
+    const s = ws.useWorkspaceStore.getState();
+    const canvas = document.querySelector('[data-testid="viewport"] canvas');
+    const r = canvas.getBoundingClientRect();
+    return {
+      camera: { position: s.camera.position, target: s.camera.target },
+      fov: ws.CAMERA_FOV_DEG,
+      aspect: Math.round((r.width / r.height) * 1000) / 1000,
+      lighting: s.lighting,
+      lightIntensity: s.lightIntensity,
+      background: s.background,
+      floor: s.floor,
+    };
+  });
+
+  await page.getByTestId('settings-toggle').click();
+  await page.getByTestId('settings-tab-export').click();
+  await page.getByTestId('export-size-1080').click();
+  await page.getByTestId('export-shape-landscape').click();
+  await page.getByTestId('export-background-scene').click();
+  const png = await download(page, 'export-image');
+  const glb = await download(page, 'export-model');
+  await page.close();
+
+  // The model: welded, quantised and meshopt-compressed (decoded by three's MeshoptDecoder in the viewer).
+  const doc = await io.readBinary(new Uint8Array(glb));
+  await doc.transform(dedup(), prune(), weld(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  const packed = await io.writeBinary(doc);
+  writeFileSync(`${out}/piece.glb`, packed);
+
+  await sharp(png).resize(1600, 900, { fit: 'cover' }).webp({ quality: 82 }).toFile(`${out}/cover.webp`);
+  await sharp(png).resize(800, 450, { fit: 'cover' }).webp({ quality: 78 }).toFile(`${out}/card.webp`);
+  await sharp(png).resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 84, mozjpeg: true }).toFile(`${out}/share.jpg`);
+  writeFileSync(`${out}/view.json`, JSON.stringify(view, null, 2) + '\n');
+
+  console.log(`${id}: model ${(glb.length / 1e6).toFixed(1)} MB → ${(packed.length / 1e6).toFixed(1)} MB`);
+}
+await browser.close();

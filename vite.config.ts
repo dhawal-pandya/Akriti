@@ -2,6 +2,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { resolve } from 'node:path';
+import { galleryPages } from './vite/galleryPages';
 
 /**
  * BASE_PATH lets the same build run at a domain root ("/") or under a
@@ -16,7 +18,7 @@ function resolveBase(): string {
 
 export default defineConfig({
   base: resolveBase(),
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), galleryPages()],
   // The body fitter runs in a module worker (it imports three and the fit data).
   worker: { format: 'es' },
   build: {
@@ -25,6 +27,8 @@ export default defineConfig({
     sourcemap: process.env.SOURCEMAP === 'true',
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
+      // Two pages: the studio, and the gallery (Roadmap 2), which shares the app's chunks.
+      input: { studio: resolve(import.meta.dirname, 'index.html'), gallery: resolve(import.meta.dirname, 'gallery/index.html') },
       output: {
         // Keep the large, rarely-changing 3D stack in its own cacheable chunk.
         manualChunks(id: string) {
@@ -41,7 +45,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,mjs}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,mjs}', 'vite/**/*.test.ts'],
     css: false,
   },
 });

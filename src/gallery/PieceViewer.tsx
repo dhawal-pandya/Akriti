@@ -1,0 +1,214 @@
+import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { OrbitControls, useGLTF } from '@react-three/drei';
+import { Box3, Object3D, PerspectiveCamera, Vector3, type Material, type Mesh } from 'three';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
+import { lightingPreset } from '../data/defaults/lighting';
+import type { PieceView } from '../data/gallery/pieces';
+import type { LightingPresetId } from '../store/workspaceStore';
+import { containedFov } from '../engine/rendering/capture';
+import { detectWebGL } from '../engine/rendering/webgl';
+import { pieceFile } from './route';
+
+/**
+ * A published piece in 3D (Roadmap 2, Phase 8): the baked, frozen model
+ * (`piece.glb`), seen from the view it was staged in (`view.json`), under the
+ * studio's light presets. Only orbiting, panning and zooming: nothing here
+ * edits the piece. Loaded on demand, so the gallery itself stays light.
+ */
+
+const BASE = import.meta.env.BASE_URL;
+const THEME = {
+  dark: { background: '#1f1e1d', shadow: 0.35 },
+  light: { background: '#e8e5e0', shadow: 0.18 },
+};
+
+type Status = 'loading' | 'ready' | 'error';
+
+export default function PieceViewer({ id }: { id: string }) {
+  const [view, setView] = useState<PieceView | null>(null);
+  const [status, setStatus] = useState<Status>(() => (detectWebGL() === 'none' ? 'error' : 'loading'));
+  const [message, setMessage] = useState<string>(() => (detectWebGL() === 'none' ? 'This browser cannot show 3D (WebGL is unavailable). The image is still here: press “Show the image”.' : ''));
+
+  useEffect(() => {
+    if (status === 'error') return;
+    let live = true;
+    fetch(pieceFile(BASE, id, 'view'))
+      .then((r) => (r.ok ? (r.json() as Promise<PieceView>) : Promise.reject(new Error(`view ${r.status}`))))
+      .then((v) => live && setView(v))
+      .catch(() => {
+        if (!live) return;
+        setStatus('error');
+        setMessage('This piece has not been published in 3D yet.');
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per piece
+  }, [id]);
+
+  const dark = document.documentElement.classList.contains('dark');
+  const theme = THEME[dark ? 'dark' : 'light'];
+
+  return (
+    <div className="relative h-full w-full" data-testid="piece-viewer" data-status={status}>
+      {view && status !== 'error' && (
+        <Canvas shadows="percentage" dpr={[1, 2]} frameloop="demand" camera={{ position: view.camera.position, fov: view.fov, near: 0.05, far: 100 }} style={{ touchAction: 'none' }} gl={{ antialias: true }}>
+          <color attach="background" args={[view.background ?? theme.background]} />
+          <Piece
+            id={id}
+            view={view}
+            shadowOpacity={theme.shadow}
+            onReady={() => setStatus('ready')}
+            onError={() => {
+              setStatus('error');
+              setMessage('The 3D model could not be loaded.');
+            }}
+          />
+        </Canvas>
+      )}
+      {status === 'loading' && <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-fg-subtle">Loading the 3D view…</p>}
+      {status === 'error' && <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-fg-muted">{message}</p>}
+      {status === 'ready' && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-fg-subtle">Drag to walk around · pinch or scroll to zoom</p>}
+    </div>
+  );
+}
+
+function dispose(root: Object3D) {
+  root.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry.dispose();
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const m of materials as Material[]) m.dispose();
+  });
+}
+
+function Piece({ id, view, shadowOpacity, onReady, onError }: { id: string; view: PieceView; shadowOpacity: number; onReady: () => void; onError: () => void }) {
+  const [model, setModel] = useState<Object3D | null>(null);
+
+  // Where the piece stands: for the key light's shadow and the floor.
+  const extent = useMemo(() => {
+    if (!model) return { centre: new Vector3(), half: 2 };
+    const box = new Box3().setFromObject(model);
+    const centre = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    return { centre, half: Math.max(size.x, size.z) / 2 + 1.2 };
+  }, [model]);
+
+  return (
+    <>
+      <FitCamera view={view} />
+      <Lights view={view} centre={extent.centre} half={extent.half} />
+      {view.floor !== 'none' && (
+        <mesh rotation-x={-Math.PI / 2} position={[extent.centre.x, 0, extent.centre.z]} receiveShadow>
+          <planeGeometry args={[60, 60]} />
+          {view.floor === 'solid' ? <meshStandardMaterial color="#cfc9c1" roughness={1} /> : <shadowMaterial transparent opacity={shadowOpacity} depthWrite={false} />}
+        </mesh>
+      )}
+      <ErrorBoundary fallback={() => null} onError={onError}>
+        <Suspense fallback={null}>
+          <Model
+            url={pieceFile(BASE, id, 'model')}
+            onLoaded={(scene) => {
+              setModel(scene);
+              onReady();
+            }}
+          />
+        </Suspense>
+      </ErrorBoundary>
+      <OrbitControls
+        makeDefault
+        target={view.camera.target}
+        enableDamping
+        minDistance={0.6}
+        maxDistance={Math.max(4, new Vector3(...view.camera.position).distanceTo(new Vector3(...view.camera.target)) * 3)}
+        maxPolarAngle={Math.PI * 0.495}
+      />
+    </>
+  );
+}
+
+/**
+ * The baked piece. drei's loader is the one the studio already ships (with
+ * meshopt decoding), so the gallery adds nothing to the studio's download.
+ * Draco is off: no decoder is fetched from elsewhere.
+ */
+function Model({ url, onLoaded }: { url: string; onLoaded: (scene: Object3D) => void }) {
+  const { scene } = useGLTF(url, false, true);
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => {
+    scene.traverse((o) => {
+      const mesh = o as Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+    onLoaded(scene);
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per model
+  }, [scene]);
+  useEffect(
+    () => () => {
+      dispose(scene);
+      useGLTF.clear(url);
+    },
+    [scene, url],
+  );
+  return <primitive object={scene} />;
+}
+
+/** Keeps the sides of the staged view in a narrower frame (a phone held upright). */
+function FitCamera({ view }: { view: PieceView }) {
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    camera.fov = containedFov(view.fov, view.aspect, size.width / Math.max(1, size.height));
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, size, view, invalidate]);
+  return null;
+}
+
+function Lights({ view, centre, half }: { view: PieceView; centre: Vector3; half: number }) {
+  const preset = lightingPreset(view.lighting as LightingPresetId);
+  const k = view.lightIntensity;
+  const target = useMemo(() => new Object3D(), []);
+  useLayoutEffect(() => {
+    target.position.set(centre.x, 0.9, centre.z);
+    target.updateMatrixWorld();
+  }, [target, centre]);
+  const at = (p: [number, number, number]): [number, number, number] => [p[0] + centre.x, p[1], p[2] + centre.z];
+  const { key, fill, rim, hemisphere } = preset;
+  return (
+    <>
+      <primitive object={target} />
+      <hemisphereLight args={[hemisphere.sky, hemisphere.ground, hemisphere.intensity * k]} />
+      {key.intensity > 0 && (
+        <directionalLight
+          key={half.toFixed(1)}
+          castShadow
+          position={at(key.position)}
+          target={target}
+          intensity={key.intensity * k}
+          color={key.colour}
+          shadow-mapSize={[2048, 2048]}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.02}
+          shadow-radius={key.shadowRadius}
+          shadow-camera-left={-half}
+          shadow-camera-right={half}
+          shadow-camera-top={half + 0.5}
+          shadow-camera-bottom={-half}
+          shadow-camera-near={0.3}
+          shadow-camera-far={20}
+        />
+      )}
+      {fill && <directionalLight position={at(fill.position)} target={target} intensity={fill.intensity * k} color={fill.colour} />}
+      {rim && <directionalLight position={at(rim.position)} target={target} intensity={rim.intensity * k} color={rim.colour} />}
+    </>
+  );
+}

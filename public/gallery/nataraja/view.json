@@ -1,0 +1,20 @@
+{
+  "camera": {
+    "position": [
+      0,
+      1.4,
+      5
+    ],
+    "target": [
+      0,
+      1,
+      0
+    ]
+  },
+  "fov": 35,
+  "aspect": 1.77,
+  "lighting": "studio",
+  "lightIntensity": 1,
+  "background": null,
+  "floor": "shadow"
+}

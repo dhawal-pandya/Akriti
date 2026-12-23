@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1a19" />
+    <!-- meta:start -->
+    <title>Gallery · Akriti</title>
+    <meta name="description" content="Finished pieces from Akriti, staged once and kept as they are: walk around each one in 3D, or open an editable copy in the studio." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Akriti" />
+    <meta property="og:title" content="Gallery · Akriti" />
+    <meta property="og:description" content="Finished pieces from Akriti, staged once and kept as they are: walk around each one in 3D, or open an editable copy in the studio." />
+    <meta name="twitter:card" content="summary" />
+    <!-- meta:end -->
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('akriti.theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>The Akriti gallery needs JavaScript to run.</noscript>
+    <script type="module" src="/src/gallery/main.tsx"></script>
+  </body>
+</html>

@@ -12,8 +12,8 @@ and the live site stay as they are until then. The deploy runs only from
 
 | # | Phase | Status |
 |---|-------|--------|
-| — | Planning (this document, open questions below) | 🟡 in progress |
-| 8 | Gallery shell and shareable pieces | ⏸ not started |
+| — | Planning (this document, open questions below) | ✅ complete (one question open, needed by Phase 12) |
+| 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ⏸ not started |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
@@ -132,20 +132,20 @@ kirita-mukuta; makara-kundala; keyura and kankana; yajnopavita; Rama's bow
 
 ---
 
-## Phase 8 — Gallery shell and shareable pieces ⏸
+## Phase 8 — Gallery shell and shareable pieces ✅
 
 **Goal:** a gallery that works end to end with the pieces we already have.
 
 | Task | Status |
 |------|--------|
-| Gallery page: a grid of pieces (image, title, episode, source line) | ⏸ |
-| Piece page: image, story, sources, *inspired by* note; *View in 3D*, *Open in studio*, *Share* | ⏸ |
-| A static page per piece with its own title, description and preview image (made at build time, works under `/Akriti/`) | ⏸ |
-| Publish step: headless render → `piece.glb`, `piece.webp`, `piece.json` | ⏸ |
-| Viewer: the baked piece in 3D, loaded on demand; orbit within limits; light fixed by the piece | ⏸ |
-| Move Nataraja (single and with attendants) and Durga Mahishasuramardini from the scene presets into the gallery | ⏸ |
-| A *Gallery* button in the studio's top bar, and a way back to the studio | ⏸ |
-| Tests and phase report | ⏸ |
+| Gallery page: a grid of pieces (image, title, episode, source line) | ✅ `gallery/index.html`, `src/gallery/`; 9 KB of its own code, no three.js until asked |
+| Piece page: image, story, sources, *inspired by* note; *View in 3D*, *Open in studio*, *Share* | ✅ share sheet on phones, else the link is copied |
+| A static page per piece with its own title, description and preview image (made at build time, works under `/Akriti/`) | ✅ `vite/galleryPages.ts`; also the site's `404.html` |
+| Publish step: headless render → model, images, view | ✅ `scripts/publish-gallery.mjs`: meshopt-compressed GLB (Durga 10 → 2 MB), cover, card and share images, `view.json`. *Open in studio* builds from the scene template, so no project file is needed. |
+| Viewer: the baked piece in 3D, loaded on demand; orbit within limits; light fixed by the piece | ✅ 4.6 KB chunk; uses drei's loader, so the studio's download is unchanged |
+| Move Nataraja (single and with attendants) and Durga Mahishasuramardini from the scene presets into the gallery | ✅ with stories and sources; the presets point to the Gallery |
+| A *Gallery* button in the studio's top bar, and a way back to the studio | ✅ |
+| Tests and phase report | ✅ 31 new unit tests; 11 new browser tests; full browser suite 101 passed, 0 failed; [report](phase-reports/phase-8.md) |
 
 **Happy path:** open `/Akriti/gallery/`, choose Durga Mahishasuramardini,
 walk around it in 3D, copy its link and open it in a new browser (it opens

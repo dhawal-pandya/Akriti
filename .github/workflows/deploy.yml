@@ -39,6 +39,8 @@ jobs:
         run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Absolute addresses for gallery link previews (og:image, og:url).
+          SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
 
       - name: Publish dist/ to gh-pages (single orphan commit)
         working-directory: dist

@@ -151,6 +151,25 @@ defaults. No engine code changes.
 Extra arms need no asset at all: they are cut from the body mesh at runtime
 (ADR 0004).
 
+## Gallery pieces (Roadmap 2, Phase 8)
+
+Published, frozen files per piece, in `public/gallery/<id>/`, made by
+`node scripts/publish-gallery.mjs [baseUrl] [id,…]` while the dev server
+runs:
+
+| File | What |
+|---|---|
+| `piece.glb` | the staged scene baked as shown (Phase 7 export), welded, quantised, meshopt-compressed (EXT_meshopt_compression) |
+| `cover.webp` | 1600 × 900, the piece page's image |
+| `card.webp` | 800 × 450, the gallery card |
+| `share.jpg` | 1200 × 630, the link-preview image |
+| `view.json` | camera, field of view, aspect, light preset and strength, background, floor |
+
+Re-publish a piece when its scene, a pose, an item or a body it uses
+changes. The compression tools (`@gltf-transform/*`, `meshoptimizer`, MIT)
+are development dependencies only; the viewer decodes with the meshopt
+decoder that drei already ships.
+
 ## Not yet included
 
 - File-based (GLB) items. Every item is procedural and built on first use, so

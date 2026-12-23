@@ -25,7 +25,7 @@ await page.waitForSelector('[data-model-status="ready"]');
 const ids = only ?? (await page.evaluate(async () => {
   const entry = performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes('/src/data/scenes/sceneTemplates.ts'));
   const mod = await import(entry ?? '/src/data/scenes/sceneTemplates.ts');
-  return mod.SCENE_TEMPLATES.map((t) => t.id);
+  return mod.PRESET_SCENES.map((t) => t.id);
 }));
 
 let n = 0;

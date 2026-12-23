@@ -26,10 +26,13 @@ and your work stays on your device.
   kapala, gada, shankha and the ring of fire. Choose which hand holds an item;
   move, rotate, scale, detach or duplicate it.
 - **Start from a pose or a scene.** 62 pose presets (basic, everyday,
-  athletic, yoga, dance, martial, action, together, iconography) and 22
-  ready-made scenes: duels, battles, gentle moments such as ashirwad, pranam
-  and an embrace, and iconography inspired by Nataraja and Durga
-  Mahishasuramardini, with their sources. Everything stays editable.
+  athletic, yoga, dance, martial, action, together, iconography) and 19
+  ready-made scenes: duels, battles, and gentle moments such as ashirwad,
+  pranam and an embrace. Everything stays editable.
+- **Visit the Gallery.** Finished pieces, so far Durga Mahishasuramardini
+  and Nataraja, each at its own shareable link with the story it comes from
+  and its sources. Walk around them in 3D, or open an editable copy in the
+  studio.
 - **Compose a scene.** Up to three figures (one on a phone), each posed and
   placed on its own, with contacts between them (a blade on a shield, a hand
   on a head). Lighting presets, background, floor and grid, measurement and

@@ -233,3 +233,15 @@ silhouette better than the textured skin for reference work. Textured is one tap
 - The first visit shows one hint beside the mode switch: how to switch to
   Edit and pose, and where the library is. It goes for good when dismissed,
   when the user switches to Edit, or when they open the library.
+
+## The Gallery on a phone (Roadmap 2, Phase 8)
+
+- The gallery is an ordinary scrolling page: one card per row, then the
+  piece page with its image, buttons and story.
+- *View in 3D* replaces the image with a taller (4:5) frame. The staged view
+  widens its angle to keep the whole composition in the narrower frame. One
+  finger walks around the piece, two fingers pan and zoom. Nothing can be
+  edited there, so there is no mode switch.
+- *Share* opens the phone's share sheet; a shared link opens straight on
+  the piece, and chat apps show its preview image.
+- The 3D view downloads only when asked (0.5–2 MB per piece today).
