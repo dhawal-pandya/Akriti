@@ -53,6 +53,19 @@ the piece in 3D, and open an editable copy in the studio.
 - **Excluded:** Draupadi's disrobing.
 - **Assets are built in-house** (the existing rule). Animals are gated on
   this: see Phase 14.
+- **Valmiki first.** When tellings differ, the Valmiki Ramayana is the
+  default reference; other tellings are used where a piece calls for them,
+  and the piece says so.
+- **Rama:** dark skin with a slight blue undertone (shyama), never a bright
+  blue; matted hair (jata) as a forest dweller in exile.
+- **Ravana's heads:** one row of ten, each on its own neck. Valmiki calls him
+  *Dashagriva*, "ten-necked", and the row is the most recognisable form.
+- **Facial hair** gets its own planned work (Phase 11).
+- **Open in studio** is offered for every piece, clothed ones included
+  (garments show but are not editable until the Clothes tab exists).
+- **The gallery's door** is a button in the studio's top bar.
+- **Branch workflow:** commits are pushed to the `gallery` branch on GitHub;
+  when it is ready, a pull request is squash-merged into `main`.
 
 ## How a piece is made and shown
 
@@ -131,7 +144,7 @@ kirita-mukuta; makara-kundala; keyura and kankana; yajnopavita; Rama's bow
 | Publish step: headless render → `piece.glb`, `piece.webp`, `piece.json` | ⏸ |
 | Viewer: the baked piece in 3D, loaded on demand; orbit within limits; light fixed by the piece | ⏸ |
 | Move Nataraja (single and with attendants) and Durga Mahishasuramardini from the scene presets into the gallery | ⏸ |
-| A way into the gallery from the studio, and back | ⏸ |
+| A *Gallery* button in the studio's top bar, and a way back to the studio | ⏸ |
 | Tests and phase report | ⏸ |
 
 **Happy path:** open `/Akriti/gallery/`, choose Durga Mahishasuramardini,
@@ -196,6 +209,8 @@ and read correctly beside the references.
 | **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura | ⏸ |
 | **Ravana's weapons:** Chandrahas (his sword), shakti, pasha (noose), ankusha (goad), mudgar, and more, beside the ones we have | ⏸ |
 | **Rama's kit:** Kodanda bow, quiver on the back, arrows | ⏸ |
+| **Facial hair:** moustaches and beards that fit every face and follow the jaw: trimmed, twirled (Ravana), full and long (rishis, Drona, Bhishma's white beard); colour and length editable. Built like hair (strands or shells), checked on both bodies and on extra heads. | ⏸ |
+| **Ravana's ten heads in a row,** each on its own neck: the main head on the body's neck, four on one side and five on the other, the outer ones a little lower and turned outward, so the row sits naturally on the shoulders. Tried in look development against Ellora and effigy references. | ⏸ |
 
 ## Phase 12 — First piece: Rama and Ravana ⏸
 
@@ -203,11 +218,12 @@ and read correctly beside the references.
 
 **Composition (draft):**
 
-- **Rama:** the bow drawn to the ear, the arrow aimed at Ravana's navel; an
-  orange dhoti and uttariya, a quiver on his back.
+- **Rama:** the bow drawn to the ear, the arrow aimed at Ravana's navel; dark
+  skin with a slight blue undertone, matted hair (jata), an orange dhoti and
+  uttariya, a quiver on his back.
 - **Ravana:** about 1.35 × Rama's height, facing Rama squarely. Two hands on
   his hips; the other eighteen spread round him with weapons. Ten crowned
-  heads, extravagant jewellery.
+  heads in a row, a twirled moustache, extravagant jewellery.
 - **Stage:** a simple plinth and backdrop until Phase 15.
 
 **Sources:**
@@ -316,14 +332,17 @@ Each piece gets a reference board, sources, and a side-by-side check.
 
 ## Open questions
 
-1. **Rama's skin:** dark (shyama), blue as in painting, or another tone?
-2. **Rama's head:** a crown (kirita), as in popular art, or matted hair
-   (jata), as Valmiki describes the exile?
-3. **Ravana's heads:** one row of ten with the main head among them, or
-   tiers?
-4. **Ravana's colours:** for his dhoti and sash (red and gold, black, other)?
-5. **Open in studio for clothed pieces:** garments would show but not yet be
-   editable. Offer it, or hide it until the Clothes tab exists?
-6. **The gallery's door from the studio:** a button in the top bar, in the
-   library, or in Settings?
-7. **Back up the branch on GitHub?** A branch push does not deploy.
+1. **The navel or the heart?** The arrow at the navel is Tulsidas's telling
+   (*Ramcharitmanas*). Valmiki, our usual reference, has the Brahmastra
+   pierce Ravana's heart, with Rama on Indra's chariot. Options: keep the
+   navel and credit Tulsidas; or follow Valmiki and aim at the heart (the
+   chariot can come later, with Phase 15). Needed before Phase 12.
+
+### Answered
+
+- Rama's skin: dark with a slight blue undertone, not a bright blue.
+- Rama's head: jata, as a forest dweller in exile; facial hair to be planned.
+- Ravana's heads: one row of ten (Valmiki's *Dashagriva*, "ten-necked").
+- Open in studio: yes, for every piece on this branch.
+- Gallery door: the top bar.
+- Branch: pushed to GitHub; squash-merged through a pull request when ready.
