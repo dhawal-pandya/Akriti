@@ -6,9 +6,6 @@ and your work stays on your device.
 
 **Try it:** https://dhawal-pandya.github.io/Akriti/
 
-> **Status:** all roadmap phases (0–7) are complete and live. A review pass
-> (scenes, first-time use, polish) is under way. See [docs/PHASES.md](docs/PHASES.md).
-
 ## What you can do
 
 - **Pose a figure.** Tap a body part and turn it with the ring, or use the
