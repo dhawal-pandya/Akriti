@@ -66,11 +66,11 @@ export const LIGHTING_PRESETS: readonly LightingPreset[] = [
   {
     id: 'pandal',
     label: 'Pandal',
-    description: 'Staged as in a pandal: warm floods from the front and above, a glow behind the head and shoulders, the surroundings dim.',
-    hemisphere: { sky: '#ffdcb0', ground: '#2a1a10', intensity: 0.4 },
-    key: { position: [1.4, 3.6, 3.4], intensity: 2.5, colour: '#ffdcae', shadowRadius: 3 },
-    fill: { position: [-2.6, 1.5, 2.8], intensity: 0.75, colour: '#ffe6c4' },
-    rim: { position: [0.4, 3.8, -3.6], intensity: 2.6, colour: '#ffc27a' },
+    description: 'Staged as in a pandal: softly warm floods from the front and above, a glow behind the head and shoulders, the surroundings dim.',
+    hemisphere: { sky: '#f7ebdc', ground: '#26201a', intensity: 0.4 },
+    key: { position: [1.4, 3.6, 3.4], intensity: 2.5, colour: '#ffeedc', shadowRadius: 3 },
+    fill: { position: [-2.6, 1.5, 2.8], intensity: 0.75, colour: '#f4efe7' },
+    rim: { position: [0.4, 3.8, -3.6], intensity: 2.6, colour: '#ffdcb0' },
   },
   {
     id: 'top',

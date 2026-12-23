@@ -372,9 +372,12 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   expression is a set of smooth pushes at those landmarks plus eyelids
   turned over the eyeball (never into it), weighted by the head's skin
   weights, and stored as relative morph targets on the body and on the brow
-  mesh (which holds the lashes), like the shape morphs. `FigureModel` sets
-  the one weight `figure.face` asks for. Extra arms do not copy these
-  morphs.
+  mesh (which holds the lashes), like the shape morphs. Each expression is
+  stored in four steps (exact at 25/50/75/100%) that fill in turn, because
+  the lids turn and a single straight blend would cut through the eyeball
+  halfway; a final guard keeps any point near an eye outside it.
+  `FigureModel` sets the steps for the strength `figure.face` asks for.
+  Extra arms do not copy these morphs.
 
 ## Source layout
 

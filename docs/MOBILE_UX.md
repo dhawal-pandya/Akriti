@@ -94,7 +94,7 @@ Scene have rounded sub-tabs, like the pose categories (Phase 6.2, Scene in 6.5).
   types as a two-column grid of thumbnailed buttons, iconographic proportions
   with *Apply*), *Shape* (the Proportions and Muscle & weight sliders, each
   with − / + buttons for fine steps on touch, and *My bodies*), *Face*
-  (Neutral / Serene / Smile / Fierce and a strength; Roadmap 2, Phase 9), *Hair* (style
+  (Neutral / Serene / Smile / Fierce and a strength, starting at 50%; Roadmap 2, Phase 9), *Hair* (style
   tiles or None, then the hair's own settings and wind), *Arms*, *Hands*, and *Skin*
   (Clay / Textured, and the skin colour; new figures start with Sand). Sculpting never needs the viewport, so it works the same in
   the bottom sheet. The tab row scrolls sideways when it does not fit.

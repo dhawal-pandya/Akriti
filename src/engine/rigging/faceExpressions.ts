@@ -11,7 +11,13 @@ import type { RigBinding } from './rigBinding';
  * added to the shared geometry and blended on the GPU, so poses, extra arms
  * and exports all follow.
  *
- * - serene: the eyes half closed and looking down, a faint smile, as many
+ * Strength is calibrated so that about 50% is the expression as it is
+ * usually shown and 100% is pushed to the extreme. The eyelids turn, so a
+ * straight blend from rest to full would cut through the eyeball halfway:
+ * each expression is stored in FACE_STEPS steps (exact at 25, 50, 75 and
+ * 100%), blended one after another.
+ *
+ * - serene: the eyes lowered (closed at 100%), a faint smile, as many
  *   murtis are made;
  * - smile: the mouth's corners up and back, the cheeks lifted, a slight
  *   narrowing of the eyes;
@@ -21,6 +27,10 @@ import type { RigBinding } from './rigBinding';
 export const FACE_EXPRESSIONS = ['serene', 'smile', 'fierce'] as const;
 export type FaceExpressionId = (typeof FACE_EXPRESSIONS)[number];
 const PREFIX = 'akriti:face-';
+/** Steps per expression (see above). */
+export const FACE_STEPS = 4;
+/** The morph name of one step of an expression (1-based). */
+export const faceMorphName = (e: FaceExpressionId, step: number) => `${PREFIX}${e}-${step}`;
 
 type V3 = [number, number, number];
 
@@ -162,7 +172,11 @@ interface Lid {
 }
 
 interface ExpressionDef {
+  /** The pushes as first tuned (about 40% on the strength scale)… */
   pushes: (f: FaceLandmarks) => Push[];
+  /** …times this at 100%. */
+  scale: number;
+  /** The eyelids at 100%. */
   lids: Lid;
 }
 
@@ -192,9 +206,10 @@ const EXPRESSIONS: Record<FaceExpressionId, ExpressionDef> = {
         { at: f.brow[`outer${s}`], r: 0.014, d: [0, 0.0005, 0] as V3 },
       ]),
     ],
-    lids: { upper: 26, lower: 3 },
+    scale: 2.5,
+    lids: { upper: 56, lower: 7 },
   },
-  smile: { pushes: (f) => smilePushes(f, 1), lids: { upper: 4, lower: 6 } },
+  smile: { pushes: (f) => smilePushes(f, 1), scale: 2.6, lids: { upper: 10, lower: 16 } },
   fierce: {
     pushes: (f) => {
       const out: Push[] = [];
@@ -210,25 +225,36 @@ const EXPRESSIONS: Record<FaceExpressionId, ExpressionDef> = {
       out.push({ at: add(f.mouth, [0, -0.006, 0]), r: 0.01, d: [0, -0.0012, 0.0012] });
       return out;
     },
-    lids: { upper: -12, lower: -5 },
+    scale: 2.4,
+    lids: { upper: -28, lower: -11 },
   },
 };
 
-/** Figure-space displacements (metres) of every vertex for an expression at full strength. */
+/**
+ * Figure-space displacements (metres) of every vertex for an expression at a
+ * strength (0–1; 1 is the extreme). Nothing that starts outside an eyeball
+ * ends up inside it (or closer to it than it started, within 0.6 mm).
+ */
 export function expressionDisplacements(
   expression: FaceExpressionId,
   f: FaceLandmarks,
   positions: Float32Array,
   head: Float32Array,
   withLids: boolean,
+  amount = 1,
 ): Float32Array {
   const def = EXPRESSIONS[expression];
   const pushes = def.pushes(f);
+  const k = def.scale * amount;
   const count = positions.length / 3;
   const out = new Float32Array(count * 3);
   const p = new Vector3();
+  const q = new Vector3();
   const c = new Vector3();
+  const rel = new Vector3();
   const axis = new Vector3(1, 0, 0);
+  const eyes = [new Vector3(...f.eye.L), new Vector3(...f.eye.R)];
+  const clearance = f.eye.radius + 0.0006;
   for (let i = 0; i < count; i++) {
     const h = head[i]!;
     if (h <= 0.01) continue;
@@ -240,19 +266,18 @@ export function expressionDisplacements(
       const d2 = (p.x - push.at[0]) ** 2 + (p.y - push.at[1]) ** 2 + (p.z - push.at[2]) ** 2;
       const w = Math.exp(-d2 / (push.r * push.r));
       if (w < 1e-3) continue;
-      dx += push.d[0] * w;
-      dy += push.d[1] * w;
-      dz += push.d[2] * w;
+      dx += push.d[0] * w * k;
+      dy += push.d[1] * w * k;
+      dz += push.d[2] * w * k;
     }
     if (withLids) {
-      for (const centre of [f.eye.L, f.eye.R]) {
-        c.set(...centre);
-        const rel = p.clone().sub(c);
+      for (const centre of eyes) {
+        rel.copy(p).sub(centre);
         const dist = rel.length();
         // The lids: skin over the front of the eyeball, out to a few millimetres beyond it.
         if (dist > f.eye.radius + 0.009 || rel.z < -f.eye.radius * 0.2 || Math.abs(rel.x) > f.eye.radius * 1.6) continue;
         const upper = rel.y >= 0;
-        const angle = (upper ? def.lids.upper : -def.lids.lower) * (Math.PI / 180);
+        const angle = (upper ? def.lids.upper : -def.lids.lower) * amount * (Math.PI / 180);
         if (!angle) continue;
         // Most at the lid's edge (on the eyeball), less further out; none past the corners of the eye.
         const edge = Math.exp(-(((dist - f.eye.radius) / 0.0045) ** 2));
@@ -261,17 +286,26 @@ export function expressionDisplacements(
         if (Math.abs(t) < 1e-4) continue;
         // About the eye's left-right axis: + turns the front of the lid down.
         const moved = rel.clone().applyAxisAngle(axis, t);
-        // Stay on the eyeball's surface, never inside it.
-        const r = Math.max(moved.length(), f.eye.radius + 0.0006);
-        moved.setLength(r);
         dx += moved.x - rel.x;
         dy += moved.y - rel.y;
         dz += moved.z - rel.z;
       }
     }
-    out[i * 3] = dx * h;
-    out[i * 3 + 1] = dy * h;
-    out[i * 3 + 2] = dz * h;
+    dx *= h;
+    dy *= h;
+    dz *= h;
+    // Keep clear of the eyeballs, whatever moved the point.
+    q.set(p.x + dx, p.y + dy, p.z + dz);
+    for (const centre of eyes) {
+      const before = p.distanceTo(centre);
+      const floor = Math.min(before, clearance);
+      c.copy(q).sub(centre);
+      if (before < f.eye.radius * 0.98 || c.z < -f.eye.radius * 0.5 || c.length() >= floor) continue;
+      q.copy(centre).add(c.setLength(floor));
+    }
+    out[i * 3] = q.x - p.x;
+    out[i * 3 + 1] = q.y - p.y;
+    out[i * 3 + 2] = q.z - p.z;
   }
   return out;
 }
@@ -293,17 +327,17 @@ export function addFaceMorphs(body: SkinnedMesh, brows: SkinnedMesh | null, eyes
   const face = measureFace(bodyPos, head, eyes ? figurePositions(eyes, toFigure) : null, brows ? figurePositions(brows, toFigure) : null);
   geo.userData.akritiFace = face;
   if (!face) return null;
-  addMorphs(body, toFigure, (e) => expressionDisplacements(e, face, bodyPos, head, true));
+  addMorphs(body, toFigure, (e, a) => expressionDisplacements(e, face, bodyPos, head, true, a));
   if (brows) {
     const bp = figurePositions(brows, toFigure);
     const bh = headWeights(brows, binding);
     // The brow mesh (which carries the lashes too) rides on the skin: the same pushes and lids.
-    addMorphs(brows, toFigure, (e) => expressionDisplacements(e, face, bp, bh, true));
+    addMorphs(brows, toFigure, (e, a) => expressionDisplacements(e, face, bp, bh, true, a));
   }
   return face;
 }
 
-function addMorphs(mesh: SkinnedMesh, toFigure: Matrix4, displacements: (e: FaceExpressionId) => Float32Array) {
+function addMorphs(mesh: SkinnedMesh, toFigure: Matrix4, displacements: (e: FaceExpressionId, amount: number) => Float32Array) {
   const geo = mesh.geometry;
   if (geo.userData.akritiFaceMorphs) {
     mesh.updateMorphTargets();
@@ -328,18 +362,29 @@ function addMorphs(mesh: SkinnedMesh, toFigure: Matrix4, displacements: (e: Face
   while (normals.length < positions.length) normals.unshift(new Float32BufferAttribute(new Float32Array(count * 3), 3));
   const d = new Vector3();
   for (const e of FACE_EXPRESSIONS) {
-    const fig = displacements(e);
-    const local = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) d.fromArray(fig, i * 3).applyMatrix3(toGeo).toArray(local, i * 3);
-    const shaped = computed(local);
-    const dn = new Float32Array(count * 3);
-    for (let i = 0; i < count * 3; i++) dn[i] = shaped[i]! - base[i]!;
-    const pa = new Float32BufferAttribute(local, 3);
-    pa.name = PREFIX + e;
-    const na = new Float32BufferAttribute(dn, 3);
-    na.name = PREFIX + e;
-    positions.push(pa);
-    normals.push(na);
+    // Each step is the change from the previous step's shape (relative morphs add up).
+    let prevLocal = new Float32Array(count * 3);
+    let prevNormals = base;
+    for (let step = 1; step <= FACE_STEPS; step++) {
+      const fig = displacements(e, step / FACE_STEPS);
+      const local = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) d.fromArray(fig, i * 3).applyMatrix3(toGeo).toArray(local, i * 3);
+      const shaped = computed(local);
+      const dp = new Float32Array(count * 3);
+      const dn = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i++) {
+        dp[i] = local[i]! - prevLocal[i]!;
+        dn[i] = shaped[i]! - prevNormals[i]!;
+      }
+      const pa = new Float32BufferAttribute(dp, 3);
+      pa.name = faceMorphName(e, step);
+      const na = new Float32BufferAttribute(dn, 3);
+      na.name = faceMorphName(e, step);
+      positions.push(pa);
+      normals.push(na);
+      prevLocal = local;
+      prevNormals = shaped;
+    }
   }
   geo.morphTargetsRelative = true;
   geo.userData.akritiFaceMorphs = true;
@@ -351,8 +396,11 @@ export function setFaceMorphs(mesh: SkinnedMesh, expression: FaceExpressionId | 
   const dict = mesh.morphTargetDictionary;
   const inf = mesh.morphTargetInfluences;
   if (!dict || !inf) return;
-  for (const e of FACE_EXPRESSIONS) {
-    const i = dict[PREFIX + e];
-    if (i !== undefined) inf[i] = e === expression ? Math.min(1, Math.max(0, amount)) : 0;
-  }
+  const a = Math.min(1, Math.max(0, amount)) * FACE_STEPS;
+  for (const e of FACE_EXPRESSIONS)
+    for (let step = 1; step <= FACE_STEPS; step++) {
+      const i = dict[faceMorphName(e, step)];
+      // Steps fill one after another: at 40%, step 1 is full and step 2 is 60% on.
+      if (i !== undefined) inf[i] = e === expression ? Math.min(1, Math.max(0, a - (step - 1))) : 0;
+    }
 }

@@ -24,13 +24,16 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   switch between each other, pick up meshes added later, and *As is* puts
   every original back.
 - `src/engine/rigging/faceExpressions.test.ts` (both real bodies): the face
-  is measured (eyes, nose, mouth, corners, brows in place); one morph per
-  expression on the body and brows, added once; only the face moves, by
-  millimetres; *Serene* lowers the lids without entering the eyes; *Smile*
-  lifts the corners; *Fierce* lowers the inner brows and the corners; the
-  brow mesh moves with the skin; one expression shows at a time.
+  is measured (eyes, nose, mouth, corners, brows in place); each expression
+  in four steps on the body and brows, added once; only the face moves, by
+  millimetres at 50% and about twice that at 100%; nothing enters an eye at
+  any step or halfway through one; *Serene* lowers the lids; *Smile* lifts
+  the corners; *Fierce* lowers the inner brows and the corners; the brow
+  mesh moves with the skin; one expression shows at a time, its steps
+  filling in turn.
 - `src/features/figures/faceExpression.test.ts`: the offered expressions
-  match the engine's; strengths are clamped and rounded; picking, strength
+  match the engine's; strengths are clamped and rounded; a new expression
+  starts at 50%; picking, strength
   and *Neutral* are undoable; each figure keeps its own face and a
   duplicate copies it; saved and restored; bad strengths rejected; scenes
   set a face.
@@ -44,7 +47,8 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
 ## Manual happy path (Phase 9)
 
-1. Body → Face: *Serene*, then *Fierce* at 40%. Look from the side.
+1. Body → Face: *Serene* (starts at 50%), then *Fierce*, dragged to 100%.
+   Look from the side.
 2. Scene → Light: *Pandal*. Scene → Finish: *Bronze*, then *Stone*, then
    *As is*.
 3. Items: a crown and a trishul; turn the camera to see the gold reflect.

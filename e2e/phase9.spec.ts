@@ -79,13 +79,15 @@ test.describe('Phase 9 — look development', () => {
     await expect(page.getByTestId('face-amount')).toHaveCount(0);
     await expect.poll(async () => (await face(page))?.body).toEqual({ serene: 0, smile: 0, fierce: 0 });
 
+    // A new expression starts at 50%, the usual look (100% is the extreme).
     await page.getByTestId('face-serene').click();
-    await expect.poll(async () => (await face(page))?.body).toEqual({ serene: 1, smile: 0, fierce: 0 });
-    await expect.poll(async () => (await face(page))?.brows.serene).toBe(1);
+    await expect.poll(async () => (await face(page))?.body).toEqual({ serene: 0.5, smile: 0, fierce: 0 });
+    await expect.poll(async () => (await face(page))?.brows.serene).toBe(0.5);
+    await expect(page.getByTestId('face-amount').locator('input[type="number"]')).toHaveValue('50');
     await expect(page.getByTestId('face-note')).toContainText('half closed');
 
     await page.getByTestId('face-fierce').click();
-    await expect.poll(async () => (await face(page))?.body).toEqual({ serene: 0, smile: 0, fierce: 1 });
+    await expect.poll(async () => (await face(page))?.body).toEqual({ serene: 0, smile: 0, fierce: 0.5 });
     const slider = page.getByTestId('face-amount').locator('input[type="range"]');
     await slider.fill('40');
     await expect.poll(async () => (await face(page))?.body.fierce).toBeCloseTo(0.4, 2);

@@ -341,7 +341,8 @@ figures start with Sand (`DEFAULT_SKIN`, natural tone 0.778; Phase 6.2).
 
 **Face** (`figure.face`, Roadmap 2, Phase 9): `null` is the face at rest.
 Otherwise one expression, `serene`, `smile` or `fierce`, and its strength
-from 0 to 1 (two decimals; 0 is stored as `null`). Files without it open
+from 0 to 1 (two decimals; 0 is stored as `null`). About 0.5 is the usual
+look and where a newly picked expression starts; 1 is the extreme. Files without it open
 with `null`. The shapes themselves are not stored: the browser builds them
 from the body's face (`engine/rigging/faceExpressions.ts`), so the same
 value fits every body and body shape. Scene templates may set `face` (and

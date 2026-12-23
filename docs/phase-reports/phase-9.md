@@ -7,8 +7,8 @@ IMPLEMENTED:
   surroundings are built in code (sky, ground, a softbox per light, strips
   overhead) and turned into an environment map. Only metals and polished
   stones take it. Used in the studio, in exports and in the gallery viewer.
-- **The Pandal light:** warm floods from the front and above, a glow behind
-  the head, dim surroundings.
+- **The Pandal light:** softly warm floods from the front and above, a glow
+  behind the head, dim surroundings. Made less warm after the first review.
 - **Metals and stones:** gold, steel and copper fully metallic; crown and
   necklace stones are clear-coated rubies.
 - **Skin that lets light through** (`withSkinShading`): direct light wraps
@@ -24,6 +24,12 @@ IMPLEMENTED:
   Rama and Krishna), Nila, Kala, Bhasma, Gaura.
 - **Face expressions** (Body → Face): *Neutral*, *Serene*, *Smile*,
   *Fierce*, with a strength.
+  - After the first review the scale was widened: about 50% is the usual
+    look (where a new expression starts), 100% the extreme (Serene's eyes
+    closed, a squinting grin, a wide-eyed glare). The first version's 100%
+    now sits near 40%.
+  - Each expression is stored in four steps that fill in turn, so the lids
+    stay on the eyeball at every strength.
   - The browser measures each body's face at load (eyes, brows, nose tip,
     the line between the lips, the corners of the mouth) and builds the
     shapes from those landmarks. They fit both bodies and every body shape.
@@ -66,8 +72,12 @@ HAPPY PATH:
   bodies.
 
 GATE RENDERS (for your review):
-- Faces, both bodies, textured, front and three-quarter, rows Neutral /
-  Serene / Smile / Fierce: `gate9-faces.jpg`.
+- Faces at the new scale, rows Serene / Smile / Fierce, columns 50% (front,
+  three-quarter) and 100%: `cal-male.jpg`, `cal-female.jpg`.
+- The Pandal light before and after cooling it (Nataraja above, the Rama
+  study below): `gate9-pandal-before-after.jpg`.
+- First round (before the review): faces at the old scale,
+  `gate9-faces.jpg`.
 - Nataraja under the Pandal light, *As is* / *Bronze* / *Stone*:
   `gate9-finishes.jpg`.
 - A Rama study (Shyama, jata, broad shoulders, arms a little long, *Fierce*
@@ -80,10 +90,10 @@ GATE RENDERS (for your review):
 WIN CONDITION: OPEN (the gate)
 - Built and tested: yes.
 - Your approval of the look, side by side with the boards: pending.
-- Questions for the gate:
-  - Shyama reads as a cool dark brown in the studio light and as dark brown
-    under the warm Pandal light. Keep it, or push it bluer?
-  - Expressions at full strength: right, too strong or too weak?
+- First review (done): the Pandal light made less warm; expressions
+  rescaled so 50% is the usual look and 100% the extreme.
+- Still open: under the cooler Pandal light Shyama now shows a slight cool,
+  bluish cast. Keep it, or push it bluer?
 
 KNOWN LIMITATIONS:
 - Faces are shapes on the stock head mesh, which is low in detail: subtle

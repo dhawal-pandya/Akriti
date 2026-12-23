@@ -44,10 +44,10 @@ describe('face expressions (data)', () => {
 });
 
 describe('face expressions (figure)', () => {
-  it('starts neutral; picking and strength are undoable, Neutral clears', () => {
+  it('starts neutral; an expression starts at 50% (the usual look); picking and strength are undoable, Neutral clears', () => {
     expect(fig().face).toBeNull();
     setFaceExpression('serene');
-    expect(fig().face).toEqual({ expression: 'serene', amount: 1 });
+    expect(fig().face).toEqual({ expression: 'serene', amount: 0.5 });
     // A slider drag is its own step (a gesture in the app).
     asHistoryStep(() => setFaceAmount(0.4));
     expect(fig().face).toEqual({ expression: 'serene', amount: 0.4 });
@@ -61,11 +61,11 @@ describe('face expressions (figure)', () => {
     undo();
     expect(fig().face).toEqual({ expression: 'serene', amount: 0.4 });
     undo();
-    expect(fig().face).toEqual({ expression: 'serene', amount: 1 });
+    expect(fig().face).toEqual({ expression: 'serene', amount: 0.5 });
     undo();
     expect(fig().face).toBeNull();
     redo();
-    expect(fig().face).toEqual({ expression: 'serene', amount: 1 });
+    expect(fig().face).toEqual({ expression: 'serene', amount: 0.5 });
   });
 
   it('the strength never reaches 0 from the slider, and does nothing without an expression', () => {
@@ -90,10 +90,10 @@ describe('face expressions (figure)', () => {
     expect(fig().face).toBeNull();
     setFaceExpression('serene');
     activateFigure(first);
-    expect(fig().face).toEqual({ expression: 'fierce', amount: 1 });
-    expect(figureData(second)!.face).toEqual({ expression: 'serene', amount: 1 });
+    expect(fig().face).toEqual({ expression: 'fierce', amount: 0.5 });
+    expect(figureData(second)!.face).toEqual({ expression: 'serene', amount: 0.5 });
     const copy = duplicateFigure(first)!;
-    expect(figureData(copy)!.face).toEqual({ expression: 'fierce', amount: 1 });
+    expect(figureData(copy)!.face).toEqual({ expression: 'fierce', amount: 0.5 });
   });
 
   it('is saved in the project and restored on load; invalid strengths are rejected', () => {

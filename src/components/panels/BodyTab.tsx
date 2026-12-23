@@ -287,7 +287,7 @@ function FaceSection() {
       {face && (
         <AxisSlider testId="face-amount" label="Strength" value={Math.round(face.amount * 100)} min={5} max={100} step={1} unit="%" onChange={(v) => setFaceAmount(v / 100)} />
       )}
-      <p className="text-xs text-fg-subtle">Expressions move the skin, brows, lashes and eyelids, on every body shape; the eyeballs stay put.</p>
+      <p className="text-xs text-fg-subtle">About 50% is the usual look; 100% is the extreme. Expressions move the skin, brows, lashes and eyelids, on every body shape; the eyeballs stay put.</p>
     </section>
   );
 }

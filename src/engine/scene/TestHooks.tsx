@@ -5,6 +5,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
 import { getFigureRuntime } from './figureRuntime';
+import { FACE_STEPS, faceMorphName } from '../rigging/faceExpressions';
 import { solveTiming } from '../../features/posing/contactActions';
 import { HAND_POINTS } from '../../data/assets/catalogue';
 import { GARLAND_FITS } from '../../data/assets/garlandFits.data';
@@ -31,7 +32,7 @@ export interface AkritiE2EHooks {
   limbRigs: () => { id: string; visible: boolean }[];
   /** The body's skin material (colour as #rrggbb, sRGB) and whether every extra arm shows that same material. */
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
-  /** The face morphs' weights on the body and on the brows (expression → weight). */
+  /** The strength each expression shows on the body and on the brows (expression → 0–1, from its step morphs). */
   face: () => { body: Record<string, number>; brows: Record<string, number> } | null;
   /** Fits the displayed body in the browser (Web Worker) and compares with the stored fits: worst differences in metres, and timings. */
   fitInBrowser: () => Promise<{ skull: number; garlands: number; hair: number; grip: number; palm: number; tip: number; timings: Record<string, number>; ms: number }>;
@@ -126,13 +127,16 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         if (!bodyMesh) return null;
         const weights = (m: Mesh | undefined) => {
           const out: Record<string, number> = {};
-          for (const [name, i] of Object.entries(m?.morphTargetDictionary ?? {})) if (name.startsWith('akriti:face-')) out[name.slice(12)] = m!.morphTargetInfluences![i]!;
+          for (const [name, i] of Object.entries(m?.morphTargetDictionary ?? {})) {
+            const e = /^akriti:face-(\w+)-\d+$/.exec(name)?.[1];
+            if (e) out[e] = Math.round(((out[e] ?? 0) + m!.morphTargetInfluences![i]! / FACE_STEPS) * 1000) / 1000;
+          }
           return out;
         };
         let root: Object3D = bodyMesh;
         while (root.parent && !root.name.startsWith('figure:')) root = root.parent;
         const arms = new Set([...parts.rigs.values()].map((r) => r.mesh as Object3D));
-        const brows = root.getObjectsByProperty('isSkinnedMesh', true).find((m) => m !== bodyMesh && !arms.has(m) && (m as Mesh).morphTargetDictionary?.['akriti:face-serene'] !== undefined) as Mesh | undefined;
+        const brows = root.getObjectsByProperty('isSkinnedMesh', true).find((m) => m !== bodyMesh && !arms.has(m) && (m as Mesh).morphTargetDictionary?.[faceMorphName('serene', 1)] !== undefined) as Mesh | undefined;
         return { body: weights(bodyMesh as Mesh), brows: weights(brows) };
       },
       lastSolveMs: () => solveTiming.lastMs,
