@@ -197,9 +197,9 @@ export const ASSETS: AssetDef[] = [
     category: 'weapon',
     source: 'procedural:chakra',
     mounts: ['hand'],
-    // Standing on the index fingertip, facing where the palm faces (the viewer,
-    // with the hand raised in Abhaya); turned so the finger sits between spikes.
-    defaults: { hand: t([0.098, 0, 0], [90, 0, 11.25]) },
+    // Spinning on the raised forefinger: the finger is its axle, the
+    // fingertip seated in the hub, the wheel square to the finger.
+    defaults: { hand: t([0.01, 0, 0], [0, 90, 0]) },
     handPoint: 'tip',
     licence: ORIGINAL,
     description: 'Spoked discus (Sudarshana chakra) — the weapon of Vishnu, shown spinning on a raised index finger.',

@@ -72,9 +72,14 @@ describe('asset catalogue (Phase 5)', () => {
     }
     // The two bodies' hands differ, so their grip points do.
     expect(HAND_POINTS['ubc-male']!.grip).not.toEqual(HAND_POINTS['ubc-female']!.grip);
-    // Open-hand items sit on the palm, the chakra on the fingertip.
+    // Open-hand items sit on the palm; the chakra's hub on the fingertip, the finger its axle.
     expect(defaultTransform(ASSET_MAP.get('kapala')!, 'hand.L', 'ubc-female').position[0]).toBeCloseTo(HAND_POINTS['ubc-female']!.palm[0] + 0.005);
-    expect(defaultTransform(ASSET_MAP.get('chakra')!, 'hand.L', 'ubc-male').position[0]).toBeGreaterThan(HAND_POINTS['ubc-male']!.tip[0]);
+    const hub = defaultTransform(ASSET_MAP.get('chakra')!, 'hand.L', 'ubc-male').position;
+    const tip = HAND_POINTS['ubc-male']!.tip;
+    expect(hub[0] - tip[0]).toBeGreaterThan(0);
+    expect(hub[0] - tip[0]).toBeLessThan(0.016); // the nave is 32 mm deep: the fingertip is in it
+    expect(hub[1]).toBeCloseTo(tip[1]);
+    expect(hub[2]).toBeCloseTo(tip[2]);
   });
 });
 

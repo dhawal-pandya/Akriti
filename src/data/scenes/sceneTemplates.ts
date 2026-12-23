@@ -270,7 +270,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         // high, level and low on each side, alternating forward and back (and opposite on the other side).
         // Right: the chakra spinning on a raised finger, sword, arrow. Left: bow, shield, conch.
         arms: [
-          { side: 'R', attach: BEHIND(0), pose: { 'upperArm.R': { x: -89.9, y: 30.4, z: 7.2 }, 'forearm.R': { x: 18.8, y: 94.8, z: 0 }, 'hand.R': { x: 1.9, y: 0, z: -8.3 } }, item: 'chakra' },
+          { side: 'R', attach: BEHIND(0), pose: { 'upperArm.R': { x: -89.9, y: 30.4, z: 25 }, 'forearm.R': { x: 18.8, y: 72, z: 0 }, 'hand.R': { x: 1.9, y: 0, z: -8.3 } }, item: 'chakra' },
           { side: 'R', attach: BEHIND(1), pose: { 'upperArm.R': { x: -90, y: -8.5, z: -34.4 }, 'forearm.R': { x: 18.9, y: 67, z: 0 }, 'hand.R': { x: -34.5, y: -30, z: 56.9 } }, item: 'sword' },
           { side: 'R', attach: BEHIND(2), pose: { 'upperArm.R': { x: 4, y: 21.7, z: -31.7 }, 'forearm.R': { x: -63.9, y: 72, z: 0 }, 'hand.R': { x: -8.3, y: 11.5, z: -4.5 } }, item: 'arrow' },
           { side: 'L', attach: BEHIND(0), pose: { 'upperArm.L': { x: -90, y: -61.8, z: 3.2 }, 'forearm.L': { x: 66.1, y: 74.2, z: 0 }, 'hand.L': { x: 45, y: -30, z: -70 } }, item: 'bow' },
