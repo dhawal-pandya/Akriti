@@ -262,6 +262,7 @@ Switching projection keeps the visible extent at the orbit target.
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
     "face": { "expression": "serene", "amount": 0.6 },   // or null: the face at rest (Roadmap 2, Phase 9)
+    "colours": { "eyes": null, "lips": "#c4707c", "lids": "#b8707e", "hands": "#c47080", "feet": "#c47080" },  // or null: all as modelled (Phase 9.5)
     "transform": { "position": [0,0,0], "rotation": [0,30,0], "scale": 1.3 },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
@@ -347,6 +348,13 @@ with `null`. The shapes themselves are not stored: the browser builds them
 from the body's face (`engine/rigging/faceExpressions.ts`), so the same
 value fits every body and body shape. Scene templates may set `face` (and
 `skin`) per figure.
+
+**Face and body colours** (`figure.colours`, Roadmap 2, Phase 9.5): `null`
+when every part is as modelled. Otherwise `eyes` (the irises), `lips`,
+`lids`, `hands` (palms and fingertips) and `feet` (soles), each `#rrggbb` or
+`null`. Files without it open with `null`. Where each part lies is not
+stored: the browser works it out from the body (`bodyRegions.ts`). Scene
+templates may set some parts per figure.
 
 **Body shape** (`figure.shape`, Phase 5.5, [ADR 0012](decisions/0012-body-shape-engine.md)):
 `null` is the stock body. Otherwise `values` holds the shape sliders that

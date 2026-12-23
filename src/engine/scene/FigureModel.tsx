@@ -14,6 +14,7 @@ import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore
 import { clayFor, clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
 import { naturalMaterial } from '../materials/finishes';
 import { addFaceMorphs, setFaceMorphs } from '../rigging/faceExpressions';
+import { addRegionWeights } from '../rigging/bodyRegions';
 import { skinHex } from '../../data/defaults/skinTones';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
@@ -74,6 +75,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const data = useFigureData(figureId, active)!;
   const { pose, hips, transform, limbs, attachments, shape } = data;
   const skinColour = skinHex(data.skin);
+  const colours = data.colours ?? null;
   const wind = useFigureStore((s) => s.wind);
   const preferredQuality = useWorkspaceStore((s) => s.hairQuality);
   const hairQuality = reduced && preferredQuality !== 'solid' ? 'low' : preferredQuality;
@@ -121,7 +123,8 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const bodyMesh = useMemo(() => findBodyMesh(skinnedMeshes, binding), [skinnedMeshes, binding]);
   // The shape engine: records the loaded skeleton and adds the generated mass morphs (before the arm templates copy them).
   const shapeRig = useMemo(() => prepareShapeRig(root, binding, skinnedMeshes, bodyMesh), [root, binding, skinnedMeshes, bodyMesh]);
-  // Face expressions (Phase 9): morphs on the body and brows, measured at rest (also before the arm templates copy them).
+  // Face expressions (Phase 9): morphs on the body and brows, measured at rest; then where the face and
+  // body colours go (Phase 9.5). Both before the arm templates copy the body's vertices.
   const faceMeshes = useMemo(() => {
     void shapeRig; // measured at the rest pose the shape rig has just set
     const byRole = (role: string) => skinnedMeshes.find((m) => model.materialRoles[originals.get(m)?.name ?? ''] === role) ?? null;
@@ -129,7 +132,9 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     if (!bodyMesh) return [];
     const toFigure = new Matrix4();
     if (root.parent) toFigure.copy(root.parent.matrixWorld).invert();
-    return addFaceMorphs(bodyMesh, brows, byRole('eyes'), binding, toFigure) ? [bodyMesh, ...(brows ? [brows] : [])] : [];
+    const face = addFaceMorphs(bodyMesh, brows, byRole('eyes'), binding, toFigure);
+    addRegionWeights(bodyMesh, binding, face, toFigure);
+    return face ? [bodyMesh, ...(brows ? [brows] : [])] : [];
   }, [shapeRig, skinnedMeshes, bodyMesh, binding, root, originals, model.materialRoles]);
   useLayoutEffect(() => {
     for (const m of faceMeshes) setFaceMorphs(m, data.face?.expression ?? null, data.face?.amount ?? 0);
@@ -138,8 +143,9 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   // Additional arms and attachments: built against this figure's rest rig.
   const parts = useMemo(() => {
     void shapeRig;
+    void faceMeshes;
     return new FigureParts(binding, bodyMesh, model.id);
-  }, [binding, bodyMesh, model.id, shapeRig]);
+  }, [binding, bodyMesh, model.id, shapeRig, faceMeshes]);
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
 
@@ -149,15 +155,16 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
 
   useLayoutEffect(() => {
     skinMaterials.setColour(skinColour);
+    skinMaterials.setBodyColours(colours);
     for (const mesh of meshes) {
       const original = originals.get(mesh);
       if (!original) continue;
       const role = model.materialRoles[original.name];
-      const tinted = role === 'skin' ? skinMaterials.materialFor(materialMode, original, mesh.geometry.getAttribute('uv')) : null;
-      mesh.material = tinted ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
+      const own = role === 'skin' ? skinMaterials.materialFor(materialMode, original, mesh.geometry.getAttribute('uv')) : role === 'eyes' ? skinMaterials.eyesFor(original) : null;
+      mesh.material = own ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
     }
     invalidate();
-  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, invalidate]);
+  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, invalidate]);
 
   // Apply the body shape during render, so the probe below measures the reshaped body (at rest).
   const shapeStamp = shapeKey(shape?.values);
@@ -190,7 +197,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     const values = read().shape?.values ?? {};
     for (const rig of parts.rigs.values()) rig.setShape(shapeValue(values, 'armLength'), shapeValue(values, 'handSize'), { ...shapeRig.influences, lenShoulder: 0, lenNeck: 0, lenLeg: 0, hipSpread: 0 });
     invalidate();
-  }, [parts, limbs, bodyMesh, materialMode, skinColour, invalidate, shapeRig, appliedShape, read]);
+  }, [parts, limbs, bodyMesh, materialMode, skinColour, colours, invalidate, shapeRig, appliedShape, read]);
 
   // Items are built for this body key; a held item keeps its real size in a resized hand.
   useLayoutEffect(() => {

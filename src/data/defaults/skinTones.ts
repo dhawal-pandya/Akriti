@@ -1,4 +1,4 @@
-import type { SkinColour } from '../../types/figure';
+import type { BodyColours, SkinColour } from '../../types/figure';
 
 /**
  * Skin colour, the figure's own (ROADMAP Phase 5.3).
@@ -46,10 +46,18 @@ export interface IconicSkin {
   readonly name: string;
   readonly hex: string;
   readonly note: string;
+  /** Face and body colours that come with it (Phase 9.5), set with the skin. */
+  readonly colours?: Partial<BodyColours>;
 }
 
 export const ICONIC_SKINS: readonly IconicSkin[] = [
-  { id: 'shyama', name: 'Shyama', hex: '#3e3846', note: 'Dark, with a cool, faintly blue cast, like a rain cloud: Rama and Krishna as the texts describe them (śyāma).' },
+  {
+    id: 'shyama',
+    name: 'Shyama',
+    hex: '#3e3846',
+    note: 'Dark, with a cool, faintly blue cast, like a rain cloud: Rama and Krishna as the texts describe them (śyāma). With pink eyelids, lips, palms and fingertips, and soles.',
+    colours: { lids: '#b8707e', lips: '#c4707c', hands: '#c47080', feet: '#c47080' },
+  },
   { id: 'nila', name: 'Nila', hex: '#41609c', note: 'The blue of Krishna and Vishnu in Pahari and Rajput paintings.' },
   { id: 'kala', name: 'Kala', hex: '#24222b', note: 'Black, as Kali is shown.' },
   { id: 'bhasma', name: 'Bhasma', hex: '#c9c6c0', note: 'Ash-white, as Shiva smeared with sacred ash.' },

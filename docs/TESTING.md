@@ -10,6 +10,24 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 9.5 coverage (Roadmap 2: canon pass; face and body colours)
+
+- `src/engine/rigging/bodyRegions.test.ts` (both real bodies): part
+  weights added once and in range; lips on the mouth, not the nose or chin;
+  eyelids on the upper lid, not the cheek or brow; palms on the thumb side,
+  not the back; every fingertip; soles, not the top of the foot or the shin;
+  nothing on the chest, back or thighs.
+- `src/engine/materials/bodyColourShading.test.ts`: colours and strengths as
+  uniforms; the shader takes the weights once; a figure gets its own skin
+  only when it needs one; the iris material only with an eye colour; the
+  model export writes the parts into vertex colours.
+- `src/features/figures/bodyColours.test.ts`: swatches, normalising,
+  Shyama's colours, undo, per-figure colours and duplicates, save and load,
+  rejected values, scenes.
+- `e2e/phase95.spec.ts` (desktop): lips, eyes and soles from Body → Face on
+  a figure with extra arms, saved, undoable, reset; Shyama brings its
+  colours in one undo step.
+
 ## Phase 9 coverage (Roadmap 2: look development)
 
 - `src/engine/rendering/reflections.test.ts`: each light preset's

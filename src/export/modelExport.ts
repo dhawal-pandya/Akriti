@@ -17,6 +17,8 @@ import {
   type Object3D,
 } from 'three';
 import { FLOOR_NAME } from '../engine/rendering/capture';
+import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
+import { REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
 
 /**
  * 3D model export (Phase 7). The scene is baked as it is shown: every visible
@@ -76,6 +78,7 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     return g;
   };
   const materials = new Map<Material, Material>();
+  const partMaterials = new Map<Material, Material>();
   let meshes = 0;
   let vertices = 0;
 
@@ -89,7 +92,12 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
 
     const baked = strand ? bakeStrands(o, options.viewFrom) : bakeMesh(o);
     if (!baked || baked.getAttribute('position').count === 0) return;
-    const material = strand ? strandExportMaterial(source as ShaderMaterial) : Array.isArray(source) ? source.map((m) => exportMaterial(m, materials)) : exportMaterial(source, materials);
+    let material = strand ? strandExportMaterial(source as ShaderMaterial) : Array.isArray(source) ? source.map((m) => exportMaterial(m, materials)) : exportMaterial(source, materials);
+    // Face and body colours (Phase 9.5) on plain-colour skin: written into the vertex colours.
+    const parts = !Array.isArray(source) ? (source.userData.akritiParts as BodyColourUniforms | undefined) : undefined;
+    const region = baked.getAttribute(REGION_ATTRIBUTE);
+    if (parts && region && source instanceof MeshStandardMaterial && !source.map && bakePartColours(baked, source.color, parts)) material = partColourMaterial(material as MeshStandardMaterial, partMaterials, source);
+    baked.deleteAttribute(REGION_ATTRIBUTE);
     const mesh = new Mesh(baked, material);
     mesh.name = o.name || (Array.isArray(source) ? source[0]?.name : source.name) || 'mesh';
     groupFor(o).add(mesh);
@@ -159,6 +167,8 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
   out.setAttribute('position', new BufferAttribute(P, 3));
   if (N) out.setAttribute('normal', new BufferAttribute(N, 3));
   if (uv) out.setAttribute('uv', pick(uv, used, instances));
+  const region = g.getAttribute(REGION_ATTRIBUTE);
+  if (region) out.setAttribute(REGION_ATTRIBUTE, pick(region, used, instances));
   if (index) {
     const I = new Uint32Array(index.count * instances);
     for (let k = 0; k < instances; k++) for (let j = 0; j < index.count; j++) I[k * index.count + j] = remap[index.getX(j)]! + k * count;
@@ -243,6 +253,48 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
   const index = g.getIndex();
   if (index) out.setIndex(new BufferAttribute(Uint32Array.from(index.array as ArrayLike<number>), 1));
   return out;
+}
+
+/**
+ * Vertex colours for skin with part colours: the skin's colour mixed towards
+ * each part's colour by the part's weight, as the shader does (linear). False
+ * when no part has a colour.
+ */
+function bakePartColours(geo: BufferGeometry, skin: Color, parts: BodyColourUniforms): boolean {
+  const tints = parts.akritiTint.value;
+  if (!tints.some((t) => t.w > 0)) return false;
+  const region = geo.getAttribute(REGION_ATTRIBUTE);
+  const out = new Float32Array(region.count * 3);
+  for (let v = 0; v < region.count; v++) {
+    let r = skin.r;
+    let g = skin.g;
+    let b = skin.b;
+    const weights = [region.getX(v), region.getY(v), region.getZ(v), 1 - region.getW(v)];
+    tints.forEach((t, i) => {
+      const w = Math.min(1, Math.max(0, weights[i]!)) * t.w;
+      r += (t.x - r) * w;
+      g += (t.y - g) * w;
+      b += (t.z - b) * w;
+    });
+    out[v * 3] = r;
+    out[v * 3 + 1] = g;
+    out[v * 3 + 2] = b;
+  }
+  geo.setAttribute('color', new BufferAttribute(out, 3));
+  return true;
+}
+
+/** The exported skin material, white and coloured by its vertices (one per source material per export). */
+function partColourMaterial(exported: MeshStandardMaterial, cache: Map<Material, Material>, source: Material): Material {
+  let m = cache.get(source);
+  if (!m) {
+    const c = exported.clone();
+    c.color.set(0xffffff);
+    c.vertexColors = true;
+    cache.set(source, c);
+    m = c;
+  }
+  return m;
 }
 
 function strandExportMaterial(source: ShaderMaterial): Material {

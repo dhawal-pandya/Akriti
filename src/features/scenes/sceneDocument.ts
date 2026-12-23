@@ -3,6 +3,7 @@ import { defaultHairFor } from '../../data/assets/hairStyles';
 import { BODY_TYPE_MAP, bodyTypeValues, genderOf, type BodyType } from '../../data/bodies/bodyTypes';
 import { normaliseShape } from '../../data/bodies/shapeParams';
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
+import { normaliseColours } from '../../data/defaults/bodyColours';
 import { flatHand, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import type { SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
@@ -103,6 +104,7 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
     skin: f.skin ? { ...f.skin } : { ...DEFAULT_SKIN },
     shape: shapeOf(f, type),
     face: f.face ? { ...f.face } : null,
+    colours: normaliseColours(f.colours),
     transform: {
       position: [...(f.at ?? [0, 0, 0])],
       rotation: [0, f.turn ?? 0, 0],

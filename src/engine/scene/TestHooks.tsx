@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { Vector3, type Material, type Mesh, type Object3D } from 'three';
+import { Color, Vector3, type Material, type Mesh, type Object3D } from 'three';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
@@ -32,6 +32,8 @@ export interface AkritiE2EHooks {
   limbRigs: () => { id: string; visible: boolean }[];
   /** The body's skin material (colour as #rrggbb, sRGB) and whether every extra arm shows that same material. */
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
+  /** Face and body colours as shown: each skin part's colour (#rrggbb, or null as modelled), the eye material's name, and whether the body and every extra arm carry the part weights. */
+  bodyColours: () => { parts: Record<string, string | null>; eyes: string | null; regions: boolean } | null;
   /** The strength each expression shows on the body and on the brows (expression → 0–1, from its step morphs). */
   face: () => { body: Record<string, number>; brows: Record<string, number> } | null;
   /** Fits the displayed body in the browser (Web Worker) and compares with the stored fits: worst differences in metres, and timings. */
@@ -122,6 +124,20 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         const m = bodyMesh?.material as (Material & { color?: { getHexString: () => string } }) | undefined;
         if (!m?.color) return null;
         return { hex: `#${m.color.getHexString()}`, material: m.name, armsMatch: [...parts.rigs.values()].every((r) => r.mesh.material === m) };
+      },
+      bodyColours: () => {
+        if (!bodyMesh) return null;
+        const u = (bodyMesh.material as Material).userData.akritiParts as { akritiTint: { value: { x: number; y: number; z: number; w: number }[] } } | undefined;
+        const shown: Record<string, string | null> = {};
+        (['lips', 'lids', 'hands', 'feet'] as const).forEach((p, i) => {
+          const t = u?.akritiTint.value[i];
+          shown[p] = t && t.w > 0 ? `#${new Color(t.x, t.y, t.z).getHexString()}` : null;
+        });
+        let root: Object3D = bodyMesh;
+        while (root.parent && !root.name.startsWith('figure:')) root = root.parent;
+        const eyes = root.getObjectsByProperty('isSkinnedMesh', true).find((m) => /Eye/i.test(((m as Mesh).material as Material).name)) as Mesh | undefined;
+        const regions = !!bodyMesh.geometry.getAttribute('akritiRegion') && [...parts.rigs.values()].every((r) => !!r.mesh.geometry.getAttribute('akritiRegion'));
+        return { parts: shown, eyes: eyes ? (eyes.material as Material).name : null, regions };
       },
       face: () => {
         if (!bodyMesh) return null;

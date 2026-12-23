@@ -139,6 +139,19 @@ export interface FaceExpression {
   amount: number;
 }
 
+/**
+ * Colours of the face and body beyond the skin (Roadmap 2, Phase 9.5), each
+ * `#rrggbb` or null (as modelled): the irises, the lips, the eyelids, the
+ * palms and fingertips, and the soles.
+ */
+export interface BodyColours {
+  eyes: string | null;
+  lips: string | null;
+  lids: string | null;
+  hands: string | null;
+  feet: string | null;
+}
+
 export interface FigureData {
   bodyModelId: string;
   pose: Pose;
@@ -150,6 +163,8 @@ export interface FigureData {
   shape: BodyShape | null;
   /** null: the body's own neutral face. */
   face: FaceExpression | null;
+  /** null: every part as modelled. */
+  colours: BodyColours | null;
 }
 
 /** A figure's entry in the composition (display order). */

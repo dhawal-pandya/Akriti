@@ -138,6 +138,10 @@ export const skinColourSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('custom'), rgb: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Skin colour must be #rrggbb') }),
 ]);
 
+/** One face or body colour: #rrggbb, or null (as modelled). */
+const bodyColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Body colours must be #rrggbb').nullable().default(null);
+const bodyColoursSchema = z.strictObject({ eyes: bodyColour, lips: bodyColour, lids: bodyColour, hands: bodyColour, feet: bodyColour });
+
 /** Body shape (since version 5): slider values on top of the base body; null = the stock body. */
 export const bodyShapeSchema = z.strictObject({
   type: z.string().max(60).nullable(),
@@ -160,6 +164,8 @@ export const figureDocumentSchema = z
     shape: bodyShapeSchema.nullable(),
     /** Face expression (Roadmap 2, Phase 9); null = neutral. */
     face: z.strictObject({ expression: z.enum(['serene', 'smile', 'fierce']), amount: finite(0, 1, 'Expression strength') }).nullable().default(null),
+    /** Face and body colours (Roadmap 2, Phase 9.5); null = as modelled. */
+    colours: bodyColoursSchema.nullable().default(null),
     transform: figureTransformSchema,
     pose: poseDataSchema,
     limbs: z.array(limbInstanceSchema).max(MAX_LIMBS_IN_FILE),

@@ -3,6 +3,7 @@ import {
   DEFAULT_SKIN,
   hexToRgb,
   ICONIC_SKINS,
+  type IconicSkin,
   naturalSkinHex,
   nearestNaturalTone,
   nearestSkinStop,
@@ -29,6 +30,7 @@ const CHANNELS = ['R', 'G', 'B'] as const;
 export function SkinColourControl() {
   const skin = useFigureStore((s) => s.skin);
   const setSkin = useFigureStore((s) => s.setSkin);
+  const setColours = useFigureStore((s) => s.setColours);
   const [tab, setTab] = useState<Mode>(skin?.mode ?? 'natural');
   const skinMode = skin?.mode;
   useEffect(() => {
@@ -81,7 +83,16 @@ export function SkinColourControl() {
       {tab === 'natural' ? (
         <NaturalTone tone={tone} chosen={skin?.mode === 'natural'} onChange={(t) => setSkin({ mode: 'natural', tone: t })} />
       ) : (
-        <CustomColour hex={shown} onChange={(rgb) => setSkin({ mode: 'custom', rgb })} />
+        <CustomColour
+          hex={shown}
+          onChange={(rgb) => setSkin({ mode: 'custom', rgb })}
+          onIconic={(s) =>
+            asHistoryStep(() => {
+              setSkin({ mode: 'custom', rgb: s.hex });
+              if (s.colours) setColours(s.colours);
+            })
+          }
+        />
       )}
       {!skin && <p className="text-xs text-fg-subtle">Not chosen: the figure shows neutral clay.</p>}
     </div>
@@ -128,7 +139,7 @@ function NaturalTone({ tone, chosen, onChange }: { tone: number; chosen: boolean
   );
 }
 
-function CustomColour({ hex, onChange }: { hex: string; onChange: (hex: string) => void }) {
+function CustomColour({ hex, onChange, onIconic }: { hex: string; onChange: (hex: string) => void; onIconic: (skin: IconicSkin) => void }) {
   const [draft, setDraft] = useState(hex);
   useEffect(() => setDraft(hex), [hex]);
   const rgb = hexToRgb(hex);
@@ -149,7 +160,7 @@ function CustomColour({ hex, onChange }: { hex: string; onChange: (hex: string) 
             data-testid={`skin-iconic-${s.id}`}
             title={s.note}
             aria-pressed={hex === s.hex}
-            onClick={() => onChange(s.hex)}
+            onClick={() => onIconic(s)}
             className={`flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs ${hex === s.hex ? 'border-accent text-fg' : 'border-line text-fg-muted hover:text-fg'}`}
           >
             <span aria-hidden className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: s.hex }} />

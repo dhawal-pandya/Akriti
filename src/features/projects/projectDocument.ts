@@ -35,6 +35,7 @@ function figureDocument(id: string, name: string, f: FigureData): FigureDoc {
     skin: structuredClone(f.skin),
     shape: structuredClone(f.shape),
     face: f.face ? { ...f.face } : null,
+    colours: f.colours ? { ...f.colours } : null,
     transform: structuredClone(f.transform),
     pose: { joints: plainPose(f.pose), hips: [...f.hips] },
     limbs: f.limbs.map((l) => ({ ...structuredClone(l), pose: plainPose(l.pose) })),
@@ -53,6 +54,7 @@ function figureOfDocument(f: FigureDoc): FigureData {
     skin: structuredClone(f.skin),
     shape: structuredClone(f.shape),
     face: f.face ? { ...f.face } : null,
+    colours: f.colours ? { ...f.colours } : null,
   };
 }
 
@@ -107,7 +109,7 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     name,
     createdAt: t,
     updatedAt: t,
-    figures: [{ id: createId(), name: 'Figure 1', bodyModelId: body, skin: { ...DEFAULT_SKIN }, shape: null, face: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(body)] }],
+    figures: [{ id: createId(), name: 'Figure 1', bodyModelId: body, skin: { ...DEFAULT_SKIN }, shape: null, face: null, colours: null, transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: {}, hips: [0, 0, 0] }, limbs: [], attachments: [defaultHair(body)] }],
     scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor, finish: 'natural', links: [] },
     camera: structuredClone(DEFAULT_CAMERA),
   };
@@ -157,6 +159,7 @@ export function loadComposition(doc: ProjectDocument, options: { restoreCamera: 
     skin: active.skin,
     shape: active.shape,
     face: active.face,
+    colours: active.colours,
     wind: { ...doc.scene.wind },
   });
   const w = useWorkspaceStore.getState();

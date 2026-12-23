@@ -1,0 +1,114 @@
+import { Color, MeshStandardMaterial, Vector4, type Material } from 'three';
+import type { BodyColours } from '../../types/figure';
+import { REGION_ATTRIBUTE } from '../rigging/bodyRegions';
+
+/**
+ * Face and body colours on a figure's skin (Roadmap 2, Phase 9.5). The skin
+ * material mixes towards each part's colour by the part's weight on the
+ * vertex (`akritiRegion`, see bodyRegions.ts), keeping the skin's own
+ * shading detail: a darker crease of the lip stays darker in pink.
+ *
+ * The four colours are uniforms shared by one figure's skin materials, so a
+ * change needs no recompiling. The irises are recoloured on the eye
+ * material (inside the iris disc of the bodies' eye texture).
+ */
+
+/** How far each part goes to its colour (lips, lids, palms and fingertips, soles). */
+export const PART_STRENGTH = [0.85, 0.75, 0.8, 0.85] as const;
+const PARTS = ['lips', 'lids', 'hands', 'feet'] as const;
+
+export interface BodyColourUniforms {
+  akritiTint: { value: Vector4[] };
+}
+
+export function bodyColourUniforms(): BodyColourUniforms {
+  return { akritiTint: { value: PARTS.map(() => new Vector4(0, 0, 0, 0)) } };
+}
+
+const colour = new Color();
+/** Sets the parts' colours (linear) and strengths; a part as modelled gets strength 0. */
+export function setBodyColourUniforms(u: BodyColourUniforms, colours: BodyColours | null): void {
+  PARTS.forEach((part, i) => {
+    const hex = colours?.[part] ?? null;
+    if (hex) colour.set(hex);
+    u.akritiTint.value[i]!.set(hex ? colour.r : 0, hex ? colour.g : 0, hex ? colour.b : 0, hex ? PART_STRENGTH[i]! : 0);
+  });
+}
+
+/** Whether any skin part (not the eyes) has a colour. */
+export const hasSkinParts = (c: BodyColours | null) => !!c && PARTS.some((p) => c[p]);
+
+const LUMA = 'vec3( 0.2126, 0.7152, 0.0722 )';
+const coloured = new WeakSet<Material>();
+
+/**
+ * Gives a skin material the part colours (once; keeps any shader change it
+ * already has). `skinLuma` is the brightness of the plain skin, so the
+ * shading detail can be carried over as a ratio.
+ */
+export function withBodyColours<M extends Material>(m: M, u: BodyColourUniforms, skinLuma: { value: number }): M {
+  if (coloured.has(m) || !(m instanceof MeshStandardMaterial)) return m;
+  coloured.add(m);
+  const before = m.onBeforeCompile;
+  const beforeKey = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    before.call(m, shader, renderer);
+    shader.uniforms.akritiTint = u.akritiTint;
+    shader.uniforms.akritiSkinLuma = skinLuma;
+    shader.vertexShader = `attribute vec4 ${REGION_ATTRIBUTE};\nvarying vec4 vAkritiRegion;\n${shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>\n\tvAkritiRegion = ${REGION_ATTRIBUTE};`,
+    )}`;
+    shader.fragmentShader = `uniform vec4 akritiTint[ 4 ];\nuniform float akritiSkinLuma;\nvarying vec4 vAkritiRegion;\n${shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+	{
+		float akritiShade = clamp( dot( diffuseColor.rgb, ${LUMA} ) / max( akritiSkinLuma, 1e-3 ), 0.55, 1.45 );
+		vec4 akritiWeights = vec4( vAkritiRegion.xyz, 1.0 - vAkritiRegion.w );
+		for ( int i = 0; i < 4; i ++ ) {
+			diffuseColor.rgb = mix( diffuseColor.rgb, akritiTint[ i ].rgb * akritiShade, clamp( akritiWeights[ i ], 0.0, 1.0 ) * akritiTint[ i ].a );
+		}
+	}`,
+    )}`;
+  };
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-body-colours`;
+  m.needsUpdate = true;
+  return m;
+}
+
+/** Whether a material has the part colours (for tests). */
+export const hasBodyColours = (m: Material) => coloured.has(m);
+
+/** Brightness (linear luma) of a colour. */
+export const lumaOf = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+/** Where the iris is in the bodies' eye texture (UV centre and radius) and its mean brightness. */
+export const IRIS = { centre: [0.494, 0.499] as const, radius: 0.105, luma: 0.025 };
+
+/**
+ * An eye material whose irises show a colour: inside the iris disc, the
+ * painted iris's light and dark (pupil, rim, fibres) times the colour; the
+ * catch-light and the white stay.
+ */
+export function irisMaterial(original: MeshStandardMaterial, iris: { value: Color }): MeshStandardMaterial {
+  const m = original.clone();
+  m.name = `${original.name}-akriti-iris`;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.akritiIris = iris;
+    shader.fragmentShader = `uniform vec3 akritiIris;\n${shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+#ifdef USE_MAP
+	{
+		float akritiIn = 1.0 - smoothstep( 0.85, 1.02, length( ( vMapUv - vec2( ${IRIS.centre[0]}, ${IRIS.centre[1]} ) ) / ${IRIS.radius} ) );
+		float akritiL = dot( diffuseColor.rgb, ${LUMA} );
+		float akritiKeep = smoothstep( 0.3, 0.6, akritiL );
+		diffuseColor.rgb = mix( diffuseColor.rgb, akritiIris * clamp( akritiL / ${IRIS.luma}, 0.0, 2.2 ), akritiIn * ( 1.0 - akritiKeep ) );
+	}
+#endif`,
+    )}`;
+  };
+  m.customProgramCacheKey = () => 'akriti-iris';
+  m.needsUpdate = true;
+  return m;
+}

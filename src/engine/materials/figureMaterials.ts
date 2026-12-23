@@ -1,4 +1,6 @@
-import { FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
+import { Color, FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
+import type { BodyColours } from '../../types/figure';
+import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours } from './bodyColourShading';
 
 export type MaterialRole = 'skin' | 'eyes' | 'brows';
 
@@ -168,7 +170,36 @@ export function textureMeanAtUvs(texture: Texture, uv: UvAttribute): Vector3 | n
 export class SkinMaterials {
   private hex: string | null = null;
   private clay: MeshStandardMaterial | null = null;
+  private readonly clayLuma = { value: 0.5 };
   private readonly textured = new Map<Material, MeshStandardMaterial>();
+  /** Textured skin in its own colour (no skin colour chosen, but part colours are). */
+  private readonly plain = new Map<Material, MeshStandardMaterial>();
+  private readonly lumas = new Map<Material, { value: number }>();
+  /** Face and body colours (Phase 9.5): shared by this figure's skin materials. */
+  private readonly parts = bodyColourUniforms();
+  private anyPart = false;
+  private readonly iris = { value: new Color() };
+  private irisHex: string | null = null;
+  private readonly eyes = new Map<Material, MeshStandardMaterial>();
+
+  /** The face and body colours (the skin parts and the irises). */
+  setBodyColours(colours: BodyColours | null): void {
+    setBodyColourUniforms(this.parts, colours);
+    this.anyPart = hasSkinParts(colours);
+    this.irisHex = colours?.eyes ?? null;
+    if (this.irisHex) this.iris.value.set(this.irisHex);
+  }
+
+  /** The eye material with the chosen iris colour, or null when the irises are as modelled. */
+  eyesFor(original: Material): Material | null {
+    if (!this.irisHex || !(original instanceof MeshStandardMaterial) || !original.map) return null;
+    let m = this.eyes.get(original);
+    if (!m) {
+      m = irisMaterial(original, this.iris);
+      this.eyes.set(original, m);
+    }
+    return m;
+  }
 
   /** The colour to show; null = none chosen (callers then use the defaults). */
   setColour(hex: string | null): void {
@@ -182,20 +213,38 @@ export class SkinMaterials {
     return this.hex;
   }
 
-  /** The material for a skin mesh, or null when no colour is chosen. */
+  /** The material for a skin mesh, or null when neither a skin colour nor any part colour is chosen. */
   materialFor(mode: 'clay' | 'textured', original: Material, uv: UvAttribute | undefined): Material | null {
-    if (!this.hex) return null;
+    if (!this.hex && !this.anyPart) return null;
     if (mode === 'clay') {
       if (!this.clay) {
         this.clay = CLAY.skin.clone();
         this.clay.name = 'akriti-clay-skin-tinted';
         withSkinShading(this.clay);
+        withBodyColours(this.clay, this.parts, this.clayLuma);
+        this.clay.userData.akritiParts = this.parts;
       }
       detailFrom(this.clay, original);
-      this.clay.color.set(this.hex);
+      this.clay.color.copy(this.hex ? new Color(this.hex) : CLAY.skin.color);
+      this.clayLuma.value = lumaOf(this.clay.color);
       return this.clay;
     }
     if (!(original instanceof MeshStandardMaterial)) return original;
+    if (!this.hex) {
+      // Part colours only: the body's own textured skin, with the parts on top.
+      let m = this.plain.get(original);
+      if (!m) {
+        m = original.clone();
+        m.name = `${original.name}-akriti-parts`;
+        const mean = original.map && uv ? textureMeanAtUvs(original.map, uv) : null;
+        const luma = { value: mean ? 0.2126 * mean.x + 0.7152 * mean.y + 0.0722 * mean.z : 0.35 };
+        withSkinShading(m);
+        withBodyColours(m, this.parts, luma);
+        m.userData.akritiParts = this.parts;
+        this.plain.set(original, m);
+      }
+      return m;
+    }
     let m = this.textured.get(original);
     if (!m) {
       m = original.clone();
@@ -218,16 +267,24 @@ export class SkinMaterials {
         m.customProgramCacheKey = () => 'akriti-skin-neutralised';
       }
       withSkinShading(m);
+      const luma = { value: 0.5 };
+      this.lumas.set(m, luma);
+      withBodyColours(m, this.parts, luma);
+      m.userData.akritiParts = this.parts;
       this.textured.set(original, m);
     }
     m.color.set(this.hex);
+    this.lumas.get(m)!.value = lumaOf(m.color);
     return m;
   }
 
   dispose(): void {
     this.clay?.dispose();
-    for (const m of this.textured.values()) m.dispose();
+    for (const m of [...this.textured.values(), ...this.plain.values(), ...this.eyes.values()]) m.dispose();
     this.clay = null;
     this.textured.clear();
+    this.plain.clear();
+    this.eyes.clear();
+    this.lumas.clear();
   }
 }

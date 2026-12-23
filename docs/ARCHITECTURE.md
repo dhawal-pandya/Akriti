@@ -378,6 +378,17 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   halfway; a final guard keeps any point near an eye outside it.
   `FigureModel` sets the steps for the strength `figure.face` asks for.
   Extra arms do not copy these morphs.
+- **Face and body colours** (Phase 9.5; `engine/rigging/bodyRegions.ts`,
+  `materials/bodyColourShading.ts`): a weight per vertex for the lips,
+  eyelids, palms and fingertips, and soles, worked out at load from the
+  face's landmarks and the hand and foot bones (palms by the side the thumb
+  is on) and stored as a vertex attribute (`akritiRegion`; extra arms copy
+  it). The figure's own skin materials (`SkinMaterials`) mix towards each
+  part's colour by that weight, keeping the shading detail; the colours are
+  uniforms shared by the figure's skin materials. Irises are recoloured on a
+  per-figure eye material, inside the iris disc of the bodies' eye texture.
+  The model export writes the parts into vertex colours on plain-colour
+  (clay) skin.
 
 ## Source layout
 

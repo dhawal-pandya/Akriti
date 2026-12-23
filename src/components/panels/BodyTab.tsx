@@ -19,6 +19,8 @@ import { ArmsTab } from './ArmsTab';
 import { MudrasTab } from './MudrasTab';
 import { HairControls, WindControls } from './SoftItemControls';
 import { FACE_EXPRESSION_INFO } from '../../data/defaults/faceExpressions';
+import { BODY_COLOUR_PARTS, type BodyColourPart } from '../../data/defaults/bodyColours';
+import { asHistoryStep } from '../../store/historyStore';
 import { setFaceAmount, setFaceExpression } from '../../features/figures/faceActions';
 
 const heading = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
@@ -288,6 +290,75 @@ function FaceSection() {
         <AxisSlider testId="face-amount" label="Strength" value={Math.round(face.amount * 100)} min={5} max={100} step={1} unit="%" onChange={(v) => setFaceAmount(v / 100)} />
       )}
       <p className="text-xs text-fg-subtle">About 50% is the usual look; 100% is the extreme. Expressions move the skin, brows, lashes and eyelids, on every body shape; the eyeballs stay put.</p>
+      <BodyColoursSection />
+    </section>
+  );
+}
+
+/** Colours of the eyes, lips, eyelids, palms and soles (Phase 9.5): as modelled, a swatch, or any colour. */
+function BodyColoursSection() {
+  const colours = useFigureStore((s) => s.colours);
+  const setColours = useFigureStore((s) => s.setColours);
+  const set = (part: BodyColourPart, hex: string | null) => asHistoryStep(() => setColours({ [part]: hex }));
+  return (
+    <section className="space-y-3 border-t border-line pt-3" data-testid="body-colours">
+      <div className="flex items-center justify-between">
+        <h3 className={heading}>Colours</h3>
+        <button type="button" data-testid="colours-reset" disabled={!colours} onClick={() => asHistoryStep(() => setColours(null))} className="text-xs text-fg-muted hover:text-fg disabled:opacity-40">
+          All as modelled
+        </button>
+      </div>
+      {BODY_COLOUR_PARTS.map((part) => {
+        const value = colours?.[part.id] ?? null;
+        return (
+          <div key={part.id} className="space-y-1" data-testid={`colour-${part.id}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-fg" title={part.note}>
+                {part.name}
+              </span>
+              <span className="text-xs text-fg-subtle" data-testid={`colour-${part.id}-value`}>
+                {value ? (part.swatches.find((s) => s.hex === value)?.name ?? value) : 'As modelled'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`${part.name} colour`}>
+              <button
+                type="button"
+                data-testid={`colour-${part.id}-none`}
+                aria-pressed={!value}
+                title="As modelled"
+                onClick={() => set(part.id, null)}
+                className={`h-7 rounded-md border px-2 text-xs ${!value ? 'border-accent text-fg' : 'border-line text-fg-muted hover:text-fg'}`}
+              >
+                As is
+              </button>
+              {part.swatches.map((s) => (
+                <button
+                  key={s.hex}
+                  type="button"
+                  data-testid={`colour-${part.id}-${s.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  aria-pressed={value === s.hex}
+                  aria-label={`${part.name}: ${s.name}`}
+                  title={s.name}
+                  onClick={() => set(part.id, s.hex)}
+                  className={`h-7 w-7 rounded-full border-2 ${value === s.hex ? 'border-accent' : 'border-line'}`}
+                  style={{ background: s.hex }}
+                />
+              ))}
+              <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-full border-2 border-dashed border-line" title="Any colour">
+                <span className="sr-only">{part.name}: any colour</span>
+                <input
+                  type="color"
+                  data-testid={`colour-${part.id}-pick`}
+                  value={value ?? part.swatches[0]!.hex}
+                  onChange={(e) => setColours({ [part.id]: e.target.value })}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
+            </div>
+          </div>
+        );
+      })}
+      <p className="text-xs text-fg-subtle">The iconographic skins can bring their own: Shyama comes with pink lids, lips, palms and soles.</p>
     </section>
   );
 }

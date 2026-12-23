@@ -6,9 +6,10 @@ import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
-import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR, type FaceExpression } from '../types/figure';
+import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR, type FaceExpression, type BodyColours } from '../types/figure';
 import { normaliseSkin } from '../data/defaults/skinTones';
 import { normaliseFace } from '../data/defaults/faceExpressions';
+import { normaliseColours, sameColours } from '../data/defaults/bodyColours';
 
 export type ModelStatus = 'loading' | 'ready' | 'error';
 
@@ -35,6 +36,7 @@ interface FigureState {
   shape: BodyShape | null;
   /** Face expression (Roadmap 2, Phase 9); null = neutral. */
   face: FaceExpression | null;
+  colours: BodyColours | null;
   /** Wind on hair and flowing items (Phase 5.8); strength 0 = still air. */
   wind: Wind;
   modelStatus: ModelStatus;
@@ -45,6 +47,8 @@ interface FigureState {
   setSkin: (skin: SkinColour | null) => void;
   setShape: (shape: BodyShape | null) => void;
   setFace: (face: FaceExpression | null) => void;
+  /** Sets some or all of the colours (null in a field: as modelled). */
+  setColours: (colours: Partial<BodyColours> | null) => void;
   setWind: (wind: Wind) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
@@ -90,6 +94,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   skin: { ...DEFAULT_SKIN },
   shape: null,
   face: null,
+  colours: null,
   wind: STILL_AIR,
   modelStatus: 'loading',
   modelError: null,
@@ -106,6 +111,12 @@ export const useFigureStore = create<FigureState>()((set) => ({
   setFace: (face) => {
     const next = normaliseFace(face);
     set((s) => (s.face?.expression === next?.expression && s.face?.amount === next?.amount ? s : { face: next }));
+  },
+  setColours: (colours) => {
+    set((s) => {
+      const next = colours === null ? null : normaliseColours({ ...(s.colours ?? {}), ...colours });
+      return sameColours(s.colours, next) ? s : { colours: next };
+    });
   },
   setWind: (wind) => {
     const next: Wind = { direction: ((Math.round(wind.direction) % 360) + 360) % 360, strength: Math.min(1, Math.max(0, wind.strength)) };
