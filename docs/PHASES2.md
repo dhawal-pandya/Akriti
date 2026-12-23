@@ -14,8 +14,8 @@ and the live site stay as they are until then. The deploy runs only from
 |---|-------|--------|
 | — | Planning (this document, open questions below) | ✅ complete (one question open, needed by Phase 12) |
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
-| 9 | Look development: lifelike skin, gold, light; reference boards | 🟡 in progress |
-| 9.5 | Canon pass: the gallery pieces checked against their texts | ⏸ not started |
+| 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
+| 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | 🟡 in progress |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ⏸ not started |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
@@ -164,7 +164,7 @@ visited; the gallery works on a phone; the studio is not slower to load.
 | Durga's hair loose and at its longest (2.5× the style), as she is shown; her model is now 3.5 MB (20 MB before compression) | ✅ |
 | Durga's cover framed with room above the raised weapons; the piece republished | ✅ |
 
-## Phase 9 — Look development 🟡
+## Phase 9 — Look development ✅
 
 **Goal:** figures that look alive, before clothes go on them.
 
@@ -178,10 +178,11 @@ visited; the gallery works on a phone; the studio is not slower to load.
 | An optional bronze or stone finish for a whole piece (a *murti* look) | ✅ Scene → Finish: *As is*, *Bronze* (Chola brown), *Stone* (dark temple granite, oiled sheen). Bodies, extra arms, hair, ornaments and held items all take it; saved with the project; scenes can ask for it. |
 
 **Gate:** renders side by side with the references; you approve the look
-before Phase 10. 🟡 Renders ready for review: see
-[the phase report](phase-reports/phase-9.md).
+before Phase 10. ✅ Approved on 23 Dec 2026, after one round: the Pandal
+light made less warm, expressions rescaled (50% the usual look, 100% the
+extreme), Shyama kept. See [the phase report](phase-reports/phase-9.md).
 
-## Phase 9.5 — Canon pass: the gallery pieces checked against their texts ⏸
+## Phase 9.5 — Canon pass: the gallery pieces checked against their texts 🟡
 
 **Goal:** each piece already in the gallery follows a documented
 description, limb by limb, not only an impression of it. Done after Phase 9
@@ -209,6 +210,7 @@ Texts and images to start from:
 
 | Task | Status |
 |------|--------|
+| **Face and body colours** (Body → Face): eye colour, lips, eyelids, palms and fingertips, soles; each *as modelled* or a colour. The iconographic skins bring theirs: Shyama has pink eyelids, lips and fingertips (Valmiki's *tritāmra*, coppery-red in three places). Done before the pieces are republished, so they can use it. | 🟡 |
 | **Nataraja:** the front hands. The front left in *gaja-hasta* (also *danda-hasta*): swung across the body, the hand hanging loose, the fingers pointing down towards the raised left foot (ours points too high and out). The front right in *abhaya*, held forward from the body at about shoulder height (ours sits too close in). | ⏸ |
 | **Nataraja:** the rest checked against the board: damaru and fire in the back hands; the supporting leg bent on Apasmara, the raised leg swung across; the head level and serene; flying locks. | ⏸ |
 | **Nataraja with Shivakami:** Nataraja as above. Shivakami (Sivakami) checked against her own description: her stance, which hand holds the flower, and the hanging hand. | ⏸ |
@@ -255,7 +257,7 @@ and read correctly beside the references.
 | **More arms:** the limit is 16 extra; Ravana needs 18. Raise it with performance checks. | ⏸ |
 | **Giants:** Ravana taller than a man. Figure scale already allows 0.25–4×; check proportions, contacts, hair and cloth at that size. | ⏸ |
 | **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura; silver as well as gold, and more set stones (pearls, emeralds) | ⏸ |
-| **Face and skin detail from the boards:** tinted eye corners (Rama's coppery, Ravana's red), fangs, scars (Airavata's tusks, the thunderbolt, the discus), sandal-paste designs; each extra head takes the figure's expression | ⏸ |
+| **Face and skin detail from the boards:** fangs, scars (Airavata's tusks, the thunderbolt, the discus), sandal-paste designs; each extra head takes the figure's expression | ⏸ |
 | **Ravana's weapons:** Chandrahas (his sword), shakti, pasha (noose), ankusha (goad), mudgar, and more, beside the ones we have | ⏸ |
 | **Rama's kit:** Kodanda bow, quiver on the back, arrows | ⏸ |
 | **Facial hair:** moustaches and beards that fit every face and follow the jaw: trimmed, twirled (Ravana), full and long (rishis, Drona, Bhishma's white beard); colour and length editable. Built like hair (strands or shells), checked on both bodies and on extra heads. Its controls go in Body → Face, under the expression (style tiles or None, then colour and length). | ⏸ |

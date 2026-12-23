@@ -1,6 +1,6 @@
 PHASE: 9 (Roadmap 2) — Look development
-STATUS: PARTIAL — every task is built and tested; the gate (your approval of
-the look, with the renders below) is open. On the `gallery` branch.
+STATUS: COMPLETE — gate approved on 23 Dec 2026 after one round of changes
+(see WIN CONDITION). On the `gallery` branch.
 
 IMPLEMENTED:
 - **Reflections** (`engine/rendering/reflections.ts`): each light preset's
@@ -87,20 +87,22 @@ GATE RENDERS (for your review):
   (The files are in the working session's scratch folder, not in the
   repository.)
 
-WIN CONDITION: OPEN (the gate)
+WIN CONDITION: PASS
 - Built and tested: yes.
-- Your approval of the look, side by side with the boards: pending.
+- Your approval of the look, side by side with the boards: approved.
 - First review (done): the Pandal light made less warm; expressions
   rescaled so 50% is the usual look and 100% the extreme.
-- Still open: under the cooler Pandal light Shyama now shows a slight cool,
-  bluish cast. Keep it, or push it bluer?
+- Shyama kept. Asked for next: pink eyelids, lips and fingertips with
+  Shyama, and face colours in general (eyes, lips and so on): the first
+  task of Phase 9.5.
 
 KNOWN LIMITATIONS:
 - Faces are shapes on the stock head mesh, which is low in detail: subtle
   expressions read best at three-quarter view, and a smile cannot open the
   mouth (there are no teeth or mouth interior).
-- Not yet modelled from the boards: tinted eye corners, fangs, scars,
-  sandal-paste designs. Moved to Phase 11 (*Face and skin detail*).
+- Not yet modelled from the boards: fangs, scars, sandal-paste designs
+  (Phase 11, *Face and skin detail*). Face and body colours come in Phase
+  9.5.
 - Pores come only from the body's own normal maps; there is no extra
   micro-detail layer.
 - The gallery viewer shows the published files: metals reflect, but the
