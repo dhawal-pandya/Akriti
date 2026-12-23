@@ -565,6 +565,29 @@ app is used as a first-time user would, to list and fix friction.
 | **Scene presets load into the open project** instead of starting a new one. One Undo brings back what was there; an untitled project takes the scene's name. Blank scene or New project first, for a separate project. (`?scene=` links still open a new project.) | ✅ tested on laptop and phone |
 | Autosave fix: a camera move during a new project's first save was left "unsaved" until the next edit; it is now written | ✅ unit test |
 | Scene-by-scene pass (every scene from several views) | ✅ **One against two:** the hero now turns to block the raised mace with her trishul held level overhead in both hands (new *Trident block* pose, solved on both bodies), the spear at her back; a three-quarter view. **Victory:** the victor stands clear of the fallen man's raised knee and the whole raised trishul is in view. **Leaping strike, swordsman, shoulder ride:** cameras that keep the raised sword, the blade and the child in frame (checked on laptop and phone). A scene without its own view is framed afresh when it loads. New test: no figure in any scene passes through another (contacts only touch). Thumbnails re-rendered. |
-| First-time-user walkthrough on laptop and phone, and the list of improvements | 🟡 |
-| README brought up to date (all phases, features, live link) | 🟡 |
+| First-time-user walkthrough on laptop and phone, and the list of improvements | ✅ list below |
+| README brought up to date (all phases, features, live link) | ✅ |
+
+### Proposed improvements (from the walkthrough; not scheduled)
+
+Ordered by how much they would help a first-time user.
+
+| # | Improvement | Why | Status |
+|---|-------------|-----|--------|
+| 1 | **Phone: frame the figure in the space above an open sheet.** | With the Inspector or Library open, the sheet covers the lower half and the figure shrinks to about a fifth of the screen. | ⏸ |
+| 2 | **Phone: easier taps on thin parts.** Pick the nearest joint within a finger's width, or show joint dots in Edit mode. | In a T-pose an arm is only a few pixels thick on a phone; taps that just miss select nothing. | ⏸ |
+| 3 | **Start in a relaxed standing pose, not a T-pose,** and offer "Start from a scene" in the first-run hint. | A T-posed mannequin is the first thing a new user sees. | ⏸ |
+| 4 | **Frame what is actually on screen.** "Focus figure", the view buttons and scenes without a camera frame by standing height. | Raised swords, a trishul held high and a child on the shoulders are cut off. | ⏸ |
+| 5 | **Label the bottom bar** (Library, Reset view, Views), or show a label on long-press. | The icons have no text, and Reset view (⟲) looks like Undo. | ⏸ |
+| 6 | **Say "Saves automatically on this device"** instead of "Not saved yet" before the first change. | "Not saved yet" reads like a warning. | ⏸ |
+| 7 | **An Undo button in the "scene loaded" notice.** | Loading a scene replaces the figures; the way back is only described, not offered. | ⏸ |
+| 8 | **Add a scene's figures to the current ones** (when there is room), besides replacing them. | Lets a user build a composition from two starters. | ⏸ |
+| 9 | **Laptop: keep the figure centred when the Inspector opens.** | Entering Edit mode opens the Inspector and the figure jumps sideways. | ⏸ |
+| 10 | **One search across the library** (poses, mudras and hastas, items, scenes). | 62 poses, 41 hand gestures, 55 items and 22 scenes sit under four tabs and their sub-tabs. | ⏸ |
+| 11 | **Two-handed weapons in contacts:** the second hand grips again after a contact is solved. | Today a contact moves one arm, so a mace swung in both hands can't be brought down onto a block. | ⏸ |
+| 12 | **Keyboard shortcuts on laptop** (E / C for Edit / Camera, Ctrl+Z / Ctrl+Shift+Z, F to focus, Delete). | Faster editing; better accessibility. | ⏸ |
+| 13 | **A low-quality setting for older phones** (hair and drape updated less often, smaller shadows). | Hair simulation and shadows are the heaviest parts. | ⏸ |
+| 14 | **Rigged GLB export** (with the skeleton), as an option beside the posed export. | So the figure can be re-posed in Blender. | ⏸ |
+| 15 | **Include extra arms in the overlap test.** | The test that no figure passes through another checks base bodies only. | ⏸ |
+| 16 | **Five-figure battles on desktop**, with scenes designed for them. | Planned in 6.5 as "later". | ⏸ |
 
