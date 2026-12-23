@@ -133,6 +133,12 @@ export const sameRef = (a: JointRef, b: JointRef) => a.jointId === b.jointId && 
  * The figure being edited lives in the figure store; the others are kept as these
  * records in the composition store and swap in when selected.
  */
+/** A face expression (Roadmap 2, Phase 9): one of the face shapes, at a strength from 0 to 1. */
+export interface FaceExpression {
+  expression: 'serene' | 'smile' | 'fierce';
+  amount: number;
+}
+
 export interface FigureData {
   bodyModelId: string;
   pose: Pose;
@@ -142,6 +148,8 @@ export interface FigureData {
   attachments: Attachment[];
   skin: SkinColour | null;
   shape: BodyShape | null;
+  /** null: the body's own neutral face. */
+  face: FaceExpression | null;
 }
 
 /** A figure's entry in the composition (display order). */

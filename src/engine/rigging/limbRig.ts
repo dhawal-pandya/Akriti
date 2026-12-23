@@ -178,9 +178,10 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
     });
     if (top.length === 0) outW[i * 4] = 1;
   });
-  // Generated shape morphs (Phase 5.5) come along, so an extra arm takes the body's muscle and weight.
+  // Generated shape morphs (Phase 5.5) come along, so an extra arm takes the body's muscle and weight
+  // (not the face's expressions: they never reach an arm).
   for (const [name, list] of Object.entries(geo.morphAttributes) as [keyof BufferGeometry['morphAttributes'], (BufferAttribute | InterleavedBufferAttribute)[]][]) {
-    out.morphAttributes[name] = list.map((a) => {
+    out.morphAttributes[name] = list.filter((a) => !a.name.startsWith('akriti:face-')).map((a) => {
       const size = a.itemSize;
       const arr = new Float32Array(sourceIndex.length * size);
       sourceIndex.forEach((src, i) => {

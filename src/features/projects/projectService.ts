@@ -146,6 +146,7 @@ function installAutosave() {
       s.sceneObjects !== prev.sceneObjects ||
       s.skin !== prev.skin ||
       s.shape !== prev.shape ||
+      s.face !== prev.face ||
       s.wind !== prev.wind
     )
       markDirty(true);

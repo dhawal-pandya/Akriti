@@ -100,8 +100,9 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
     id,
     name: f.name,
     bodyModelId: f.body,
-    skin: { ...DEFAULT_SKIN },
+    skin: f.skin ? { ...f.skin } : { ...DEFAULT_SKIN },
     shape: shapeOf(f, type),
+    face: f.face ? { ...f.face } : null,
     transform: {
       position: [...(f.at ?? [0, 0, 0])],
       rotation: [0, f.turn ?? 0, 0],

@@ -52,7 +52,7 @@ export async function libraryTab(page: Page, tab: 'body' | 'poses' | 'items' | '
 }
 
 /** Opens a sub-tab of Body. */
-export async function bodySection(page: Page, section: 'type' | 'shape' | 'hair' | 'arms' | 'hands' | 'skin') {
+export async function bodySection(page: Page, section: 'type' | 'shape' | 'face' | 'hair' | 'arms' | 'hands' | 'skin') {
   await libraryTab(page, 'body');
   await page.getByTestId(`body-section-${section}`).click();
 }

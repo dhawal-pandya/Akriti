@@ -41,6 +41,7 @@ export function pickFigureData(s: FigureData): FigureData {
     attachments: s.attachments,
     skin: s.skin,
     shape: s.shape,
+    face: s.face,
   };
 }
 

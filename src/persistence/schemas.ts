@@ -158,6 +158,8 @@ export const figureDocumentSchema = z
     bodyModelId: z.string().min(1).max(100),
     skin: skinColourSchema.nullable(),
     shape: bodyShapeSchema.nullable(),
+    /** Face expression (Roadmap 2, Phase 9); null = neutral. */
+    face: z.strictObject({ expression: z.enum(['serene', 'smile', 'fierce']), amount: finite(0, 1, 'Expression strength') }).nullable().default(null),
     transform: figureTransformSchema,
     pose: poseDataSchema,
     limbs: z.array(limbInstanceSchema).max(MAX_LIMBS_IN_FILE),

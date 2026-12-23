@@ -86,6 +86,14 @@ describe('project lifecycle', () => {
     expect(undo()).toBe(false);
   });
 
+  it('every part of the figure counts as an edit: a face expression alone is autosaved', async () => {
+    useFigureStore.getState().setFace({ expression: 'serene', amount: 0.6 });
+    expect(useProjectStore.getState().status).toBe('unsaved');
+    await saveNow();
+    await reload();
+    expect(useFigureStore.getState().face).toEqual({ expression: 'serene', amount: 0.6 });
+  });
+
   it('a camera move during a new project\'s first save is written afterwards, not left unsaved', async () => {
     setJointAxis('forearm.L', 'y', 40);
     const first = saveNow();

@@ -13,7 +13,9 @@ and your work stays on your device.
   Undo/redo, mirror, copy and paste a limb, and reset a joint, limb or pose.
 - **Shape the body.** Masculine and feminine bodies in several builds, with
   sliders for proportions and muscle (head, shoulders, chest, arms, hips,
-  thighs and more). Skin tones run from ebony to pale, or pick any colour.
+  thighs and more). Skin tones run from ebony to pale, iconographic colours
+  (Shyama, Nila, Kala, Bhasma, Gaura), or any colour. Faces take an
+  expression: serene, smiling or fierce, at any strength.
 - **Build divine forms.** Add arms (four, six, eight or more), each with its
   own attachment point, pose, hand shape and held item.
 - **Shape the hands.** Individual finger joints and 41 mudras and hastas
@@ -36,7 +38,8 @@ and your work stays on your device.
 - **Compose a scene.** Up to three figures (one on a phone), each posed and
   placed on its own, with contacts between them (a blade on a shield, a hand
   on a head). Lighting presets, background, floor and grid, measurement and
-  angle guides.
+  angle guides. Turn the whole composition to bronze or temple stone; gold
+  and stones reflect the lights.
 - **Camera.** Orbit, pan, zoom, front/back/side/top views, perspective or
   orthographic. A separate Camera mode and Edit mode, so touch gestures never
   fight.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MeshStandardMaterial, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
-import { clayMaterial, hasSkinShading, SkinMaterials, texturedMaterial, withSkinShading } from './figureMaterials';
+import { MeshStandardMaterial, Texture, Vector2, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
+import { clayFor, clayMaterial, hasSkinShading, SkinMaterials, texturedMaterial, withSkinShading } from './figureMaterials';
 
 const compile = (m: MeshStandardMaterial) => {
   const shader = { uniforms: {}, fragmentShader: 'void x() {}\n#include <lights_physical_pars_fragment>\nvoid main() {}', vertexShader: '' } as unknown as WebGLProgramParametersWithUniforms;
@@ -37,5 +37,42 @@ describe('skin lets light through (Phase 9)', () => {
     expect(hasSkinShading(tinted)).toBe(true);
     expect(tinted.color.getHexString()).toBe('5a5868');
     expect(tinted.customProgramCacheKey()).toContain('akriti-skin-scatter');
+  });
+});
+
+describe('clay keeps the detail of the body (Phase 9)', () => {
+  const body = () => {
+    const m = new MeshStandardMaterial({ name: 'body-skin', normalMap: new Texture() });
+    m.normalScale = new Vector2(0.8, 0.8);
+    return m;
+  };
+
+  it('clay skin carries the normal map of the body and lets light through; one copy per body', () => {
+    const original = body();
+    const clay = clayFor('skin', original) as MeshStandardMaterial;
+    expect(clay.name).toBe('akriti-clay-skin');
+    expect(clay.normalMap).toBe(original.normalMap);
+    expect(clay.normalScale.x).toBeCloseTo(0.8);
+    expect(clay.map).toBeNull();
+    expect(clay.color.getHexString()).toBe((clayMaterial('skin') as MeshStandardMaterial).color.getHexString());
+    expect(hasSkinShading(clay)).toBe(true);
+    expect(clayFor('skin', original)).toBe(clay);
+    expect(clayFor('skin', body())).not.toBe(clay);
+  });
+
+  it('the eyes keep their painted irises; brows and bodies without detail get plain clay', () => {
+    const eyes = new MeshStandardMaterial({ name: 'MI_Eyes' });
+    expect(clayFor('eyes', eyes)).toBe(eyes);
+    expect(clayFor('brows', new MeshStandardMaterial())).toBe(clayMaterial('brows'));
+    expect(clayFor('skin', new MeshStandardMaterial())).toBe(clayMaterial('skin'));
+  });
+
+  it('a chosen colour on clay keeps the detail too', () => {
+    const original = body();
+    const skins = new SkinMaterials();
+    skins.setColour('#3e3846');
+    const tinted = skins.materialFor('clay', original, undefined) as MeshStandardMaterial;
+    expect(tinted.normalMap).toBe(original.normalMap);
+    expect(tinted.color.getHexString()).toBe('3e3846');
   });
 });

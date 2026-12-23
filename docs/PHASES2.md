@@ -170,15 +170,16 @@ visited; the gallery works on a phone; the studio is not slower to load.
 
 | Task | Status |
 |------|--------|
-| Reference boards for Rama and Ravana | ⏸ |
+| Reference boards for Rama and Ravana | ✅ [Rama](references/rama.md) and [Ravana](references/ravana.md): Valmiki's descriptions verse by verse (checked against the text), what each means in the studio, and open-access images to compare with (linked, not copied). They settle the navel-or-heart question's facts: Valmiki's arrow tears the heart (6.108.17–18). |
 | A *pandal* light set: warm key, rim and fill, with reflections for gold | ✅ *Pandal* light preset (warm floods front and above, a glow behind the head, dim surroundings). Reflections for every light: each preset's sky, ground and lights built in code as surroundings for metals and polished stones (no image downloaded), in the studio, exports and the gallery viewer. |
-| Skin: richer shading (a soft, light-through look), fine detail; tones including Rama's (see open questions) | 🟡 Light-through shading done: direct light wraps past the shadow's edge, red furthest, so skin turns warm into shade (clay and textured, extra arms too). Iconographic colours beside Custom RGB: Shyama (Rama, Krishna; `#3e3846`, to confirm at the gate), Nila, Kala, Bhasma, Gaura. Fine detail (pores) not started. |
-| Metals and stones: gold, bronze, silver, set stones | 🟡 Gold, steel and copper fully metallic with reflections; crown and necklace stones are rubies (polished, clear-coated). Silver and more stones come with the jewellery sets (Phase 11). |
-| Faces: more detail than the base model has; expressions as face shapes (serene, fierce, smiling) | ⏸ |
+| Skin: richer shading (a soft, light-through look), fine detail; tones including Rama's (see open questions) | ✅ Light-through shading: direct light wraps past the shadow's edge, red furthest, so skin turns warm into shade (clay and textured, extra arms too). Fine detail: clay now keeps the body's own normal maps (creases, pores, the lines of the lips and lids), as textured always did, and shows the painted eyes. Iconographic colours beside Custom RGB: Shyama (Rama, Krishna; `#3e3846`, to confirm at the gate), Nila, Kala, Bhasma, Gaura. |
+| Metals and stones: gold, bronze, silver, set stones | ✅ Gold, steel and copper fully metallic with reflections; bronze as a finish; crown and necklace stones are rubies (polished, clear-coated). Silver and more stones moved to the jewellery sets (Phase 11), where they are first used. |
+| Faces: more detail than the base model has; expressions as face shapes (serene, fierce, smiling) | ✅ Body → Face: *Neutral*, *Serene* (lids lowered, a faint smile), *Smile*, *Fierce* (brows drawn down, eyes wide, corners down), with a strength. Shapes are made in the browser from the face's own landmarks, so they fit both bodies and every body shape; the brows and lashes move with the skin. Saved, undoable, per figure; scenes can set one. Finer detail from the boards (tinted eye corners, fangs, scars) moved to Phase 11. |
 | An optional bronze or stone finish for a whole piece (a *murti* look) | ✅ Scene → Finish: *As is*, *Bronze* (Chola brown), *Stone* (dark temple granite, oiled sheen). Bodies, extra arms, hair, ornaments and held items all take it; saved with the project; scenes can ask for it. |
 
 **Gate:** renders side by side with the references; you approve the look
-before Phase 10.
+before Phase 10. 🟡 Renders ready for review: see
+[the phase report](phase-reports/phase-9.md).
 
 ## Phase 9.5 — Canon pass: the gallery pieces checked against their texts ⏸
 
@@ -253,7 +254,8 @@ and read correctly beside the references.
 | **Many heads:** extra heads mounted like extra arms, each with its own turn, crown and earrings; layouts (one row, tiers). Ravana 10; later Brahma 4, Kartikeya 6, Dattatreya 3. | ⏸ |
 | **More arms:** the limit is 16 extra; Ravana needs 18. Raise it with performance checks. | ⏸ |
 | **Giants:** Ravana taller than a man. Figure scale already allows 0.25–4×; check proportions, contacts, hair and cloth at that size. | ⏸ |
-| **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura | ⏸ |
+| **Jewellery on every arm and head:** keyura and kankana on each arm, makara-kundala and a kirita-mukuta on each head, layered haar, udarabandha, nupura; silver as well as gold, and more set stones (pearls, emeralds) | ⏸ |
+| **Face and skin detail from the boards:** tinted eye corners (Rama's coppery, Ravana's red), fangs, scars (Airavata's tusks, the thunderbolt, the discus), sandal-paste designs; each extra head takes the figure's expression | ⏸ |
 | **Ravana's weapons:** Chandrahas (his sword), shakti, pasha (noose), ankusha (goad), mudgar, and more, beside the ones we have | ⏸ |
 | **Rama's kit:** Kodanda bow, quiver on the back, arrows | ⏸ |
 | **Facial hair:** moustaches and beards that fit every face and follow the jaw: trimmed, twirled (Ravana), full and long (rishis, Drona, Bhishma's white beard); colour and length editable. Built like hair (strands or shells), checked on both bodies and on extra heads. | ⏸ |
@@ -280,8 +282,11 @@ and read correctly beside the references.
   ear and looses thirty-one arrows: one dries the navel, the others strike
   the heads and arms. This is the moment shown.
 - Valmiki, *Ramayana*, Yuddha Kanda, tells it differently: Rama, on Indra's
-  chariot driven by Matali, kills Ravana with the Brahmastra, which pierces
-  his heart. The piece's note says which telling it follows.
+  chariot driven by Matali, kills Ravana with the Brahmastra, which falls on
+  his chest and tears through his heart (6.108.17–18; no nectar in the navel
+  in that sarga). The piece's note says which telling it follows.
+- Reference boards, verse by verse: [Rama](references/rama.md),
+  [Ravana](references/ravana.md).
 - For Ravana's many arms in sculpture: the Ravananugraha panels (Ravana
   shaking Kailasa) at Ellora. For the row of heads: Dussehra effigies.
 
@@ -380,8 +385,9 @@ Each piece gets a reference board, sources, and a side-by-side check.
 ## Open questions
 
 1. **The navel or the heart?** The arrow at the navel is Tulsidas's telling
-   (*Ramcharitmanas*). Valmiki, our usual reference, has the Brahmastra
-   pierce Ravana's heart, with Rama on Indra's chariot. Options: keep the
+   (*Ramcharitmanas*). Valmiki, our usual reference, has the Brahmastra fall
+   on Ravana's chest and tear through his heart (Yuddha Kanda 6.108.17–18,
+   checked against the text), with Rama on Indra's chariot. Options: keep the
    navel and credit Tulsidas; or follow Valmiki and aim at the heart (the
    chariot can come later, with Phase 15). Needed before Phase 12.
 

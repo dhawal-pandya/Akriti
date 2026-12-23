@@ -34,7 +34,7 @@ export function allFigures(): (FigureEntry & { data: FigureData })[] {
 function writeLive(d: FigureData): void {
   const f = useFigureStore.getState();
   if (f.bodyModelId !== d.bodyModelId) f.setBodyModel(d.bodyModelId);
-  useFigureStore.setState({ pose: d.pose, hips: d.hips, transform: d.transform, limbs: d.limbs, attachments: d.attachments, skin: d.skin, shape: d.shape });
+  useFigureStore.setState({ pose: d.pose, hips: d.hips, transform: d.transform, limbs: d.limbs, attachments: d.attachments, skin: d.skin, shape: d.shape, face: d.face ?? null });
 }
 
 /**
@@ -141,6 +141,7 @@ export function addFigure(bodyModelId = DEFAULT_BODY_MODEL_ID): string | null {
     attachments: [defaultHair(bodyModelId)],
     skin: { ...DEFAULT_SKIN },
     shape: null,
+    face: null,
   };
   return insert(data, nextName(useCompositionStore.getState().figures));
 }

@@ -5,6 +5,7 @@ interface AkritiE2EHooks {
   projectAttachment: (id: string) => { x: number; y: number } | null;
   limbRigs: () => { id: string; visible: boolean }[];
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
+  face: () => { body: Record<string, number>; brows: Record<string, number> } | null;
   projectJoint: (id: string) => { x: number; y: number } | null;
   projectBetween: (a: string, b: string, t: number) => { x: number; y: number } | null;
   /** Fits the displayed body in the browser (Web Worker) and compares with the stored fits: worst differences in metres, and timings. */

@@ -261,6 +261,7 @@ Switching projection keeps the visible extent at the orbit target.
     "id": "uuid", "name": "Figure 1", "bodyModelId": "ubc-male",
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
+    "face": { "expression": "serene", "amount": 0.6 },   // or null: the face at rest (Roadmap 2, Phase 9)
     "transform": { "position": [0,0,0], "rotation": [0,30,0], "scale": 1.3 },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
@@ -337,6 +338,14 @@ the body's own texture). `natural` holds a tone from 0 (deep ebony) to 1
 stops blended in OKLab). `custom` holds any sRGB colour as `#rrggbb`. Skin
 colour is part of the composition: it is undoable and saved per figure. New
 figures start with Sand (`DEFAULT_SKIN`, natural tone 0.778; Phase 6.2).
+
+**Face** (`figure.face`, Roadmap 2, Phase 9): `null` is the face at rest.
+Otherwise one expression, `serene`, `smile` or `fierce`, and its strength
+from 0 to 1 (two decimals; 0 is stored as `null`). Files without it open
+with `null`. The shapes themselves are not stored: the browser builds them
+from the body's face (`engine/rigging/faceExpressions.ts`), so the same
+value fits every body and body shape. Scene templates may set `face` (and
+`skin`) per figure.
 
 **Body shape** (`figure.shape`, Phase 5.5, [ADR 0012](decisions/0012-body-shape-engine.md)):
 `null` is the stock body. Otherwise `values` holds the shape sliders that

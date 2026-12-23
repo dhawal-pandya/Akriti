@@ -6,8 +6,9 @@ import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
-import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR } from '../types/figure';
+import { IDENTITY_TRANSFORM, type Attachment, type FigureTransform, type LimbAttach, type LimbInstance, type SceneObject, type SkinColour, type Wind, STILL_AIR, type FaceExpression } from '../types/figure';
 import { normaliseSkin } from '../data/defaults/skinTones';
+import { normaliseFace } from '../data/defaults/faceExpressions';
 
 export type ModelStatus = 'loading' | 'ready' | 'error';
 
@@ -32,6 +33,8 @@ interface FigureState {
   skin: SkinColour | null;
   /** Body shape on top of the base body (Phase 5.5); null = the stock body. */
   shape: BodyShape | null;
+  /** Face expression (Roadmap 2, Phase 9); null = neutral. */
+  face: FaceExpression | null;
   /** Wind on hair and flowing items (Phase 5.8); strength 0 = still air. */
   wind: Wind;
   modelStatus: ModelStatus;
@@ -41,6 +44,7 @@ interface FigureState {
   setBodyModel: (id: string) => void;
   setSkin: (skin: SkinColour | null) => void;
   setShape: (shape: BodyShape | null) => void;
+  setFace: (face: FaceExpression | null) => void;
   setWind: (wind: Wind) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
@@ -85,6 +89,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   sceneObjects: [],
   skin: { ...DEFAULT_SKIN },
   shape: null,
+  face: null,
   wind: STILL_AIR,
   modelStatus: 'loading',
   modelError: null,
@@ -97,6 +102,10 @@ export const useFigureStore = create<FigureState>()((set) => ({
   setShape: (shape) => {
     const next = normaliseShape(shape);
     set((s) => (sameShape(s.shape, next) ? s : { shape: next }));
+  },
+  setFace: (face) => {
+    const next = normaliseFace(face);
+    set((s) => (s.face?.expression === next?.expression && s.face?.amount === next?.amount ? s : { face: next }));
   },
   setWind: (wind) => {
     const next: Wind = { direction: ((Math.round(wind.direction) % 360) + 360) % 360, strength: Math.min(1, Math.max(0, wind.strength)) };

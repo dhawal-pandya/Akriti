@@ -18,6 +18,8 @@ import { SubTabs } from '../controls/SubTabs';
 import { ArmsTab } from './ArmsTab';
 import { MudrasTab } from './MudrasTab';
 import { HairControls, WindControls } from './SoftItemControls';
+import { FACE_EXPRESSION_INFO } from '../../data/defaults/faceExpressions';
+import { setFaceAmount, setFaceExpression } from '../../features/figures/faceActions';
 
 const heading = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
 const thumbs = `${import.meta.env.BASE_URL}thumbs/bodies/`;
@@ -44,7 +46,7 @@ function ShapeSlider({ param }: { param: ShapeParam }) {
 
 /**
  * The body: Type (base body, body types, iconographic proportions), Shape
- * (sliders, My bodies), Hair, Arms, Hands (mudras, hastas, fingers) and Skin. Sculpting never changes the pose.
+ * (sliders, My bodies), Face (expression), Hair, Arms, Hands (mudras, hastas, fingers) and Skin. Sculpting never changes the pose.
  */
 export function BodyTab() {
   const section = useWorkspaceStore((s) => s.bodySection);
@@ -60,6 +62,7 @@ export function BodyTab() {
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="body-tab">
           {section === 'type' && <TypeSection />}
           {section === 'shape' && <ShapeSection />}
+          {section === 'face' && <FaceSection />}
           {section === 'hair' && <HairSection />}
           {section === 'skin' && <SkinSection />}
         </div>
@@ -71,6 +74,7 @@ export function BodyTab() {
 const SECTIONS: { id: BodySection; label: string }[] = [
   { id: 'type', label: 'Type' },
   { id: 'shape', label: 'Shape' },
+  { id: 'face', label: 'Face' },
   { id: 'hair', label: 'Hair' },
   { id: 'arms', label: 'Arms' },
   { id: 'hands', label: 'Hands' },
@@ -254,6 +258,37 @@ function HairSection() {
         </>
       )}
     </>
+  );
+}
+
+/** The face's expression and its strength. */
+function FaceSection() {
+  const face = useFigureStore((s) => s.face);
+  const options = [{ id: null, name: 'Neutral', note: 'The face as modelled, at rest.' }, ...FACE_EXPRESSION_INFO];
+  const current = options.find((o) => o.id === (face?.expression ?? null))!;
+  return (
+    <section className="space-y-2">
+      <h3 className={heading}>Expression</h3>
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Expressions">
+        {options.map((o) => (
+          <button
+            key={o.id ?? 'neutral'}
+            type="button"
+            data-testid={`face-${o.id ?? 'neutral'}`}
+            aria-pressed={current.id === o.id}
+            onClick={() => setFaceExpression(o.id)}
+            className={`h-9 rounded-md border px-2 text-sm ${current.id === o.id ? 'border-accent bg-accent/10 font-medium text-fg' : 'border-line text-fg hover:bg-surface-hover'}`}
+          >
+            {o.name}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-fg-subtle" data-testid="face-note">{current.note}</p>
+      {face && (
+        <AxisSlider testId="face-amount" label="Strength" value={Math.round(face.amount * 100)} min={5} max={100} step={1} unit="%" onChange={(v) => setFaceAmount(v / 100)} />
+      )}
+      <p className="text-xs text-fg-subtle">Expressions move the skin, brows, lashes and eyelids, on every body shape; the eyeballs stay put.</p>
+    </section>
   );
 }
 

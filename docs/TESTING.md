@@ -10,6 +10,46 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 9 coverage (Roadmap 2: look development)
+
+- `src/engine/rendering/reflections.test.ts`: each light preset's
+  surroundings (sky, ground, a softbox per light); only metals and polished
+  stones take the map.
+- `src/engine/materials/figureMaterials.test.ts`: skin wraps light (once,
+  chained, its own program key) on clay, tinted and textured skin; clay
+  keeps the body's normal map and the painted eyes; a chosen colour keeps
+  the detail.
+- `src/engine/materials/finishes.test.ts`: bronze and stone replace every
+  material under a figure or the items (open shapes stay double-sided),
+  switch between each other, pick up meshes added later, and *As is* puts
+  every original back.
+- `src/engine/rigging/faceExpressions.test.ts` (both real bodies): the face
+  is measured (eyes, nose, mouth, corners, brows in place); one morph per
+  expression on the body and brows, added once; only the face moves, by
+  millimetres; *Serene* lowers the lids without entering the eyes; *Smile*
+  lifts the corners; *Fierce* lowers the inner brows and the corners; the
+  brow mesh moves with the skin; one expression shows at a time.
+- `src/features/figures/faceExpression.test.ts`: the offered expressions
+  match the engine's; strengths are clamped and rounded; picking, strength
+  and *Neutral* are undoable; each figure keeps its own face and a
+  duplicate copies it; saved and restored; bad strengths rejected; scenes
+  set a face.
+- `src/features/projects/projectService.test.ts`: a face change alone is
+  autosaved.
+- `src/features/figures/composition.test.ts`: the finish is saved, and older
+  files open as *As is*.
+- `e2e/phase9.spec.ts` (desktop): bronze and stone on the body and extra
+  arms, saved, and back; the Pandal light; iconographic skin colours; a face
+  expression and its strength on the body and brows, saved, undoable.
+
+## Manual happy path (Phase 9)
+
+1. Body → Face: *Serene*, then *Fierce* at 40%. Look from the side.
+2. Scene → Light: *Pandal*. Scene → Finish: *Bronze*, then *Stone*, then
+   *As is*.
+3. Items: a crown and a trishul; turn the camera to see the gold reflect.
+4. Body → Skin → Custom: *Shyama*.
+
 ## Phase 8 coverage (Roadmap 2: gallery)
 
 - `src/data/gallery/pieces.test.ts`: piece ids are address-safe and unique;

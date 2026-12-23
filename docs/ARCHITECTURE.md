@@ -363,6 +363,18 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   strand hair keeps its shader and takes the finish's colour. Extra arms are
   given the body's own material (`naturalMaterial`), so a finish never
   sticks to them. Exports render and bake what is shown.
+- **Clay detail** (`clayFor`): clay skin keeps the body's normal map and the
+  eyes keep their painted irises, so clay shows the same creases and gaze as
+  textured.
+- **Faces** (`engine/rigging/faceExpressions.ts`): at load the face is
+  measured at rest (eyeballs, brow ends, the profile down the middle for the
+  nose tip and the line between the lips, the mouth's corners). Each
+  expression is a set of smooth pushes at those landmarks plus eyelids
+  turned over the eyeball (never into it), weighted by the head's skin
+  weights, and stored as relative morph targets on the body and on the brow
+  mesh (which holds the lashes), like the shape morphs. `FigureModel` sets
+  the one weight `figure.face` asks for. Extra arms do not copy these
+  morphs.
 
 ## Source layout
 

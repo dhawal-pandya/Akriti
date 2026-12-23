@@ -2,7 +2,7 @@ import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
-import type { HairParams, LimbAttach, Wind } from '../../types/figure';
+import type { FaceExpression, HairParams, LimbAttach, SkinColour, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { Pose, Vec3 } from '../../types/pose';
 
@@ -48,6 +48,10 @@ export interface SceneFigure {
   /** Hair style asset; default: the body's default hair; `null`: none. */
   hair?: string | null;
   hairParams?: HairParams;
+  /** Skin colour; default: the default skin (Sand). */
+  skin?: SkinColour;
+  /** Face expression; default: neutral. */
+  face?: FaceExpression;
   /** Items in the base hands, replacing what the pose holds; `null` empties the hand. */
   hands?: Partial<Record<Side, string | null>>;
   /** Worn items (crowns, malas, the crescent moon): placed at their default mount. */

@@ -11,8 +11,9 @@ import type { FigureData } from '../../types/figure';
 import { activateFigure, toggleInGroup } from '../../features/figures/compositionActions';
 import { AngleGuide, FigureGuides, SelectionRing } from './Guides';
 import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
-import { clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
+import { clayFor, clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
 import { naturalMaterial } from '../materials/finishes';
+import { addFaceMorphs, setFaceMorphs } from '../rigging/faceExpressions';
 import { skinHex } from '../../data/defaults/skinTones';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
@@ -120,6 +121,20 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const bodyMesh = useMemo(() => findBodyMesh(skinnedMeshes, binding), [skinnedMeshes, binding]);
   // The shape engine: records the loaded skeleton and adds the generated mass morphs (before the arm templates copy them).
   const shapeRig = useMemo(() => prepareShapeRig(root, binding, skinnedMeshes, bodyMesh), [root, binding, skinnedMeshes, bodyMesh]);
+  // Face expressions (Phase 9): morphs on the body and brows, measured at rest (also before the arm templates copy them).
+  const faceMeshes = useMemo(() => {
+    void shapeRig; // measured at the rest pose the shape rig has just set
+    const byRole = (role: string) => skinnedMeshes.find((m) => model.materialRoles[originals.get(m)?.name ?? ''] === role) ?? null;
+    const brows = byRole('brows');
+    if (!bodyMesh) return [];
+    const toFigure = new Matrix4();
+    if (root.parent) toFigure.copy(root.parent.matrixWorld).invert();
+    return addFaceMorphs(bodyMesh, brows, byRole('eyes'), binding, toFigure) ? [bodyMesh, ...(brows ? [brows] : [])] : [];
+  }, [shapeRig, skinnedMeshes, bodyMesh, binding, root, originals, model.materialRoles]);
+  useLayoutEffect(() => {
+    for (const m of faceMeshes) setFaceMorphs(m, data.face?.expression ?? null, data.face?.amount ?? 0);
+    invalidate();
+  }, [faceMeshes, data.face, invalidate]);
   // Additional arms and attachments: built against this figure's rest rig.
   const parts = useMemo(() => {
     void shapeRig;
@@ -139,7 +154,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       if (!original) continue;
       const role = model.materialRoles[original.name];
       const tinted = role === 'skin' ? skinMaterials.materialFor(materialMode, original, mesh.geometry.getAttribute('uv')) : null;
-      mesh.material = tinted ?? (materialMode === 'clay' && role ? clayMaterial(role) : texturedMaterial(role, original));
+      mesh.material = tinted ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
     }
     invalidate();
   }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, invalidate]);

@@ -16,6 +16,36 @@ export function clayMaterial(role: MaterialRole): Material {
   return role === 'skin' ? withSkinShading(CLAY.skin) : CLAY[role];
 }
 
+const clayCopies = new WeakMap<Material, MeshStandardMaterial>();
+
+/**
+ * Clay for one body's mesh (Phase 9): the clay colour with the body's own
+ * fine detail (its normal map: pores, creases, the run of muscle), and its
+ * own painted eyes, iris and white, as a painted clay pandal image has; one
+ * flat colour made the eyes read as empty sockets. Brows stay the dark clay.
+ */
+export function clayFor(role: MaterialRole, original: Material): Material {
+  if (role === 'eyes') return original;
+  if (role !== 'skin' || !(original instanceof MeshStandardMaterial) || !original.normalMap) return clayMaterial(role);
+  let m = clayCopies.get(original);
+  if (!m) {
+    m = CLAY.skin.clone();
+    m.name = 'akriti-clay-skin';
+    detailFrom(m, original);
+    withSkinShading(m);
+    clayCopies.set(original, m);
+  }
+  return m;
+}
+
+/** The body's fine detail (normal map) on a clay material. */
+function detailFrom(clay: MeshStandardMaterial, original: Material) {
+  if (!(original instanceof MeshStandardMaterial) || !original.normalMap) return;
+  clay.normalMap = original.normalMap;
+  clay.normalMapType = original.normalMapType;
+  clay.normalScale.copy(original.normalScale);
+}
+
 /**
  * Skin lets light through (Phase 9). Three.js has no subsurface scattering,
  * so skin uses the usual stand-in: direct light wraps a little past the edge
@@ -161,6 +191,7 @@ export class SkinMaterials {
         this.clay.name = 'akriti-clay-skin-tinted';
         withSkinShading(this.clay);
       }
+      detailFrom(this.clay, original);
       this.clay.color.set(this.hex);
       return this.clay;
     }
