@@ -299,7 +299,12 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - wrist within 3 cm (5 cm with a palms contact), weapon or palm direction
     within 12°, elbow direction within 30°;
   - anchors such as the nock at the cheek, and two-handed grips within 2 cm
-    and 15°;
+    and 15°. An anchor's gap is a distance from the skin in any direction,
+    or with `along` a point that far straight out from it (Rama's nock, 11 cm
+    out from the ear);
+  - a spec's `aim` (Rama's draw): after solving, the chest is bent until the
+    held arrow rises at the given angle, which the Rama and Ravana heart test
+    needs;
   - ground contacts, grounding or the stored airborne height;
   - no arm deeper than 3 cm into the body (collision capsules).
   - Re-solve after editing a spec (writes `actionPoses.data.ts`):

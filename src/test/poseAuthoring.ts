@@ -8,7 +8,7 @@
  */
 import { fitCollisionModel, overlaps, placeCapsules, type CollisionModel } from '../engine/posing/bodyCollision';
 import { Vector3 } from 'three';
-import { ASSET_MAP, defaultTransform } from '../data/assets/catalogue';
+import { ASSET_MAP, defaultTransform, spunInHand } from '../data/assets/catalogue';
 import { DRAW_POINTS } from '../data/presets/handShapes';
 import { itemMatrix } from '../engine/posing/figureLinks';
 import { minimise } from '../engine/posing/minimise';
@@ -22,14 +22,15 @@ export type { ArmTarget, SecondHand, Side };
 
 const v3 = (a: Vec3) => new Vector3(...a).normalize();
 
-const held = (side: Side, assetId: string, body: string): Attachment => {
+const held = (side: Side, assetId: string, body: string, spin = false): Attachment => {
   const asset = ASSET_MAP.get(assetId)!;
-  return { id: `held-${side}`, assetId, target: { jointId: `hand.${side}` }, transform: defaultTransform(asset, `hand.${side}`, body), visible: true };
+  const transform = defaultTransform(asset, `hand.${side}`, body);
+  return { id: `held-${side}`, assetId, target: { jointId: `hand.${side}` }, transform: spin ? spunInHand(transform) : transform, visible: true };
 };
 
-/** An item held in each hand as the app attaches it (for measuring). */
-export function heldItems(holds: { side: Side; assetId: string }[], body: string): Attachment[] {
-  return holds.map((h) => held(h.side, h.assetId, body));
+/** An item held in each hand as the app attaches it (for measuring); `spin`: turned half round its handle. */
+export function heldItems(holds: { side: Side; assetId: string; spin?: boolean }[], body: string): Attachment[] {
+  return holds.map((h) => held(h.side, h.assetId, body, h.spin));
 }
 
 function armLength(probe: BodyProbe, side: Side): number {

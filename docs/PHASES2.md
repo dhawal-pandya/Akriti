@@ -313,12 +313,13 @@ leg, as on many bronzes.
 
 - **Rama:** the Kodanda drawn to the ear (*akarna*), the arrow aimed at
   Ravana's heart; Shyama skin with its pink lids, lips, palms and soles;
-  jata, as a forest dweller; a short trimmed beard (your call: Valmiki does
-  not describe one); an orange dhoti and uttariya, the quiver on his back,
-  the sacred thread.
+  jata, as a forest dweller; a full beard and moustache (your call: Valmiki
+  describes none, but the barbers who attend him once the exile is over,
+  6.128.13, suggest one); an orange dhoti and uttariya, the quiver on his
+  back, the sacred thread.
 - **Lakshmana** at his side (your call): a bow in his left hand and an arrow
   in his right, ready, his head turned to watch Ravana; jata and the same
-  short beard; fairer skin, as the paintings show him (Valmiki says only
+  full beard; fairer skin, as the paintings show him (Valmiki says only
   that he resembles his brother, 5.35.22).
 - **Ravana:** 1.35 × a man's height (muscular build), facing Rama squarely.
   Two hands on his hips; the other eighteen fanned out round him with
@@ -334,6 +335,9 @@ leg, as on many bronzes.
 | **Ravana's eighteen arms:** each holding a weapon, fanned round him | ✅ Solved once, on the muscular build, from a fan of directions from high to low on each side, nearly straight arms, the weapons pointing outward and up; stored as data (`ravanaArms.data.ts`) and checked (each wrist within 4 cm of its target, each weapon within 15° of its direction). Nine weapons a side: trishul, Chandrahas, spear, arrow, gada, parashu, sword, mudgara, katar; tomara, the belled shakti, bow, shield, pasha, ankusha, parigha, talwar, staff. Which hand holds which is ours. |
 | **The aim:** the arrow on Ravana's heart | ✅ Tested: the drawn arrow's line, from nock to tip, passes within 5 cm of a point on Ravana's chest skin over the heart, 7.4 m away. |
 | **Facial hair** (from your review): the moustache sank into the lip and left the philtrum bare, in spiky separate strands, and shone like a sheet | ✅ The face map read the inside of the mouth through the gap between the lips as skin (up to 15 mm too deep along the mouth line); it now keeps the outer lip. Roots lift 1 mm, strands keep 1.5 mm clear of the skin; every style has at least 60 roots per cm² over the lip (a trimmed beard had 18); the middle of the moustache grows 70% of the full length, not 45%; facial hair has a third the shine of head hair, so combed strands don't line up into a glossy band. Every face fit regenerated. |
+| **The draw** (your second review): the string, the arrow and the drawing hand pressed into Rama's face and chest | ✅ After the Agni Purana's Dhanurveda (ch. 249–250): drawn full to the ear, the head erect, the arrow under the eye. The ear anchor was a distance from the skin in any direction, so the nock could rest anywhere on a sphere round it, and it had settled by the mouth. It is now a point 11 cm straight out from the skin over the ear (`along`). A new aim step bends the chest until the arrow rises at the angle the heart needs (1.1°), and Rama's turn sets the direction. The bow is canted 9°, its top out over the bow hand. Measured: both halves of the string about 6 cm off the head and chest, the fletching about 6.5 cm off the face, the drawing hand 3 cm off the ear. The heart test still passes. |
+| **The Chandrahas** (your second review): Ravana held it like a scythe | ✅ The edged blades (Chandrahas, talwar, parashu) are turned in the hand so the edge faces outward and down, and a curved blade's tip sweeps back toward the heads: a scimitar. In a right hand the studio mirrors the left hand's grip, which puts a one-edged blade's edge to the palm, so turning it outward took an impossible twist of the wrist (the Chandrahas was 21° off, the parashu 33°). Ravana's right hands now hold their blades turned half round the handle, edge to the knuckles (`spin`, `spunInHand`); every blade is within 15° of its direction and its face. The studio's own right-hand grips are unchanged, so the approved pieces stay as they are. |
+| **Beards** (your second review): Lakshmana's chin showed through his beard; thicker beards; the philtrum still bare | ✅ Fixed facial hair now follows the skin of the jaw and throat, which moves up to 2 cm against the head as the neck and head turn. Each strand takes the skin weights of the three body vertices nearest its root (`followSkin`). Both brothers wear the full beard at 60% length (new: hair settings per worn item in a scene, `wornHair`); the trimmed beard is denser (40 roots per cm², was 18). The moustache now starts at the nose's underside, found column by column: under the nostrils it lies some 5° higher than the philtrum's hollow the old line used, and the columella's dip is bridged. Its hair always reaches 1.5° past the lip's edge, whatever the length setting. The result is a full Indian moustache over the whole upper lip. |
 | **Piece:** published at `/gallery/rama-ravana/`, first in the gallery | ✅ Model 7.6 MB (under the 8 MB limit), cover, card, share image and view; the story, note and sources from Valmiki, with the tellings not followed named. Opens in the studio with all three figures. |
 | **Review:** compared side by side with the references; reads well on a phone | 🟡 Waiting for your review. |
 

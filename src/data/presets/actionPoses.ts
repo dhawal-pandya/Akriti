@@ -62,6 +62,12 @@ export interface Anchor {
   reach: LinkReach;
   goal: LinkGoal;
   gap?: number;
+  /**
+   * The gap straight out from the skin (along the goal's direction), so the reaching part goes to
+   * one point. Without it the gap is a distance in any direction: anywhere on a sphere round the
+   * goal, wherever the arm happens to meet it first.
+   */
+  along?: boolean;
 }
 
 type R = Partial<JointRotation>;
@@ -99,6 +105,14 @@ export interface ActionSpec {
    * lying dwarf's reach and the height of his hips differ from a man's.
    */
   type?: string;
+  /**
+   * Aims what one hand holds (a drawn arrow: the item's +Z) this many degrees above level, exactly:
+   * after solving, the chest bends sideways until it does, carrying the arms, head and item as one
+   * piece, so the nock stays at the ear and the hand on the string. The arm solve alone lands within
+   * a few degrees; across a battlefield that misses by a body's width. The figure's turn in the scene
+   * does the same across.
+   */
+  aim?: { side: Side; pitch: number };
 }
 
 const flat = (...sides: Side[]): Contact[] => sides.map((side) => ({ kind: 'foot-flat', side }));
@@ -110,11 +124,16 @@ const NOCK_AT_CHEEK: Anchor = {
   gap: 0.012,
 };
 
-/** Drawn to the ear (*ākarṇa*): the nock past the cheek, at the right ear. */
+/**
+ * Drawn to the ear (*ākarṇa*): the nock past the cheek, by the right ear. Held 8.5 cm off the skin,
+ * so the fletching (1.2 cm each side of the shaft), the string and the drawing hand clear the jaw, a
+ * full beard and the neck (measured: the string 4.5 cm from the head, the hand 3.4 cm).
+ */
 const NOCK_AT_EAR: Anchor = {
   reach: { kind: 'item', side: 'L', point: 'nock' },
-  goal: { kind: 'skin', joint: 'head', dir: [-0.95, -0.15, 0.25] },
-  gap: 0.015,
+  goal: { kind: 'skin', joint: 'head', dir: [-0.95, 0.3, 0] },
+  gap: 0.11,
+  along: true,
 };
 
 /** Standing on the left leg, the right foot raised in front to rest on something low (a fallen foe). */
@@ -1082,9 +1101,13 @@ export const ACTION_SPECS: ActionSpec[] = [
       'foot.L': r({ x: -2 }),
       'thigh.R': r({ x: -6, z: 10 }),
     },
-    // Aimed a little upward: at the heart of a foe a third taller, some way off.
-    arms: [{ side: 'L', toward: [-0.1, 0.235, 1], reach: 0.88, item: [0, 1, 0.06], itemFace: [0, 0, 1] }],
+    // The bow canted about 9° to his left (its top out over the bow hand): the lower string then runs
+    // clear of the chest (3.6 cm) as well as the upper clear of the head (canted the other way, the
+    // lower string lay on the chest).
+    arms: [{ side: 'L', toward: [-0.1, 0.23, 1], reach: 0.88, item: [0.15, 1, 0.06], itemFace: [0, 0, 1] }],
     anchors: [NOCK_AT_EAR],
+    // Aimed a little upward: at the heart of a foe a third taller, 7.4 m off (the Rama and Ravana piece's test measures it).
+    aim: { side: 'L', pitch: 1.1 },
     second: [{ side: 'R', on: { side: 'L', at: [ARROW_REST[0], ARROW_REST[1], -0.7] }, hold: 'draw', elbow: [-0.2, 0.2, -1] }],
     contacts: flat('L', 'R'),
   },

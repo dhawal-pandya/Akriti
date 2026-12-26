@@ -69,7 +69,7 @@ export const FACIAL_HAIR_STYLES: Record<string, FacialHairStyle> = {
     id: 'beard-trimmed',
     moustache: TRIMMED_MOUSTACHE,
     beard: { length: 0.012, cheekLength: 0.8, cheek: 0.3, neck: 0.35, sideburns: true, shell: 0.006 },
-    density: 18,
+    density: 40,
     width: 0.0016,
   }),
   'beard-goatee': style({

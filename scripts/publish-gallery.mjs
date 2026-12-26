@@ -81,9 +81,9 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
   const glb = await download(page, 'export-model');
   await page.close();
 
-  // The model: welded, quantised and meshopt-compressed (decoded by three's MeshoptDecoder in the viewer).
+  // The model: welded, quantised and meshopt-compressed with its filters for normals and rotations (decoded by three's MeshoptDecoder in the viewer).
   const doc = await io.readBinary(new Uint8Array(glb));
-  await doc.transform(dedup(), prune(), weld(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  await doc.transform(dedup(), prune(), weld(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const packed = await io.writeBinary(doc);
   writeFileSync(`${out}/piece.glb`, packed);
 

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ASSET_MAP, ASSETS, HAND_POINTS, defaultTransform, searchAssets } from '../../data/assets/catalogue';
+import { ASSET_MAP, ASSETS, HAND_POINTS, defaultTransform, searchAssets, spunInHand } from '../../data/assets/catalogue';
+import { Euler, Quaternion, Vector3 } from 'three';
 import { BODY_MODELS } from '../../data/models/bodyModels';
 import { GRIP_SHAPE, GRIP_SHAPES, holdingHand } from '../../data/presets/handShapes';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
@@ -213,5 +214,22 @@ describe('project format (scene objects, since v3)', () => {
     const parsed = parseProjectDocument(parseJsonText(JSON.stringify(doc)));
     expect(parsed.version).toBe(PROJECT_VERSION);
     expect(parsed.scene.objects).toEqual([]);
+  });
+});
+
+describe('An item turned in the hand', () => {
+  const q = (r: readonly number[]) => new Quaternion().setFromEuler(new Euler(r[0]! * (Math.PI / 180), r[1]! * (Math.PI / 180), r[2]! * (Math.PI / 180), 'XYZ'));
+  it('is turned half round its own handle: the handle stays, the edge and the flat reverse', () => {
+    for (const rotation of [[0, 0, 0], [90, 0, 0], [-12, 140, 33], [70, -89.9, 15], [5, 90, -40]] as const) {
+      const before = { position: [0.01, 0.02, 0.03] as [number, number, number], rotation: [...rotation] as [number, number, number], scale: 1.2 };
+      const after = spunInHand(before);
+      expect(after.position).toEqual(before.position);
+      expect(after.scale).toBe(1.2);
+      const [a, b] = [q(before.rotation), q(after.rotation)];
+      const axis = (r: Quaternion, x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(r);
+      expect(axis(b, 0, 1, 0).distanceTo(axis(a, 0, 1, 0))).toBeLessThan(1e-3);
+      expect(axis(b, 1, 0, 0).distanceTo(axis(a, -1, 0, 0))).toBeLessThan(1e-3);
+      expect(axis(b, 0, 0, 1).distanceTo(axis(a, 0, 0, -1))).toBeLessThan(1e-3);
+    }
   });
 });

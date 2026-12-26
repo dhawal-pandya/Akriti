@@ -68,6 +68,17 @@ limbs' girth or the torso's surface.
 - Fits are measured at rest: an item on the face or chest is rigid with its
   joint. Facial hair and marks do not follow the face's expression morphs,
   and a deep twist of the spine can lift a chest mark's ends a little.
+- Fixed facial hair is the exception to rigid: the skin of the jaw and
+  throat moves with the neck as well as the head (up to 2 cm at the chin when
+  the head turns far), and a head-rigid beard let the chin show through it.
+  Each strand takes the skin weights of the three body vertices nearest its
+  root, and moves by those bones' motion relative to the head
+  (`followSkin`); an exported model bakes the moved strands.
+- The moustache's top follows the nose's underside column by column, found
+  on the face fit (up under the nostrils, the columella's dip bridged), not
+  the profile's nose base, which is the philtrum's hollow a few millimetres
+  lower. Its hair always reaches past the lip's edge, whatever the length
+  setting.
 - The arms have no surface fit yet, so scars and paste stop at the chest.
 - Heads cost what arms cost (a cloned chain and mesh each). With nine extra
   heads, eighteen extra arms and all their jewellery, a pose change is about

@@ -7,6 +7,7 @@ import { QUALITY_FACTOR, rng, type HairQuality, type StrandLayout } from '../dra
 import type { SoftChainSpec } from '../drape/softChain';
 import type { SoftContext, SoftDef, SoftPlan } from '../drape/softParts';
 import { growStrands, strandPoints, type StrandInput } from '../drape/strands';
+import { followSkin } from './followSkin';
 import { strandMesh } from './strandHair';
 
 /**
@@ -44,6 +45,8 @@ interface Root {
   a: number;
   /** Hair length (metres). */
   length: number;
+  /** The least it grows, whatever the length setting (metres): a moustache's hair reaches over the lip. */
+  least?: number;
   /** Direction the hair is combed, before it is laid along the skin. */
   flow: P3;
   /** Angle it leaves the skin at (degrees). */
@@ -72,15 +75,53 @@ const GLOSS = 0.1;
 
 // ---- where hair grows ---------------------------------------------------------
 
-/** The moustache's region on the face grid, or null outside it. */
+const UNDERSIDE_STEP = 0.5;
+const UNDERSIDE_SIDE = 40;
+const undersides = new WeakMap<FaceFit, number[]>();
+
+/**
+ * Where the skin over the upper lip meets the nose's underside at an azimuth (degrees of elevation).
+ * The profile's `noseBase` is the philtrum's hollow, a few millimetres under the nose: from there up
+ * to where the skin turns out along the nose. Under the nostrils that is some 5° higher than at the
+ * midline, where the columella comes down lower; beside the nose there is no underside (the limit).
+ * The columella's dip, a few degrees wide, is bridged: the hair grows on up to its base, as a
+ * moustache does, rather than leaving a notch of skin under it.
+ */
+function noseUnderside(fit: FaceFit, a: number): number {
+  let line = undersides.get(fit);
+  if (!line) {
+    const P = fit.profile;
+    line = [];
+    for (let x = -UNDERSIDE_SIDE; x <= UNDERSIDE_SIDE; x += UNDERSIDE_STEP) {
+      const hollow = faceRadius(fit, P.noseBase, x);
+      let e = P.noseBase;
+      while (e < P.noseBase + 9 && faceRadius(fit, e + 0.25, x) < hollow * 1.03) e += 0.25;
+      line.push(e);
+    }
+    const bridge = Math.round(2.5 / UNDERSIDE_STEP);
+    const raw = line;
+    line = raw.map((_, i) => Math.max(...raw.slice(Math.max(0, i - bridge), i + bridge + 1)));
+    undersides.set(fit, line);
+  }
+  const t = (Math.min(UNDERSIDE_SIDE, Math.max(-UNDERSIDE_SIDE, a)) + UNDERSIDE_SIDE) / UNDERSIDE_STEP;
+  const i = Math.min(line.length - 2, Math.floor(t));
+  return line[i]! + (line[i + 1]! - line[i]!) * (t - i);
+}
+
+/**
+ * The moustache's region on the face grid, or null outside it. A full Indian moustache: the whole
+ * upper lip from under the nose to just over the lip's edge, out past the mouth's corners.
+ */
 function moustacheAt(fit: FaceFit, m: MoustacheSpec, e: number, a: number): (Omit<Root, 'e' | 'a'> & { edge: number }) | null {
   const P = fit.profile;
   const corner = fit.corner[1];
   const A = Math.abs(a);
   if (A > corner + m.past) return null;
-  // Under the nose down to the lip's edge; past the corners it runs down beside the mouth.
-  const top = P.noseBase - 0.4 + 3 * smooth(10, corner + m.past, A);
-  const bottom = A <= corner ? P.upperLip + 0.6 - (P.upperLip + 0.6 - P.mouth) * (A / corner) ** 2 : P.mouth - 2.5 * ((A - corner) / Math.max(1, m.past));
+  // From the nose's underside (up under the nostrils) down to the lip's edge; beside the nose's wings the top
+  // comes down to its outer end, and past the mouth's corners it runs down beside the mouth.
+  const top = Math.min(noseUnderside(fit, a) - 0.5, P.noseBase + 2.6 + 3.9 * (1 - smooth(8, corner + m.past, A)));
+  const lip = A <= corner ? P.upperLip + 0.6 - (P.upperLip + 0.6 - P.mouth) * (A / corner) ** 2 : null;
+  const bottom = lip ?? P.mouth - 2.5 * ((A - corner) / Math.max(1, m.past));
   if (e > top || e < bottom) return null;
   const side: 1 | -1 = a >= 0 ? 1 : -1;
   const out = Math.min(1, A / corner + 0.2);
@@ -93,6 +134,8 @@ function moustacheAt(fit: FaceFit, m: MoustacheSpec, e: number, a: number): (Omi
   return {
     edge,
     length: (m.length + ((m.twirlLength ?? m.length) - m.length) * twirl) * reach,
+    // Down over the lip's edge by a degree and a half, along a path a little longer than straight down.
+    ...(lip !== null ? { least: 1.15 * (e - lip + 1.5) * RAD * faceRadius(fit, e, a) } : {}),
     // Combed down over the lip; the hair that twirls runs out along it first.
     flow: [side * (0.2 + 1.3 * m.sweep) * out, -1 + 0.85 * twirl, 0.15],
     lift: 14,
@@ -184,7 +227,7 @@ function rootsFor(fit: FaceFit, style: FacialHairStyle, quality: HairQuality, se
         const here = m ? moustacheAt(fit, style.moustache!, re, ra) : beard;
         // Thinning out over the last few degrees: no hard edges.
         if (!here || rand() > smooth(0, 3, here.edge)) continue;
-        const root: Root = { e: re, a: ra, length: here.length * (0.8 + 0.4 * rand()), flow: here.flow, lift: here.lift, shell: here.shell, twirl: here.twirl, side: here.side };
+        const root: Root = { e: re, a: ra, length: here.length * (0.8 + 0.4 * rand()), ...(here.least ? { least: here.least * (1 + 0.2 * rand()) } : {}), flow: here.flow, lift: here.lift, shell: here.shell, twirl: here.twirl, side: here.side };
         if (beard && hangsFrom(fit, style.beard!, re, ra, beard.low)) hanging.push(root);
         else fixed.push(root);
       }
@@ -258,7 +301,7 @@ const pathAt = (path: P3[], s: number): P3 => {
  * twirled moustache's outer strands gather into the twirl's path.
  */
 function growFixed(fit: FaceFit, r: Root, lengthScale: number, curl: number, phase: number, n: number, out: Float32Array, o: number, twirl: P3[] | null): void {
-  const length = r.length * lengthScale;
+  const length = Math.max(r.length * lengthScale, r.least ?? 0);
   const stepLen = length / (n - 1);
   let p = facePoint(fit, r.e, r.a, ROOT_LIFT);
   const normal = faceNormal(fit, r.e, r.a);
@@ -456,6 +499,8 @@ function render(style: FacialHairStyle, ctx: SoftContext, p: SoftPlan) {
     });
     const fixed = strandMesh(roots.fixed.length, n, style.width, widths, settings.colour, GLOSS);
     fixed.update(points);
+    // The jaw and throat skin moves with the neck as well as the head: the strands go with it.
+    followSkin(fixed.mesh, points, roots.fixed.length, n, fixed.update);
     object.add(fixed.mesh);
   }
   let hanging: ReturnType<typeof strandMesh> | null = null;

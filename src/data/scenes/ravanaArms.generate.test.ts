@@ -33,7 +33,7 @@ describe('Ravana’s fan of arms', () => {
     const { joints, hips } = stance();
     const out = RAVANA_FAN.map((t) => {
       const pose: Pose = structuredClone(joints);
-      const report = solveArm(probe, pose, hips, t, heldItems([{ side: t.side, assetId: t.assetId }], BODY));
+      const report = solveArm(probe, pose, hips, t, heldItems([{ side: t.side, assetId: t.assetId, spin: t.spin }], BODY));
       const arm: Pose = {};
       for (const j of armJoints(t.side)) {
         const r = pose[j]!;
@@ -54,7 +54,7 @@ describe('Ravana’s fan of arms', () => {
     const { joints, hips } = stance();
     RAVANA_FAN.forEach((t, i) => {
       const pose: Pose = { ...joints, ...RAVANA_ARM_POSES[i]!.pose };
-      const r = checkArm(probe, pose, hips, t, heldItems([{ side: t.side, assetId: t.assetId }], BODY));
+      const r = checkArm(probe, pose, hips, t, heldItems([{ side: t.side, assetId: t.assetId, spin: t.spin }], BODY));
       expect(r.position, `${t.side} ${t.assetId} wrist`).toBeLessThan(0.04);
       expect(r.angle, `${t.side} ${t.assetId} weapon`).toBeLessThan(15);
     });

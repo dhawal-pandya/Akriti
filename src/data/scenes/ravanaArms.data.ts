@@ -3,11 +3,11 @@ import type { Pose } from '../../types/pose';
 
 export const RAVANA_ARM_POSES: { side: 'L' | 'R'; item: string; pose: Pose }[] = [
   { side: 'R', item: 'trishul', pose: { 'upperArm.R': { x: -55.1, y: 11.7, z: 21.6 }, 'forearm.R': { x: -14.5, y: 23.9, z: 0 }, 'hand.R': { x: -45, y: -30, z: 71.9 } } },
-  { side: 'R', item: 'chandrahas', pose: { 'upperArm.R': { x: -60.1, y: -12, z: 15.8 }, 'forearm.R': { x: 12.2, y: 23.6, z: 0 }, 'hand.R': { x: -43.6, y: -30, z: 70.1 } } },
+  { side: 'R', item: 'chandrahas', pose: { 'upperArm.R': { x: -11.4, y: -3.7, z: 25.8 }, 'forearm.R': { x: -11.2, y: -3.1, z: 0 }, 'hand.R': { x: -42.1, y: -30, z: 50.5 } } },
   { side: 'R', item: 'spear', pose: { 'upperArm.R': { x: -58.8, y: 7.7, z: 2.2 }, 'forearm.R': { x: -1.5, y: 23.8, z: 0 }, 'hand.R': { x: -39.3, y: -30, z: 62 } } },
   { side: 'R', item: 'arrow', pose: { 'upperArm.R': { x: -60.2, y: -13.7, z: -3.6 }, 'forearm.R': { x: 13.1, y: 23.7, z: 0 }, 'hand.R': { x: -37, y: -30, z: 59.9 } } },
   { side: 'R', item: 'gada', pose: { 'upperArm.R': { x: -58.1, y: 4.4, z: -16.9 }, 'forearm.R': { x: -1.7, y: 23.8, z: 0 }, 'hand.R': { x: -32.4, y: -30, z: 51.3 } } },
-  { side: 'R', item: 'parashu', pose: { 'upperArm.R': { x: -56.5, y: -17.7, z: -23 }, 'forearm.R': { x: 8.4, y: 23.7, z: 0 }, 'hand.R': { x: -29.3, y: -30, z: 47.5 } } },
+  { side: 'R', item: 'parashu', pose: { 'upperArm.R': { x: -58.3, y: -17.6, z: -22.8 }, 'forearm.R': { x: 34.4, y: 23.5, z: 0 }, 'hand.R': { x: -42.7, y: -30, z: 40.1 } } },
   { side: 'R', item: 'sword', pose: { 'upperArm.R': { x: -53.1, y: 1, z: -35.4 }, 'forearm.R': { x: -8.9, y: 23.8, z: 0 }, 'hand.R': { x: -24, y: -30, z: 37.4 } } },
   { side: 'R', item: 'mudgara', pose: { 'upperArm.R': { x: -46.7, y: -25.4, z: -41.2 }, 'forearm.R': { x: -3.9, y: 23.8, z: 0 }, 'hand.R': { x: -19.5, y: -30, z: 30.7 } } },
   { side: 'R', item: 'katar', pose: { 'upperArm.R': { x: -40.8, y: -4.6, z: -54.1 }, 'forearm.R': { x: -25.8, y: 24.2, z: 0 }, 'hand.R': { x: -12.3, y: -29, z: 17 } } },
@@ -18,6 +18,6 @@ export const RAVANA_ARM_POSES: { side: 'L' | 'R'; item: string; pose: Pose }[] =
   { side: 'L', item: 'pasha', pose: { 'upperArm.L': { x: -58.1, y: 4.4, z: -16.9 }, 'forearm.L': { x: -1.7, y: 23.8, z: 0 }, 'hand.L': { x: -32.4, y: -30, z: 51.3 } } },
   { side: 'L', item: 'ankusha', pose: { 'upperArm.L': { x: -56.5, y: -17.7, z: -23 }, 'forearm.L': { x: 8.4, y: 23.7, z: 0 }, 'hand.L': { x: -29.3, y: -30, z: 47.5 } } },
   { side: 'L', item: 'parigha', pose: { 'upperArm.L': { x: -53.1, y: 1, z: -35.4 }, 'forearm.L': { x: -8.9, y: 23.9, z: 0 }, 'hand.L': { x: -24, y: -30, z: 37.4 } } },
-  { side: 'L', item: 'talwar', pose: { 'upperArm.L': { x: -46.7, y: -25.4, z: -41.2 }, 'forearm.L': { x: -3.9, y: 23.8, z: 0 }, 'hand.L': { x: -19.5, y: -30, z: 30.7 } } },
+  { side: 'L', item: 'talwar', pose: { 'upperArm.L': { x: -50.7, y: -24.4, z: -40.8 }, 'forearm.L': { x: 22.2, y: 22.3, z: 0 }, 'hand.L': { x: -34.7, y: -28.8, z: 27.5 } } },
   { side: 'L', item: 'staff', pose: { 'upperArm.L': { x: -40.8, y: -4.6, z: -54.1 }, 'forearm.L': { x: -25.8, y: 24.2, z: 0 }, 'hand.L': { x: -12.3, y: -29, z: 17 } } },
 ];

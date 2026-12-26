@@ -45,10 +45,24 @@ edition; other editions can be off by a verse or a sarga.
 - The orange dhoti and *uttariya* in the composition follow popular
   painting, not Valmiki's bark cloth. The piece's note says so.
 - Hair: the *jata* style in the studio, as a forest dweller.
-- Facial hair: Valmiki does not describe a beard for Rama, and temple
-  images show him clean-shaven. In the piece he has a short trimmed beard
-  (your call), after years in the forest, and so does Lakshmana; the
-  piece's note says Valmiki does not describe it.
+- Facial hair: Valmiki does not describe Rama's beard, and temple images
+  show him clean-shaven. One passage points to a grown one: when the exile
+  is over, before the coronation, skilled barbers, *śmaśruvardhakāḥ*
+  (literally "beard-trimmers"), attend him at Shatrughna's word (Yuddha
+  Kanda 6.128.13), and his matted locks are undone (*viśodhitajaṭaḥ*,
+  6.128.15). So in the piece, at the battle near the end of the fourteen
+  years, he and Lakshmana have full beards (your call: thicker, from your
+  second review) with full moustaches over the whole upper lip, like the
+  sages in Raja Ravi Varma's paintings. The piece's note says Valmiki
+  describes no beard. Source: [Yuddha Kanda 128, Sanskrit](https://www.valmikiramayan.net/utf8/yuddha/sarga128/yuddhasans128.htm).
+- The draw: the Agni Purana's Dhanurveda chapters (249–250) give the
+  archer's form: the head erect and still, "as a peacock"; the chin three
+  aṅgulas from the shoulder; forehead, nose, shoulder and drawing elbow
+  in one line, "straight like a rod". Rama draws full to the ear
+  (*ākarṇa*), the arrow under the eye, and the string, the arrow and the
+  drawing hand stand clear of the face and chest. Source: N. Gangadharan's
+  translation, [chapter 249](https://www.wisdomlib.org/hinduism/book/the-agni-purana/d/doc1083478.html)
+  and [chapter 250](https://www.wisdomlib.org/hinduism/book/the-agni-purana/d/doc1083479.html).
 - Lakshmana: Valmiki says he resembles his brother in form (Sundara Kanda
   5.35.22) but does not give his colour. His fairer skin follows the
   paintings, and the piece's note says so.

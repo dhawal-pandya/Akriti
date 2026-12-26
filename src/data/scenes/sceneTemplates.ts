@@ -1,6 +1,7 @@
 import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import { ICONIC_SKINS } from '../defaults/skinTones';
+import { RAVANA_FAN } from './ravanaArms';
 import { RAVANA_ARM_POSES } from './ravanaArms.data';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
@@ -30,6 +31,8 @@ export interface SceneArm {
   /** Joint angles of the arm (its own side's ids: `upperArm.L`, `forearm.L`, `hand.L`). */
   pose: Pose;
   item?: string;
+  /** The item held turned half round its handle (`spunInHand`): a one-edged blade in a right hand. */
+  spin?: boolean;
 }
 
 export interface SceneFigure {
@@ -68,6 +71,8 @@ export interface SceneFigure {
    * on their side, and extra heads the head's and neck's.
    */
   worn?: string[];
+  /** Settings for worn hair, by catalogue id: a beard's length, colour or curl (`{ 'beard-full': { length: 0.6 } }`). */
+  wornHair?: Partial<Record<string, HairParams>>;
   arms?: SceneArm[];
   /**
    * Extra heads (Roadmap 2, Phase 11): `count` heads in all (the body's own
@@ -165,7 +170,7 @@ const FOOT_ON_APASMARA = (nataraja: number, apasmara: number): SceneLink => ({
  */
 const RAVANA_ARMS: SceneArm[] = (() => {
   const k = { L: 0, R: 0 };
-  return RAVANA_ARM_POSES.map((a) => ({ side: a.side, attach: BEHIND(k[a.side]++), pose: a.pose, item: a.item }));
+  return RAVANA_ARM_POSES.map((a, i) => ({ side: a.side, attach: BEHIND(k[a.side]++), pose: a.pose, item: a.item, ...(RAVANA_FAN[i]?.spin ? { spin: true } : {}) }));
 })();
 
 const SHYAMA = ICONIC_SKINS.find((s) => s.id === 'shyama')!;
@@ -469,12 +474,13 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         pose: 'deity.rama-akarna',
         at: [-3.8, 0, 1.7],
         // Turned so the arrow's line meets Ravana's heart (checked in sceneTemplates.test.ts).
-        turn: 111,
+        turn: 104.25,
         hair: 'hair-jata',
         skin: { mode: 'custom', rgb: SHYAMA.hex },
         colours: SHYAMA.colours,
         face: { expression: 'fierce', amount: 0.25 },
-        worn: ['beard-trimmed', 'tunira', 'yajnopavita'],
+        worn: ['beard-full', 'tunira', 'yajnopavita'],
+        wornHair: { 'beard-full': { length: 0.6 } },
         garments: ['dhoti-kaccha', 'uttariya'],
       },
       {
@@ -488,7 +494,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         hair: 'hair-jata',
         skin: { mode: 'natural', tone: 0.667 },
         face: { expression: 'fierce', amount: 0.15 },
-        worn: ['beard-trimmed', 'tunira', 'yajnopavita'],
+        worn: ['beard-full', 'tunira', 'yajnopavita'],
+        wornHair: { 'beard-full': { length: 0.6 } },
         garments: ['dhoti-kaccha'],
       },
       {

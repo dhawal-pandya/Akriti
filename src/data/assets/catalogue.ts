@@ -1052,6 +1052,27 @@ export function mountOfJoint(jointId: CanonicalJointId): MountPoint | null {
 const neg = (n: number) => (n === 0 ? 0 : -n);
 
 /** Default placement of an asset on a joint (right side = mirror of the authored left-side values). */
+/**
+ * A held item turned half round its own +Y (its handle) in the hand. An item's right-hand grip is
+ * its left-hand grip mirrored, but the item itself is not mirrored, so a one-edged blade held in a
+ * right hand has its edge to the palm; turned, the edge faces the knuckles, as it does in a left hand.
+ * For a blade flat in its X–Y plane only the edge's side changes.
+ */
+export function spunInHand(tr: AttachmentTransform): AttachmentTransform {
+  const D = Math.PI / 180;
+  const [x, y, z] = tr.rotation.map((v) => v * D) as Vec3;
+  const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
+  // The XYZ rotation's matrix times a half turn about Y: its first and third columns negated.
+  const m11 = -c * e, m12 = -c * f, m13 = -d;
+  const m23 = b * c, m33 = -a * c;
+  const ry = Math.asin(Math.max(-1, Math.min(1, m13)));
+  const near = Math.abs(m13) > 0.9999999;
+  const rx = near ? Math.atan2(b * e + a * f * d, a * e - b * f * d) : Math.atan2(-m23, m33);
+  const rz = near ? 0 : Math.atan2(-m12, m11);
+  const r = (v: number) => Math.round((v / D) * 100) / 100;
+  return { ...tr, rotation: [r(rx), r(ry), r(rz)] };
+}
+
 export function defaultTransform(asset: AssetDef, jointId: CanonicalJointId, bodyModelId: string = DEFAULT_BODY_MODEL_ID): AttachmentTransform {
   const mount = mountOfJoint(jointId);
   const base = structuredClone((mount && asset.defaults[mount]) ?? t([0, 0, 0]));

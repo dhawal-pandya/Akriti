@@ -270,7 +270,7 @@ describe('starter scenes', () => {
         const to = heart.clone().sub(tip);
         const along = to.dot(dir);
         const miss = to.clone().sub(dir.clone().multiplyScalar(along));
-        if (process.env.AKRITI_AIM) console.log(`arrow ${along.toFixed(2)} m to the heart; misses by ${miss.length().toFixed(3)} m (up ${miss.y.toFixed(3)}, across ${Math.hypot(miss.x, miss.z).toFixed(3)}); yaw off ${(Math.atan2(to.x, to.z) / DEG - Math.atan2(dir.x, dir.z) / DEG).toFixed(1)}°, pitch off ${(Math.asin(to.clone().normalize().y) / DEG - Math.asin(dir.y) / DEG).toFixed(1)}°`);
+        if (process.env.AKRITI_AIM) console.log(`arrow ${along.toFixed(2)} m to the heart; misses by ${miss.length().toFixed(3)} m (up ${miss.y.toFixed(3)}, across ${Math.hypot(miss.x, miss.z).toFixed(3)}); yaw off ${(Math.atan2(to.x, to.z) / DEG - Math.atan2(dir.x, dir.z) / DEG).toFixed(1)}°, pitch off ${(Math.asin(to.clone().normalize().y) / DEG - Math.asin(dir.y) / DEG).toFixed(1)}° (aim: pitch ${(Math.asin(to.clone().normalize().y) / DEG).toFixed(2)}°)`);
         expect(along, 'the heart is ahead of the arrow').toBeGreaterThan(1.5);
         expect(miss.length(), 'the arrow’s line passes through the heart').toBeLessThan(0.05);
       } finally {

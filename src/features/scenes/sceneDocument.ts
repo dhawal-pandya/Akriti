@@ -1,4 +1,4 @@
-import { ASSET_MAP, MOUNT_JOINT, defaultTransform } from '../../data/assets/catalogue';
+import { ASSET_MAP, MOUNT_JOINT, defaultTransform, spunInHand } from '../../data/assets/catalogue';
 import { GARMENT_MAP } from '../../data/garments/garments';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { BODY_TYPE_MAP, bodyTypeValues, genderOf, type BodyType } from '../../data/bodies/bodyTypes';
@@ -75,7 +75,11 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
     if (at && !asset.mounts.some((m) => at.replace(/\.(L|R)$/, '') === MOUNT_JOINT[m])) throw new Error(`Scene item “${assetId}” is not worn on “${at}”.`);
     const sided = joint === 'hand' || joint === 'upperArm' || joint === 'forearm' || joint === 'shin';
     const joints = at ? [at] : !sided ? [joint] : asset.pair ? [`${joint}.L`, `${joint}.R`] : [`${joint}.R`];
-    for (const j of joints) attachments.push(attachment(assetId, j as CanonicalJointId, f.body));
+    const hair = f.wornHair?.[assetId];
+    for (const j of joints) {
+      const a = attachment(assetId, j as CanonicalJointId, f.body);
+      attachments.push(hair ? { ...a, hair: { ...hair } } : a);
+    }
   }
   for (const side of ['L', 'R'] as const) {
     const held = holds.find((h) => h.side === side)?.assetId ?? null;
@@ -92,7 +96,10 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
   const limbs: LimbInstance[] = (f.arms ?? []).map((a) => {
     const limbId = createId();
     const k = perSide[a.side]++;
-    if (a.item) attachments.push(attachment(a.item, `hand.${a.side}`, f.body, limbId));
+    if (a.item) {
+      const held = attachment(a.item, `hand.${a.side}`, f.body, limbId);
+      attachments.push(a.spin ? { ...held, transform: spunInHand(held.transform) } : held);
+    }
     for (const j of armJewels) if (j.target.jointId.endsWith(`.${a.side}`)) attachments.push({ ...structuredClone(j), id: createId(), target: { jointId: j.target.jointId, limbId } });
     return {
       id: limbId,

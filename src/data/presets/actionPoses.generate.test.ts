@@ -14,14 +14,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contactError, CONTACT_TOLERANCE, solveContacts } from '../../engine/posing/contacts';
 import { COLLISION_TOLERANCE, deepest, fitCollisionModel, placeCapsules, type CollisionModel } from '../../engine/posing/bodyCollision';
-import { LINK_TOLERANCE, linkError, measureGoal, solveLink } from '../../engine/posing/figureLinks';
+import { Vector3 } from 'three';
+import { itemMatrix, LINK_TOLERANCE, linkError, measureGoal, solveLink, type GoalPoint } from '../../engine/posing/figureLinks';
 import { checkArm, checkSecondHand, groundedHipsY, heldItems, solveArm, solveSecondHand } from '../../test/poseAuthoring';
 import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
 import { BODY_TYPE_MAP, bodyTypeValues, genderOf } from '../bodies/bodyTypes';
 import type { Pose, Vec3 } from '../../types/pose';
 import { BODY_MODELS } from '../models/bodyModels';
 import { ASSET_MAP } from '../assets/catalogue';
-import { ACTION_SPECS, type ActionSpec } from './actionPoses';
+import { ACTION_SPECS, type ActionSpec, type Anchor } from './actionPoses';
 import { ACTION_POSE_DATA } from './actionPoses.data';
 import { bowHand, closesRound, drawHand, fist, flatHand, holdingHand, relaxedHand, shapeOnSide } from './handShapes';
 import { hastaShape } from '../mudras/hastas';
@@ -63,6 +64,39 @@ async function labFor(spec: ActionSpec, body: string): Promise<Lab> {
   return (await s).reshape(bodyTypeValues(type, genderOf(body)));
 }
 
+/** An anchor's goal and gap as solved: with `along`, the point its gap out from the skin, reached exactly. */
+function anchorGoal(lab: Lab, joints: Pose, hips: Vec3, items: ReturnType<typeof heldItems>, a: Anchor): { goal: GoalPoint; gap: number } | null {
+  const goal = measureGoal(lab, joints, hips, items, a.goal);
+  if (!goal) return null;
+  if (!a.along || !goal.normal) return { goal, gap: a.gap ?? 0 };
+  return { goal: { ...goal, point: goal.point.clone().addScaledVector(goal.normal, a.gap ?? 0) }, gap: 0 };
+}
+
+/** The pitch of what a hand holds (its +Z), degrees above level. */
+function itemPitch(lab: Lab, joints: Pose, hips: Vec3, items: ReturnType<typeof heldItems>, side: string): number {
+  const item = items.find((a) => a.target.jointId === `hand.${side}`)!;
+  lab.set(joints, hips);
+  const z = new Vector3(0, 0, 1).transformDirection(itemMatrix(lab, item)!);
+  return (Math.asin(z.y) * 180) / Math.PI;
+}
+
+/** Bends the chest sideways (spine3 z) until the held item is at the spec's pitch (secant steps). */
+function aimItem(lab: Lab, joints: Pose, hips: Vec3, items: ReturnType<typeof heldItems>, aim: NonNullable<ActionSpec['aim']>): void {
+  const base = joints.spine3 ?? { x: 0, y: 0, z: 0 };
+  const at = (z: number) => {
+    joints.spine3 = { ...base, z };
+    return itemPitch(lab, joints, hips, items, aim.side);
+  };
+  let [z0, p0] = [base.z, at(base.z)];
+  let [z1, p1] = [base.z + 1, at(base.z + 1)];
+  for (let i = 0; i < 8 && Math.abs(p1 - aim.pitch) > 0.01 && p1 !== p0; i++) {
+    const z2 = z1 + ((aim.pitch - p1) * (z1 - z0)) / (p1 - p0);
+    [z0, p0] = [z1, p1];
+    [z1, p1] = [z2, at(z2)];
+  }
+  joints.spine3 = { ...base, z: Math.round(z1 * 100) / 100 };
+}
+
 function solve(spec: ActionSpec, body: string, lab: Lab): { joints: Pose; hips: Vec3 } {
   const joints: Pose = { ...structuredClone(spec.body), ...handsOf(spec, body) };
   const [hx, hz] = spec.hips ?? [0, 0];
@@ -70,10 +104,11 @@ function solve(spec: ActionSpec, body: string, lab: Lab): { joints: Pose; hips: 
   const items = heldItems(spec.holds, body);
   for (const a of spec.arms) solveArm(lab, joints, hips, a, items);
   for (const a of spec.anchors ?? []) {
-    const goal = measureGoal(lab, joints, hips, items, a.goal);
-    if (goal) Object.assign(joints, solveLink(lab, joints, hips, items, a.reach, goal, { limits: true, gap: a.gap }).joints);
+    const g = anchorGoal(lab, joints, hips, items, a);
+    if (g) Object.assign(joints, solveLink(lab, joints, hips, items, a.reach, g.goal, { limits: true, gap: g.gap }).joints);
   }
   for (const h of spec.second ?? []) solveSecondHand(lab, joints, hips, h, items, body);
+  if (spec.aim) aimItem(lab, joints, hips, items, spec.aim);
   if (spec.contacts?.length) {
     hips = [hx, groundedHipsY(lab, joints, hips), hz];
     Object.assign(joints, solveContacts(lab, joints, hips, spec.contacts, { limits: true, maxDeviation: 60 }).joints);
@@ -160,9 +195,9 @@ describe('action poses', () => {
             expect(r.angle, `${h.side} grip axis`).toBeLessThan(15);
           }
           for (const a of spec.anchors ?? []) {
-            const goal = measureGoal(lab, joints, hips, items, a.goal);
-            expect(goal, 'anchor goal').not.toBeNull();
-            expect(linkError(lab, joints, hips, items, a.reach, goal!, a.gap), 'anchor').toBeLessThanOrEqual(LINK_TOLERANCE * 1.5);
+            const g = anchorGoal(lab, joints, hips, items, a);
+            expect(g, 'anchor goal').not.toBeNull();
+            expect(linkError(lab, joints, hips, items, a.reach, g!.goal, g!.gap), 'anchor').toBeLessThanOrEqual(LINK_TOLERANCE * 1.5);
           }
           lab.set(joints, hips);
           for (const c of spec.contacts ?? []) expect(contactError(lab, c), `${c.kind}`).toBeLessThanOrEqual(CONTACT_TOLERANCE[c.kind] * 1.5);

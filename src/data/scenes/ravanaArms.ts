@@ -17,6 +17,8 @@ import type { ArmTarget, Side } from '../presets/actionPoses';
 export interface FanArm extends ArmTarget {
   assetId: string;
   item: Vec3;
+  /** Held turned half round its handle (`spunInHand`): a one-edged blade in a right hand, edge to the knuckles. */
+  spin?: boolean;
 }
 
 /** Elevation of the top and bottom spokes (degrees above the shoulder's level). */
@@ -29,6 +31,13 @@ const unit = (v: Vec3): Vec3 => {
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 const r2 = (v: Vec3): Vec3 => v.map((n) => Math.round(n * 100) / 100) as Vec3;
+
+/**
+ * Edged weapons: the blade's flat to the front and its edge (the weapon's +X) turned outward, away
+ * from the body. A curved blade then sweeps back towards the heads with its convex edge out, as a
+ * raised scimitar's does, not out and away like a scythe's; the axe's head faces out.
+ */
+const EDGED = new Set(['chandrahas', 'talwar', 'parashu']);
 
 /** The fan on one side, from the top spoke down; alternate spokes lean forward and back. */
 function fan(side: Side, weapons: string[]): FanArm[] {
@@ -46,6 +55,9 @@ function fan(side: Side, weapons: string[]): FanArm[] {
       reach: 0.97,
       elbow: r2([0, -1, -0.4]),
       item: r2(unit([toward[0], toward[1] + 1, toward[2] * 0.5])),
+      // The weapon's +Z, so that its +X (= +Y × +Z) points outward and down, across the blade.
+      // In a right hand the blade is turned in the grip, so the edge faces the knuckles as in the left.
+      ...(EDGED.has(assetId) ? { itemFace: [0, 0, out] as Vec3, ...(side === 'R' ? { spin: true } : {}) } : {}),
     };
   });
 }
