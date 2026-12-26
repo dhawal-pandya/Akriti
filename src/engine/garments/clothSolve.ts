@@ -29,6 +29,8 @@ export interface ClothSpec {
   radius: number;
   /** 0 (limp) … 1 (holds its rest folds): pleats keep their creases by this. */
   bend: number;
+  /** A tube (a skirt): the last column is the first again, welded to it row by row. */
+  seam?: boolean;
 }
 
 export interface ClothRequest {
@@ -50,6 +52,15 @@ export interface ClothBody {
   /** A point on the floor (figure space); the floor faces against gravity. */
   floor: [number, number, number] | null;
 }
+
+/**
+ * Within this of the skin (m) a point is pushed out after every pass of the links, not only once a
+ * step: cloth drawn taut over a limb (a skirt across the lap) is otherwise dragged into it by the
+ * links between pushes, past where the skin is looked for, and falls through.
+ */
+const CONTACT = 0.04;
+/** How often (in passes) those points are pushed out between the full pushes at the end of each step. */
+const CONTACT_EVERY = 4;
 
 /** Share of the steps spent moving from rest into the pose, and in how many stages. */
 const MOVE = 0.6;
@@ -86,7 +97,17 @@ function links(spec: ClothSpec): Link[] {
         if (r + 2 < rows) add(id(c, r), id(c, r + 2), spec.bend * 0.5);
       }
     }
+  // Round a tube, bending across the seam as well (the welded columns are one).
+  if (spec.seam && spec.bend > 0 && cols > 3) for (let r = 0; r < rows; r++) add(id(cols - 2, r), id(1, r), spec.bend * 0.5);
   return out;
+}
+
+/** A tube's seam: each row's last point and first point are one, at their middle. */
+function weld(p: Float64Array, cols: number, rows: number): void {
+  for (let r = 0; r < rows; r++) {
+    const a = r * cols * 3, b = (r * cols + cols - 1) * 3;
+    for (let k = 0; k < 3; k++) p[a + k] = p[b + k] = (p[a + k]! + p[b + k]!) / 2;
+  }
 }
 
 /** Settles one sheet; returns its points in figure space. */
@@ -128,8 +149,15 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   let body: PosedColliders | null = null;
   const floor = world?.floor ?? null;
   const up = [-opts.gravity[0], -opts.gravity[1], -opts.gravity[2]] as const;
-  const collide = () => {
-    if (body) for (let i = 0; i < n; i++) if (inv[i]) pushOutPosed(body, p, i * 3, spec.radius);
+  // Points near the skin at the last full push: pushed after every pass.
+  const close = new Uint8Array(n);
+  const collide = (all = true) => {
+    if (body)
+      for (let i = 0; i < n; i++) {
+        if (!inv[i] || (!all && !close[i])) continue;
+        const gap = pushOutPosed(body, p, i * 3, spec.radius);
+        if (all) close[i] = gap < CONTACT ? 1 : 0;
+      }
     if (floor)
       for (let i = 0; i < n; i++) {
         if (!inv[i]) continue;
@@ -153,6 +181,8 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
     const t = Math.min(1, k / Math.max(1, stages));
     if (world) body = poseColliders(world.colliders, t >= 1 ? world.skin : blendAll(world.colliders.input.rest, world.skin, t), t >= 1 ? world.capsules : new Float32Array(0));
     placePins(frameAt(t));
+    // The body has moved: which points are near it now.
+    if (body) collide();
   };
   enter(world ? 0 : 1);
   pinAll();
@@ -182,8 +212,10 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
         p[b * 3 + 1] = p[b * 3 + 1]! - dy * c * wb;
         p[b * 3 + 2] = p[b * 3 + 2]! - dz * c * wb;
       }
+      if (spec.seam) weld(p, spec.cols, spec.rows);
       pinAll();
       if (it === opts.iterations - 1) collide();
+      else if ((it + 1) % CONTACT_EVERY === 0) collide(false);
     }
   }
   for (let k = 0; k < 3; k++) collide();

@@ -27,7 +27,7 @@ export type SceneSection = 'new' | 'presets';
 export type Projection = 'perspective' | 'orthographic';
 /** shadow: an invisible floor that catches shadows; solid: a visible floor; none: no floor. */
 export type FloorStyle = 'shadow' | 'solid' | 'none';
-export type LightingPresetId = 'studio' | 'soft' | 'dramatic' | 'rim' | 'warm' | 'pandal' | 'top' | 'flat';
+export type LightingPresetId = 'studio' | 'soft' | 'dramatic' | 'rim' | 'warm' | 'pandal' | 'sun' | 'top' | 'flat';
 
 /** Measurement and angle guides drawn over the scene (view aids, not part of the work). */
 export interface Guides {

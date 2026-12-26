@@ -174,8 +174,8 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   crescent moon, the jata, the smiling face; *abhaya* to the front with the
   middle fingertip at the throat line; *gaja hasta* across the body and
   hanging; the raised leg across, its foot no higher than the standing knee.
-  Shivakami: on Nataraja's left, *Katakamukha* in the right hand, the right
-  leg planted. Durga: eight arms, every item one of the gods' gifts, the
+  Shivakami's pose: *Katakamukha* in the right hand, the right leg planted
+  (the group piece she stood in was taken down). Durga: eight arms, every item one of the gods' gifts, the
   trident in the main right hand; Mahisha with sword and shield.
 - `actionPoses.generate.test.ts` now also checks a solved hand's finger
   direction (`fingers`) and an empty hand's hasta.

@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  * per-piece pages are the real generated files.
  */
 
-const PIECES = ['rama-ravana', 'durga-mahishasuramardini', 'nataraja-with-shivakami', 'nataraja'];
+const PIECES = ['rama-ravana', 'durga-mahishasuramardini', 'nataraja'];
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -41,10 +41,10 @@ test('the gallery lists every piece without loading the 3D engine', async ({ pag
 test('a piece has its own address with its own preview, and walks round in 3D on request', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('./gallery/durga-mahishasuramardini/');
-  await expect(page).toHaveTitle('Durga, slayer of Mahisha · Akriti');
+  await expect(page).toHaveTitle('[WIP] Durga, slayer of Mahisha · Akriti');
   // The page itself carries the link preview, before any script runs.
   const html = await (await page.request.get('./gallery/durga-mahishasuramardini/')).text();
-  expect(html).toContain('<meta property="og:title" content="Durga, slayer of Mahisha · Akriti" />');
+  expect(html).toContain('<meta property="og:title" content="[WIP] Durga, slayer of Mahisha · Akriti" />');
   expect(html).toMatch(/<meta property="og:image" content="[^"]*\/akriti\/gallery\/durga-mahishasuramardini\/share\.jpg" \/>/);
   expect((await page.request.get('./gallery/durga-mahishasuramardini/share.jpg')).ok()).toBe(true);
 
@@ -59,12 +59,12 @@ test('a piece has its own address with its own preview, and walks round in 3D on
 });
 
 test('Open in studio gives an editable copy as a new project', async ({ page }) => {
-  await page.goto('./gallery/nataraja-with-shivakami/');
+  await page.goto('./gallery/rama-ravana/');
   await page.getByTestId('open-in-studio').click();
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-  // Nataraja, Shivakami, the devotee and Apasmara: more than the studio adds, opened whole.
-  await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(4);
-  await expect(page.getByTestId('top-bar')).toHaveAttribute('data-project-name', 'Nataraja with Shivakami and a devotee');
+  // Rama, Lakshmana and Ravana, opened whole.
+  await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(3);
+  await expect(page.getByTestId('top-bar')).toHaveAttribute('data-project-name', 'Rama and Ravana');
   // The address is cleaned up, so a refresh reopens the project, not a second copy.
   expect(page.url()).not.toContain('scene=');
 });

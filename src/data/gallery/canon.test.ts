@@ -23,8 +23,8 @@ const posed = async (pose: string, body: string) => {
 const CM = 0.01;
 
 describe('Nataraja (Amsumadbhedagama, as given by Gopinatha Rao, vol. 2, pp. 224–227; Cleveland 1930.331)', () => {
-  it('both pieces: the damaru behind on the right, the flame behind on the left, the crescent moon, the jata, a smiling face', () => {
-    for (const id of ['single.nataraja', 'deity.nataraja-group']) {
+  it('the piece: the damaru behind on the right, the flame behind on the left, the crescent moon, the jata, a smiling face', () => {
+    for (const id of ['single.nataraja']) {
       const f = scene(id).figures[0]!;
       expect(f.pose, id).toBe('deity.nataraja');
       expect(f.arms?.map((a) => `${a.side}:${a.item}`), id).toEqual(['R:damaru', 'L:agni']);
@@ -65,8 +65,8 @@ describe('Nataraja (Amsumadbhedagama, as given by Gopinatha Rao, vol. 2, pp. 224
 });
 
 describe('Apasmara (Amsumadbhedagama, as given by Gopinatha Rao, vol. 2, p. 225; Cleveland 1930.331)', () => {
-  it('both pieces: a dwarf face down under the standing right foot, his head on Nataraja’s right; Nataraja stands on him', async () => {
-    for (const id of ['single.nataraja', 'deity.nataraja-group']) {
+  it('the piece: a dwarf face down under the standing right foot, his head on Nataraja’s right; Nataraja stands on him', async () => {
+    for (const id of ['single.nataraja']) {
       const t = scene(id);
       const shiva = t.figures.findIndex((f) => f.name === 'Nataraja');
       const dwarf = t.figures.findIndex((f) => f.name === 'Apasmara');
@@ -95,12 +95,8 @@ describe('Apasmara (Amsumadbhedagama, as given by Gopinatha Rao, vol. 2, p. 225;
 });
 
 describe('Shivakami (Sritatva-nidhi, as given by Gopinatha Rao, vol. 2, p. 121)', () => {
-  it('stands on Nataraja’s left, in her own pose, the right hand in Katakamukha', () => {
-    const t = scene('deity.nataraja-group');
-    const shiva = t.figures.find((f) => f.name === 'Nataraja')!;
-    const uma = t.figures.find((f) => f.name === 'Shivakami')!;
-    expect(uma.at![0]).toBeGreaterThan(shiva.at?.[0] ?? 0); // the figures face +Z: their left is +X
-    expect(uma.pose).toBe('deity.shivakami');
+  // Her pose stays in the studio's library; the group piece she stood in was taken down (Phase 12, your third review).
+  it('her own pose, the right hand in Katakamukha', () => {
     expect(ACTION_SPECS.find((s) => s.id === 'deity.shivakami')!.hastas?.R).toBe('katakamukha');
     for (const { id: body } of BODY_MODELS) {
       const joints = ACTION_POSE_DATA['deity.shivakami']![body]!.joints;

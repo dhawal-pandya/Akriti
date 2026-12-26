@@ -43,13 +43,14 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
       'The fight goes on until Matali, Indra’s charioteer, reminds Rama of the Brahma weapon, the arrow the sage Agastya gave him. Rama fits it to the string and looses it. It falls on Ravana’s chest, tears through his heart and goes on into the earth.',
       'Here Rama has drawn the arrow back to his ear. Lakshmana stands at his side with his own bow and an arrow, and Ravana faces them, unafraid.',
     ],
-    note: 'Inspired by Valmiki’s Ramayana. In Valmiki, Rama fights from Indra’s chariot, driven by Matali; here everyone stands on the ground until chariots come to the studio. The arrow is aimed at the heart, as in Valmiki; in Tulsidas’s Ramcharitmanas, one of Rama’s arrows dries the nectar in Ravana’s navel. Rama and Lakshmana wear the matted hair of forest dwellers and, after years in the forest, full beards, which Valmiki does not describe; he does tell of the barbers who attend Rama once the exile is over (6.128.13). Rama draws the bow to the ear, as the Dhanurveda teaches. The brothers’ orange dhoti and uttariya follow popular painting, not Valmiki’s bark cloth. Ravana wears red silk, as Trijata sees him in her dream of his end (raktavāsāḥ); elsewhere Valmiki dresses him in yellow and gold, and white silk. Valmiki says only that Lakshmana resembles his brother; his fairer skin follows the paintings. Ravana is about a third taller than Rama, his ten heads equal and in one row, as on Dussehra effigies. Which hand holds which weapon is ours. An approximation for reference, not a canonical depiction.',
+    note: 'Inspired by Valmiki’s Ramayana. In Valmiki, Rama fights from Indra’s chariot, driven by Matali; here everyone stands on the ground until chariots come to the studio. The arrow is aimed at the heart, as in Valmiki; in Tulsidas’s Ramcharitmanas, one of Rama’s arrows dries the nectar in Ravana’s navel. Rama and Lakshmana wear the matted hair of forest dwellers and, after years in the forest, full beards, which Valmiki does not describe; he does tell of the barbers who attend Rama once the exile is over (6.128.13). Rama draws the bow to the ear, as the Dhanurveda teaches. The brothers’ orange dhoti and uttariya follow popular painting, not Valmiki’s bark cloth. Ravana wears red silk, as Trijata sees him in her dream of his end (raktavāsāḥ); elsewhere Valmiki dresses him in yellow and gold, and white silk. It is lit as a clear day: the Sun watches the duel and, as Ravana falls, the sky clears and the sun shines steady; Valmiki names no hour, so the sun’s height and side are ours. Valmiki says only that Lakshmana resembles his brother; his fairer skin follows the paintings. Ravana is about a third taller than Rama, his ten heads equal and in one row, as on Dussehra effigies. Which hand holds which weapon is ours. An approximation for reference, not a canonical depiction.',
     sources: [
       'Valmiki, Ramayana, Yuddha Kanda 108: Rama looses the Brahma weapon; it falls on Ravana’s chest (108.17) and tears through his heart (108.18)',
       'Valmiki, Ramayana, Aranya Kanda 32.7–10: twenty arms and ten necks (viṃśadbhujaṃ daśagrīvaṃ); scars from Airavata’s tusks, the thunderbolt and Vishnu’s discus',
       'Valmiki, Ramayana, Sundara Kanda 35.16: Rama’s dark complexion (śyāmaṃ varṇam); 35.22: Lakshmana resembles his brother in form',
       'Valmiki, Ramayana, Sundara Kanda 49.2–7: Ravana’s gold crown hung with pearls, his fangs and ornaments',
       'Valmiki, Ramayana, Sundara Kanda 27.22: in Trijata’s dream of his end, Ravana in red clothes (raktavāsāḥ) and garlands of oleander',
+      'Valmiki, Ramayana, Yuddha Kanda 105.31: the Sun, among the gods, sees Rama and urges him to hurry; 108.32: as Ravana falls the sky clears and the sun shines with a steady light',
       'Tulsidas, Ramcharitmanas, Lanka Kand, doha 102: Rama draws the bow to his ear and looses thirty-one arrows, one of which dries the nectar in the navel (the telling not followed here)',
       'Valmiki, Ramayana, Yuddha Kanda 128.13–15: skilled barbers (śmaśruvardhakāḥ) attend Rama at Shatrughna’s word, and his matted locks are undone, before the coronation',
       'Agni Purana, Dhanurveda, chapters 249–250 (tr. N. Gangadharan): the archer’s stances, the head erect, the draw',
@@ -59,7 +60,7 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
   {
     id: 'durga-mahishasuramardini',
     scene: 'deity.durga-mahishasura',
-    title: 'Durga, slayer of Mahisha',
+    title: '[WIP] Durga, slayer of Mahisha',
     tradition: 'Devi Mahatmya',
     summary: 'The eight-armed goddess springs at the buffalo demon and drives her trishul into his chest.',
     story: [
@@ -77,28 +78,9 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
     ],
   },
   {
-    id: 'nataraja-with-shivakami',
-    scene: 'deity.nataraja-group',
-    title: 'Nataraja with Shivakami',
-    tradition: 'Chola processional bronzes',
-    summary: 'Shiva dances in his ring of fire on the dwarf Apasmara; Shivakami stands beside him and a devotee kneels with folded hands.',
-    story: [
-      'In the temples of the Chola country, the bronze Nataraja was carried out in procession with his consort Shivakami, Uma, who stands on his left in the thrice-bent pose, tribhanga, her right hand raised as if holding a flower.',
-      'Shiva dances the dance of bliss within his ring of fire, his right foot on the back of the dwarf Apasmara. A devotee kneels before them, hands folded in anjali.',
-    ],
-    note: 'Inspired by the Chola bronze groups of Nataraja and Shivakami (Uma) made for temple processions. Figures and placement are approximations for reference, not a canonical depiction.',
-    sources: [
-      'Nataraja, Shiva as the Lord of Dance, Chola period, c. 11th century — Cleveland Museum of Art (1930.331), open access; Nataraja’s pose measured from its photographs',
-      'Shiva as Lord of Dance (Nataraja), Chola period, c. 11th century — Metropolitan Museum of Art, New York (1987.80.1)',
-      'Standing Parvati, Chola period, c. first quarter of the 10th century — Metropolitan Museum of Art, New York (57.51.3); Shivakami’s arms measured from it',
-      'T. A. Gopinatha Rao, “Elements of Hindu Iconography”, vol. 2 (1916): the Amsumadbhedagama on Nataraja (pp. 224–227); the Sritatva-nidhi on the Devi beside Shiva (p. 121)',
-      'Vidya Dehejia, “Art of the Imperial Cholas” (1990)',
-    ],
-  },
-  {
     id: 'nataraja',
     scene: 'single.nataraja',
-    title: 'Nataraja, Lord of the Dance',
+    title: '[WIP] Nataraja, Lord of the Dance',
     tradition: 'Chola bronzes',
     summary: 'Shiva dances the dance of bliss within a ring of fire, his foot on the dwarf of forgetfulness.',
     story: [

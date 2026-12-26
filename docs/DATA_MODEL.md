@@ -327,9 +327,10 @@ shadow floor). `transform.scale` and the camera's `projection` are optional.
 
 **Figures** (Phase 6, [ADR 0014](decisions/0014-multi-figure-composition.md)):
 a composition holds up to three figures on a laptop or desktop and one on a
-phone. Files hold up to five, for gallery pieces with more figures (Nataraja
-with Shivakami, a devotee and Apasmara, Roadmap 2 Phase 11); any device opens
-a file whole and only stops adding.
+phone. Files hold up to five, for gallery pieces with more figures (Roadmap 2
+Phase 11; the first such piece, Nataraja with Shivakami, a devotee and
+Apasmara, was later taken down); any device opens a file whole and only stops
+adding.
 At run time the figure being edited lives in the figure store and the others
 are plain `FigureData` records in the composition store; which figure is being
 edited is not saved (a project opens on its first figure).

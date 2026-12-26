@@ -13,8 +13,8 @@
   },
   "fov": 35,
   "aspect": 1.77,
-  "lighting": "studio",
+  "lighting": "sun",
   "lightIntensity": 1,
-  "background": null,
+  "background": "#1f1e1d",
   "floor": "shadow"
 }

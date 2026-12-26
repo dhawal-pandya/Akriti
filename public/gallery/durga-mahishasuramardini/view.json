@@ -15,6 +15,6 @@
   "aspect": 1.77,
   "lighting": "studio",
   "lightIntensity": 1,
-  "background": null,
+  "background": "#5a2320",
   "floor": "shadow"
 }

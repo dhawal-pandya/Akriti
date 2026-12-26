@@ -252,7 +252,7 @@ export const sceneDocumentSchema = z.strictObject({
   wind: windSchema,
   /** Scene look (since version 7). */
   lighting: z.strictObject({
-    preset: z.enum(['studio', 'soft', 'dramatic', 'rim', 'warm', 'pandal', 'top', 'flat']),
+    preset: z.enum(['studio', 'soft', 'dramatic', 'rim', 'warm', 'pandal', 'sun', 'top', 'flat']),
     intensity: finite(0.4, 1.6, 'Light intensity'),
   }),
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Background must be #rrggbb').nullable(),

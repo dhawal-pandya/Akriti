@@ -117,6 +117,8 @@ export interface SceneTemplate {
   objects?: { assetId: string; at: Vec3; rotation?: Vec3; scale?: number }[];
   wind?: Wind;
   lighting?: LightingPresetId;
+  /** Background colour (#rrggbb); default: the theme's own. A gallery piece always has one, so its images sit well on a light or a dark page. */
+  background?: string;
   /** A bronze or stone murti instead of the figures as they are (Phase 9). */
   finish?: Finish;
   camera?: { position: Vec3; target: Vec3 };
@@ -320,6 +322,10 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     wind: breeze(90, 0.45),
     // Cast in bronze, as the Chola Natarajas are: the figure, its hair, the damaru, the flame and the ring.
     finish: 'bronze',
+    // A bronze in a dark sanctum: near black, so the metal's light carries the figure.
+    background: '#141210',
+    // Square on and far enough back for the whole ring of fire, with room around it.
+    camera: { position: [0, 1.4, 5], target: [0, 1, 0] },
   },
 
   // ---- action: two and three figures ----------------------------------------------------
@@ -437,37 +443,9 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { from: 0, reach: ITEM_STRIKE('R'), to: 1, goal: { kind: 'skin', joint: 'spine3', dir: [0, 0, 1] } },
     ],
     wind: breeze(-90, 0.35),
+    // Kumkum red, as behind a pandal's image.
+    background: '#5a2320',
     camera: { position: [-3.35, 1.75, 2.55], target: [0.1, 1.0, 0.5] },
-  },
-  {
-    id: 'deity.nataraja-group',
-    name: 'Nataraja with Shivakami and a devotee',
-    description: 'Shiva dances in his ring of fire on the dwarf Apasmara; Shivakami stands beside him in the thrice-bent pose and a devotee kneels with folded hands.',
-    kind: 'deity',
-    gallery: 'nataraja-with-shivakami',
-    inspiredBy: pieceCredit('nataraja-with-shivakami'),
-    figures: [
-      {
-        name: 'Nataraja',
-        body: 'ubc-male',
-        pose: 'deity.nataraja',
-        // The head and the standing foot on the ring's centre line, as on the bronzes (the sway puts the
-        // pelvis to his left of it).
-        at: [0.13, ON_APASMARA, 0],
-        hair: 'hair-jata',
-        worn: ['crescent-moon'],
-        // The bronzes' calm face over the dance: eyes lowered, a faint smile.
-        face: { expression: 'serene', amount: 0.5 },
-        arms: NATARAJA_BACK_ARMS,
-      },
-      { name: 'Shivakami', body: 'ubc-female', pose: 'deity.shivakami', at: [1.15, 0, 0.15], turn: -15, scale: 0.9, hair: 'hair-bun', worn: ['karanda-mukuta'], face: { expression: 'serene', amount: 0.5 } },
-      { name: 'Devotee', body: 'ubc-male', pose: 'together.kneel-anjali', at: [-1.05, 0, 0.7], turn: 50, hair: 'hair-short' },
-      APASMARA,
-    ],
-    links: [FOOT_ON_APASMARA(0, 3)],
-    objects: [{ assetId: 'prabha', at: [0, 1.05 + ON_APASMARA, -0.2] }],
-    wind: breeze(90, 0.4),
-    camera: { position: [0, 1.4, 5], target: [0, 1, 0] },
   },
 
   {
@@ -533,6 +511,10 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     // Rama in profile at full draw, Lakshmana three-quarter, Ravana's ten heads and the fan of weapons
     // turned enough towards the viewer to read.
     // From the brothers' side, past Rama's chest: his profile at the drawn string, Ravana facing us across the field.
+    // Daylight: the Sun watches the duel (6.105.31) and shines steady as Ravana falls (6.108.32); Valmiki names no hour.
+    lighting: 'sun',
+    // The studio's dark grey until the battlefield has a set (sky, ground and props come with Phase 15).
+    background: '#1f1e1d',
     camera: { position: [-4.9, 1.8, 7.3], target: [-1.55, 1.35, -1.06] },
   },
 

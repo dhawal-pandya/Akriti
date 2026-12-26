@@ -73,6 +73,14 @@ export const LIGHTING_PRESETS: readonly LightingPreset[] = [
     rim: { position: [0.4, 3.8, -3.6], intensity: 2.6, colour: '#ffdcb0' },
   },
   {
+    id: 'sun',
+    label: 'Daylight',
+    description: 'A clear day in the open: a high sun to one side casting crisp shadows, the blue sky filling the shade, and warm light thrown up from the ground.',
+    hemisphere: { sky: '#b9d0ec', ground: '#8a6c4a', intensity: 0.85 },
+    key: { position: [4.2, 7.2, 4.4], intensity: 3.1, colour: '#fff1da', shadowRadius: 1.5 },
+    fill: { position: [-2.4, 0.6, 2.6], intensity: 0.4, colour: '#e9c79c' },
+  },
+  {
     id: 'top',
     label: 'Top light',
     description: 'Light from straight above: strong form shadows under brows and limbs.',

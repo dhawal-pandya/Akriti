@@ -171,6 +171,7 @@ export function sceneDocument(t: SceneTemplate): ProjectDocument {
     wind: { ...(t.wind ?? STILL_AIR) },
     // Studio light unless a scene asks otherwise (not the user's default for blank projects).
     lighting: { preset: t.lighting ?? 'studio', intensity: 1 },
+    background: t.background ?? null,
     finish: t.finish ?? 'natural',
     links: (t.links ?? []).map((l) => ({
       id: createId(),

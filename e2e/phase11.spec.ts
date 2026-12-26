@@ -138,18 +138,16 @@ test.describe('Phase 11 — character kit', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Apasmara: the Nataraja group opens with him as a fourth figure, a dwarf under the foot; no fifth can be added; the Dwarf body type', async ({ page }) => {
+  test('Apasmara: the Nataraja piece opens with him as a second figure, a dwarf under the foot; the Dwarf body type', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('./?e2e&scene=deity.nataraja-group');
+    await page.goto('./?e2e&scene=single.nataraja');
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-    await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(4);
+    await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(2);
     await libraryTab(page, 'scene');
-    await expect(page.getByTestId('figure-row-3')).toContainText('Apasmara');
-    // Over the studio's three: kept whole, nothing more added.
-    await expect(page.getByTestId('add-figure')).toBeDisabled();
+    await expect(page.getByTestId('figure-row-1')).toContainText('Apasmara');
     // He is the dwarf, lying low under the dancer's raised body.
-    await page.getByTestId('figure-select-3').click();
+    await page.getByTestId('figure-select-1').click();
     await bodySection(page, 'type');
     await expect(page.getByTestId('body-type-dwarf')).toHaveAttribute('aria-pressed', 'true');
     const y = (id: string) => page.evaluate((j) => window.__akritiE2E!.jointWorld(j)?.[1] ?? NaN, id);
