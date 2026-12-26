@@ -19,13 +19,25 @@ and the live site stay as they are until then. The deploy runs only from
 | 10 | Clothing engine I: fitted garments and hanging cloth | ✅ complete ([report](phase-reports/phase-10.md)) |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ✅ complete ([report](phase-reports/phase-11.md)) |
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
-| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 in progress |
-| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ⏸ not started |
+| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 built, waiting for your approval with 13.5 ([report](phase-reports/phase-13.md)) |
+| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | 🟡 in progress |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
 | Later | Clothes and creatures as studio features | ⏸ not started |
+
+**Where we are now (27 Dec 2026):**
+- **Phase 13 (clothing that hangs free) is built.** It has the saree, the
+  lehenga, a long veshti, a dhoti draped as one cloth, a tiger skin, a deer
+  skin and bark cloth, and cloth that blows in the wind. To see them: Library
+  → Scene → Presets, the *(clothing study)* scenes. It waits for your approval,
+  together with Phase 13.5.
+- **Phase 13.5 (character classes) is being planned:** rakshasas, vanaras with
+  monkey faces, vanaras as men in removable monkey masks with tails, and
+  devas.
+- **Next after your approval:** Phase 14, the vahanas (horse, lion, bull,
+  elephant).
 
 ---
 
@@ -333,7 +345,7 @@ leg, as on many bronzes.
 | Task | Status |
 |------|--------|
 | **Poses:** Rama's archer stance drawn to the ear, Lakshmana ready, Ravana defiant with hands on hips | ✅ Written as targets and solved like the other action poses (`deity.rama-akarna`, `deity.lakshmana-ready`, `deity.ravana-defiant`, the last solved on the muscular build). Rama's string hand is held at his ear by an anchor to the nock. |
-| **Ravana's eighteen arms:** each holding a weapon, fanned round him | ✅ Solved once, on the muscular build, from a fan of directions from high to low on each side, nearly straight arms, the weapons pointing outward and up; stored as data (`ravanaArms.data.ts`) and checked (each wrist within 4 cm of its target, each weapon within 15° of its direction). Nine weapons a side: trishul, Chandrahas, spear, arrow, gada, parashu, sword, mudgara, katar; tomara, the belled shakti, bow, shield, pasha, ankusha, parigha, talwar, staff. Which hand holds which is ours. |
+| **Ravana's eighteen arms:** each holding a weapon, fanned round him | ✅ Solved once, on the muscular build, from a fan of directions from high to low on each side, nearly straight arms, the weapons pointing outward and up; stored as data (`ravanaArms.data.ts`) and checked (each wrist within 4 cm of its target, each weapon within 15° of its direction). Nine weapons a side, from the top: on the right trishul, Chandrahas, spear, arrow, gada, mudgara, sword, parashu, pasha; on the left shield, the belled shakti, tomara, bow, katar, ankusha, parigha, talwar, staff (the order since your fourth review). Which hand holds which is ours. |
 | **The aim:** the arrow on Ravana's heart | ✅ Tested: the drawn arrow's line, from nock to tip, passes within 5 cm of a point on Ravana's chest skin over the heart, 7.4 m away. |
 | **Facial hair** (from your review): the moustache sank into the lip and left the philtrum bare, in spiky separate strands, and shone like a sheet | ✅ The face map read the inside of the mouth through the gap between the lips as skin (up to 15 mm too deep along the mouth line); it now keeps the outer lip. Roots lift 1 mm, strands keep 1.5 mm clear of the skin; every style has at least 60 roots per cm² over the lip (a trimmed beard had 18); the middle of the moustache grows 70% of the full length, not 45%; facial hair has a third the shine of head hair, so combed strands don't line up into a glossy band. Every face fit regenerated. |
 | **The draw** (your second review): the string, the arrow and the drawing hand pressed into Rama's face and chest | ✅ After the Agni Purana's Dhanurveda (ch. 249–250): drawn full to the ear, the head erect, the arrow under the eye. The ear anchor was a distance from the skin in any direction, so the nock could rest anywhere on a sphere round it, and it had settled by the mouth. It is now a point 11 cm straight out from the skin over the ear (`along`). A new aim step bends the chest until the arrow rises at the angle the heart needs (1.1°), and Rama's turn sets the direction. The bow is canted 9°, its top out over the bow hand. Measured: both halves of the string about 6 cm off the head and chest, the fletching about 6.5 cm off the face, the drawing hand 3 cm off the ear. The heart test still passes. |
@@ -386,11 +398,35 @@ go or no-go before the rest.
 | Women's garments for the pieces: Sita, Lakshmi, Parvati | ✅ The nivi saree in three colours, in a study of the three side by side: Sita in yellow silk with a red border (Valmiki: she is carried off in yellow silk, Aranya Kanda 52, and Hanuman finds her in it, Sundara Kanda 15), Lakshmi in red silk with gold, Parvati in green silk with gold (as they are commonly painted; a choice of the study, not scripture). |
 | Animal skins worn: tiger skin (Shiva), deer skin (ascetics), elephant hide (Gajasurasamhara) | ✅ **The tiger skin** is wrapped round the hips to above the knee, its edge uneven as a hide's, its forepaws hanging in front and its tail behind. **The deer skin** (ajina) is worn over the left shoulder to the right hip, its legs hanging there; it is spotted, as sages' deer skins are painted. Their marks (a tiger's stripes, a deer's spots, and a blackbuck's pale patches, for later) are drawn in code where the cloth lay at rest, and the 3D model keeps them in its vertex colours. **The elephant hide** is moved to Phase 16: Shiva holds it stretched behind him, which needs cloth pinned to the hands, and no planned piece uses it yet. |
 | Bark cloth (valkala) for the years of exile | ✅ A wrap of bark to below the knee, its edge uneven, and an upper cloth of bark over the left shoulder: brown, streaked with its fibres. Valmiki: Kaikeyi brings the bark garments and Rama and Lakshmana put them on before the court (Ayodhya Kanda 37). A study shows Shiva in his tiger skin, a sage with a deer skin, and Rama in bark. On the stress bench, at most 0.6% of each skirt lies inside the body. |
+| **Review:** you approve Phases 13 and 13.5 together ([report](phase-reports/phase-13.md)) | 🟡 waiting for your approval |
 
-## Phase 13.5 — Character classes ⏸
+## Phase 13.5 — Character classes 🟡
 
 **Goal:** figures that recur across the pieces, ready to reuse, each a
 starting point that can still be changed part by part.
+
+**Approach.** A *character* is data: a body type and sliders, skin and face
+colours, a face, hair, facial hair, jewellery, clothes and size. Applying one
+to a figure sets all of these and keeps the pose; every part stays editable
+and the step can be undone. A class has a few variants, so a crowd does not
+look cloned. Scenes name a character instead of repeating its parts. The new
+pieces underneath:
+
+- **Face features:** sliders for the muzzle, brow ridge, jaw, nose and
+  cheeks. They reshape the head itself, like the body sliders, so the eyes,
+  expressions, beards and crowns keep fitting. The muzzle at full is a
+  vanara's face.
+- **A vanara's ruff of fur** round the face, grown like a beard.
+- **A face colour** for the bare face, beside the lips and lids.
+- **The tail:** hung from the base of the spine and swinging like the
+  strands, its colour and length chosen, plain fur or jewelled.
+- **The monkey mask:** built from each face's measurements, so it fits any
+  face. It has eye holes and painted features, and can be worn or taken off.
+
+Valmiki's rakshasas are "of many forms": very tall, very short, hunchbacked,
+pot-bellied, some deformed and some handsome (Sundara Kanda 4.15–19).
+Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
+(Sundara Kanda 1). He comes to Rama as a mendicant (Kishkindha Kanda 3).
 
 | Task | Status |
 |------|--------|
