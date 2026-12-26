@@ -16,8 +16,8 @@ and the live site stay as they are until then. The deploy runs only from
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
 | 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
-| 10 | Clothing engine I: fitted garments and hanging cloth | 🟡 built; waiting for your gate ([report](phase-reports/phase-10.md)) |
-| 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
+| 10 | Clothing engine I: fitted garments and hanging cloth | ✅ complete ([report](phase-reports/phase-10.md)) |
+| 11 | Character kit: many heads, many arms, giants, jewellery sets | 🟡 in progress |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
@@ -221,7 +221,7 @@ Texts and images to start from:
 **Gate:** each piece side by side with its board; you approve it.
 Approved on 23 Dec 2026, with Apasmara planned for Phase 11.
 
-## Phase 10 — Clothing engine I: fitted garments and hanging cloth 🟡
+## Phase 10 — Clothing engine I: fitted garments and hanging cloth ✅
 
 **Goal:** garments that fit every body and pose without looking silly.
 
@@ -271,7 +271,9 @@ and read correctly beside the references.
 **Resumed 26 Dec 2026.** Done since: the cloth gives way under hands and
 limbs; the model export keeps borders and the give; the stress bench;
 hanging cloth with thickness; the finer settle at publish; project format
-version 8; buti motifs; docs; the phase report. Left: your gate.
+version 8; buti motifs; docs; the phase report. Gate approved on 26 Dec
+2026, as built: the crotch V waits for Phase 13, the fan stays as it is, and
+the buti are not yet in the model export.
 
 **Moved to Phase 13: no V at the crotch.** Two ways were tried and dropped.
 Blending the cloth's skin weights across the crotch let the body come
@@ -281,7 +283,7 @@ draped as one cloth (Phase 13) spans the legs by itself. Until then, wide
 stances (Rama's archer stance in Phase 12) show the cloth wrapped round each
 leg, as on many bronzes.
 
-## Phase 11 — Character kit ⏸
+## Phase 11 — Character kit 🟡
 
 **Goal:** what Ravana needs, built to be reused.
 

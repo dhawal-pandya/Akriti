@@ -1,5 +1,5 @@
 PHASE: 10 (Roadmap 2) — Clothing engine I: fitted garments and hanging cloth
-STATUS: COMPLETE, waiting for your gate. On the `gallery` branch.
+STATUS: COMPLETE — gate approved on 26 Dec 2026, as built. On the `gallery` branch.
 
 IMPLEMENTED:
 - **The engine** (approach in [ADR 0018](../decisions/0018-garments-fitted-and-hanging.md),
@@ -77,9 +77,9 @@ HAPPY PATH:
   sash, the girdle's loops.
 - Settings → Export → 3D model: the GLB shows the borders in any viewer.
 
-WIN CONDITION: PASS on the stress bench, both bodies and a heavy body type.
-Whether the garments read correctly beside the references is your call at
-this gate.
+WIN CONDITION: PASS on the stress bench, both bodies and a heavy body type;
+the garments read correctly beside the references (approved at the gate,
+26 Dec 2026).
 
 KNOWN LIMITATIONS:
 - **The crotch** stays wrapped round each leg, so a wide stance shows a V
