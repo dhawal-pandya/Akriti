@@ -70,6 +70,35 @@ test.describe('Phase 13 — full drape', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the kaccha dhoti draped as one cloth spans between the legs in a wide stance, its fan of pleats in front', async ({ page }) => {
+    const errors = await open(page);
+    await libraryTab(page, 'scene');
+    await page.getByTestId('scene-section-presets').click();
+    await page.getByTestId('scene-study.dhoti-drape').click();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect
+      .poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 20000 })
+      .toEqual(['garment:dhoti-draped/fitted', 'garment:dhoti-draped/sheet', 'garment:dhoti-draped/sheet', 'garment:uttariya/fitted', 'garment:uttariya/sheet']);
+    await expect.poll(() => fulls(page), { timeout: 15000 }).toBeGreaterThan(0);
+    const list = await page.evaluate(() => window.__akritiE2E!.garments(Array.from({ length: 6000 }, (_, i) => i)));
+    // The fan is the garment's first hanging sheet, the draped cloth its second.
+    const fan = list.find((g) => g.material === 'garment:dhoti-draped' && g.name.endsWith(':0'))!;
+    const cloth = list.find((g) => g.material === 'garment:dhoti-draped' && g.name.endsWith(':1'))!;
+    const [kneeL, kneeR, hipL, hipR, pelvis] = await page.evaluate(() => ['shin.L', 'shin.R', 'thigh.L', 'thigh.R', 'pelvis'].map((j) => window.__akritiE2E!.jointWorld(j)!));
+    const crotch = (hipL![1] + hipR![1]) / 2 - 0.08;
+    const knees = (kneeL![1] + kneeR![1]) / 2;
+    const [lo, hi] = [Math.min(kneeL![0], kneeR![0]) + 0.08, Math.max(kneeL![0], kneeR![0]) - 0.08];
+    // Cloth between the knees and below the crotch: wrapped round each leg alone, there would be none.
+    const between = cloth.samples.filter(([x, y]) => x > lo && x < hi && y < crotch && y > knees);
+    expect(between.length).toBeGreaterThan(40);
+    // In front of the middle, the fan lies over the cloth (it faces +z).
+    const band = (q: [number, number, number][]) => q.filter(([x, y]) => Math.abs(x - pelvis![0]) < 0.06 && y < pelvis![1] && y > crotch - 0.05);
+    const mean = (q: [number, number, number][]) => q.reduce((a, p) => a + p[2], 0) / Math.max(1, q.length);
+    expect(band(fan.samples).length).toBeGreaterThan(8);
+    expect(mean(band(fan.samples))).toBeGreaterThan(mean(band(cloth.samples)));
+    expect(errors).toEqual([]);
+  });
+
   test('in the wind the pallu streams downwind', async ({ page }) => {
     const errors = await open(page);
     await openStudy(page);

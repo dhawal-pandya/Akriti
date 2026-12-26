@@ -21,14 +21,21 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     angle before it, the outer layer paired with the points under it and
     kept further from the skin; the saree's pleats are a panel of folds
     centred where they are set and as wide, four columns to a fold, each
-    rising out to its depth and turning back under, as deep at the hem;
-  - the veshti on the male body, and the lehenga and the nivi saree on the
-    female body, standing, walking, in horse stance, seated, kneeling and
-    cross-legged (and each on the other body standing and seated): under 1% of the cloth inside the
+    rising out to its depth and turning back under, as deep at the hem; a
+    dhoti worn kaccha has its hem's front and back middles joined under
+    the crotch, and its hem round each leg at the sides;
+  - the veshti and the draped dhoti on the male body, and the lehenga and
+    the nivi saree on the female body, standing, walking, in horse stance,
+    seated, kneeling and cross-legged (the dhoti in a lunge too; each on the
+    other body standing and seated, the dhoti in horse stance too): under 1% of the cloth inside the
     body and none below the floor, and under 1% of the cloth between
     neighbouring points inside either (the knee showing through taut
     cloth), 4% cross-legged, where cloth is caught between the legs and the
-    floor;
+    floor (and 1.5% of the draped dhoti's points: its cloth passes between
+    the crossed legs);
+  - the draped dhoti spans between the knees below the crotch in horse
+    stance (no V); its pleat fan, solved after it, lies over it (under 3% of
+    the fan behind it, against over 20% solved alone);
   - cross-legged, cloth lies over both thighs (the cloth grips the skin);
   - the veshti's outer layer stays over its inner one where they lie
     together (the pinned top row aside);
@@ -41,7 +48,9 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   end): the skirt from the hips to the floor round the figure, the pallu up
   to the left shoulder with its end down the back, the band on the chest;
   all five back after a reload. With the wind set towards the back (Body →
-  Hair), the pallu's end streams back.
+  Hair), the pallu's end streams back. The draped dhoti study (horse
+  stance): its cloth lies between the knees below the crotch, and its fan
+  in front of it at the middle.
 - `scripts/garment-bench.mjs` takes the studies `study.veshti`,
   `study.lehenga` and `study.saree`; it now waits until no further drape arrives before it
   measures (a body change drapes again once the body's fits are measured).

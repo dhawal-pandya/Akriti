@@ -438,10 +438,23 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
 - **Hanging parts** (`clothSolve.ts`, run in the drape worker): a grid of
   points solved with position-based dynamics (stretch, shear and bend
   constraints, the body as colliders, a floor with friction). There are
-  three kinds:
+  four kinds:
   - pleats: an accordion with depth, uneven and offset;
   - ends: a strip hanging from a place on the garment;
-  - loops: a strip pinned at both ends, sagging by its extra length.
+  - loops: a strip pinned at both ends, sagging by its extra length;
+  - skirts (Phase 13): a cloth hung all round the bottom edge of a short
+    fitted yoke at the hips. A tube welded at its seam (the lehenga, the
+    saree with its panel of pressed pleats); a wrap whose outer layer is
+    kept over its inner one (the veshti); or worn kaccha, its hem's front
+    and back middles joined under the crotch so each half goes round a leg
+    (the draped dhoti). Cloth grips the skin (friction), and cloth drawn
+    taut over a knee is lifted clear between its points too.
+
+  Skirts are solved first. Every other hanging part (a pleat fan, a
+  cloth's end, the pallu) is then kept outside them, along the skirt's
+  outward normal: the skirt is recorded at each stage of its settle, and
+  the part meets it as it lay at the same stage, so it is never left behind
+  it.
 
   Pinned points ride the fitted garment (`pinsNow`: CPU-skinned garment
   vertices plus an offset, at least 5 mm out from the cloth). A full solve

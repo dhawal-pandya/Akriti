@@ -491,6 +491,10 @@ the way from one joint to another; a spot is a joint plus an offset.
     //   pleats?: { angle: 4, width: 0.13, count: 7, depth: 0.035 }: instead of gathers, a panel of
     //   pressed knife pleats `width` metres across, centred `angle` degrees round from the front;
     //   each fold rises out to `depth` and turns back under, and keeps its depth to the hem.
+    //   kaccha?: { drop: 0.2 }: worn as a dhoti: the hem's front and back middles joined between the
+    //   legs, `drop` m below the hip joints, so each half goes round a leg (the edge rising up the
+    //   inside of it) and the cloth spans between the legs when they part. Other hanging cloth of
+    //   any garment lies over a skirt.
   ],
   look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45,
           buti?: { spacing: 0.06, size: 0.016, colour?: '#a3161c' } },  // small flowers over the cloth
@@ -502,7 +506,10 @@ yellow silk with red buti), `sash-hips` (white, with gold buti), `uttariya`
 (over the left shoulder to the right hip), `kati-bandha` (a red girdle with
 loops on the thighs), `veshti` (a cream cotton wrap to the ankles with a
 gold border down its front edge), `lehenga` (a red silk skirt gathered at the
-waist, its hem 2.6 times the waist), and the nivi saree in three pieces worn
+waist, its hem 2.6 times the waist), `dhoti-draped` (the
+kaccha dhoti draped as one cloth from a yoke, with the same fan of pleats in
+front; it spans between the legs in a wide stance where `dhoti-kaccha`, fitted
+to each leg, leaves a V), and the nivi saree in three pieces worn
 together: `saree-nivi` (the skirt to the feet, a panel of pleats at the
 front), `saree-pallu` (from the right of the waist across the breast and over
 the left shoulder, falling down the back) and `kuchabandha` (a band bound

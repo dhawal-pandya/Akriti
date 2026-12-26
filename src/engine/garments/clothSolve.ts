@@ -42,6 +42,10 @@ export interface ClothSpec {
    * another, so the layers do not pass through each other where no skin holds them apart.
    */
   over?: { pairs: Int32Array; gap: number };
+  /** Pairs of points that are one (a dhoti's hem, front and back, joined between the legs). */
+  joins?: Int32Array;
+  /** A skirt: settled first, and the other hanging cloth lies over it (a pleat fan, a cloth's end). */
+  base?: boolean;
 }
 
 export interface ClothRequest {
@@ -62,6 +66,8 @@ export interface ClothBody {
   capsules: Float32Array;
   /** A point on the floor (figure space); the floor faces against gravity. */
   floor: [number, number, number] | null;
+  /** Skirts already settled, which this cloth lies over: each as it lay at every stage of the pose (`record`). */
+  under?: { spec: ClothSpec; stages: Float64Array[] }[];
 }
 
 /**
@@ -127,8 +133,70 @@ function weld(p: Float64Array, cols: number, rows: number): void {
   }
 }
 
+/** The cloth's normal at a point of its grid, from its neighbours across and down. */
+function gridNormal(q: ArrayLike<number>, cols: number, rows: number, i: number, out: Float64Array | number[], o = 0): void {
+  const c = i % cols, r = (i - c) / cols;
+  const a = r * cols + Math.max(0, c - 1), b = r * cols + Math.min(cols - 1, c + 1);
+  const u = Math.max(0, r - 1) * cols + c, d = Math.min(rows - 1, r + 1) * cols + c;
+  const ax = q[b * 3]! - q[a * 3]!, ay = q[b * 3 + 1]! - q[a * 3 + 1]!, az = q[b * 3 + 2]! - q[a * 3 + 2]!;
+  const dx = q[d * 3]! - q[u * 3]!, dy = q[d * 3 + 1]! - q[u * 3 + 1]!, dz = q[d * 3 + 2]! - q[u * 3 + 2]!;
+  const nx = ay * dz - az * dy, ny = az * dx - ax * dz, nz = ax * dy - ay * dx;
+  const l = Math.hypot(nx, ny, nz) || 1;
+  out[o] = nx / l;
+  out[o + 1] = ny / l;
+  out[o + 2] = nz / l;
+}
+
+/**
+ * A skirt as other hanging cloth meets it: its points (figure space) and each point's normal turned
+ * away from the body (the way its top row faced, out from the hips, at rest).
+ */
+export interface UnderCloth {
+  points: Float64Array;
+  normals: Float64Array;
+  /** Its bounds, widened by how far it is felt. */
+  lo: [number, number, number];
+  hi: [number, number, number];
+}
+
+/** How far (m) from a skirt's points cloth over it is kept out, and how far out. */
+const UNDER_REACH = 0.05;
+const UNDER_GAP = 0.008;
+const UNDER_SIDE = 0.02;
+
+export function underCloth(spec: ClothSpec, points: Float64Array): UnderCloth {
+  const { cols, rows } = spec;
+  const normals = new Float64Array(cols * rows * 3);
+  const n0 = [0, 0, 0];
+  for (let c = 0; c < cols; c++) {
+    // Outward: as the top row faced at rest, away from the frame's upright axis (the hips).
+    gridNormal(spec.rest, cols, rows, c, n0);
+    const sign = n0[0]! * spec.rest[c * 3]! + n0[2]! * spec.rest[c * 3 + 2]! >= 0 ? 1 : -1;
+    for (let r = 0; r < rows; r++) {
+      const i = r * cols + c;
+      gridNormal(points, cols, rows, i, normals, i * 3);
+      for (let k = 0; k < 3; k++) normals[i * 3 + k] = normals[i * 3 + k]! * sign;
+    }
+  }
+  const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < cols * rows; i++)
+    for (let k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k]!, points[i * 3 + k]! - UNDER_REACH);
+      hi[k] = Math.max(hi[k]!, points[i * 3 + k]! + UNDER_REACH);
+    }
+  return { points, normals, lo, hi };
+}
+
+/** Joined points: each pair at its middle. */
+function join(p: Float64Array, pairs: Int32Array): void {
+  for (let j = 0; j < pairs.length; j += 2) {
+    const a = pairs[j]! * 3, b = pairs[j + 1]! * 3;
+    for (let k = 0; k < 3; k++) p[a + k] = p[b + k] = (p[a + k]! + p[b + k]!) / 2;
+  }
+}
+
 /** Settles one sheet; returns its points in figure space. */
-export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: SolveOptions & { full: boolean; fine?: boolean }): Float64Array {
+export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: SolveOptions & { full: boolean; fine?: boolean }, record?: Float64Array[]): Float64Array {
   const { spec } = req;
   const n = spec.cols * spec.rows;
   // The item frame relative to its bone, so it can ride the bone from rest into the pose.
@@ -170,6 +238,42 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   const close = new Uint8Array(n);
   const extra = spec.clear ?? null;
   const mid = new Float64Array(3);
+  // Skirts under this cloth: each free point near one is kept outside it, along its outward normal,
+  // as the skirt lay at the same stage of the pose (so this cloth is never left behind it).
+  let under: UnderCloth[] = [];
+  const underAt = (k: number) =>
+    (under = (world?.under ?? []).flatMap((u) => {
+      // The skirt at this stage, or the nearest stage before it that was recorded.
+      let j = Math.min(k, u.stages.length - 1);
+      while (j > 0 && !u.stages[j]) j--;
+      const at = u.stages[j];
+      return at ? [underCloth(u.spec, at)] : [];
+    }));
+  const overCloth = (u: UnderCloth) => {
+    const m = u.points.length / 3;
+    for (let i = 0; i < n; i++) {
+      if (!inv[i]) continue;
+      const x = p[i * 3]!, y = p[i * 3 + 1]!, z = p[i * 3 + 2]!;
+      if (x < u.lo[0] || y < u.lo[1] || z < u.lo[2] || x > u.hi[0] || y > u.hi[1] || z > u.hi[2]) continue;
+      let best = -1;
+      let bd = UNDER_REACH * UNDER_REACH;
+      for (let j = 0; j < m; j++) {
+        const dx = x - u.points[j * 3]!, dy = y - u.points[j * 3 + 1]!, dz = z - u.points[j * 3 + 2]!;
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d < bd) [bd, best] = [d, j];
+      }
+      if (best < 0) continue;
+      const nx = u.normals[best * 3]!, ny = u.normals[best * 3 + 1]!, nz = u.normals[best * 3 + 2]!;
+      const ex = x - u.points[best * 3]!, ey = y - u.points[best * 3 + 1]!, ez = z - u.points[best * 3 + 2]!;
+      const out = ex * nx + ey * ny + ez * nz;
+      if (out >= UNDER_GAP) continue;
+      // Only where it lies over the skirt, not off to one side of it (where its normal says nothing).
+      if (Math.hypot(ex - nx * out, ey - ny * out, ez - nz * out) > UNDER_SIDE) continue;
+      p[i * 3] = x + nx * (UNDER_GAP - out);
+      p[i * 3 + 1] = y + ny * (UNDER_GAP - out);
+      p[i * 3 + 2] = z + nz * (UNDER_GAP - out);
+    }
+  };
   const collide = (all = true, friction = false) => {
     if (body)
       for (let i = 0; i < n; i++) {
@@ -212,6 +316,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
           p[i * 3 + 2] = p[i * 3 + 2]! + dz;
         }
       }
+    if (all) for (const u of under) overCloth(u);
     if (floor)
       for (let i = 0; i < n; i++) {
         if (!inv[i]) continue;
@@ -229,20 +334,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   // rest offset), and how far apart counts as lying over one another.
   const over = spec.over ?? null;
   const facing = over ? new Int8Array(over.pairs.length / 2) : null;
-  const normalAt = (q: ArrayLike<number>, i: number, out: Float64Array) => {
-    const c = i % spec.cols, r = (i - c) / spec.cols;
-    const a = r * spec.cols + Math.max(0, c - 1), b = r * spec.cols + Math.min(spec.cols - 1, c + 1);
-    const u = Math.max(0, r - 1) * spec.cols + c, d = Math.min(spec.rows - 1, r + 1) * spec.cols + c;
-    const ax = q[b * 3]! - q[a * 3]!, ay = q[b * 3 + 1]! - q[a * 3 + 1]!, az = q[b * 3 + 2]! - q[a * 3 + 2]!;
-    const dx = q[d * 3]! - q[u * 3]!, dy = q[d * 3 + 1]! - q[u * 3 + 1]!, dz = q[d * 3 + 2]! - q[u * 3 + 2]!;
-    out[0] = ay * dz - az * dy;
-    out[1] = az * dx - ax * dz;
-    out[2] = ax * dy - ay * dx;
-    const l = Math.hypot(out[0]!, out[1]!, out[2]!) || 1;
-    out[0] = out[0]! / l;
-    out[1] = out[1]! / l;
-    out[2] = out[2]! / l;
-  };
+  const normalAt = (q: ArrayLike<number>, i: number, out: Float64Array) => gridNormal(q, spec.cols, spec.rows, i, out);
   const nrm = new Float64Array(3);
   if (over && facing)
     for (let k = 0; k < facing.length; k++) {
@@ -282,6 +374,8 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   const enter = (k: number) => {
     stage = k;
     const t = Math.min(1, k / Math.max(1, stages));
+    if (record && k > 0) record[k - 1] = p.slice();
+    underAt(k);
     if (world) body = poseColliders(world.colliders, t >= 1 ? world.skin : blendAll(world.colliders.input.rest, world.skin, t), t >= 1 ? world.capsules : new Float32Array(0));
     placePins(frameAt(t));
     // The body has moved: which points are near it now.
@@ -316,6 +410,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
         p[b * 3 + 2] = p[b * 3 + 2]! - dz * c * wb;
       }
       if (spec.seam) weld(p, spec.cols, spec.rows);
+      if (spec.joins) join(p, spec.joins);
       layer();
       pinAll();
       if (it === opts.iterations - 1) collide(true, true);
@@ -326,6 +421,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
     layer();
     collide();
   }
+  if (record) record[Math.max(0, stage)] = p.slice();
   return p;
 }
 

@@ -2,7 +2,7 @@ import { poseColliders, type Colliders } from './bodyColliders';
 import { COARSE, FINE, FULL, solveChain, toItemFrame, type SolveOptions } from './softChain';
 import type { SoftPlan } from './softParts';
 import { growStrands } from './strands';
-import { solveCloth, type ClothRequest } from '../garments/clothSolve';
+import { solveCloth, type ClothRequest, type ClothSpec } from '../garments/clothSolve';
 import { yieldFitted, type FittedShape, type YieldRequest } from '../garments/clothYield';
 
 /**
@@ -61,7 +61,18 @@ export function solveDrape(req: DrapeRequest, colliders: Colliders | null, shape
     return { id, chains: settled.map((p) => toItemFrame(p, toFigure)), strands };
   });
   const world = colliders ? { colliders, skin: req.skin, capsules: req.capsules, floor: req.floor ?? null } : null;
-  const cloths = (req.cloths ?? []).map((c): DrapeItemResult => ({ id: c.id, chains: [], strands: null, cloth: toItemFrame(solveCloth(c, world, { ...opts, full: req.full, fine: req.fine && req.full }), c.toFigure) }));
+  // Skirts first; the other hanging cloth (a pleat fan, a cloth's end) then lies over them.
+  const clothOpts = { ...opts, full: req.full, fine: req.fine && req.full };
+  const under: { spec: ClothSpec; stages: Float64Array[] }[] = [];
+  const cloths: DrapeItemResult[] = [];
+  for (const c of (req.cloths ?? []).filter((c) => c.spec.base)) {
+    const stages: Float64Array[] = [];
+    const points = solveCloth(c, world, clothOpts, stages);
+    if (world) under.push({ spec: c.spec, stages });
+    cloths.push({ id: c.id, chains: [], strands: null, cloth: toItemFrame(points, c.toFigure) });
+  }
+  for (const c of (req.cloths ?? []).filter((c) => !c.spec.base))
+    cloths.push({ id: c.id, chains: [], strands: null, cloth: toItemFrame(solveCloth(c, world && under.length ? { ...world, under } : world, clothOpts), c.toFigure) });
   // The give is measured from the bare skin: by the cloth's cover, every garment would lie inside itself.
   const skinOnly = body && (req.fitted?.length ?? 0) > 0 ? { ...body, clear: null } : null;
   const fitted = (req.fitted ?? []).flatMap((f): DrapeItemResult[] => {

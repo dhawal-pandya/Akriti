@@ -277,6 +277,13 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     figures: [{ name: 'Man', body: 'ubc-male', pose: 'basic.relaxed-standing', garments: ['veshti'] }],
   },
   {
+    id: 'study.dhoti-drape',
+    name: 'Kaccha dhoti draped as one cloth (clothing study)',
+    description: 'An orange dhoti draped as one cloth, its middle passed between the legs: it goes round each leg and spans between them in a wide stance, with a fan of pleats in front.',
+    kind: 'gentle',
+    figures: [{ name: 'Man', body: 'ubc-male', pose: 'martial.horse-stance', hair: 'hair-short', skin: { mode: 'custom', rgb: '#3e3846' }, garments: ['dhoti-draped', 'uttariya'] }],
+  },
+  {
     id: 'study.lehenga',
     name: 'Lehenga (clothing study)',
     description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border.',

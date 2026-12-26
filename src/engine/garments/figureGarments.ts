@@ -245,7 +245,12 @@ export class FigureGarments {
     const loop = fit.hemLoops.reduce<number[]>((a, b) => (b.length > a.length ? b : a), []);
     const ring = loop.map((v): P3 => [at.pos[v * 3]! - origin.x, at.pos[v * 3 + 1]! - origin.y, at.pos[v * 3 + 2]! - origin.z]);
     const hemY = this.marks(spec.bottom.from)[1] + (this.marks(spec.bottom.to)[1] - this.marks(spec.bottom.from)[1]) * spec.bottom.t - origin.y;
-    const cloth = skirtSheet(spec, ring, hemY);
+    const joint = (id: string): P3 => {
+      const p = this.marks(id);
+      return [p[0] - origin.x, p[1] - origin.y, p[2] - origin.z];
+    };
+    const legs: Legs = { hip: [joint('thigh.L'), joint('thigh.R')], knee: [joint('shin.L'), joint('shin.R')], ankle: [joint('foot.L'), joint('foot.R')] };
+    const cloth = skirtSheet(spec, ring, hemY, legs);
     const sheet = this.sheetMesh(id, anchor, cloth, material);
     return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, loop, at, fitted), stamp: {} };
   }
@@ -562,7 +567,14 @@ const WRAP_LAYER = 0.006;
  * top, opening as the girth grows. Columns are spaced at the hem, so a full skirt is gathered in at
  * the top. Every column is pinned at the top.
  */
-export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): ClothSheet {
+/** The legs at rest, in the sheet's frame: each side's hip, knee and ankle joints (left, then right). */
+export interface Legs {
+  hip: [P3, P3];
+  knee: [P3, P3];
+  ankle: [P3, P3];
+}
+
+export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, legs?: Legs): ClothSheet {
   const m = ring.length;
   // Round the body the same way (anticlockwise seen from above: from the front towards the figure's
   // left), whichever way the edge was found.
@@ -652,6 +664,10 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): 
   const n = arcs.length - 1;
   const cols = n + 1;
   const top = arcs.map((s) => at(from + s));
+  if (spec.kaccha) {
+    if (!legs) throw new Error('A dhoti worn kaccha needs the legs');
+    return kacchaSheet(spec, top, [cx, cz], girth, hemY, legs);
+  }
   // The outer layer: the columns past once round.
   const outer = (c: number) => wrap > 0 && arcs[c]! > girth + 1e-6;
   const drop = top.reduce((s, p) => s + (p[1] - hemY), 0) / cols;
@@ -684,7 +700,7 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): 
   const pins = Array.from({ length: cols }, (_, c) => c);
   const pinned = new Float32Array(cols * 3);
   pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
-  if (!wrap) return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, seam: true }, pinned, place };
+  if (!wrap) return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, seam: true, base: true }, pinned, place };
   // Each point of the outer layer lies over the point once round before it.
   const pairs: number[] = [];
   for (let c = 0; c < cols; c++) {
@@ -693,7 +709,90 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): 
     for (let u = 1; u < c; u++) if (Math.abs(arcs[u]! - (arcs[c]! - girth)) < Math.abs(arcs[under]! - (arcs[c]! - girth))) under = u;
     for (let r = 0; r < rows; r++) pairs.push(r * cols + c, r * cols + under);
   }
-  return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, clear, over: { pairs: Int32Array.from(pairs), gap: WRAP_LAYER } }, pinned, place };
+  return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, clear, over: { pairs: Int32Array.from(pairs), gap: WRAP_LAYER }, base: true }, pinned, place };
+}
+
+/**
+ * A skirt worn kaccha, as a dhoti is: the cloth's columns hang from the edge round the hips as a
+ * skirt's do, but its hem goes round each leg. The hem's middle at the front and at the back is drawn
+ * up between the legs to a point under the crotch, where the two are joined, so each half of the
+ * cloth wraps a leg, its edge rising up the inside of the leg to that point. Each column curves from
+ * the hips down the body and in to its place on the hem.
+ */
+function kacchaSheet(spec: SkirtSpec, top: P3[], [cx, cz]: [number, number], girth: number, hemY: number, legs: Legs): ClothSheet {
+  const cols = top.length;
+  const mid = (a: P3, b: P3): P3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const hips = mid(legs.hip[0], legs.hip[1]);
+  const crotch: P3 = [hips[0], hips[1] - spec.kaccha!.drop, hips[2]];
+  // Each leg's middle at the hem's height (between hip and knee, or knee and ankle).
+  const legAt = (side: 0 | 1): P3 => {
+    const [h, k, a] = [legs.hip[side], legs.knee[side], legs.ankle[side]];
+    const [p, q] = hemY > k[1] ? [h, k] : [k, a];
+    const t = Math.min(1, Math.max(0, (p[1] - hemY) / Math.max(1e-6, p[1] - q[1])));
+    return [p[0] + (q[0] - p[0]) * t, hemY, p[2] + (q[2] - p[2]) * t];
+  };
+  const centre = [legAt(0), legAt(1)];
+  // Round each leg as loose as the cloth's flare allows: half the waist's radius, times the flare.
+  const loop = (girth / (2 * Math.PI)) * 0.5 * spec.flare;
+  const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  // The columns at the front middle and the back middle: their hems are joined under the crotch.
+  const angle = (c: number) => Math.abs(Math.atan2(top[c]![0] - cx, top[c]![2] - cz));
+  let front = 0, back = 0;
+  for (let c = 0; c < cols; c++) {
+    if (angle(c) < angle(front)) front = c;
+    if (angle(c) > angle(back)) back = c;
+  }
+  const hems: P3[] = top.map((p, c) => {
+    if (c === front || c === back) return crotch;
+    const theta = Math.atan2(p[0] - cx, p[2] - cz);
+    // 0 at the front middle, 1 at the back middle, on either side.
+    const u = Math.abs(theta) / Math.PI;
+    const side = theta >= 0 ? 0 : 1;
+    const sign = side === 0 ? 1 : -1;
+    // Round the leg from its inside at the front, by the front, the outside and the back, to its inside at the back.
+    const phi = ((-60 + 300 * u) * Math.PI) / 180;
+    const leg = centre[side]!;
+    const onLeg: P3 = [leg[0] + sign * Math.sin(phi) * loop, hemY, leg[2] + Math.cos(phi) * loop];
+    const w = smooth(0, 0.25, u) * smooth(0, 0.25, 1 - u);
+    return [crotch[0] + (onLeg[0] - crotch[0]) * w, crotch[1] + (onLeg[1] - crotch[1]) * w, crotch[2] + (onLeg[2] - crotch[2]) * w];
+  });
+  // Each column: from the hips straight down the body to the hem's height, then in to its place.
+  const path = (c: number, t: number): P3 => {
+    const a = top[c]!, b = hems[c]!;
+    const ctrl: P3 = [a[0], b[1] + (a[1] - b[1]) * 0.2, a[2]];
+    const s = 1 - t;
+    const at = (k: 0 | 1 | 2) => s * s * a[k] + 2 * s * t * ctrl[k] + t * t * b[k];
+    return [at(0), at(1), at(2)];
+  };
+  const lengthOf = (c: number) => {
+    let l = 0;
+    for (let k = 1; k <= 16; k++) {
+      const p = path(c, (k - 1) / 16), q = path(c, k / 16);
+      l += Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    }
+    return l;
+  };
+  const lengths = top.map((_, c) => lengthOf(c));
+  const rows = Math.max(3, Math.round(Math.max(...lengths) / spec.spacing) + 1);
+  const rest = new Float32Array(cols * rows * 3);
+  const place = new Float32Array(cols * rows * 2);
+  for (let c = 0; c < cols; c++)
+    for (let r = 0; r < rows; r++) {
+      const t = r / (rows - 1);
+      const i = r * cols + c;
+      rest.set(path(c, t), i * 3);
+      place[i * 2] = (1 - t) * lengths[c]!;
+      place[i * 2 + 1] = 10;
+    }
+  const pins = Array.from({ length: cols }, (_, c) => c);
+  const pinned = new Float32Array(cols * 3);
+  pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
+  // The hem's middle at the front and at the back, joined under the crotch.
+  const joins = Int32Array.from([(rows - 1) * cols + front, (rows - 1) * cols + back]);
+  return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, seam: true, joins, base: true }, pinned, place };
 }
 
 /** Hanging cloth's thickness (m): its two faces this far apart, joined round the edge. */

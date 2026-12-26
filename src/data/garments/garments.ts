@@ -88,6 +88,12 @@ export interface SkirtSpec extends HangingBase {
    * `width` wide at the top (m), each fold standing `depth` out; the extra cloth opens towards the hem.
    */
   pleats?: { angle: number; width: number; count: number; depth: number };
+  /**
+   * Worn kaccha (a dhoti's): the hem's middle at the front and at the back drawn up between the legs
+   * and joined there, `drop` m below the hip joints, so each half of the cloth goes round a leg, its
+   * edge rising up the inside of the leg, and the cloth spans between the legs when they part.
+   */
+  kaccha?: { drop: number };
 }
 
 export type HangingSpec = PleatsSpec | StripSpec | SkirtSpec;
@@ -184,6 +190,40 @@ export const GARMENTS: readonly GarmentDef[] = [
       },
     ],
     look: { base: '#e2a72c', border: '#f0c45a', line: '#a3161c', hemBorder: 0.07, topBorder: 0.022, silk: 0.9, buti: { spacing: 0.06, size: 0.016, colour: '#a3161c' } },
+  },
+  {
+    id: 'dhoti-draped',
+    name: 'Dhoti, kaccha, draped',
+    note: 'The kaccha dhoti draped as one cloth: wrapped round the waist, its middle passed between the legs and tucked at the back, so it goes round each leg and spans between them when they part. A fan of pleats in front. Orange, with a gold border.',
+    layer: 0,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      ease: [
+        [0, 0.016],
+        [1, 0.03],
+      ],
+      drape: 40,
+      minEase: 0.006,
+      detail: 2,
+      rolls: { top: 0.011 },
+    },
+    hanging: [
+      {
+        kind: 'pleats',
+        pleats: 7,
+        widthTop: 0.08,
+        widthBottom: 0.17,
+        depth: 0.034,
+        bottom: { from: 'shin.L', to: 'foot.L', t: 0.6 },
+        spacing: 0.024,
+        bend: 0.7,
+        stagger: 0.03,
+        bow: 0.025,
+      },
+      { kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.28 }, flare: 1.3, seam: 180, kaccha: { drop: 0.2 }, spacing: 0.028, bend: 0.3 },
+    ],
+    look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45 },
   },
   {
     id: 'veshti',

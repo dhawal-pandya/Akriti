@@ -11,16 +11,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Matrix4, Vector3 } from 'three';
 import { loadLab, type Lab } from '../../test/rigLab';
-import { GARMENT_MAP, type SkirtSpec } from '../../data/garments/garments';
+import { GARMENT_MAP, type PleatsSpec, type SkirtSpec } from '../../data/garments/garments';
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import { fitCollisionModel, placeCapsules } from '../posing/bodyCollision';
 import { buildColliders, extractColliders, gapPosed, poseColliders, skinMatrices, type Colliders } from '../drape/bodyColliders';
 import { anchorMatrix, capsuleData } from '../drape/drapeFrames';
 import { FULL } from '../drape/softChain';
-import { solveCloth } from './clothSolve';
+import { solveCloth, underCloth } from './clothSolve';
 import { buildFitted, landmarks, type FittedBuild, type GarmentBody, type Landmarks } from './fitted';
 import { surfaceOf } from './garmentSurface';
-import { skirtSheet } from './figureGarments';
+import { pleatSheet, skirtSheet, type Legs } from './figureGarments';
 import { posedFitted, type FittedShape } from './clothYield';
 
 type P3 = [number, number, number];
@@ -121,6 +121,45 @@ describe('a skirt’s cloth', () => {
     const ring = Math.hypot(rest[deep * 3]!, rest[deep * 3 + 2]!) - out[deep]!;
     expect(Math.hypot(rest[hem]!, rest[hem + 2]!) - ring * nivi.flare).toBeCloseTo(out[deep]!, 2);
   });
+
+  it('worn kaccha: the hem goes round each leg, its middle at the front and the back joined under the crotch', () => {
+    const dhoti = GARMENT_MAP.get('dhoti-draped')!.hanging.find((h) => h.kind === 'skirt') as SkirtSpec;
+    const legs: Legs = {
+      hip: [[0.09, -0.02, 0], [-0.09, -0.02, 0]],
+      knee: [[0.1, -0.45, 0.01], [-0.1, -0.45, 0.01]],
+      ankle: [[0.1, -0.85, -0.02], [-0.1, -0.85, -0.02]],
+    };
+    const { spec } = skirtSheet(dhoti, RING, -0.6, legs);
+    const { cols, rows, rest } = spec;
+    expect(spec.base).toBe(true);
+    expect(spec.seam).toBe(true);
+    // One pair joined: the hem's front middle and back middle, both under the crotch.
+    const joins = spec.joins!;
+    expect(joins.length).toBe(2);
+    const crotch = [0, -0.02 - dhoti.kaccha!.drop, 0];
+    const angles: number[] = [];
+    for (const i of joins) {
+      expect(Math.floor(i / cols)).toBe(rows - 1);
+      for (let k = 0; k < 3; k++) expect(rest[i * 3 + k]!).toBeCloseTo(crotch[k]!, 2);
+      angles.push(Math.abs(angleOf(rest, (i % cols) * 3)));
+    }
+    expect(Math.min(...angles)).toBeLessThan(10);
+    expect(Math.max(...angles)).toBeGreaterThan(170);
+    // Each half round its own leg: the hem at the side, away from the front and back, level and round
+    // the leg on that side.
+    // Half the waist's radius, times the flare, round the leg's middle at the hem's height.
+    const loop = 0.16 * 0.5 * dhoti.flare;
+    for (let c = 0; c < cols; c++) {
+      const theta = angleOf(rest, c * 3);
+      const u = Math.abs(theta) / 180;
+      const h = ((rows - 1) * cols + c) * 3;
+      if (u < 0.3 || u > 0.7) continue;
+      expect(rest[h + 1]!).toBeCloseTo(-0.6, 3);
+      const leg = theta > 0 ? 0.1 : -0.1;
+      expect(Math.sign(rest[h]!)).toBe(Math.sign(leg));
+      expect(Math.hypot(rest[h]! - leg, rest[h + 2]! + 0.00125)).toBeCloseTo(loop, 2);
+    }
+  });
 });
 
 /** The body as the garment builder takes it (at rest). */
@@ -144,11 +183,13 @@ const CASES: [string, string, readonly string[]][] = [
   ['lehenga', 'ubc-male', ['basic.relaxed-standing', 'everyday.sitting']],
   ['saree-nivi', 'ubc-female', HARD],
   ['saree-nivi', 'ubc-male', ['basic.relaxed-standing', 'everyday.sitting']],
+  ['dhoti-draped', 'ubc-male', [...HARD, 'athletic.lunge']],
+  ['dhoti-draped', 'ubc-female', ['basic.relaxed-standing', 'martial.horse-stance', 'everyday.sitting']],
 ];
 
 describe.each(CASES)('the %s on %s', (garment, body, poses) => {
   const def = GARMENT_MAP.get(garment)!;
-  const spec = def.hanging[0] as SkirtSpec;
+  const spec = def.hanging.find((h) => h.kind === 'skirt') as SkirtSpec;
   let lab: Lab;
   let colliders: Colliders;
   let model: ReturnType<typeof fitCollisionModel>;
@@ -166,13 +207,18 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
   });
 
   /** Settles the skirt in a pose, its top pinned to the posed yoke's edge as the app pins it. */
-  const settle = (pose: string, wind: P3 = [0, 0, 0]) => {
+  const settle = (pose: string, wind: P3 = [0, 0, 0], record?: Float64Array[]) => {
     const s = fit.surface;
     const loop = fit.hemLoops.reduce<number[]>((a, b) => (b.length > a.length ? b : a), []);
     const pelvis = marks('pelvis');
     const ring = loop.map((v): P3 => [s.pos[v * 3]! - pelvis[0], s.pos[v * 3 + 1]! - pelvis[1], s.pos[v * 3 + 2]! - pelvis[2]]);
     const hemY = marks(spec.bottom.from)[1] + (marks(spec.bottom.to)[1] - marks(spec.bottom.from)[1]) * spec.bottom.t - pelvis[1];
-    const cloth = skirtSheet(spec, ring, hemY);
+    const joint = (id: string): P3 => {
+      const q = marks(id);
+      return [q[0] - pelvis[0], q[1] - pelvis[1], q[2] - pelvis[2]];
+    };
+    const legs: Legs = { hip: [joint('thigh.L'), joint('thigh.R')], knee: [joint('shin.L'), joint('shin.R')], ankle: [joint('foot.L'), joint('foot.R')] };
+    const cloth = skirtSheet(spec, ring, hemY, legs);
     lab.set(presetPoseData(POSE_PRESET_MAP.get(pose)!, body).joints, 'ground');
     const skin = skinMatrices(lab);
     const toFigure = anchorMatrix(lab.boneMatrix('pelvis'), lab.binding.restInRoot.get('pelvis')!);
@@ -195,8 +241,8 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
     const world = { colliders, skin, capsules, floor: [0, 0, 0] as P3 };
     const req = { id: garment, toFigure: toFigure.elements.slice(), bone, spec: cloth.spec, pinned };
     const opts = { gravity: [0, -1, 0] as P3, wind, ...FULL, full: true };
-    const points = solveCloth(req, world, opts);
-    return { points, spec: cloth.spec, posed: poseColliders(colliders, skin, capsules), again: () => solveCloth(req, world, opts) };
+    const points = solveCloth(req, world, opts, record);
+    return { points, spec: cloth.spec, posed: poseColliders(colliders, skin, capsules), world, opts, toFigure, bone, again: () => solveCloth(req, world, opts) };
   };
   const J = (id: string) => new Vector3().setFromMatrixPosition(lab.boneMatrix(id));
 
@@ -208,7 +254,8 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
       expect(points[i * 3 + 1]!).toBeGreaterThan(-0.001);
       if (gapPosed(posed, points[i * 3]!, points[i * 3 + 1]!, points[i * 3 + 2]!) < -0.004) inside++;
     }
-    expect(inside / n).toBeLessThan(0.01);
+    // Worn kaccha and cross-legged, the cloth passed between the legs is caught where they press together.
+    expect(inside / n).toBeLessThan(spec.kaccha && pose === 'yoga.easy-seat' ? 0.015 : 0.01);
     // Between neighbouring points (where a knee would show through taut cloth).
     let through = 0;
     let spans = 0;
@@ -292,6 +339,64 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
     let inside = 0;
     for (let i = 0; i < blown.points.length; i += 3) if (gapPosed(blown.posed, blown.points[i]!, blown.points[i + 1]!, blown.points[i + 2]!) < -0.004) inside++;
     expect(inside / (blown.points.length / 3)).toBeLessThan(0.01);
+    lab.set({}, [0, 0, 0]);
+  });
+
+  it.runIf(spec.kaccha && poses.includes('martial.horse-stance'))('worn kaccha, spans between the legs in a wide stance (no V at the crotch)', () => {
+    const { points } = settle('martial.horse-stance');
+    const [kl, kr, hl, hr] = ['shin.L', 'shin.R', 'thigh.L', 'thigh.R'].map(J);
+    const crotch = (hl!.y + hr!.y) / 2 - 0.08;
+    const knees = (kl!.y + kr!.y) / 2;
+    // Cloth between the knees, below the crotch: none there if each leg were wrapped on its own.
+    let between = 0;
+    for (let i = 0; i < points.length; i += 3) {
+      const x = points[i]!, y = points[i + 1]!;
+      if (x > Math.min(kl!.x, kr!.x) + 0.08 && x < Math.max(kl!.x, kr!.x) - 0.08 && y < crotch && y > knees) between++;
+    }
+    expect(between).toBeGreaterThan(40);
+    lab.set({}, [0, 0, 0]);
+  });
+
+  it.runIf(garment === 'dhoti-draped')('the pleat fan lies over it, not under it', () => {
+    const stages: Float64Array[] = [];
+    const skirt = settle('martial.horse-stance', [0, 0, 0], stages);
+    const fanSpec = def.hanging.find((h) => h.kind === 'pleats') as PleatsSpec;
+    const s = fit.surface;
+    const pelvis = marks('pelvis');
+    let front = -1;
+    for (const v of fit.topLoop) if (Math.abs(s.pos[v * 3]! - pelvis[0]) < 0.03 && (front < 0 || s.pos[v * 3 + 2]! > s.pos[front * 3 + 2]!)) front = v;
+    const bottomY = marks(fanSpec.bottom.from)[1] + (marks(fanSpec.bottom.to)[1] - marks(fanSpec.bottom.from)[1]) * fanSpec.bottom.t;
+    const top: P3 = [s.pos[front * 3]! - pelvis[0], s.pos[front * 3 + 1]! - 0.012 - pelvis[1], s.pos[front * 3 + 2]! + 0.004 - pelvis[2]];
+    const fan = pleatSheet(fanSpec, top, Math.max(0.1, s.pos[front * 3 + 1]! - 0.012 - bottomY));
+    const req = { id: 'fan', toFigure: skirt.toFigure.elements.slice(), bone: skirt.bone, spec: fan.spec, pinned: fan.pinned };
+    const behind = (under: boolean) => {
+      const points = solveCloth(req, under ? { ...skirt.world, under: [{ spec: skirt.spec, stages }] } : skirt.world, skirt.opts);
+      const u = underCloth(skirt.spec, skirt.points);
+      let lying = 0;
+      let back = 0;
+      for (let i = 0; i < points.length / 3; i++) {
+        let best = -1;
+        let bd = 0.05 ** 2;
+        for (let j = 0; j < u.points.length / 3; j++) {
+          const d = (points[i * 3]! - u.points[j * 3]!) ** 2 + (points[i * 3 + 1]! - u.points[j * 3 + 1]!) ** 2 + (points[i * 3 + 2]! - u.points[j * 3 + 2]!) ** 2;
+          if (d < bd) [bd, best] = [d, j];
+        }
+        if (best < 0) continue;
+        const e = [0, 1, 2].map((k) => points[i * 3 + k]! - u.points[best * 3 + k]!);
+        const out = e[0]! * u.normals[best * 3]! + e[1]! * u.normals[best * 3 + 1]! + e[2]! * u.normals[best * 3 + 2]!;
+        if (Math.hypot(e[0]! - u.normals[best * 3]! * out, e[1]! - u.normals[best * 3 + 1]! * out, e[2]! - u.normals[best * 3 + 2]! * out) > 0.02) continue;
+        lying++;
+        if (out < -0.002) back++;
+      }
+      return { lying, back };
+    };
+    const over = behind(true);
+    // The fan lies on the dhoti's front, all of it in front.
+    expect(over.lying).toBeGreaterThan(30);
+    expect(over.back / over.lying).toBeLessThan(0.03);
+    // Solved alone, it hangs through the dhoti: the check bites.
+    const alone = behind(false);
+    expect(alone.back / Math.max(1, alone.lying)).toBeGreaterThan(0.2);
     lab.set({}, [0, 0, 0]);
   });
 
