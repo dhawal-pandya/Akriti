@@ -4,7 +4,7 @@ import { Group, type Object3D } from 'three';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
-import { instantiateAsset } from '../attachments/proceduralAssets';
+import { instantiateAsset, setItemMetal } from '../attachments/proceduralAssets';
 
 /** Rendered nodes of scene objects by id (read by the item gizmo and e2e hooks). */
 export const sceneObjectNodes = new Map<string, Object3D>();
@@ -29,7 +29,8 @@ export function SceneObjects() {
   useLayoutEffect(() => {
     const live = new Set(objects.map((o) => o.id));
     for (const [id, node] of sceneObjectNodes) {
-      if (!live.has(id) || node.userData.assetId !== objects.find((o) => o.id === id)?.assetId || node.userData.bodyModelId !== bodyModelId) {
+      const o = objects.find((x) => x.id === id);
+      if (!live.has(id) || node.userData.assetId !== o?.assetId || node.userData.bodyModelId !== bodyModelId || node.userData.metal !== (o?.metal ?? null)) {
         node.removeFromParent();
         sceneObjectNodes.delete(id);
       }
@@ -38,8 +39,9 @@ export function SceneObjects() {
       let node = sceneObjectNodes.get(o.id);
       if (!node) {
         node = instantiateAsset(ASSET_MAP.get(o.assetId)?.source, bodyModelId).object;
+        setItemMetal(node, o.metal);
         node.name = `scene-object:${o.id}`;
-        node.userData = { attachmentId: o.id, assetId: o.assetId, bodyModelId };
+        node.userData = { attachmentId: o.id, assetId: o.assetId, bodyModelId, metal: o.metal ?? null };
         sceneObjectNodes.set(o.id, node);
         root.add(node);
       }

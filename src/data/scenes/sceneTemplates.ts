@@ -58,7 +58,13 @@ export interface SceneFigure {
   garments?: string[];
   /** Items in the base hands, replacing what the pose holds; `null` empties the hand. */
   hands?: Partial<Record<Side, string | null>>;
-  /** Worn items (crowns, malas, the crescent moon): placed at their default mount. */
+  /**
+   * Worn items (crowns, malas, the crescent moon): placed at their default
+   * mount. A piece for an arm or leg goes on both sides when it is a pair,
+   * else on the right; `id@joint` puts it on a joint of its mount
+   * (`sarpa-valaya@forearm.L`). Extra arms wear the natural arm's jewellery
+   * on their side, and extra heads the head's and neck's.
+   */
   worn?: string[];
   arms?: SceneArm[];
   /**
@@ -175,7 +181,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         type: 'muscular',
         pose: 'basic.neutral-standing',
         hair: null,
-        worn: ['crown-mukut'],
+        worn: ['kirita-mukuta', 'makara-kundala', 'kantha', 'haar-layered', 'keyura', 'kankana', 'udarabandha', 'nupura'],
         skin: { mode: 'custom', rgb: '#2e2c3a' },
         face: { expression: 'fierce', amount: 0.35 },
         heads: { layout: 'row', count: 10 },

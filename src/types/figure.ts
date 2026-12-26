@@ -92,7 +92,12 @@ export interface Attachment {
   visible: boolean;
   /** Hair settings (Phase 5.8, hair items only); missing values use the style's defaults. */
   hair?: HairParams;
+  /** The metal of a piece of jewellery (Phase 11); missing = gold. */
+  metal?: ItemMetal;
 }
+
+export const ITEM_METALS = ['gold', 'silver'] as const;
+export type ItemMetal = (typeof ITEM_METALS)[number];
 
 /** How a head of hair is grown and draped (Phase 5.8). */
 export interface HairParams {
@@ -134,6 +139,7 @@ export interface SceneObject {
   assetId: string;
   transform: AttachmentTransform;
   visible: boolean;
+  metal?: ItemMetal;
 }
 
 /**

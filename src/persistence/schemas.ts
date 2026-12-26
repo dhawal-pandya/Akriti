@@ -4,6 +4,7 @@ import type { ShapeParamId } from '../types/bodyShape';
 import { HAIR_RANGES } from '../data/assets/hairStyles';
 import { isCanonicalJointId, limbChainIds } from '../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../engine/rigging/jointFrames';
+import { ITEM_METALS } from '../types/figure';
 
 /**
  * Zod schemas for everything Akriti reads from outside its own memory:
@@ -13,7 +14,7 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 8;
+export const PROJECT_VERSION = 9;
 /** Figures in one project file (Phase 6: three on a laptop; files are checked against this). */
 export const MAX_FIGURES_IN_FILE = 3;
 export const POSE_VERSION = 3;
@@ -133,6 +134,8 @@ export const attachmentSchema = z.strictObject({
       tie: finite(0, 1, 'Tie height').optional(),
     })
     .optional(),
+  /** Gold or silver (since version 9). */
+  metal: z.enum(ITEM_METALS).optional(),
 });
 
 /** Wind on hair and flowing items (since version 6). */
@@ -215,6 +218,7 @@ export const sceneObjectSchema = z.strictObject({
     scale: finite(0.01, 20, 'Object scale'),
   }),
   visible: z.boolean(),
+  metal: z.enum(ITEM_METALS).optional(),
 });
 
 const pointName = z.string().min(1).max(40);

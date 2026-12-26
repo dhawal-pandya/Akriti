@@ -7,7 +7,7 @@ import { asHistoryStep } from '../../store/historyStore';
 import { showNotice } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { getFigureRuntime } from '../../engine/scene/figureRuntime';
-import type { Attachment, AttachmentTransform, HairParams, JointRef, SceneObject } from '../../types/figure';
+import type { Attachment, AttachmentTransform, HairParams, ItemMetal, JointRef, SceneObject } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 import { createId } from '../projects/projectDocument';
 
@@ -21,6 +21,13 @@ export function mountTargets(mount: MountPoint): JointRef[] {
   const { limbs } = useFigureStore.getState();
   if (mount === 'head') return [{ jointId: 'head' }, ...limbs.filter((l) => l.template === 'head').map((l) => ({ jointId: 'head', limbId: l.id }))];
   if (mount === 'chest') return [{ jointId: 'spine3' }];
+  if (mount === 'waist') return [{ jointId: 'spine1' }];
+  if (mount === 'neck') return [{ jointId: 'neck' }, ...limbs.filter((l) => l.template === 'head').map((l) => ({ jointId: 'neck', limbId: l.id }))];
+  if (mount === 'ankle') return [{ jointId: 'shin.R' }, { jointId: 'shin.L' }];
+  if (mount === 'upperArm' || mount === 'wrist') {
+    const joint = mount === 'upperArm' ? 'upperArm' : 'forearm';
+    return [{ jointId: `${joint}.R` }, { jointId: `${joint}.L` }, ...limbs.filter((l) => l.template === 'arm').map((l) => ({ jointId: `${joint}.${l.side}`, limbId: l.id }))];
+  }
   return [
     { jointId: 'hand.R' },
     { jointId: 'hand.L' },
@@ -68,8 +75,12 @@ export function addAttachment(assetId: string, target?: JointRef, options: { sel
   const to = target ?? chooseTarget(asset);
   if (!to) return null;
   const item: Attachment = { id: createId(), assetId, target: { ...to }, transform: defaultTransform(asset, to.jointId, currentBodyKey()), visible: true };
+  // A pair goes on the body's other side too (on an extra arm, only that arm).
+  const other = asset.pair && !target && !to.limbId && /\.(L|R)$/.test(to.jointId) ? to.jointId.replace(/\.(L|R)$/, (_, s: string) => (s === 'L' ? '.R' : '.L')) : null;
+  const partner: Attachment | null = other ? { id: createId(), assetId, target: { jointId: other }, transform: defaultTransform(asset, other, currentBodyKey()), visible: true } : null;
   asHistoryStep(() => {
     const store = useFigureStore.getState();
+    if (partner) store.addAttachment(partner);
     if (asset.category === 'hair') {
       // One head of hair per head.
       const old = store.attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'hair' && (a.target.limbId ?? null) === (to.limbId ?? null));
@@ -106,6 +117,18 @@ export function holdInHand(assetId: string, hand: JointRef, options: { select?: 
   });
   if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: item.id });
   return item.id;
+}
+
+/** Wears a piece in gold or silver (attached or free in the scene). One undo step. */
+export function setItemMetal(id: string, metal: ItemMetal): void {
+  const found = findItem(id);
+  if (!found || (found.item.metal ?? 'gold') === metal) return;
+  const patch = { metal: metal === 'gold' ? undefined : metal };
+  asHistoryStep(() => {
+    const store = useFigureStore.getState();
+    if (found.kind === 'attached') store.updateAttachment(id, patch);
+    else store.updateSceneObject(id, patch);
+  });
 }
 
 /** Takes the hair off the figure (Body → Hair → None). */
@@ -230,7 +253,7 @@ export function detachToScene(id: string): void {
   const found = findItem(id);
   if (!found || found.kind !== 'attached') return;
   const world = getFigureRuntime()?.attachmentWorld?.(id) ?? { position: [0.4, 1.0, 0.3] as Vec3, rotation: [0, 0, 0] as Vec3, scale: found.item.transform.scale };
-  const object: SceneObject = { id, assetId: found.item.assetId, transform: world, visible: found.item.visible };
+  const object: SceneObject = { id, assetId: found.item.assetId, transform: world, visible: found.item.visible, ...(found.item.metal ? { metal: found.item.metal } : {}) };
   asHistoryStep(() => {
     const store = useFigureStore.getState();
     store.removeAttachment(id);
@@ -249,7 +272,7 @@ export function attachToJoint(id: string, target: JointRef): void {
   }
   const asset = ASSET_MAP.get(found.item.assetId);
   const transform = asset ? defaultTransform(asset, target.jointId, currentBodyKey()) : found.item.transform;
-  const item: Attachment = { id, assetId: found.item.assetId, target: { ...target }, transform, visible: found.item.visible };
+  const item: Attachment = { id, assetId: found.item.assetId, target: { ...target }, transform, visible: found.item.visible, ...(found.item.metal ? { metal: found.item.metal } : {}) };
   asHistoryStep(() => {
     const store = useFigureStore.getState();
     store.removeSceneObject(id);

@@ -65,6 +65,7 @@ export function drapeSurface(probe: BodyProbe, chestSize = 1): Float64Array {
  */
 export function ringSection(probe: BodyProbe, station: RingStation, size = 1): FitInput['rings'][RingStation] {
   const spec: { joint: string; child: string; t: number; parts: readonly string[]; level?: boolean } = RING_STATIONS[station];
+  // A level ring (the neck bone leans; a level one would not) is square to the figure's up.
   const j = probe.pos(spec.joint);
   const c = probe.pos(spec.child);
   const axis = spec.level ? new Vector3(0, 1, 0) : c.clone().sub(j).normalize();

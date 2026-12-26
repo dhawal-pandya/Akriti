@@ -1,4 +1,5 @@
-import { CatmullRomCurve3, Color, DoubleSide, Group, Mesh, TubeGeometry, Vector3, MeshPhysicalMaterial, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
+import { BufferAttribute, CatmullRomCurve3, Color, DoubleSide, Group, Matrix4, Mesh, TubeGeometry, Vector3, MeshPhysicalMaterial, MeshStandardMaterial, type BufferGeometry, type Material, type Object3D } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Shared building blocks for procedural assets: one set of materials reused by
@@ -29,6 +30,11 @@ export const ASSET_MATERIALS = {
   copper: Object.assign(mat('#c7835a', 0.35, 1), { name: 'copper' }),
   /** Set stones: polished, under a clear coat that catches the light. */
   ruby: new MeshPhysicalMaterial({ name: 'ruby', color: '#9e0f22', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76 }),
+  emerald: new MeshPhysicalMaterial({ name: 'emerald', color: '#0c6b43', roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.58 }),
+  /** Pearls: a soft lustre, faintly iridescent. */
+  pearl: new MeshPhysicalMaterial({ name: 'pearl', color: '#efe7da', roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.15, iridescence: 0.35, iridescenceIOR: 1.6, sheen: 0.4, sheenColor: '#f6e6ff' }),
+  /** Worn in place of gold on a piece set to silver. */
+  silver: Object.assign(mat('#d3d5d8', 0.24, 1, DoubleSide), { name: 'silver' }),
   leather: mat('#5a3a26', 0.8),
   cloth: mat('#b23a2e', 0.75, 0, DoubleSide),
   dark: mat('#221c18', 0.7),
@@ -106,4 +112,67 @@ export function hairMaterial(colour: string): MeshStandardMaterial {
   let m = hairMaterials.get(colour);
   if (!m) hairMaterials.set(colour, (m = Object.assign(mat(colour, 0.85, 0, DoubleSide), { name: 'hair' })));
   return m;
+}
+
+/**
+ * One mesh per material (and shadow setting): an item drawn from dozens of
+ * primitives (beads, rims, plates) costs a few draw calls instead of one per
+ * part. Positions and normals are kept; texture coordinates are not (the
+ * procedural items have no textures). Anything other than plain meshes
+ * (skinned, instanced, lines) is left as built.
+ */
+export function mergeByMaterial(root: Object3D): Object3D {
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert();
+  const groups = new Map<string, { material: Material; cast: boolean; receive: boolean; parts: BufferGeometry[] }>();
+  let plain = true;
+  root.traverse((o) => {
+    const m = o as Mesh & { isSkinnedMesh?: boolean; isInstancedMesh?: boolean };
+    if (m.isSkinnedMesh || m.isInstancedMesh || (o as { isLine?: boolean }).isLine || (o as { isPoints?: boolean }).isPoints) plain = false;
+    if (!m.isMesh || !plain) return;
+    if (Array.isArray(m.material) || !m.visible) {
+      plain = false;
+      return;
+    }
+    const matrix = new Matrix4().multiplyMatrices(toRoot, m.matrixWorld);
+    const g = m.geometry.clone();
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    g.morphAttributes = {};
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i));
+    g.applyMatrix4(matrix);
+    // A mirrored part turns its triangles inside out: wind them back.
+    if (matrix.determinant() < 0) {
+      const index = g.index!;
+      for (let i = 0; i + 2 < index.count; i += 3) {
+        const b = index.getX(i + 1);
+        index.setX(i + 1, index.getX(i + 2));
+        index.setX(i + 2, b);
+      }
+    }
+    const key = `${m.material.uuid}:${m.castShadow}:${m.receiveShadow}`;
+    let entry = groups.get(key);
+    if (!entry) groups.set(key, (entry = { material: m.material, cast: m.castShadow, receive: m.receiveShadow, parts: [] }));
+    entry.parts.push(g);
+  });
+  if (!plain || !groups.size) return root;
+  const out = new Group();
+  out.name = root.name;
+  out.userData = root.userData;
+  out.position.copy(root.position);
+  out.quaternion.copy(root.quaternion);
+  out.scale.copy(root.scale);
+  for (const { material, cast, receive, parts } of groups.values()) {
+    // Indices wide enough for the merged count.
+    const merged = mergeGeometries(parts);
+    for (const p of parts) p.dispose();
+    if (!merged) return root;
+    const count = merged.getAttribute('position').count;
+    if (count > 65535 && merged.index && !(merged.index.array instanceof Uint32Array)) merged.setIndex(new BufferAttribute(Uint32Array.from(merged.index.array), 1));
+    const mesh = new Mesh(merged, material);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = receive;
+    out.add(mesh);
+  }
+  return out;
 }

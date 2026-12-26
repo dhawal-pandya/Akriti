@@ -22,6 +22,7 @@ interface AkritiE2EHooks {
   projectWorld: (p: [number, number, number]) => { x: number; y: number } | null;
   cameraInfo: () => { orthographic: boolean; zoom: number };
   renderStats: () => { frames: number; triangles: number; calls: number };
+  sceneCost: () => Record<string, { meshes: number; triangles: number }>;
 }
 
 interface Window {

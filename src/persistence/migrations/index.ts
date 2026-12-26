@@ -88,6 +88,8 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
     version: 8,
     figures: Array.isArray(doc.figures) ? doc.figures.map((f) => (isObject(f) ? { ...f, garments: f.garments ?? [] } : f)) : doc.figures,
   }),
+  // v8 → v9 (Roadmap 2, Phase 11): extra limbs may be heads, items may be silver; v8 files have neither.
+  8: (doc) => ({ ...doc, version: 9 }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */

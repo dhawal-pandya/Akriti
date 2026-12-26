@@ -1,9 +1,11 @@
 import { addArm, addArmPair, arrangeArms, limbLabel, MAX_EXTRA_ARMS, removeAllArms, removeArm, setArmVisible } from '../../features/figures/limbActions';
+import { dressEveryArm } from '../../features/accessories/attachmentActions';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { Button } from '../common/Button';
 
-const ARRANGEMENTS = [2, 4, 6, 8];
+/** Two (none extra) up to Ravana's twenty. */
+const ARRANGEMENTS = [2, 4, 6, 8, 10, 20];
 
 /** Additional arms: count, quick arrangements and the list of extra arms. */
 export function ArmsTab() {
@@ -49,6 +51,9 @@ export function ArmsTab() {
           <Button data-testid="add-arm-R" disabled={full} onClick={() => addArm('R')}>
             Add right
           </Button>
+          <Button data-testid="dress-every-arm" disabled={!limbs.length} onClick={dressEveryArm} title="Give every extra arm the armlets and bangles of the natural arm on its side">
+            Dress like the natural arms
+          </Button>
         </div>
       </section>
 
@@ -56,7 +61,7 @@ export function ArmsTab() {
         <h3 className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Extra arms</h3>
         {limbs.length === 0 ? (
           <p className="text-sm text-fg-muted" data-testid="no-extra-arms">
-            None yet. Add a pair, or choose 4, 6 or 8 arms above.
+            None yet. Add a pair, or choose a number of arms above.
           </p>
         ) : (
           <ul className="space-y-0.5" data-testid="arm-list">

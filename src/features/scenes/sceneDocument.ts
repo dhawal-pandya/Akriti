@@ -66,10 +66,15 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
     const hair = attachment(f.hair ?? defaultHairFor(f.body), 'head', f.body);
     attachments.push(f.hairParams ? { ...hair, hair: { ...f.hairParams } } : hair);
   }
-  for (const assetId of f.worn ?? []) {
+  for (const entry of f.worn ?? []) {
+    const [assetId, at] = entry.split('@') as [string, string | undefined];
     const asset = ASSET_MAP.get(assetId);
     if (!asset) throw new Error(`Scene item “${assetId}” is not in the catalogue.`);
-    attachments.push(attachment(assetId, MOUNT_JOINT[asset.mounts[0]!] as CanonicalJointId, f.body));
+    const joint = MOUNT_JOINT[asset.mounts[0]!];
+    if (at && !asset.mounts.some((m) => at.replace(/\.(L|R)$/, '') === MOUNT_JOINT[m])) throw new Error(`Scene item “${assetId}” is not worn on “${at}”.`);
+    const sided = joint === 'hand' || joint === 'upperArm' || joint === 'forearm' || joint === 'shin';
+    const joints = at ? [at] : !sided ? [joint] : asset.pair ? [`${joint}.L`, `${joint}.R`] : [`${joint}.R`];
+    for (const j of joints) attachments.push(attachment(assetId, j as CanonicalJointId, f.body));
   }
   for (const side of ['L', 'R'] as const) {
     const held = holds.find((h) => h.side === side)?.assetId ?? null;
@@ -81,10 +86,13 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
   }
 
   const perSide = { L: 0, R: 0 };
+  // The natural arms' armlets and bracelets, for the extra arms on each side.
+  const armJewels = attachments.filter((a) => /^(upperArm|forearm)\.(L|R)$/.test(a.target.jointId));
   const limbs: LimbInstance[] = (f.arms ?? []).map((a) => {
     const limbId = createId();
     const k = perSide[a.side]++;
     if (a.item) attachments.push(attachment(a.item, `hand.${a.side}`, f.body, limbId));
+    for (const j of armJewels) if (j.target.jointId.endsWith(`.${a.side}`)) attachments.push({ ...structuredClone(j), id: createId(), target: { jointId: j.target.jointId, limbId } });
     return {
       id: limbId,
       template: 'arm',

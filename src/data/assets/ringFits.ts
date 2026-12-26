@@ -25,13 +25,13 @@ export const RING_STATIONS = {
   ankle: { joint: 'shin.L', child: 'foot.L', t: 0.88, parts: ['shin.L', 'foot.L'] },
   /** Round the belly, above the navel. */
   waist: { joint: 'spine1', child: 'spine2', t: 0.55, parts: ['pelvis', 'spine1', 'spine2'] },
-  /** Round the neck, level (the neck bone leans forward; a collar sits level on the shoulders). */
-  neck: { joint: 'neck', child: 'head', t: 0.3, parts: ['neck', 'spine3', 'head', 'clavicle.L', 'clavicle.R'], level: true },
+  /** Round the neck below the jaw (a choker, a collar's band), square to the neck. */
+  neck: { joint: 'neck', child: 'head', t: 0.4, parts: ['neck', 'head'] },
 } as const satisfies Record<string, { joint: string; child: string; t: number; parts: readonly string[]; level?: boolean }>;
 export type RingStation = keyof typeof RING_STATIONS;
 export const RING_STATION_IDS = Object.keys(RING_STATIONS) as RingStation[];
 
-export const RING_STEP = 10;
+export const RING_STEP = 5;
 export const RING_COUNT = 360 / RING_STEP;
 
 type V3 = [number, number, number];

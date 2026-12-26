@@ -3,6 +3,7 @@ import { GARMENTS, GARMENT_MAP } from './garments';
 import { SCENE_TEMPLATES } from '../scenes/sceneTemplates';
 import { isCanonicalJointId } from '../../engine/rigging/canonicalRig';
 import { parseJsonText, parseProjectDocument } from '../../persistence/migrations';
+import { PROJECT_VERSION } from '../../persistence/schemas';
 import { useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
 import { asHistoryStep, clearHistory, redo, undo } from '../../store/historyStore';
@@ -88,12 +89,12 @@ describe('garments on a figure', () => {
 
   it('is a version step in the project format: version 8 saves garments; a version 7 file opens, its figures bare', () => {
     const doc = captureProject();
-    expect(doc.version).toBe(8);
+    expect(doc.version).toBe(PROJECT_VERSION);
     const v7 = JSON.parse(JSON.stringify(doc)) as { version: number; figures: Record<string, unknown>[] };
     v7.version = 7;
     delete v7.figures[0]!.garments;
     const opened = parseProjectDocument(v7);
-    expect(opened.version).toBe(8);
+    expect(opened.version).toBe(PROJECT_VERSION);
     expect(opened.figures[0]!.garments).toEqual([]);
   });
 

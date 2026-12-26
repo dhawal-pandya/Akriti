@@ -12,6 +12,7 @@ type ItemSection = 'figure' | Exclude<AssetCategory, 'hair'>;
 const SECTIONS: { id: ItemSection; label: string }[] = [
   { id: 'figure', label: 'On figure' },
   { id: 'headwear', label: 'Headwear' },
+  { id: 'jewellery', label: 'Jewellery' },
   { id: 'ornament', label: 'Ornaments' },
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held' },

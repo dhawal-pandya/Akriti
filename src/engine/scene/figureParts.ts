@@ -1,7 +1,7 @@
 import { Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type SkinnedMesh } from 'three';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import type { Attachment, JointRef, LimbInstance } from '../../types/figure';
-import { instantiateAsset } from '../attachments/proceduralAssets';
+import { instantiateAsset, setItemMetal } from '../attachments/proceduralAssets';
 import { hairMaterial } from '../attachments/assetKit';
 import { HAIR_STYLES, hairSettings } from '../../data/assets/hairStyles';
 import { drapeAvailable } from '../drape/drapeClient';
@@ -16,7 +16,7 @@ export interface SoftInstance {
 }
 
 /** Headwear that sits on the hair (the hair grows below it). */
-const CROWNS = new Set(['crown-mukut', 'karanda-mukuta', 'headband']);
+const CROWNS = new Set(['crown-mukut', 'karanda-mukuta', 'kirita-mukuta', 'headband']);
 import { buildArmTemplate, buildHeadTemplate, LimbRig, type ArmTemplate, type JointHandle } from '../rigging/limbRig';
 import type { FaceExpressionId } from '../rigging/faceExpressions';
 import type { RigBinding } from '../rigging/rigBinding';
@@ -125,7 +125,8 @@ export class FigureParts {
     const crowned = new Set(attachments.filter((a) => a.visible && a.target.jointId === 'head' && CROWNS.has(a.assetId)).map((a) => a.target.limbId ?? ''));
     for (const a of attachments) {
       let item = this.items.get(a.id);
-      const source = ASSET_MAP.get(a.assetId)?.source;
+      const def = ASSET_MAP.get(a.assetId);
+      const source = def?.source;
       const soft = this.hairQuality !== 'solid' && drapeAvailable() ? SOFT_DEFS[softKey(source)] : undefined;
       const limb = a.target.limbId ? limbs.find((l) => l.id === a.target.limbId) : undefined;
       const ctx: SoftContext = {
@@ -136,7 +137,7 @@ export class FigureParts {
         side: limb ? limb.side : a.target.jointId.endsWith('.R') ? 'R' : 'L',
       };
       // A soft item is built for its settings; a change of settings builds it again.
-      const buildKey = JSON.stringify([a.assetId, soft ? ctx : null, a.hair?.colour ?? null]);
+      const buildKey = JSON.stringify([a.assetId, soft ? ctx : null, a.hair?.colour ?? null, a.metal ?? null]);
       if (item && item.object.userData.buildKey !== buildKey) {
         this.drop(item);
         item = undefined;
@@ -152,6 +153,7 @@ export class FigureParts {
           instance = { key: softKey(source), plan, render };
         } else {
           ({ object, missing } = instantiateAsset(source, this.bodyModelId));
+          setItemMetal(object, a.metal);
           // Solid hair takes its colour too.
           const style = HAIR_STYLES[a.assetId];
           if (a.hair?.colour || style) {
@@ -184,6 +186,8 @@ export class FigureParts {
       item.object.position.set(...position);
       item.object.rotation.set(rotation[0] * DEG, rotation[1] * DEG, rotation[2] * DEG, 'XYZ');
       item.object.scale.setScalar(scale / this.itemSize(a.target));
+      // Built for the left side: a sided piece on the right is its mirror image.
+      if (def?.sided && a.target.jointId.endsWith('.R')) item.object.scale.x *= -1;
       item.object.visible = a.visible;
     }
   }

@@ -13,13 +13,19 @@ import {
   Vector2,
   Vector3,
   type BufferGeometry,
+  type Material,
+  type Mesh,
+  type Object3D,
 } from 'three';
-import { ASSET_MATERIALS, group, part } from './assetKit';
+import type { ItemMetal } from '../../types/figure';
+import { ASSET_MATERIALS, group, mergeByMaterial, part } from './assetKit';
 import { HAIR_BUILDERS } from './hairBuilders';
 import { HEADWEAR_BUILDERS } from './headwearBuilders';
+import { JEWELLERY_BUILDERS } from './jewelleryBuilders';
 import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
 import { WEAPON_BUILDERS } from './weaponBuilders';
 import { SOFT_DEFS } from '../drape/softParts';
+import { measuredFits } from '../../data/assets/measuredFits';
 
 export { ASSET_MATERIALS };
 
@@ -159,6 +165,7 @@ const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group
   ...ORNAMENT_BUILDERS,
   ...HAIR_BUILDERS,
   ...HEADWEAR_BUILDERS,
+  ...JEWELLERY_BUILDERS,
   'japa-mala': restShape('japa-mala'),
   'held-garland': restShape('held-garland'),
 };
@@ -173,13 +180,23 @@ export function instantiateAsset(source: string | undefined, bodyModelId?: strin
   const key = source?.startsWith('procedural:') ? source.slice('procedural:'.length) : '';
   const plain = BUILDERS[key];
   const fitted = FITTED_BUILDERS[key];
-  const cacheKey = fitted ? `${key}@${bodyModelId ?? ''}` : plain ? key : '__missing__';
+  // A fitted item built before the body's measured fits arrived must not be reused once they have.
+  const cacheKey = fitted ? `${key}@${bodyModelId ?? ''}@${measuredFits(bodyModelId) ? 'measured' : 'stored'}` : plain ? key : '__missing__';
   let proto = cache.get(cacheKey);
   if (!proto) {
-    proto = fitted ? fitted(bodyModelId) : (plain ?? MISSING)();
+    proto = mergeByMaterial(fitted ? fitted(bodyModelId) : (plain ?? MISSING)()) as Group;
     cache.set(cacheKey, proto);
   }
   return { object: proto.clone(), missing: !plain && !fitted };
+}
+
+/** A piece of jewellery in silver: its gold parts take the silver material (the instance's own meshes; geometry stays shared). */
+export function setItemMetal(object: Object3D, metal: ItemMetal | undefined): void {
+  if (!metal || metal === 'gold') return;
+  object.traverse((o) => {
+    const mesh = o as Mesh;
+    if (mesh.isMesh && (mesh.material as Material).name === 'gold') mesh.material = ASSET_MATERIALS.silver;
+  });
 }
 
 export const PROCEDURAL_BUILDERS = [...Object.keys(BUILDERS), ...Object.keys(FITTED_BUILDERS)];

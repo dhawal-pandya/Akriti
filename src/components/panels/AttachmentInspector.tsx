@@ -9,6 +9,7 @@ import {
   setAttachmentAxis,
   setAttachmentTransform,
   setAttachmentVisible,
+  setItemMetal,
 } from '../../features/accessories/attachmentActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
@@ -87,6 +88,19 @@ export function AttachmentInspector({ id }: { id: string }) {
           <option value={SCENE}>Free in the scene (detached)</option>
         </select>
       </label>
+      {asset?.metal && (
+        <div className="mb-3">
+          <Segmented
+            label="Metal"
+            value={item.metal ?? 'gold'}
+            onChange={(m) => setItemMetal(id, m)}
+            options={[
+              { value: 'gold', label: 'Gold', testId: 'item-metal-gold' },
+              { value: 'silver', label: 'Silver', testId: 'item-metal-silver' },
+            ]}
+          />
+        </div>
+      )}
       <div className="mb-3">
         <Segmented
           label="Gizmo"

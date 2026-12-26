@@ -67,6 +67,8 @@ export interface AkritiE2EHooks {
   cameraInfo: () => { orthographic: boolean; zoom: number };
   /** Frames rendered so far, and the triangles and draw calls of the last frame (performance checks). */
   renderStats: () => { frames: number; triangles: number; calls: number };
+  /** Visible meshes and their triangles, by what they belong to: `body`, `arm`, `head`, `item:<asset>`, `garment`, `other`. */
+  sceneCost: () => Record<string, { meshes: number; triangles: number }>;
 }
 
 declare global {
@@ -84,6 +86,7 @@ const ENABLED = typeof location !== 'undefined' && new URLSearchParams(location.
 export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: Mesh | null }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
 
   useEffect(() => {
     if (!ENABLED) return;
@@ -117,6 +120,40 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       },
       projectWorld: (p) => toClient(new Vector3(...p)),
       renderStats: () => ({ frames: gl.info.render.frame, triangles: gl.info.render.triangles, calls: gl.info.render.calls }),
+      sceneCost: () => {
+        const out: Record<string, { meshes: number; triangles: number }> = {};
+        const assets = new Map<string, string>();
+        for (const [id, item] of parts.items) assets.set(id, item.assetId);
+        scene.traverseVisible((o) => {
+          const mesh = o as Mesh;
+          if (!mesh.isMesh) return;
+          let key = 'other';
+          for (let p: typeof o | null = o; p; p = p.parent) {
+            if (p.userData.attachmentId) {
+              key = `item:${assets.get(p.userData.attachmentId as string) ?? (p.userData.assetId as string) ?? '?'}`;
+              break;
+            }
+            if (p.name.startsWith('garment')) {
+              key = 'garment';
+              break;
+            }
+            if (p.userData.limbId) {
+              key = parts.rigs.get(p.userData.limbId as string)?.template.kind ?? 'limb';
+              break;
+            }
+            if ((p as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) {
+              key = 'body';
+              break;
+            }
+          }
+          const g = mesh.geometry;
+          const tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+          const e = (out[key] ??= { meshes: 0, triangles: 0 });
+          e.meshes++;
+          e.triangles += Math.round(tris);
+        });
+        return out;
+      },
       cameraInfo: () => ({ orthographic: (camera as { isOrthographicCamera?: boolean }).isOrthographicCamera === true, zoom: camera.zoom }),
       projectJoint: (id) => {
         const p = pos(id);
@@ -323,7 +360,7 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
     return () => {
       delete window.__akritiE2E;
     };
-  }, [parts, bodyMesh, camera, gl]);
+  }, [parts, bodyMesh, camera, gl, scene]);
 
   return null;
 }

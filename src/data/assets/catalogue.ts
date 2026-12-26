@@ -14,12 +14,25 @@ import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
  * files, no licence obligations. Glb-file assets slot in through `source`.
  */
 
-export type AssetCategory = 'hair' | 'headwear' | 'ornament' | 'weapon' | 'handheld';
+export type AssetCategory = 'hair' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld';
 
-/** Where on a body an asset is designed to sit. Each maps to a base joint name. */
-export type MountPoint = 'head' | 'chest' | 'hand';
+/**
+ * Where on a body an asset is designed to sit. Each maps to a base joint name
+ * (one mount per joint): rings round a limb hang from the bone they close
+ * round — the upper arm, the forearm at the wrist, the shin at the ankle.
+ */
+export type MountPoint = 'head' | 'chest' | 'hand' | 'upperArm' | 'wrist' | 'ankle' | 'waist' | 'neck';
 
-export const MOUNT_JOINT: Record<MountPoint, string> = { head: 'head', chest: 'spine3', hand: 'hand' };
+export const MOUNT_JOINT: Record<MountPoint, string> = {
+  head: 'head',
+  chest: 'spine3',
+  hand: 'hand',
+  upperArm: 'upperArm',
+  wrist: 'forearm',
+  ankle: 'shin',
+  waist: 'spine1',
+  neck: 'neck',
+};
 
 /**
  * How a hand takes an item attached to it: fingers closed round it (`grip`),
@@ -56,6 +69,12 @@ export interface AssetDef {
    * surface lies round the point (a mace's head).
    */
   points?: Record<string, { at: Vec3; radius?: number }>;
+  /** Built for the left side and drawn mirrored on the right (a crest on the outside of each arm). */
+  sided?: boolean;
+  /** Worn as a pair: added to the body's left and right together. */
+  pair?: boolean;
+  /** Its gold can be worn as silver. */
+  metal?: boolean;
 }
 
 const t = (position: [number, number, number], rotation: [number, number, number] = [0, 0, 0], scale = 1): AttachmentTransform => ({
@@ -127,6 +146,7 @@ export const ASSETS: AssetDef[] = [
   },
   {
     id: 'crown-mukut',
+    metal: true,
     name: 'Mukut (crown)',
     category: 'headwear',
     source: 'procedural:crown-mukut',
@@ -138,6 +158,7 @@ export const ASSETS: AssetDef[] = [
   },
   {
     id: 'headband',
+    metal: true,
     name: 'Headband',
     category: 'headwear',
     source: 'procedural:headband',
@@ -387,6 +408,7 @@ export const ASSETS: AssetDef[] = [
   },
   {
     id: 'karanda-mukuta',
+    metal: true,
     name: 'Karanda mukuta',
     category: 'headwear',
     source: 'procedural:karanda-mukuta',
@@ -409,6 +431,7 @@ export const ASSETS: AssetDef[] = [
   },
   {
     id: 'necklace',
+    metal: true,
     name: 'Necklace (hara)',
     category: 'ornament',
     source: 'procedural:necklace',
@@ -727,11 +750,120 @@ export const ASSETS: AssetDef[] = [
   },
 ];
 
+const JEWEL = { licence: ORIGINAL, metal: true } as const;
+const RING = { ...JEWEL, sided: true, pair: true } as const;
+
+/** Jewellery (Roadmap 2, Phase 11): each piece fitted to the wearer's measured body. */
+ASSETS.push(
+  {
+    ...RING,
+    id: 'keyura',
+    name: 'Keyura (armlet)',
+    category: 'jewellery',
+    source: 'procedural:keyura',
+    mounts: ['upperArm'],
+    defaults: { upperArm: t([0, 0, 0]) },
+    description: 'A broad armlet below the shoulder, its leaf-shaped crest set with a ruby on the outside of the arm — worn by gods and kings in every Chola bronze.',
+    tags: ['angada', 'armlet', 'bajuband', 'vanki', 'arm band', 'gold'],
+  },
+  {
+    ...RING,
+    id: 'kankana',
+    name: 'Kankana (bangles)',
+    category: 'jewellery',
+    source: 'procedural:kankana',
+    mounts: ['wrist'],
+    defaults: { wrist: t([0, 0, 0]) },
+    description: 'Three bangles at the wrist, the middle one set with rubies.',
+    tags: ['valaya', 'bangles', 'bracelet', 'kada', 'churi', 'wrist', 'gold'],
+  },
+  {
+    ...RING,
+    id: 'nupura',
+    name: 'Nupura (anklets)',
+    category: 'jewellery',
+    source: 'procedural:nupura',
+    mounts: ['ankle'],
+    defaults: { ankle: t([0, 0, 0]) },
+    description: 'Heavy anklets fringed with little bells, as on a dancer — Nataraja wears them on both feet.',
+    tags: ['payal', 'ghungroo', 'anklet', 'bells', 'pada saras', 'dance', 'gold'],
+  },
+  {
+    ...RING,
+    id: 'sarpa-valaya',
+    name: 'Sarpa-valaya (snake bracelet)',
+    category: 'jewellery',
+    source: 'procedural:sarpa-valaya',
+    mounts: ['wrist'],
+    defaults: { wrist: t([0, 0, 0]) },
+    pair: false,
+    metal: false,
+    description: 'A snake coiled round the wrist, its hooded head raised — the living bracelet of Shiva, on Nataraja’s raised right forearm.',
+    tags: ['snake', 'serpent', 'naga', 'bracelet', 'shiva', 'nataraja'],
+  },
+  {
+    ...JEWEL,
+    id: 'udarabandha',
+    name: 'Udarabandha (belly band)',
+    category: 'jewellery',
+    source: 'procedural:udarabandha',
+    mounts: ['waist'],
+    defaults: { waist: t([0, 0, 0]) },
+    description: 'A thin band round the belly above the navel, clasped with a flower of pearls — on gods and goddesses in temple sculpture.',
+    tags: ['belly band', 'waist', 'stomach band', 'kati', 'gold'],
+  },
+  {
+    ...JEWEL,
+    id: 'kantha',
+    name: 'Kantha (choker)',
+    category: 'jewellery',
+    source: 'procedural:kantha',
+    mounts: ['neck'],
+    defaults: { neck: t([0, 0, 0]) },
+    description: 'A gold choker fringed with drops, an emerald pendant at the throat. Worn on every neck of a many-headed figure.',
+    tags: ['kanthi', 'choker', 'necklace', 'collar', 'neck', 'gold'],
+  },
+  {
+    ...JEWEL,
+    id: 'makara-kundala',
+    name: 'Makara-kundala (earrings)',
+    category: 'jewellery',
+    source: 'procedural:makara-kundala',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    description: 'A pair of earrings shaped as the makara, the river creature, snout curled and a pearl hanging below — Vishnu’s and Shiva’s earrings.',
+    tags: ['earrings', 'kundala', 'makara', 'ears', 'vishnu', 'gold'],
+  },
+  {
+    ...JEWEL,
+    id: 'haar-layered',
+    name: 'Layered haar',
+    category: 'jewellery',
+    source: 'procedural:haar-layered',
+    mounts: ['chest'],
+    defaults: { chest: t([0, 0, 0]) },
+    description: 'Three strands: pearls at the collarbones, a gold chain with an emerald pendant on the chest, and a long rope of pearls to the belly.',
+    tags: ['hara', 'necklace', 'pearls', 'mala', 'chain', 'gold'],
+  },
+  {
+    ...JEWEL,
+    id: 'kirita-mukuta',
+    name: 'Kirita-mukuta (tall crown)',
+    category: 'headwear',
+    source: 'procedural:kirita-mukuta',
+    mounts: ['head'],
+    defaults: { head: t([0, 0, 0]) },
+    description: 'The tall cylindrical crown of Vishnu, Rama and of kings — tiers of bands, a jewelled front plate, fans behind the ears, pearl strings and a lotus finial.',
+    tags: ['crown', 'kiritam', 'mukut', 'vishnu', 'rama', 'ravana', 'king', 'gold'],
+  },
+);
+
 export const ASSET_MAP: ReadonlyMap<string, AssetDef> = new Map(ASSETS.map((a) => [a.id, a]));
 
 export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: 'hair', label: 'Hair' },
   { id: 'headwear', label: 'Headwear' },
+  { id: 'jewellery', label: 'Jewellery' },
   { id: 'ornament', label: 'Garlands & ornaments' },
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held objects' },

@@ -5,8 +5,9 @@ type V3 = [number, number, number];
 /**
  * A ring fit from a cross-section of the skin (`points`: flat x, y, z on
  * the section, in the joint's frame): the skin's distance from `centre` per
- * angle (the nearest crossing in each sector: the limb itself, not a fold of
- * skin further out), gaps filled from their neighbours and lightly smoothed.
+ * angle (where a ray from the middle first meets the skin: the limb itself,
+ * not a fold of skin further out), gaps filled from their neighbours.
+ * `points` come in pairs, one segment per triangle the plane cuts.
  */
 export function measureRing(points: Float64Array, station: V3, axis: V3, ref: V3): RingFit {
   // Centred on the section itself (a bone runs off-centre in a limb): the middle of its extent across.
@@ -26,17 +27,31 @@ export function measureRing(points: Float64Array, station: V3, axis: V3, ref: V3
     for (let k = 0; k < 3; k++) centre[k] = mid[k]! - axis[k]! * off;
   }
   const side: V3 = [axis[1] * ref[2] - axis[2] * ref[1], axis[2] * ref[0] - axis[0] * ref[2], axis[0] * ref[1] - axis[1] * ref[0]];
-  const best = new Array<number>(RING_COUNT).fill(Infinity);
+  // The section in the ring's plane: one segment per cut triangle (its points come in pairs).
+  const flat: [number, number][] = [];
   for (let i = 0; i + 2 < points.length; i += 3) {
     const d: V3 = [points[i]! - centre[0], points[i + 1]! - centre[1], points[i + 2]! - centre[2]];
-    const x = d[0] * ref[0] + d[1] * ref[1] + d[2] * ref[2];
-    const y = d[0] * side[0] + d[1] * side[1] + d[2] * side[2];
-    const r = Math.hypot(x, y);
-    const a = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-    const k = Math.round(a / RING_STEP) % RING_COUNT;
-    if (r > 0.004) best[k] = Math.min(best[k]!, r);
+    flat.push([d[0] * ref[0] + d[1] * ref[1] + d[2] * ref[2], d[0] * side[0] + d[1] * side[1] + d[2] * side[2]]);
   }
-  // Fill empty sectors from the nearest filled ones on each side.
+  // Each angle's ray from the middle to the nearest skin it meets.
+  const best = new Array<number>(RING_COUNT).fill(Infinity);
+  for (let k = 0; k < RING_COUNT; k++) {
+    const a = (k * RING_STEP * Math.PI) / 180;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    for (let s = 0; s + 1 < flat.length; s += 2) {
+      const [px, py] = flat[s]!;
+      const ex = flat[s + 1]![0] - px;
+      const ey = flat[s + 1]![1] - py;
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = (px * ey - py * ex) / den;
+      const u = (px * dy - py * dx) / den;
+      if (u < -1e-6 || u > 1 + 1e-6 || t <= 0.004) continue;
+      best[k] = Math.min(best[k]!, t);
+    }
+  }
+  // Fill rays that met nothing from the nearest that did on each side.
   const filled = best.map((r) => Number.isFinite(r));
   if (!filled.some(Boolean)) return { centre, axis, ref, radii: best.map(() => 0.05) };
   const radii = best.map((r, k) => {
@@ -55,9 +70,8 @@ export function measureRing(points: Float64Array, station: V3, axis: V3, ref: V3
     } while (!filled[b]);
     return (best[a]! * db + best[b]! * da) / (da + db);
   });
-  const smooth = radii.map((r, k) => (radii[(k + RING_COUNT - 1) % RING_COUNT]! + 2 * r + radii[(k + 1) % RING_COUNT]!) / 4);
   const mm = (v: number) => Math.round(v * 10000) / 10000;
-  return { centre: centre.map(mm) as V3, axis: axis.map(mm) as V3, ref: ref.map(mm) as V3, radii: smooth.map(mm) };
+  return { centre: centre.map(mm) as V3, axis: axis.map(mm) as V3, ref: ref.map(mm) as V3, radii: radii.map(mm) };
 }
 
 /**

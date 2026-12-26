@@ -1,6 +1,7 @@
 import { BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, SphereGeometry, Vector3, type Group } from 'three';
 import { bandLine, hairDepth, skullDirection, skullFit, skullPoint, skullRadius, type SkullFit } from '../../data/assets/skullFits';
 import { ASSET_MATERIALS as M, group, part, taperedTube, tube } from './assetKit';
+import { beads, leafPlate, seat } from './jewelleryBuilders';
 
 /**
  * Crowns and bands (Phase 5), fitted to each body's measured skull
@@ -11,6 +12,7 @@ import { ASSET_MATERIALS as M, group, part, taperedTube, tube } from './assetKit
  */
 
 type P3 = [number, number, number];
+const v = (p: P3) => new Vector3(...p);
 const COLS = 72;
 /** Hair the headwear is made to sit over: the short style's depth. */
 const over = (theta: number, phi: number) => hairDepth(theta, phi);
@@ -155,6 +157,70 @@ export const HEADWEAR_BUILDERS: Record<string, (bodyModelId: string | undefined)
     g.add(part(new ConeGeometry(0.011, 0.04, 12), M.gold, [0, peak + 0.045, cz]));
     const jewel = front(wall.ring(0.35));
     g.add(part(new CylinderGeometry(0.022, 0.022, 0.006, 20), M.ruby, [jewel[0], jewel[1], jewel[2] + 0.004], [Math.PI / 2 - 0.3, 0, 0]));
+    return g;
+  },
+
+  /**
+   * Kirita-mukuta: the tall cylindrical crown of Vishnu and of kings — a wall
+   * rising high off the brow band in tiers of bands, a jewelled plate at the
+   * front, fans behind the ears, a lotus finial, and pearl strings hanging
+   * from the band. Fitted to the skull by `crownWall`.
+   */
+  'kirita-mukuta': (body) => {
+    const fit = skullFit(body);
+    const topY = crownTop(fit) + 0.13;
+    const cz = fit.centre[2];
+    const wall = crownWall(fit, [0, topY, cz], 0.058, 0.064, 0.004);
+    const g = group(part(wall.geometry, M.gold));
+    for (const t of [0, 0.3, 0.62, 1]) g.add(tube(wall.ring(t), t === 0 ? 0.008 : 0.005, M.gold, true, 96, 6));
+    // Pearls round the second band.
+    g.add(beads(wall.ring(0.3).filter((_, i) => i % 2 === 0).map((p) => v(p).add(new Vector3(p[0], 0, p[2] - cz).normalize().multiplyScalar(0.006))), 0.0035, M.pearl));
+    // The upper tiers and the lotus finial.
+    const tiers: [number, number, number][] = [
+      [0.062, 0.05, 0.04],
+      [0.05, 0.036, 0.035],
+      [0.036, 0.022, 0.03],
+    ];
+    let y = topY;
+    for (const [r0, r1, h] of tiers) {
+      g.add(part(new CylinderGeometry(r1, r0, h, 32, 1, true), M.gold, [0, y + h / 2, cz], [0, 0, 0], [1, 1, 1.08]));
+      g.add(tube(Array.from({ length: 36 }, (_, k) => [Math.sin((k / 36) * Math.PI * 2) * r0, y, cz + Math.cos((k / 36) * Math.PI * 2) * r0 * 1.08] as P3), 0.0042, M.gold, true, 48, 6));
+      y += h;
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      g.add(part(new SphereGeometry(0.012, 10, 8), M.gold, [Math.sin(a) * 0.017, y + 0.008, cz + Math.cos(a) * 0.017], [0, 0, 0], [0.7, 1.4, 0.7]));
+    }
+    g.add(part(new SphereGeometry(0.014, 14, 10), M.gold, [0, y + 0.018, cz]));
+    g.add(part(new ConeGeometry(0.008, 0.035, 12), M.gold, [0, y + 0.045, cz]));
+    // The front plate: a leaf standing on the band, a large emerald and rubies.
+    const f = wall.ring(0.35)[0]!;
+    const plate = group(
+      part(leafPlate(0.1, 0.075, 0.004), M.gold),
+      part(new SphereGeometry(0.012, 14, 10), M.emerald, [0, 0.008, 0.006]),
+      part(new SphereGeometry(0.005, 10, 8), M.ruby, [0, 0.045, 0.004]),
+      part(new SphereGeometry(0.005, 10, 8), M.ruby, [0.02, -0.012, 0.004]),
+      part(new SphereGeometry(0.005, 10, 8), M.ruby, [-0.02, -0.012, 0.004]),
+    );
+    g.add(seat(plate, [f[0], f[1], f[2] + 0.006], [0, 0.18, 1], [0, 1, -0.18]));
+    // Fans behind the ears.
+    const band = wall.ring(0);
+    for (const s of [1, -1]) {
+      const j = Math.round(((s > 0 ? 100 : 260) / 360) * band.length) % band.length;
+      const p = band[j]!;
+      const fan = group(part(leafPlate(0.07, 0.07, 0.003), M.gold, [0, 0, 0], [0, 0, 0], [1, 0.9, 1]), part(new SphereGeometry(0.007, 10, 8), M.ruby, [0, 0.005, 0.004]));
+      g.add(seat(fan, [p[0] + s * 0.006, p[1] - 0.012, p[2] - 0.004], [s, 0, -0.15], [0, 1, -0.25]));
+    }
+    // Pearl strings from the band, over the hair at the sides and back.
+    const pearls: Vector3[] = [];
+    for (let k = 0; k < band.length; k += 4) {
+      const phi = (k / band.length) * 360;
+      if (phi < 55 || phi > 305) continue;
+      const p = v(band[k]!);
+      const out = new Vector3(p.x, 0, p.z - cz).normalize();
+      for (let i = 1; i <= 4; i++) pearls.push(p.clone().addScaledVector(out, 0.004 + i * 0.0008).add(new Vector3(0, -0.0085 * i, 0)));
+    }
+    g.add(beads(pearls, 0.0032, M.pearl));
     return g;
   },
 
