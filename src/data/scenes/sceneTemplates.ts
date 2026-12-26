@@ -266,6 +266,21 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     figures: [{ name: 'Dancer', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['dhoti-silk', 'kati-bandha'] }],
   },
   {
+    // Phase 13: the full drape, a wrapped cloth and a gathered skirt.
+    id: 'study.veshti',
+    name: 'Veshti to the ankles (clothing study)',
+    description: 'A cream cotton veshti with a gold border, wrapped round the waist with its end over itself and falling to the ankles, the edge at the front left. It opens at the front when the legs part.',
+    kind: 'gentle',
+    figures: [{ name: 'Man', body: 'ubc-male', pose: 'basic.relaxed-standing', garments: ['veshti'] }],
+  },
+  {
+    id: 'study.lehenga',
+    name: 'Lehenga (clothing study)',
+    description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border.',
+    kind: 'gentle',
+    figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['lehenga'] }],
+  },
+  {
     id: 'single.archer',
     name: 'Archer at full draw',
     description: 'An archer side-on to the target, the string drawn to the cheek, a braid swinging in the breeze.',

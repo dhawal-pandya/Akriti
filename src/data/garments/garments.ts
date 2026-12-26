@@ -57,7 +57,35 @@ export interface StripSpec extends HangingBase {
   widthEnd?: number;
 }
 
-export type HangingSpec = PleatsSpec | StripSpec;
+/**
+ * A skirt (Phase 13): a tube of cloth hanging from the garment's bottom edge (round the hips) to a
+ * level hem, flared and gathered, settled round the legs. One cloth round both legs, it spans them in
+ * a wide stance.
+ */
+export interface SkirtSpec extends HangingBase {
+  kind: 'skirt';
+  /** Where the hem falls (a height at rest). */
+  bottom: Level;
+  /** The hem's girth over the top's: 1 falls straight; more flares out. */
+  flare: number;
+  /** Fullness gathered in at the top: how many folds round, and how far each stands out (m). */
+  gathers?: { count: number; depth: number };
+  /**
+   * Where round the body the cloth's two ends meet (degrees: 0 the front, 90 the figure's left, 180
+   * the back); for a wrapped cloth, where its outer end lies.
+   */
+  seam: number;
+  /**
+   * A wrapped cloth, not a tube: it goes once round and on by this much (m), its outer end lying over
+   * its inner one, towards the front from the seam. The ends hang free, so the cloth opens at the
+   * front when the legs part (a wide stance, sitting cross-legged).
+   */
+  wrap?: number;
+  /** A border down the edge where the ends meet (a wrapped cloth's front edge), besides the hem's. */
+  edgeBorder?: boolean;
+}
+
+export type HangingSpec = PleatsSpec | StripSpec | SkirtSpec;
 
 export interface GarmentDef {
   id: string;
@@ -151,6 +179,47 @@ export const GARMENTS: readonly GarmentDef[] = [
       },
     ],
     look: { base: '#e2a72c', border: '#f0c45a', line: '#a3161c', hemBorder: 0.07, topBorder: 0.022, silk: 0.9, buti: { spacing: 0.06, size: 0.016, colour: '#a3161c' } },
+  },
+  {
+    id: 'veshti',
+    name: 'Veshti, to the ankles',
+    note: 'An unstitched cloth wrapped round the waist, its outer end lying over the inner and tucked in at the front left, falling to the ankles: the veshti or mundu of the south. It opens at the front when the legs part. Cream cotton with a gold (kasavu) border down the front edge and along the hem.',
+    layer: 0,
+    fitted: {
+      // From just under the navel to the hips at their widest; the cloth falls free from there.
+      top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      ease: [
+        [0, 0.016],
+        [1, 0.03],
+      ],
+      drape: 40,
+      minEase: 0.006,
+      detail: 2,
+      rolls: { top: 0.01 },
+    },
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.88 }, flare: 1.15, seam: 35, wrap: 0.35, edgeBorder: true, spacing: 0.028, bend: 0.25 }],
+    look: { base: '#f2ead8', border: '#d6a640', line: '#d6a640', hemBorder: 0.05, topBorder: 0.012, silk: 0.15 },
+  },
+  {
+    id: 'lehenga',
+    name: 'Lehenga, gathered',
+    note: 'A long skirt gathered at the waist into deep folds that open towards the hem, falling to the feet. Red silk with a broad gold border.',
+    layer: 0,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.62, frontDrop: 0.03 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.1 },
+      ease: [
+        [0, 0.016],
+        [1, 0.03],
+      ],
+      drape: 40,
+      minEase: 0.006,
+      detail: 2,
+      rolls: { top: 0.012 },
+    },
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 2.6, gathers: { count: 20, depth: 0.018 }, seam: 180, spacing: 0.03, bend: 0.4 }],
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.09, topBorder: 0.02, silk: 0.85, buti: { spacing: 0.06, size: 0.012, colour: '#d8a23c' } },
   },
   {
     id: 'sash-hips',

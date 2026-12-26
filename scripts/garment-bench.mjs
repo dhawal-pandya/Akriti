@@ -75,7 +75,14 @@ for (const scene of scenes) {
         pose,
       );
       await page.waitForFunction((b) => window.__akritiE2E?.drapeStats().full > b, before, { timeout: 30_000 }).catch(() => console.error('no full drape', scene, type, pose));
-      await page.waitForTimeout(600);
+      // Then until no further drape arrives for a while (a body change measures the new body's fits
+      // and drapes again, and a slow drape for the last pose may land after this one's request).
+      for (let quiet = 0, last = -1; quiet < 3; ) {
+        const now = await hooks(page, () => window.__akritiE2E.drapeStats().full);
+        quiet = now === last ? quiet + 1 : 0;
+        last = now;
+        await page.waitForTimeout(1000);
+      }
       const clipping = await hooks(page, () => window.__akritiE2E.garmentClipping());
       const drape = await hooks(page, () => window.__akritiE2E.drapeStats());
       results.push({ scene, body: type ?? 'stock', pose, clipping, drapeMs: drape.lastFullMs });

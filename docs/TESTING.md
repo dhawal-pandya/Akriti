@@ -10,6 +10,31 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 13 coverage (Roadmap 2: clothing engine II, full drape)
+
+- `src/engine/garments/skirts.test.ts` (node, both real bodies):
+  - the skirt's cloth: a tube is welded at its seam, pinned all along the
+    top and falls to a level hem; columns are spaced at the hem, so a full
+    skirt is gathered at the top (a whole number of folds, the hem's girth
+    the flare times the top's); a wrap goes round once and on by its
+    overlap, its outer end at the seam and its inner end the overlap's
+    angle before it, the outer layer paired with the points under it and
+    kept further from the skin;
+  - the veshti on the male body and the lehenga on the female body standing,
+    walking, in horse stance, seated, kneeling and cross-legged (and each on
+    the other body standing and seated): under 1% of the cloth inside the
+    body and none below the floor, and under 1% of the cloth between
+    neighbouring points inside either (the knee showing through taut
+    cloth), 4% cross-legged, where cloth is caught between the legs and the
+    floor;
+  - cross-legged, cloth lies over both thighs (the cloth grips the skin);
+  - the veshti's outer layer stays over its inner one where they lie
+    together (the pinned top row aside);
+  - the same every time.
+- `scripts/garment-bench.mjs` takes the studies `study.veshti` and
+  `study.lehenga`; it now waits until no further drape arrives before it
+  measures (a body change drapes again once the body's fits are measured).
+
 ## Phase 11 coverage (Roadmap 2: character kit)
 
 - `src/engine/rigging/limbRig.test.ts` (node, both bodies): the head

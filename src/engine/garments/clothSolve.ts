@@ -31,6 +31,17 @@ export interface ClothSpec {
   bend: number;
   /** A tube (a skirt): the last column is the first again, welded to it row by row. */
   seam?: boolean;
+  /**
+   * Further clearance for some points (m, one per point): a wrapped cloth's outer layer keeps this
+   * much more room from the skin than the layer under it, so it lies over it.
+   */
+  clear?: Float32Array;
+  /**
+   * Cloth lying over cloth (a wrapped cloth's outer layer over its inner one): pairs of points (the
+   * one over, the one under), each kept `gap` outside the cloth under it while they lie over one
+   * another, so the layers do not pass through each other where no skin holds them apart.
+   */
+  over?: { pairs: Int32Array; gap: number };
 }
 
 export interface ClothRequest {
@@ -65,6 +76,12 @@ const CONTACT_EVERY = 4;
 /** Share of the steps spent moving from rest into the pose, and in how many stages. */
 const MOVE = 0.6;
 const STAGES = { fine: 24, full: 10, coarse: 4 };
+
+/** Cloth over cloth: how far to the side (m) a point of the outer layer may be from its partner and still lie over it. */
+const OVER_REACH = 0.05;
+
+/** Friction of cloth on skin: how much sliding a push out of the skin can hold back (its share of the push). */
+const GRIP = 0.8;
 
 /** Pull per step at gravity 1, as for chains. */
 const G = 0.0006;
@@ -133,7 +150,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   const pinned = new Int32Array(n).fill(-1);
   spec.pins.forEach((index, k) => (pinned[index] = k));
   const prev = Float64Array.from(p);
-  const all = links(spec);
+  const bonds = links(spec);
   const inv = new Float64Array(n).map((_, i) => (pinned[i]! >= 0 ? 0 : 1));
   const acc = [0, 1, 2].map((k) => G * (opts.gravity[k]! + opts.wind[k]!));
 
@@ -151,12 +168,49 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   const up = [-opts.gravity[0], -opts.gravity[1], -opts.gravity[2]] as const;
   // Points near the skin at the last full push: pushed after every pass.
   const close = new Uint8Array(n);
-  const collide = (all = true) => {
+  const extra = spec.clear ?? null;
+  const mid = new Float64Array(3);
+  const collide = (all = true, friction = false) => {
     if (body)
       for (let i = 0; i < n; i++) {
         if (!inv[i] || (!all && !close[i])) continue;
-        const gap = pushOutPosed(body, p, i * 3, spec.radius);
+        const o = i * 3;
+        const x = p[o]!, y = p[o + 1]!, z = p[o + 2]!;
+        const gap = pushOutPosed(body, p, o, spec.radius + (extra ? extra[i]! : 0));
         if (all) close[i] = gap < CONTACT ? 1 : 0;
+        if (!friction) continue;
+        // Friction on the skin (at the end of a step): of the step's move along the skin, as much is
+        // undone as the push out allows, so cloth rests on a sloping thigh instead of sliding off.
+        const nx = p[o]! - x, ny = p[o + 1]! - y, nz = p[o + 2]! - z;
+        const depth = Math.hypot(nx, ny, nz);
+        if (depth < 1e-9) continue;
+        const mx = p[o]! - prev[o]!, my = p[o + 1]! - prev[o + 1]!, mz = p[o + 2]! - prev[o + 2]!;
+        const along = (mx * nx + my * ny + mz * nz) / (depth * depth);
+        const tx = mx - nx * along, ty = my - ny * along, tz = mz - nz * along;
+        const slide = Math.hypot(tx, ty, tz);
+        if (slide < 1e-12) continue;
+        const undo = Math.min(1, (GRIP * depth) / slide);
+        p[o] = p[o]! - tx * undo;
+        p[o + 1] = p[o + 1]! - ty * undo;
+        p[o + 2] = p[o + 2]! - tz * undo;
+      }
+    // Cloth drawn taut over a limb (a knee) rests on points either side of it, and the limb shows
+    // through between them: each stretch of cloth between two points near the skin is lifted clear
+    // at its middle too.
+    if (body && all)
+      for (const { a, b, k } of bonds) {
+        if (k < 1 || !close[a] || !close[b] || (!inv[a] && !inv[b])) continue;
+        for (let q = 0; q < 3; q++) mid[q] = (p[a * 3 + q]! + p[b * 3 + q]!) / 2;
+        const x = mid[0]!, y = mid[1]!, z = mid[2]!;
+        const r = spec.radius + (extra ? Math.max(extra[a]!, extra[b]!) : 0);
+        if (pushOutPosed(body, mid, 0, r) >= r) continue;
+        const dx = mid[0]! - x, dy = mid[1]! - y, dz = mid[2]! - z;
+        for (const i of [a, b]) {
+          if (!inv[i]) continue;
+          p[i * 3] = p[i * 3]! + dx;
+          p[i * 3 + 1] = p[i * 3 + 1]! + dy;
+          p[i * 3 + 2] = p[i * 3 + 2]! + dz;
+        }
       }
     if (floor)
       for (let i = 0; i < n; i++) {
@@ -169,6 +223,55 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
           prev[i * 3 + k] = p[i * 3 + k]!;
         }
       }
+  };
+
+  // Layers: which way the cloth under each pair faces outward (its grid normal against the pair's
+  // rest offset), and how far apart counts as lying over one another.
+  const over = spec.over ?? null;
+  const facing = over ? new Int8Array(over.pairs.length / 2) : null;
+  const normalAt = (q: ArrayLike<number>, i: number, out: Float64Array) => {
+    const c = i % spec.cols, r = (i - c) / spec.cols;
+    const a = r * spec.cols + Math.max(0, c - 1), b = r * spec.cols + Math.min(spec.cols - 1, c + 1);
+    const u = Math.max(0, r - 1) * spec.cols + c, d = Math.min(spec.rows - 1, r + 1) * spec.cols + c;
+    const ax = q[b * 3]! - q[a * 3]!, ay = q[b * 3 + 1]! - q[a * 3 + 1]!, az = q[b * 3 + 2]! - q[a * 3 + 2]!;
+    const dx = q[d * 3]! - q[u * 3]!, dy = q[d * 3 + 1]! - q[u * 3 + 1]!, dz = q[d * 3 + 2]! - q[u * 3 + 2]!;
+    out[0] = ay * dz - az * dy;
+    out[1] = az * dx - ax * dz;
+    out[2] = ax * dy - ay * dx;
+    const l = Math.hypot(out[0]!, out[1]!, out[2]!) || 1;
+    out[0] = out[0]! / l;
+    out[1] = out[1]! / l;
+    out[2] = out[2]! / l;
+  };
+  const nrm = new Float64Array(3);
+  if (over && facing)
+    for (let k = 0; k < facing.length; k++) {
+      const o = over.pairs[k * 2]!, u = over.pairs[k * 2 + 1]!;
+      normalAt(spec.rest, u, nrm);
+      const d = (spec.rest[o * 3]! - spec.rest[u * 3]!) * nrm[0]! + (spec.rest[o * 3 + 1]! - spec.rest[u * 3 + 1]!) * nrm[1]! + (spec.rest[o * 3 + 2]! - spec.rest[u * 3 + 2]!) * nrm[2]!;
+      facing[k] = d >= 0 ? 1 : -1;
+    }
+  /** Keeps each point of the outer layer outside the cloth under it (half the correction each). */
+  const layer = () => {
+    if (!over || !facing) return;
+    for (let k = 0; k < facing.length; k++) {
+      const o = over.pairs[k * 2]!, u = over.pairs[k * 2 + 1]!;
+      normalAt(p, u, nrm);
+      const f = facing[k]!;
+      const ex = p[o * 3]! - p[u * 3]!, ey = p[o * 3 + 1]! - p[u * 3 + 1]!, ez = p[o * 3 + 2]! - p[u * 3 + 2]!;
+      const d = (ex * nrm[0]! + ey * nrm[1]! + ez * nrm[2]!) * f;
+      if (d >= over.gap) continue;
+      // Only while one lies over the other: slid apart (the front opening), they are free.
+      const side = Math.hypot(ex - nrm[0]! * f * d, ey - nrm[1]! * f * d, ez - nrm[2]! * f * d);
+      if (side > OVER_REACH) continue;
+      const fix = (over.gap - d) * f;
+      const wo = inv[o]!, wu = inv[u]!;
+      if (wo + wu === 0) continue;
+      for (let q = 0; q < 3; q++) {
+        p[o * 3 + q] = p[o * 3 + q]! + (nrm[q]! * fix * wo) / (wo + wu);
+        p[u * 3 + q] = p[u * 3 + q]! - (nrm[q]! * fix * wu) / (wo + wu);
+      }
+    }
   };
 
   // Stages: the body blended from rest into the pose, then the pose held while the sheet settles.
@@ -199,7 +302,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
       }
     }
     for (let it = 0; it < opts.iterations; it++) {
-      for (const { a, b, rest, k } of all) {
+      for (const { a, b, rest, k } of bonds) {
         const wa = inv[a]!, wb = inv[b]!;
         if (wa + wb === 0) continue;
         const dx = p[b * 3]! - p[a * 3]!, dy = p[b * 3 + 1]! - p[a * 3 + 1]!, dz = p[b * 3 + 2]! - p[a * 3 + 2]!;
@@ -213,12 +316,16 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
         p[b * 3 + 2] = p[b * 3 + 2]! - dz * c * wb;
       }
       if (spec.seam) weld(p, spec.cols, spec.rows);
+      layer();
       pinAll();
-      if (it === opts.iterations - 1) collide();
+      if (it === opts.iterations - 1) collide(true, true);
       else if ((it + 1) % CONTACT_EVERY === 0) collide(false);
     }
   }
-  for (let k = 0; k < 3; k++) collide();
+  for (let k = 0; k < 3; k++) {
+    layer();
+    collide();
+  }
   return p;
 }
 

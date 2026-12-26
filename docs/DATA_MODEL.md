@@ -481,6 +481,13 @@ the way from one joint to another; a spot is a joint plus an offset.
       stagger: 0.03, bow: 0.01, angle?: 0 },                              // uneven pleats; angle: round the waist from the front
     // an end: { kind: 'strip', from: Spot, across: [x, y, z], width, widthEnd?, length, spacing, bend, bone? }
     // a loop: the same with `to: Spot` (sagging by its extra length)
+    // a skirt (Phase 13), hung from the fitted part's bottom edge round the hips to a level hem:
+    // { kind: 'skirt', bottom: Level, flare: 2.6, gathers?: { count: 20, depth: 0.018 },
+    //   seam: 180, wrap?: 0.35, edgeBorder?: true, spacing: 0.03, bend: 0.4 }
+    //   flare: the hem's girth over the top's; seam: where round the body the ends meet (degrees,
+    //   0 the front, 90 the figure's left); without `wrap` the cloth is a tube welded at the seam;
+    //   with it, the cloth goes round once and on by `wrap` metres, its outer end over its inner
+    //   one and at the seam, both ends free (it opens at the front when the legs part).
   ],
   look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45,
           buti?: { spacing: 0.06, size: 0.016, colour?: '#a3161c' } },  // small flowers over the cloth
@@ -490,11 +497,13 @@ the way from one joint to another; a spot is a joint plus an offset.
 The garments: `dhoti-kaccha` (Rama's orange cotton), `dhoti-silk` (Ravana's
 yellow silk with red buti), `sash-hips` (white, with gold buti), `uttariya`
 (over the left shoulder to the right hip), `kati-bandha` (a red girdle with
-loops on the thighs).
+loops on the thighs), `veshti` (a cream cotton wrap to the ankles with a
+gold border down its front edge), `lehenga` (a red silk skirt gathered at the
+waist, its hem 2.6 times the waist).
 
 A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);
 an unknown id is an error when the scene is built. In a project, a figure's
-garment is `{ id, garmentId, colours: { base, border } | null }`; version 7
+garment is `{ id, garmentId, colours: { base, border, motif } | null }` (motif: the woven flowers' colour, or null); version 7
 files open with no garments (the v7 → v8 step). Version 8 files have no
 heads among their limbs and no silver (the v8 → v9 step changes nothing).
 

@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Object3D, SkinnedMesh, Uint16BufferAttribute, Vector3, type MeshPhysicalMaterial } from 'three';
-import { GARMENT_MAP, type GarmentDef, type PleatsSpec, type StripSpec } from '../../data/garments/garments';
+import { GARMENT_MAP, type GarmentDef, type PleatsSpec, type SkirtSpec, type StripSpec } from '../../data/garments/garments';
 import type { GarmentInstance } from '../../types/figure';
 import type { JointHandle } from '../rigging/limbRig';
 import type { RigBinding } from '../rigging/rigBinding';
@@ -147,6 +147,7 @@ export class FigureGarments {
     const rootOf = this.restInRoot(fit);
     const sheets = def.hanging.map((h, k) => {
       const id = `garment:${g.id}:${k}`;
+      if (h.kind === 'skirt') return this.skirt(id, h, fit, rootOf, material, mesh);
       return h.kind === 'pleats' ? this.pleats(id, h, fit, rootOf, material, mesh) : this.strip(id, h, fit, rootOf, material, mesh);
     });
     const kept = mesh.userData.morphIndex as number[];
@@ -233,9 +234,24 @@ export class FigureGarments {
     return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, all, at, fitted), stamp: {} };
   }
 
+  /**
+   * A skirt: a tube of cloth hanging from the garment's bottom edge (round the hips) to a level hem,
+   * carried by the hips and pinned all round that edge.
+   */
+  private skirt(id: string, spec: SkirtSpec, fit: FittedBuild, at: { pos: Float32Array; nrm: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
+    const { anchor, origin, bone } = this.anchorOn('pelvis', id);
+    // The edge round the hips: the longest of the bottom edges (there is one, above the legs).
+    const loop = fit.hemLoops.reduce<number[]>((a, b) => (b.length > a.length ? b : a), []);
+    const ring = loop.map((v): P3 => [at.pos[v * 3]! - origin.x, at.pos[v * 3 + 1]! - origin.y, at.pos[v * 3 + 2]! - origin.z]);
+    const hemY = this.marks(spec.bottom.from)[1] + (this.marks(spec.bottom.to)[1] - this.marks(spec.bottom.from)[1]) * spec.bottom.t - origin.y;
+    const cloth = skirtSheet(spec, ring, hemY);
+    const sheet = this.sheetMesh(id, anchor, cloth, material);
+    return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, loop, at, fitted), stamp: {} };
+  }
+
   private sheetMesh(id: string, anchor: Object3D, cloth: { spec: ClothSpec; place: Float32Array }, material: MeshPhysicalMaterial): Mesh {
-    const geometry = thickSheet(cloth.spec.cols, cloth.spec.rows, cloth.place, cloth.spec.rest);
-    layOut(geometry, cloth.spec.cols, cloth.spec.rows, cloth.spec.rest);
+    const geometry = thickSheet(cloth.spec.cols, cloth.spec.rows, cloth.place, cloth.spec.rest, cloth.spec.seam);
+    layOut(geometry, cloth.spec.cols, cloth.spec.rows, cloth.spec.rest, cloth.spec.seam);
     const mesh = new Mesh(geometry, material);
     mesh.name = id;
     mesh.castShadow = true;
@@ -348,7 +364,7 @@ export class FigureGarments {
     for (const b of this.built.values())
       for (const s of b.sheets) {
         if (s.id !== id || s.stamp !== stamp) continue;
-        layOut(s.mesh.geometry, s.spec.cols, s.spec.rows, points);
+        layOut(s.mesh.geometry, s.spec.cols, s.spec.rows, points, s.spec.seam);
       }
   }
 
@@ -533,6 +549,105 @@ export function stripSheet(spec: StripSpec, from: P3, to: P3 | null): ClothSheet
   return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend }, pinned, place };
 }
 
+/** How far a wrapped cloth's outer layer lies outside the inner one (m). */
+const WRAP_LAYER = 0.006;
+
+/**
+ * A skirt's cloth, in the anchor's frame (metres from the joint, figure axes). `ring` is the edge it
+ * hangs from (the hips, as at rest). A tube starts at the seam, goes once round and ends where it
+ * began (the last column is the first again, welded in the solve). A wrapped cloth goes round once
+ * and on by `wrap`, its outer layer a little further out, and both ends hang free. Each column falls
+ * to the level hem; the girth grows by `flare` towards it, and gathers stand out in folds from the
+ * top, opening as the girth grows. Columns are spaced at the hem, so a full skirt is gathered in at
+ * the top. Every column is pinned at the top.
+ */
+export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): ClothSheet {
+  const m = ring.length;
+  // Round the body the same way (anticlockwise seen from above: from the front towards the figure's
+  // left), whichever way the edge was found.
+  let area = 0;
+  for (let k = 0; k < m; k++) {
+    const a = ring[k]!, b = ring[(k + 1) % m]!;
+    area += a[2] * b[0] - a[0] * b[2];
+  }
+  const round = area < 0 ? [...ring].reverse() : [...ring];
+  const cx = round.reduce((s, p) => s + p[0], 0) / m;
+  const cz = round.reduce((s, p) => s + p[2], 0) / m;
+  const along = [0];
+  for (let k = 0; k < m; k++) {
+    const a = round[k]!, b = round[(k + 1) % m]!;
+    along.push(along[k]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  }
+  const girth = along[m]!;
+  // The seam: the edge's point nearest the seam's direction round the body.
+  const seamDir = (spec.seam * Math.PI) / 180;
+  let start = 0;
+  let best = -Infinity;
+  for (let k = 0; k < m; k++) {
+    const d = Math.cos(Math.atan2(round[k]![0] - cx, round[k]![2] - cz) - seamDir);
+    if (d > best) {
+      best = d;
+      start = along[k]!;
+    }
+  }
+  const at = (s: number): P3 => {
+    const u = ((s % girth) + girth) % girth;
+    let k = 0;
+    while (k < m - 1 && along[k + 1]! < u) k++;
+    const a = round[k]!, b = round[(k + 1) % m]!;
+    const t = (u - along[k]!) / Math.max(1e-9, along[k + 1]! - along[k]!);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  };
+  const wrap = spec.wrap ?? 0;
+  // The cloth's length round: once, and on over itself if wrapped. A wrapped cloth starts under its
+  // outer end, so that end comes back over it and stops at the seam.
+  const length = girth + wrap;
+  const from = start - wrap;
+  const g = spec.gathers;
+  // Columns: one every `spacing` of cloth at the hem, at least four to a gathered fold, a whole number of folds.
+  let n = Math.max(16, Math.round((length * spec.flare) / spec.spacing));
+  if (g) n = Math.ceil(Math.max(n, g.count * 4) / g.count) * g.count;
+  const cols = n + 1;
+  const top = Array.from({ length: cols }, (_, c) => at(from + (length * c) / n));
+  // The outer layer: the columns past once round.
+  const outer = (c: number) => wrap > 0 && (length * c) / n > girth + 1e-6;
+  const drop = top.reduce((s, p) => s + (p[1] - hemY), 0) / cols;
+  const rows = Math.max(3, Math.round(drop / spec.spacing) + 1);
+  const rest = new Float32Array(cols * rows * 3);
+  const place = new Float32Array(cols * rows * 2);
+  const clear = wrap > 0 ? new Float32Array(cols * rows) : undefined;
+  for (let c = 0; c < cols; c++) {
+    const p = top[c]!;
+    const ox = p[0] - cx, oz = p[2] - cz;
+    const ol = Math.hypot(ox, oz) || 1;
+    const fold = g ? g.depth * (0.5 - 0.5 * Math.cos((2 * Math.PI * g.count * c) / n)) : 0;
+    const lift = outer(c) ? WRAP_LAYER : 0;
+    const fall = Math.max(0.05, p[1] - hemY);
+    for (let r = 0; r < rows; r++) {
+      const t = r / (rows - 1);
+      const grow = 1 + (spec.flare - 1) * Math.pow(t, 0.8);
+      const out = fold * (1 + t) + lift;
+      const i = r * cols + c;
+      rest[i * 3] = cx + ox * grow + (ox / ol) * out;
+      rest[i * 3 + 1] = p[1] - t * fall;
+      rest[i * 3 + 2] = cz + oz * grow + (oz / ol) * out;
+      place[i * 2] = (1 - t) * fall;
+      // Distance from the cloth's ends, for the border down its edge; far from any edge without one.
+      place[i * 2 + 1] = spec.edgeBorder ? (Math.min(c, n - c) * length * grow) / n : 10;
+      if (clear && lift) clear[i] = WRAP_LAYER;
+    }
+  }
+  const pins = Array.from({ length: cols }, (_, c) => c);
+  const pinned = new Float32Array(cols * 3);
+  pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
+  if (!wrap) return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, seam: true }, pinned, place };
+  // Each point of the outer layer lies over the point once round before it.
+  const round1 = Math.round((n * girth) / length);
+  const pairs: number[] = [];
+  for (let c = round1 + 1; c < cols; c++) for (let r = 0; r < rows; r++) pairs.push(r * cols + c, r * cols + c - round1);
+  return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, clear, over: { pairs: Int32Array.from(pairs), gap: WRAP_LAYER } }, pinned, place };
+}
+
 /** Hanging cloth's thickness (m): its two faces this far apart, joined round the edge. */
 const SHEET_THICKNESS = 0.0025;
 
@@ -541,7 +656,7 @@ const SHEET_THICKNESS = 0.0025;
  * back, facing the other way) and a strip joining them round the edge, so an
  * edge seen up close or edge-on is not paper-thin. Positions by `layOut`.
  */
-function thickSheet(cols: number, rows: number, place: Float32Array, rest: Float32Array): BufferGeometry {
+function thickSheet(cols: number, rows: number, place: Float32Array, rest: Float32Array, seam = false): BufferGeometry {
   const n = cols * rows;
   const g = new BufferGeometry();
   const restBoth = new Float32Array(n * 6);
@@ -558,21 +673,30 @@ function thickSheet(cols: number, rows: number, place: Float32Array, rest: Float
   const index = [...front];
   for (let t = 0; t < front.length; t += 3) index.push(front[t]! + n, front[t + 2]! + n, front[t + 1]! + n);
   // Round the edge, one way round (so each joining quad faces out): top row, right side, bottom row, left side.
-  const loop: number[] = [];
-  for (let c = 0; c < cols; c++) loop.push(c);
-  for (let r = 1; r < rows; r++) loop.push(r * cols + cols - 1);
-  for (let c = cols - 2; c >= 0; c--) loop.push((rows - 1) * cols + c);
-  for (let r = rows - 2; r > 0; r--) loop.push(r * cols);
-  for (let k = 0; k < loop.length; k++) {
-    const a = loop[k]!, b = loop[(k + 1) % loop.length]!;
-    index.push(a, b, b + n, a, b + n, a + n);
+  // A tube has no sides: only its top and its hem are joined.
+  const edges: { loop: number[]; closed: boolean }[] = [];
+  if (seam) {
+    edges.push({ loop: Array.from({ length: cols }, (_, c) => c), closed: false });
+    edges.push({ loop: Array.from({ length: cols }, (_, k) => (rows - 1) * cols + cols - 1 - k), closed: false });
+  } else {
+    const loop: number[] = [];
+    for (let c = 0; c < cols; c++) loop.push(c);
+    for (let r = 1; r < rows; r++) loop.push(r * cols + cols - 1);
+    for (let c = cols - 2; c >= 0; c--) loop.push((rows - 1) * cols + c);
+    for (let r = rows - 2; r > 0; r--) loop.push(r * cols);
+    edges.push({ loop, closed: true });
   }
+  for (const { loop, closed } of edges)
+    for (let k = 0; k < loop.length - (closed ? 0 : 1); k++) {
+      const a = loop[k]!, b = loop[(k + 1) % loop.length]!;
+      index.push(a, b, b + n, a, b + n, a + n);
+    }
   g.setIndex(index);
   return g;
 }
 
 /** Puts a thick sheet where its cloth `points` (cols × rows) are: each face half the thickness off them. */
-function layOut(g: BufferGeometry, cols: number, rows: number, points: ArrayLike<number>): void {
+function layOut(g: BufferGeometry, cols: number, rows: number, points: ArrayLike<number>, seam = false): void {
   const n = cols * rows;
   const nrm = new Float32Array(n * 3);
   const tri = gridIndex(cols, rows);
@@ -587,6 +711,12 @@ function layOut(g: BufferGeometry, cols: number, rows: number, points: ArrayLike
       nrm[v * 3 + 2] = nrm[v * 3 + 2]! + fz;
     }
   }
+  // A tube's seam: its first and last columns are one point, with one normal.
+  const seamRows = seam ? rows : 0;
+  for (let r = 0; r < seamRows; r++) {
+    const a = r * cols, b = r * cols + cols - 1;
+    for (let k = 0; k < 3; k++) nrm[a * 3 + k] = nrm[b * 3 + k] = nrm[a * 3 + k]! + nrm[b * 3 + k]!;
+  }
   const attr = g.getAttribute('position') as BufferAttribute;
   const out = attr.array as Float32Array;
   const half = SHEET_THICKNESS / 2;
@@ -600,6 +730,20 @@ function layOut(g: BufferGeometry, cols: number, rows: number, points: ArrayLike
   }
   attr.needsUpdate = true;
   g.computeVertexNormals();
+  if (seamRows) {
+    const normals = g.getAttribute('normal') as BufferAttribute;
+    const na = normals.array as Float32Array;
+    for (const face of [0, n])
+      for (let r = 0; r < seamRows; r++) {
+        const a = (face + r * cols) * 3, b = (face + r * cols + cols - 1) * 3;
+        const x = na[a]! + na[b]!, y = na[a + 1]! + na[b + 1]!, z = na[a + 2]! + na[b + 2]!;
+        const l = Math.hypot(x, y, z) || 1;
+        na[a] = na[b] = x / l;
+        na[a + 1] = na[b + 1] = y / l;
+        na[a + 2] = na[b + 2] = z / l;
+      }
+    normals.needsUpdate = true;
+  }
   g.computeBoundingSphere();
 }
 
