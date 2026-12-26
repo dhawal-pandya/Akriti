@@ -138,6 +138,25 @@ test.describe('Phase 11 — character kit', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Apasmara: the Nataraja group opens with him as a fourth figure, a dwarf under the foot; no fifth can be added; the Dwarf body type', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('./?e2e&scene=deity.nataraja-group');
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(4);
+    await libraryTab(page, 'scene');
+    await expect(page.getByTestId('figure-row-3')).toContainText('Apasmara');
+    // Over the studio's three: kept whole, nothing more added.
+    await expect(page.getByTestId('add-figure')).toBeDisabled();
+    // He is the dwarf, lying low under the dancer's raised body.
+    await page.getByTestId('figure-select-3').click();
+    await bodySection(page, 'type');
+    await expect(page.getByTestId('body-type-dwarf')).toHaveAttribute('aria-pressed', 'true');
+    const y = (id: string) => page.evaluate((j) => window.__akritiE2E!.jointWorld(j)?.[1] ?? NaN, id);
+    await expect.poll(() => y('head')).toBeLessThan(0.4);
+    expect(errors).toEqual([]);
+  });
+
   test('jewellery and weapons: armlets on both arms, one in silver; the drawn Kodanda in a hand; the quiver on the back', async ({ page }) => {
     const errors = await open(page);
     await addAsset(page, 'keyura');

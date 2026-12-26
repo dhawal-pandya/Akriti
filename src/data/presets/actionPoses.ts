@@ -94,6 +94,11 @@ export interface ActionSpec {
   second?: SecondHand[];
   /** What must touch (planted feet, a knee on the floor). */
   contacts?: Contact[];
+  /**
+   * Solved on this body type (`bodyTypes.ts`) rather than the stock build: a
+   * lying dwarf's reach and the height of his hips differ from a man's.
+   */
+  type?: string;
 }
 
 const flat = (...sides: Side[]): Contact[] => sides.map((side) => ({ kind: 'foot-flat', side }));
@@ -1018,27 +1023,35 @@ export const ACTION_SPECS: ActionSpec[] = [
     id: 'deity.apasmara',
     category: 'deity',
     name: 'Apasmara (lying under the dancer)',
-    description: 'Lying face down, propped on the forearms, the head raised and turned up — for the dwarf of forgetfulness under Nataraja’s right foot. Lay the figure down: turn it face down in the scene.',
-    note: 'After the dwarf Apasmara (Muyalaka) under the right foot of Chola Nataraja bronzes. An approximation for reference.',
+    description: 'Lying face down, propped on the forearms, the head raised and turned to look up: the dwarf of forgetfulness under Nataraja’s right foot. Turn the figure so his head lies on the dancer’s right.',
+    note: 'After the dwarf Apasmara (Muyalaka) under the right foot of Chola Nataraja bronzes: “the Apasmārapurusha … lying with his head turned to the right of Natarāja” (Amsumadbhedagama, in Gopinatha Rao, vol. 2, p. 225). An approximation for reference.',
     holds: [],
     grip: 'none',
     emptyHands: 'relaxed',
+    type: 'dwarf',
+    // The whole body pitched forward onto the floor (head towards the figure's front): he lies on his belly, the neck lifting the head.
     body: {
-      spine1: r({ x: -12 }),
-      spine2: r({ x: -10 }),
-      spine3: r({ x: -8 }),
-      neck: r({ x: -30, y: 20 }),
-      head: r({ x: -25, y: 15 }),
-      'thigh.L': r({ x: -6, z: 6 }),
-      'thigh.R': r({ x: -6, z: 6 }),
-      'shin.L': r({ x: 20 }),
-      'shin.R': r({ x: 35 }),
-      'foot.L': r({ x: 30 }),
+      pelvis: r({ x: 88 }),
+      spine1: r({ x: 2 }),
+      spine2: r({ x: 0 }),
+      spine3: r({ x: -2 }),
+      neck: r({ x: -36, y: 30 }),
+      head: r({ x: -32, y: 26, z: -8 }),
+      'thigh.L': r({ x: 20, z: 7 }),
+      'thigh.R': r({ x: 21, z: 5 }),
+      'shin.L': r({ x: 24 }),
+      'shin.R': r({ x: 44 }),
+      'foot.L': r({ x: 34 }),
       'foot.R': r({ x: 30 }),
     },
+    // On his belly, the arms reaching down and forward, the forearms on the floor ahead of the shoulders.
     arms: [
-      { side: 'R', toward: [-0.35, 0.1, 0.9], reach: 0.6, palm: [0, 0, 1] },
-      { side: 'L', toward: [0.35, 0.1, 0.9], reach: 0.6, palm: [0, 0, 1] },
+      { side: 'R', toward: [0.04, -0.7, 0.7], reach: 0.78, elbow: [-0.5, -1, -0.4], palm: [0, -1, 0] },
+      { side: 'L', toward: [-0.04, -0.7, 0.7], reach: 0.78, elbow: [0.5, -1, -0.4], palm: [0, -1, 0] },
+    ],
+    contacts: [
+      { kind: 'forearm-down', side: 'L' },
+      { kind: 'forearm-down', side: 'R' },
     ],
   },
 ];

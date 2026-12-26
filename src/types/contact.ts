@@ -19,5 +19,7 @@ export type Contact =
   /** A foot stands flat: heel, toes and both edges level. */
   | { kind: 'foot-flat'; side: Side }
   /** A knee rests on the floor. */
-  | { kind: 'knee-down'; side: Side };
+  | { kind: 'knee-down'; side: Side }
+  /** A forearm rests on the floor, at the elbow or the wrist (lying propped on the arms). */
+  | { kind: 'forearm-down'; side: Side };
 

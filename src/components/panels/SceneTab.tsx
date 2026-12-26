@@ -157,7 +157,7 @@ function FigureOutline() {
     <section className="space-y-2" aria-label="Figures in the scene">
       <div className="flex items-center justify-between gap-2">
         <h3 className={HEADING}>
-          Figures <span className="normal-case tracking-normal">({figures.length} of {limit})</span>
+          Figures <span className="normal-case tracking-normal">({figures.length > limit ? figures.length : `${figures.length} of ${limit}`})</span>
         </h3>
         {figures.length > 1 && (
           <button type="button" className={SMALL_BUTTON} data-testid="select-all-figures" onClick={selectAllFigures}>

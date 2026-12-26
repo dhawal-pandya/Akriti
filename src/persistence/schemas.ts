@@ -15,8 +15,11 @@ import { ITEM_METALS } from '../types/figure';
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
 export const PROJECT_VERSION = 9;
-/** Figures in one project file (Phase 6: three on a laptop; files are checked against this). */
-export const MAX_FIGURES_IN_FILE = 3;
+/**
+ * Figures in one project file. The studio adds up to three on a laptop (Phase 6), but a gallery
+ * piece may hold more (Nataraja with Shivakami, a devotee and Apasmara), and opens whole.
+ */
+export const MAX_FIGURES_IN_FILE = 5;
 export const POSE_VERSION = 3;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written
@@ -305,6 +308,7 @@ export const contactSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('tips'), side, a: digit, b: digit }),
   z.strictObject({ kind: z.literal('foot-flat'), side }),
   z.strictObject({ kind: z.literal('knee-down'), side }),
+  z.strictObject({ kind: z.literal('forearm-down'), side }),
 ]);
 
 export const poseDocumentSchema = z.strictObject({

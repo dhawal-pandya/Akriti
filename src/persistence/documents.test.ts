@@ -71,7 +71,7 @@ describe('project documents', () => {
     expect(r.message).toMatch(/missing-model/);
   });
 
-  it('accept up to three figures (Phase 6) and reject a fourth, duplicate figure ids and shared item ids', () => {
+  it('accept up to five figures (a gallery piece) and reject a sixth, duplicate figure ids and shared item ids', () => {
     const second = (id: string) => {
       const f = structuredClone(project().figures[0]!);
       f.id = id;
@@ -83,9 +83,12 @@ describe('project documents', () => {
     doc.figures.push(second('b'), second('c'));
     expect(parseProjectDocument(doc).figures.map((f) => f.id)).toEqual([doc.figures[0]!.id, 'b', 'c']);
 
-    const four = structuredClone(doc);
-    four.figures.push(second('d'));
-    expect(kindOf(() => parseProjectDocument(four)).message).toMatch(/up to 3 figures/);
+    const five = structuredClone(doc);
+    five.figures.push(second('d'), second('e'));
+    expect(parseProjectDocument(five).figures).toHaveLength(5);
+    const six = structuredClone(five);
+    six.figures.push(second('f'));
+    expect(kindOf(() => parseProjectDocument(six)).message).toMatch(/up to 5 figures/);
 
     const dupFigure = structuredClone(doc);
     dupFigure.figures[2]!.id = 'b';

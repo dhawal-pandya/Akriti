@@ -73,25 +73,29 @@ dance.
 | Hair | The *jatamakuta*, locks spread to the sides; the crescent on the left | ✅ The *jata* hairstyle, the locks moved by the scene's breeze; the crescent moon on the left |
 | Ring of fire | The *prabha*; on the bronze the head and the standing foot are on its centre line | ✅ The prabha ring, the figure placed so the head and the standing foot are on its centre line |
 | Material | Cast in bronze | ✅ The solo piece takes the bronze finish: figure, hair, damaru, flame and ring as one casting |
-| Apasmara | Under the right foot, "his head on the right side and his legs on the left side of Siva", playing with a snake | ⏸ Planned for Phase 11: see below |
+| Apasmara | Under the right foot, "his head on the right side and his legs on the left side of Siva", playing with a snake | ✅ A dwarf face down under the right foot, his head on Nataraja's right, looking up; the snake waits for the serpents (Phase 16): see below |
 
 ### Apasmara
 
-Planned for Phase 11, with the character kit, and his snake with the
-serpents (Phase 16). What he needs:
+Built in Phase 11; his snake comes with the serpents (Phase 16).
 
-- **A dwarf's build:** short, thick limbs, a large head and a round belly,
-  from the body sculpts. The same build serves the *ganas* and Vamana.
-- **His pose:** lying face down under the standing foot, his head on
-  Nataraja's right and his legs on the left, as the *Amsumadbhedagama*
-  says; on the bronzes his head turns up and he plays with a snake.
-- **Contact:** the standing foot on his back, settled the way figures'
-  contacts are kept now.
-- **The pieces:** both Nataraja pieces gain him and are republished. The
-  solo piece gets a gallery-only scene with him, so the solo starter scene
-  stays a single figure (phones list only single-figure starter scenes;
-  *Open in studio* opens any scene whole). The group piece goes to four
-  figures, past the studio's three, so its *Open in studio* is checked then.
+- **A dwarf's build:** the *Dwarf* body type (Body → Type): legs and arms
+  about three quarters of a man's, a head a quarter larger, a short thick
+  neck and a round belly. The same build serves the *ganas* and Vamana. The
+  leg and arm length sliders now go down to 0.7×.
+- **His pose:** `deity.apasmara`, solved on the dwarf's build: lying on his
+  belly, the forearms on the floor ahead of the shoulders (a new
+  `forearm-down` contact keeps them there on any body), the neck lifting the
+  head, which turns to look up and out.
+- **Placing:** turned −90°, so his head lies on Nataraja's right and his legs
+  on the left, at 0.72× scale. The standing foot, which turns out along his
+  spine as on the Cleveland bronze, rests on his mid-back; Nataraja and the
+  ring stand 20 cm higher for it, and a sole-to-back link settles the foot
+  (0 mm in the scene tests).
+- **The pieces:** both Nataraja pieces have him and are republished. The solo
+  piece's scene has been gallery-only since Phase 8, so it simply gains him.
+  The group piece now has four figures: project files hold up to five (the
+  studio still adds up to three), so *Open in studio* opens it whole.
 
 ## Shivakami
 

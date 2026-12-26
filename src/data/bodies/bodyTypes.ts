@@ -74,6 +74,14 @@ export const BODY_TYPES: readonly BodyType[] = [
     description: 'Young and slight: shorter, a larger head',
     common: { height: 0.92, headSize: 1.07, weight: -0.2, muscleArms: -0.4, muscleTorso: -0.5, muscleLegs: -0.3, shoulderWidth: 0.92, handSize: 0.94, chest: -0.3 },
   },
+  {
+    id: 'dwarf',
+    name: 'Dwarf',
+    description: 'Short, thick limbs, a large head and a round belly: the ganas, Vamana, Apasmara',
+    // The bronzes' ganas and Apasmara: a squat body, legs and arms about three quarters of a man's, a pot belly, a heavy neck.
+    common: { height: 0.9, legLength: 0.7, armLength: 0.74, headSize: 1.25, neckLength: 0.78, neckThickness: 0.7, shoulderWidth: 0.96, handSize: 0.92, footSize: 0.92, weight: 0.6, belly: 0.75, waist: 0.9, chest: 0.3, muscleTorso: -0.5, muscleArms: 0.3, muscleLegs: 0.4 },
+    feminine: { hipWidth: 1.06, bust: -0.2 },
+  },
 ];
 
 export const BODY_TYPE_MAP = new Map(BODY_TYPES.map((t) => [t.id, t]));

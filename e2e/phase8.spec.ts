@@ -62,7 +62,8 @@ test('Open in studio gives an editable copy as a new project', async ({ page }) 
   await page.goto('./gallery/nataraja-with-shivakami/');
   await page.getByTestId('open-in-studio').click();
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
-  await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(3);
+  // Nataraja, Shivakami, the devotee and Apasmara: more than the studio adds, opened whole.
+  await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(4);
   await expect(page.getByTestId('top-bar')).toHaveAttribute('data-project-name', 'Nataraja with Shivakami and a devotee');
   // The address is cleaned up, so a refresh reopens the project, not a second copy.
   expect(page.url()).not.toContain('scene=');

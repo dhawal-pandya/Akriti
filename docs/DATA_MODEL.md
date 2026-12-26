@@ -82,19 +82,26 @@ are unaffected. It is absent when 1. When figures are selected together, a move
 or turn of the edited figure carries the others rigidly; a size change applies
 to each figure in place.
 
-## Additional arms (`figure.limbs`)
+## Additional arms and heads (`figure.limbs`)
 
 ```ts
 interface LimbInstance {
-  id: string; template: 'arm'; side: 'L' | 'R';
+  id: string; template: 'arm' | 'head'; side: 'L' | 'R';
   attach: { parentJoint: 'spine3' | 'spine2' | 'spine1';
-            offset: [out, up, forward];        // metres, from the natural shoulder
-            rotation: [twist, swing, raise];   // degrees, upper-arm axes (ADR 0005 table)
-            scale: number };                   // arm length/proportion, 0.25–3
+            offset: [out, up, forward];        // metres, from the natural shoulder (a head: from the base of the neck)
+            rotation: [twist, swing, raise];   // degrees, upper-arm axes (ADR 0005 table); a head: [nod, turn out, tilt out]
+            scale: number };                   // arm length/proportion, 0.25–3; a head's size
   visible: boolean;
-  pose: Pose;   // only this side's arm-chain ids: upperArm.L … pinky3.L
+  pose: Pose;   // an arm: only this side's arm-chain ids, upperArm.L … pinky3.L; a head: `neck` and `head`
 }
 ```
+
+**Heads** (Roadmap 2, Phase 11, [ADR 0019](decisions/0019-extra-heads-fits-and-facial-hair.md)):
+an extra head is the body's own head and neck, cut from the mesh, on a neck
+of its own grown from the shoulders. It takes the figure's face expression
+and colours. Items on it are attachments with its `limbId` and the joint
+`head` or `neck`; *Dress like the first* copies the base head's and neck's
+items to every extra head. Limits: 24 extra arms, 12 extra heads.
 
 Attach values are side-symmetric, like pose values. Mirroring flips `side`
 and re-keys `pose` L↔R; nothing else changes. Pose values on an extra arm mean
@@ -112,7 +119,8 @@ interface Attachment {
   target: { jointId: string; limbId?: string };    // a base joint, or a joint of an extra arm
   transform: { position: Vec3 /* m */; rotation: Vec3 /* °, XYZ */; scale: number };
   visible: boolean;
-  hair?: HairParams;                               // hair items only (Phase 5.8)
+  hair?: HairParams;                               // hair and facial hair items only (Phase 5.8, 11)
+  metal?: 'gold' | 'silver';                       // jewellery only (Phase 11); missing = gold
 }
 
 interface HairParams {                             // every field optional: missing = the style's default
@@ -138,8 +146,8 @@ joint, origin at the joint, turned by the mount on extra arms
 On read, every reference must resolve:
 
 - ids are unique;
-- `limbId` names an arm in the same figure;
-- `jointId` belongs to that arm's side.
+- `limbId` names an extra limb in the same figure;
+- `jointId` belongs to that arm's side (an arm), or is `head` or `neck` (a head).
 
 Unknown `assetId`s are kept and drawn as placeholders.
 
@@ -167,7 +175,7 @@ Ids are unique across attachments *and* scene objects, so an item keeps its id
 ```ts
 interface AssetDef {
   id: string; name: string;
-  category: 'hair' | 'headwear' | 'ornament' | 'weapon' | 'handheld';
+  category: 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld';
   source: 'procedural:<builder>';
   mounts: ('head' | 'chest' | 'hand')[];          // chest = spine3
   defaults: { [mount]: transform (left side) };
@@ -176,9 +184,14 @@ interface AssetDef {
   points?: { [name]: { at: Vec3; radius?: number } };  // named points (Phase 6.5): tip, face, nock;
                                                    // every striking weapon has `strike`
   tags?: string[];                                  // search words: Sanskrit names, deities
+  slot?: string;                                    // one item per head in this slot (Phase 11): 'forehead', 'fangs', 'chest-paint'
   licence: string; description: string;
 }
 ```
+
+Hair, facial hair and marks are chosen in Body (Hair, Face, Skin), not
+Items. One head of hair and one beard or moustache per head; items sharing a
+`slot` replace each other on the same head (a forehead mark, the chest paint).
 
 **Hand placement is per body.** `HAND_POINTS[body]` holds three points in the
 left hand's frame:
@@ -198,6 +211,9 @@ generated data:
 |------|------|--------------|
 | `garlandFits.data.ts` | closed paths of each garland draped on the body (spine3 frame) | `fits.generate.test.ts` |
 | `skullFits.data.ts` | skin distance from a head centre on a 5° grid of directions (head frame) | `fits.generate.test.ts` |
+| `ringFits.data.ts` | rings round the upper arm, wrist, ankle, waist and neck (a centre, an axis and the skin distance every 5° round it), and the ear lobes (Phase 11, jewellery; each joint's frame) | `fits.generate.test.ts` |
+| `faceFits.data.ts` | the lower face (Phase 11): skin distance from a centre at mouth height on a 3° elevation/azimuth grid, and the mid-profile's landmarks (glabella, nasion, nose base, lips, chin) as elevations (head frame) | `fits.generate.test.ts` |
+| `torsoFits.data.ts` | the torso (Phase 11): skin distance from a vertical axis through the chest, every 5° round it, in rows 12 mm apart from the waist to the neck (spine3 frame) | `fits.generate.test.ts` |
 | `hairFalls.data.ts` | long-hair strands draped from the scalp over the back (head frame) | `fits.generate.test.ts` |
 
 **Measured fits** (Phase 5.3, `measuredFits.ts`) are the same data measured
@@ -208,7 +224,8 @@ base body. They are runtime only: a project stores the body, never its fits.
 
 **Contacts** (Phase 5.3, `types/contact.ts`): presets and mudras may declare
 what must touch: `palms`, `palm-on`, `sole-on`, `tips`, `foot-flat`,
-`knee-down`. They are data on the preset, not on the project; the project
+`knee-down`, `forearm-down` (Phase 11: lying propped on the arms). They are
+data on the preset, not on the project; the project
 stores the solved joint angles, so it reopens identically. Pose files (v3)
 carry the contacts measured on their source body.
 
@@ -250,14 +267,14 @@ project and restored exactly on open. An orthographic view (Phase 6) stores
 stands at least 9 m from the target so nothing is cut by the near plane.
 Switching projection keeps the visible extent at the orbit target.
 
-## Project document (`akriti.project`, version 8)
+## Project document (`akriti.project`, version 9)
 
 ```jsonc
 {
-  "format": "akriti.project", "version": 7,
+  "format": "akriti.project", "version": 9,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
-  "figures": [{                          // 1–3 figures (Phase 6), in display order
+  "figures": [{                          // 1–5 figures (the studio adds up to 3), in display order
     "id": "uuid", "name": "Figure 1", "bodyModelId": "ubc-male",
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
@@ -310,7 +327,9 @@ shadow floor). `transform.scale` and the camera's `projection` are optional.
 
 **Figures** (Phase 6, [ADR 0014](decisions/0014-multi-figure-composition.md)):
 a composition holds up to three figures on a laptop or desktop and one on a
-phone (files hold up to three; a phone opens them whole and only stops adding).
+phone. Files hold up to five, for gallery pieces with more figures (Nataraja
+with Shivakami, a devotee and Apasmara, Roadmap 2 Phase 11); any device opens
+a file whole and only stops adding.
 At run time the figure being edited lives in the figure store and the others
 are plain `FigureData` records in the composition store; which figure is being
 edited is not saved (a project opens on its first figure).
@@ -475,7 +494,8 @@ loops on the thighs).
 A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);
 an unknown id is an error when the scene is built. In a project, a figure's
 garment is `{ id, garmentId, colours: { base, border } | null }`; version 7
-files open with no garments (the v7 → v8 step).
+files open with no garments (the v7 → v8 step). Version 8 files have no
+heads among their limbs and no silver (the v8 → v9 step changes nothing).
 
 ## Pose preset (bundled data)
 
@@ -504,7 +524,8 @@ interface ActionSpec {
   hastas?: { L?: string; R?: string };   // a hasta (hastas.ts id) for an empty hand, e.g. Katakamukha (Phase 9.5)
   anchors?: { reach: LinkReach; goal: LinkGoal; gap? }[];   // within the figure: a nock at the cheek
   second?: { side; on: { side; at: Vec3 }; elbow? }[];      // a second hand on the other hand's item
-  contacts?: Contact[];                                      // planted feet, knees down, palms together
+  contacts?: Contact[];                                      // planted feet, knees down, palms together, forearms down
+  type?: string;                                             // solved on this body type (Apasmara on the dwarf, Phase 11)
 }
 ```
 

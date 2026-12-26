@@ -10,10 +10,11 @@
 import { writeFileSync } from 'node:fs';
 import { Group } from 'three';
 import { describe, expect, it } from 'vitest';
-import { SCENE_TEMPLATES, type SceneTemplate } from '../../data/scenes/sceneTemplates';
+import { PRESET_SCENES, SCENE_TEMPLATES, type SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { fitCollisionModel, placeCapsules, segmentClosest, type Capsule, type CollisionModel } from '../../engine/posing/bodyCollision';
 import { LINK_TOLERANCE, linkError, measureGoal, solveLink } from '../../engine/posing/figureLinks';
-import { projectDocumentSchema, type ProjectDocument } from '../../persistence/schemas';
+import { MAX_FIGURES_IN_FILE, projectDocumentSchema, type ProjectDocument } from '../../persistence/schemas';
+import { MAX_FIGURES } from '../../store/compositionStore';
 import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
 import { POSE_PRESET_MAP } from '../../data/presets/poses';
 import { plainPose } from '../posing/poseOps';
@@ -30,11 +31,11 @@ type FigureDoc = ProjectDocument['figures'][0];
 const FIGURE_OVERLAP_MAX = 0.06;
 
 describe('starter scenes', () => {
-  it('have unique ids, poses that exist, and two to three figures at most', () => {
+  it('have unique ids, poses that exist, three figures at most (a gallery piece up to a file’s five)', () => {
     expect(new Set(SCENE_TEMPLATES.map((t) => t.id)).size).toBe(SCENE_TEMPLATES.length);
     for (const t of SCENE_TEMPLATES) {
       expect(t.figures.length, t.id).toBeGreaterThan(0);
-      expect(t.figures.length, t.id).toBeLessThanOrEqual(3);
+      expect(t.figures.length, t.id).toBeLessThanOrEqual(t.gallery ? MAX_FIGURES_IN_FILE : MAX_FIGURES);
       for (const f of t.figures) expect(POSE_PRESET_MAP.has(f.pose), `${t.id}: ${f.pose}`).toBe(true);
       for (const l of t.links ?? []) {
         expect(t.figures[l.from], t.id).toBeDefined();
@@ -88,7 +89,7 @@ describe('starter scenes', () => {
     const phone = scenesFor(1, SCENE_TEMPLATES);
     expect(phone.length).toBeGreaterThanOrEqual(5);
     expect(phone.every((t) => t.figures.length === 1)).toBe(true);
-    expect(scenesFor(3, SCENE_TEMPLATES)).toHaveLength(SCENE_TEMPLATES.length);
+    expect(scenesFor(MAX_FIGURES, PRESET_SCENES)).toHaveLength(PRESET_SCENES.length);
   });
 
   describe('contacts between figures are made on the real meshes', () => {

@@ -41,6 +41,7 @@ export const CONTACT_TOLERANCE: Record<Contact['kind'], number> = {
   tips: 0.008,
   'foot-flat': 0.015,
   'knee-down': 0.015,
+  'forearm-down': 0.015,
 };
 
 /** Joints (and axes) a contact may adjust to re-establish itself. */
@@ -69,6 +70,12 @@ function movable(c: Contact): { id: string; axes: Axis[] }[] {
         { id: `shin.${c.side}`, axes: ['x'] },
         { id: `foot.${c.side}`, axes: ['x'] },
         { id: `toes.${c.side}`, axes: ['x'] },
+      ];
+    case 'forearm-down':
+      // The arm swings and lowers at the shoulder and bends at the elbow; the hand keeps its angle.
+      return [
+        { id: `upperArm.${c.side}`, axes: ['y', 'z'] },
+        { id: `forearm.${c.side}`, axes: ['y'] },
       ];
   }
 }
@@ -116,6 +123,9 @@ export function contactError(probe: BodyProbe, c: Contact, cache?: Map<string, V
     case 'knee-down':
       // Kneeling: the lowest skin is a knee, a shin or the toes; only the legs are scanned (fast).
       return Math.max(0, kneeHeight(probe, c.side) - probe.minY(legSkin(probe)));
+    case 'forearm-down':
+      // Lying on the arms: the forearm is as low as the lowest skin (a sampled scan of the whole body).
+      return Math.max(0, probe.minY(probe.forearmIndices(c.side)) - probe.lowestApprox());
   }
 }
 
@@ -143,8 +153,8 @@ function groups(contacts: readonly Contact[]): Contact[][] {
   const out: { contacts: Contact[]; joints: Set<string> }[] = [];
   for (const c of contacts) {
     const ids = new Set(movable(c).map((m) => m.id));
-    // Knees are measured against the body's lowest point, which another leg may set: solve them together.
-    if (c.kind === 'knee-down') ids.add('(floor)');
+    // Knees and elbows are measured against the body's lowest point, which another limb may set: solve them together.
+    if (c.kind === 'knee-down' || c.kind === 'forearm-down') ids.add('(floor)');
     const hit = out.filter((g) => [...ids].some((id) => g.joints.has(id)));
     const merged = { contacts: [c], joints: ids };
     for (const g of hit) {
@@ -256,7 +266,7 @@ export function candidateContacts(): Contact[] {
     for (const on of [[`thigh.${s}`], [`shin.${s}`], [`thigh.${o}`], [`shin.${o}`], ['pelvis', 'spine1'], ['spine2', 'spine3'], ['head', 'neck']]) out.push({ kind: 'palm-on', side: s, on });
     for (const d of DIGITS_TO_THUMB) out.push({ kind: 'tips', side: s, a: 'thumb', b: d });
     for (const on of [[`thigh.${o}`], [`shin.${o}`]]) out.push({ kind: 'sole-on', side: s, on });
-    out.push({ kind: 'foot-flat', side: s }, { kind: 'knee-down', side: s });
+    out.push({ kind: 'foot-flat', side: s }, { kind: 'knee-down', side: s }, { kind: 'forearm-down', side: s });
   }
   return out;
 }

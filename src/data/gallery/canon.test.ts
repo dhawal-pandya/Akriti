@@ -64,6 +64,36 @@ describe('Nataraja (Amsumadbhedagama, as given by Gopinatha Rao, vol. 2, pp. 224
   }
 });
 
+describe('Apasmara (Amsumadbhedagama, as given by Gopinatha Rao, vol. 2, p. 225; Cleveland 1930.331)', () => {
+  it('both pieces: a dwarf face down under the standing right foot, his head on Nataraja’s right; Nataraja stands on him', async () => {
+    for (const id of ['single.nataraja', 'deity.nataraja-group']) {
+      const t = scene(id);
+      const shiva = t.figures.findIndex((f) => f.name === 'Nataraja');
+      const dwarf = t.figures.findIndex((f) => f.name === 'Apasmara');
+      const a = t.figures[dwarf]!;
+      expect(a.type, id).toBe('dwarf');
+      expect(a.pose, id).toBe('deity.apasmara');
+      // “… the Apasmārapurusha … lying with his head turned to the right of Natarāja”: the figures face +Z,
+      // so Nataraja’s right is −X; turned −90, the dwarf’s head (his figure’s front, +Z) points that way.
+      expect(a.turn, id).toBe(-90);
+      // The standing foot on his back, and Nataraja raised off the floor by it (the link settles the foot).
+      expect(t.links, id).toContainEqual({ from: shiva, reach: { kind: 'sole', side: 'R' }, to: dwarf, goal: { kind: 'skin', joint: 'spine2', dir: [0, 0, -1] } });
+      expect(t.figures[shiva]!.at![1], id).toBeGreaterThan(0.1);
+    }
+    // Face down, propped on the forearms, the head raised: measured on the dwarf's build.
+    const { buildShapedLab } = await import('../../test/rigLab');
+    const { BODY_TYPE_MAP, bodyTypeValues } = await import('../bodies/bodyTypes');
+    const lab = (await buildShapedLab('ubc-male')).reshape(bodyTypeValues(BODY_TYPE_MAP.get('dwarf')!, 'masculine'));
+    const d = ACTION_POSE_DATA['deity.apasmara']!['ubc-male']!;
+    lab.set(d.joints, d.hips);
+    // Lying along his front (+Z): head forward, feet behind, the chest low and facing the floor.
+    expect(lab.pos('head').z - lab.pos('foot.L').z, 'lying at full length').toBeGreaterThan(0.8);
+    expect(lab.pos('spine2').y, 'the body low on the floor').toBeLessThan(0.25);
+    expect(lab.pos('head').y - lab.pos('spine2').y, 'the head raised').toBeGreaterThan(0.04);
+    expect(Math.abs(lab.lowest()), 'on the floor').toBeLessThan(0.005);
+  });
+});
+
 describe('Shivakami (Sritatva-nidhi, as given by Gopinatha Rao, vol. 2, p. 121)', () => {
   it('stands on Nataraja’s left, in her own pose, the right hand in Katakamukha', () => {
     const t = scene('deity.nataraja-group');

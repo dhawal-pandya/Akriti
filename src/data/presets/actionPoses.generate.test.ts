@@ -16,7 +16,8 @@ import { contactError, CONTACT_TOLERANCE, solveContacts } from '../../engine/pos
 import { COLLISION_TOLERANCE, deepest, fitCollisionModel, placeCapsules, type CollisionModel } from '../../engine/posing/bodyCollision';
 import { LINK_TOLERANCE, linkError, measureGoal, solveLink } from '../../engine/posing/figureLinks';
 import { checkArm, checkSecondHand, groundedHipsY, heldItems, solveArm, solveSecondHand } from '../../test/poseAuthoring';
-import { loadLab } from '../../test/rigLab';
+import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
+import { BODY_TYPE_MAP, bodyTypeValues, genderOf } from '../bodies/bodyTypes';
 import type { Pose, Vec3 } from '../../types/pose';
 import { BODY_MODELS } from '../models/bodyModels';
 import { ASSET_MAP } from '../assets/catalogue';
@@ -51,7 +52,18 @@ export function handsOf(spec: ActionSpec, body: string): Pose {
   );
 }
 
-function solve(spec: ActionSpec, body: string, lab: Awaited<ReturnType<typeof loadLab>>): { joints: Pose; hips: Vec3 } {
+const shaped = new Map<string, Promise<Awaited<ReturnType<typeof buildShapedLab>>>>();
+/** The lab a spec is solved and checked on: the stock body, or the body reshaped to the spec's type. */
+async function labFor(spec: ActionSpec, body: string): Promise<Lab> {
+  if (!spec.type) return loadLab(body);
+  const type = BODY_TYPE_MAP.get(spec.type);
+  if (!type) throw new Error(`${spec.id}: no body type ${spec.type}`);
+  let s = shaped.get(body);
+  if (!s) shaped.set(body, (s = buildShapedLab(body)));
+  return (await s).reshape(bodyTypeValues(type, genderOf(body)));
+}
+
+function solve(spec: ActionSpec, body: string, lab: Lab): { joints: Pose; hips: Vec3 } {
   const joints: Pose = { ...structuredClone(spec.body), ...handsOf(spec, body) };
   const [hx, hz] = spec.hips ?? [0, 0];
   let hips: Vec3 = [hx, 0, hz];
@@ -71,14 +83,15 @@ function solve(spec: ActionSpec, body: string, lab: Awaited<ReturnType<typeof lo
 }
 
 const models = new Map<string, CollisionModel>();
-/** The body's collision capsules, fitted at rest. */
-async function collisionModel(body: string): Promise<CollisionModel> {
-  let m = models.get(body);
+/** The body's collision capsules, fitted at rest (on the spec's body type). */
+async function collisionModel(spec: ActionSpec, body: string): Promise<CollisionModel> {
+  const key = `${body}~${spec.type ?? ''}`;
+  let m = models.get(key);
   if (!m) {
-    const lab = await loadLab(body);
+    const lab = await labFor(spec, body);
     lab.set({}, [0, 0, 0]);
     m = fitCollisionModel(lab);
-    models.set(body, m);
+    models.set(key, m);
   }
   return m;
 }
@@ -90,7 +103,7 @@ describe('action poses', () => {
       if (ONLY && !ONLY.includes(spec.id)) continue;
       out[spec.id] = {};
       for (const { id: body } of BODY_MODELS) {
-        const lab = await loadLab(body);
+        const lab = await labFor(spec, body);
         out[spec.id]![body] = solve(spec, body, lab);
       }
     }
@@ -107,7 +120,7 @@ describe('action poses', () => {
     for (const spec of ACTION_SPECS) {
       if (ONLY && !ONLY.includes(spec.id)) continue;
       for (const { id: b } of BODY_MODELS) {
-        const lab = await loadLab(b);
+        const lab = await labFor(spec, b);
         const d = out[spec.id]![b]!;
         const items = heldItems(spec.holds, b);
         const arms = spec.arms.map((a) => checkArm(lab, d.joints, d.hips, a, items));
@@ -127,12 +140,12 @@ describe('action poses', () => {
         it(`meets its targets on ${body}`, async () => {
           const stored = ACTION_POSE_DATA[spec.id]?.[body];
           expect(stored, 'solved data (run the generator)').toBeDefined();
-          const model = await collisionModel(body); // fitted at rest: before posing the lab
-          const lab = await loadLab(body);
+          const model = await collisionModel(spec, body); // fitted at rest: before posing the lab
+          const lab = await labFor(spec, body);
           const items = heldItems(spec.holds, body);
           const { joints, hips } = stored!;
-          // Palms pressed together: the contact decides where the hands meet, the targets only start them.
-          const wristTolerance = spec.contacts?.some((c) => c.kind === 'palms') ? 0.05 : 0.03;
+          // Palms pressed together, or forearms on the floor: the contact decides where the hands rest, the targets only start them.
+          const wristTolerance = spec.contacts?.some((c) => c.kind === 'palms' || c.kind === 'forearm-down') ? 0.05 : 0.03;
           // An anchored arm goes where its anchor takes it.
           const anchored = new Set((spec.anchors ?? []).map((a) => ('side' in a.reach ? a.reach.side : '')));
           for (const a of spec.arms.filter((t) => !anchored.has(t.side))) {

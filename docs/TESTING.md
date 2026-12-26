@@ -10,6 +10,70 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 11 coverage (Roadmap 2: character kit)
+
+- `src/engine/rigging/limbRig.test.ts` (node, both bodies): the head
+  template is the head and the whole neck with the eyes and brows and the
+  face morphs; at the default placement it coincides with the body's own
+  head and follows the chest; a right head mirrors a left one, turning and
+  tilting outward; it takes the expression, the head size and the neck
+  length.
+- `src/features/accessories/jewellery.test.ts`: the jewellery in the
+  catalogue; rings hang from the bone they close round; a pair goes on both
+  arms in one undo step (on a selected extra arm, only there); extra arms
+  and heads take the jewellery when dressed; silver is saved, undoable and
+  kept per instance; scenes wear pairs and dress extra limbs; Ravana's
+  weapons and Rama's kit build on both bodies; the quiver hangs behind the
+  right shoulder and the sacred thread crosses the left.
+- `src/features/accessories/facialHair.test.ts`: the face fit's landmarks
+  are in order on both bodies; six styles; roots on the skin and almost no
+  strand inside it; only the long beard hangs (chains), and solid mode keeps
+  strand meshes; one per head, None, undo; extra heads take it; saved in the
+  project.
+- `src/features/accessories/markings.test.ts`: every body has a measured
+  torso, wide at the chest; forehead marks lie on the forehead skin, above
+  the brow ridge; paste, ash and scars lie on the chest skin (scars within a
+  seam's width); one forehead mark per head, the chest paints replace each
+  other, the scars stay; extra heads take the mark and fangs.
+- `src/data/assets/fits.generate.test.ts`: the stored ring, ear, face and
+  torso fits match a fresh measurement (regenerate with
+  `AKRITI_WRITE_FITS=1`).
+- `src/data/presets/actionPoses.generate.test.ts`: Apasmara's pose is solved
+  and checked on the dwarf's build (`type: 'dwarf'`), its forearms on the
+  floor (`forearm-down`).
+- `src/data/gallery/canon.test.ts`: in both Nataraja pieces, Apasmara is a
+  dwarf face down under the standing right foot, his head on Nataraja's
+  right, with the foot linked to his back and Nataraja raised by it; lying
+  at full length, low on the floor, the head raised.
+- `src/features/scenes/sceneTemplates.test.ts`: the foot reaches his back
+  (1 mm) and no figure passes through another; presets have at most three
+  figures, gallery pieces up to a file's five.
+- `src/persistence/documents.test.ts`: files hold up to five figures, not
+  six.
+- `src/engine/rigging/bodyShape.test.ts`: the leg and arm length sliders at
+  their new minimum (0.7×) keep the mesh clean and the feet on the floor.
+- `e2e/phase11.spec.ts` (desktop): ten heads in a row, crowned, with the
+  fierce face, one turned, kept over a reload; the ten-heads study opens
+  with nine extra heads in kirita-mukutas; facial hair chosen, coloured,
+  lengthened, replaced, kept and taken off (not offered among Items); marks
+  from Body → Face and Body → Skin, kept over a reload; the Nataraja group
+  opens with Apasmara as a fourth figure, of the Dwarf type, lying low, and
+  no fifth can be added; armlets on both arms, one in silver, the drawn
+  Kodanda in a hand and the quiver on the back.
+
+## Manual happy path (Phase 11)
+
+1. Body → Heads → add to 10 in a row; Heads → Dress like the first after
+   putting a kirita-mukuta on the body's head: every head is crowned.
+2. Body → Face → Facial hair → Twirled moustache: on every head after
+   Dress like the first. Try the long beard in white.
+3. Body → Face → Forehead mark → Tripundra; Fangs. Body → Skin → Red sandal
+   paste, Battle scars.
+4. Items → Jewellery → Keyura: both arms; Inspector → Silver.
+5. Gallery → Nataraja: Apasmara lies under the right foot, looking up. Open
+   in studio: the group piece opens with four figures.
+6. Body → Type → Dwarf: short limbs, a large head, a round belly.
+
 ## Phase 10 coverage (Roadmap 2: clothing engine)
 
 - `src/engine/garments/garments.test.ts` (node, both real bodies):

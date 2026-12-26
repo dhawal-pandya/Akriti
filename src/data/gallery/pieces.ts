@@ -56,10 +56,10 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
     scene: 'deity.nataraja-group',
     title: 'Nataraja with Shivakami',
     tradition: 'Chola processional bronzes',
-    summary: 'Shiva dances in his ring of fire; Shivakami stands beside him and a devotee kneels with folded hands.',
+    summary: 'Shiva dances in his ring of fire on the dwarf Apasmara; Shivakami stands beside him and a devotee kneels with folded hands.',
     story: [
       'In the temples of the Chola country, the bronze Nataraja was carried out in procession with his consort Shivakami, Uma, who stands on his left in the thrice-bent pose, tribhanga, her right hand raised as if holding a flower.',
-      'Shiva dances the dance of bliss within his ring of fire. A devotee kneels before them, hands folded in anjali.',
+      'Shiva dances the dance of bliss within his ring of fire, his right foot on the back of the dwarf Apasmara. A devotee kneels before them, hands folded in anjali.',
     ],
     note: 'Inspired by the Chola bronze groups of Nataraja and Shivakami (Uma) made for temple processions. Figures and placement are approximations for reference, not a canonical depiction.',
     sources: [
@@ -75,12 +75,13 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
     scene: 'single.nataraja',
     title: 'Nataraja, Lord of the Dance',
     tradition: 'Chola bronzes',
-    summary: 'Shiva dances the dance of bliss within a ring of fire.',
+    summary: 'Shiva dances the dance of bliss within a ring of fire, his foot on the dwarf of forgetfulness.',
     story: [
       'At Chidambaram, Shiva dances the ananda tandava, the dance of bliss, in which the world is made, kept and dissolved. The Chola bronzes of the 10th and 11th centuries gave the dance the form that is still made today.',
       'In the upper right hand is the damaru, the drum whose beat is the first sound of creation; on the upper left palm, the fire that ends it. The lower right hand is raised in abhaya, “fear not”. The lower left swings across the body in gaja hasta, the elephant’s trunk, pointing to the lifted foot, which offers release. The matted locks fly out with the turn of the dance, with the crescent moon among them, and a ring of fire, the prabha, frames him.',
+      'His right foot stands on the back of Apasmara, also called Muyalaka, the dwarf of forgetfulness and ignorance. He lies face down with his head on Shiva’s right, as the Amsumadbhedagama describes, and raises it to look up, untroubled, at the dance that holds him down.',
     ],
-    note: 'Inspired by Chola bronzes of Shiva as Nataraja, Lord of the Dance (10th–11th century). Shown in bronze, as they were cast. The pose is measured from the Cleveland bronze: the sway and turn of the hips, the four hands and the lifted leg. An approximation for reference, not a canonical depiction: the dwarf Apasmara under the right foot is left out.',
+    note: 'Inspired by Chola bronzes of Shiva as Nataraja, Lord of the Dance (10th–11th century). Shown in bronze, as they were cast. The pose is measured from the Cleveland bronze: the sway and turn of the hips, the four hands and the lifted leg. Apasmara is built as a dwarf (short, thick limbs, a large head and a round belly) lying on his belly; on the bronzes he often plays with a snake, which comes later. An approximation for reference, not a canonical depiction.',
     sources: [
       'Nataraja, Shiva as the Lord of Dance, Chola period, c. 11th century — Cleveland Museum of Art (1930.331), open access; the pose measured from its photographs',
       'Shiva as Lord of Dance (Nataraja), Chola period, c. 11th century — Metropolitan Museum of Art, New York (1987.80.1)',

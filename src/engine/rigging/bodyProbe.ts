@@ -63,6 +63,8 @@ export interface BodyProbe {
   minDistance(indices: readonly number[], point: Vector3): number;
   /** Body-mesh vertex indices of the skin round a knee (shin skin within 9 cm of the knee, found at rest). */
   kneeIndices(side: BodySide): number[];
+  /** Body-mesh vertex indices of a forearm's skin, elbow to wrist (every other vertex). */
+  forearmIndices(side: BodySide): number[];
   /** Body-mesh vertex indices of a foot's sole (foot and toes, found at rest as the lowest skin of the foot). */
   soleIndices(side: BodySide): number[];
   /** Skin points with outward normals; valid in the rest pose only, where skinned and bind geometry coincide. */
@@ -160,6 +162,8 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
     const ps = vertices(idx);
     knees[side] = idx.filter((_, i) => ps[i]!.distanceTo(k) < 0.09);
   }
+  const forearms = { L: [] as number[], R: [] as number[] };
+  for (const side of ['L', 'R'] as const) forearms[side] = vertexIndices(`forearm.${side}`, 0.3).filter((_, i) => i % 2 === 0);
   const soles = { L: [] as number[], R: [] as number[] };
   for (const side of ['L', 'R'] as const) {
     const idx = [...new Set([...vertexIndices(`foot.${side}`, 0.3), ...vertexIndices(`toes.${side}`, 0.3)])];
@@ -233,6 +237,7 @@ export function createBodyProbe(root: Object3D, binding: RigBinding, meshes: Ski
       return Math.sqrt(best);
     },
     kneeIndices: (side) => knees[side],
+    forearmIndices: (side) => forearms[side],
     restSurfaceOf(jointId, minWeight = 0.5) {
       refresh();
       const normals = body.geometry.getAttribute('normal');

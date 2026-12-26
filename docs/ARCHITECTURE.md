@@ -482,6 +482,36 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
   much of it lies inside the posed skin, as drawn (the `garmentClipping`
   test hook). Front and side views go into a contact sheet.
 
+## Character kit (Roadmap 2, Phase 11)
+
+The decisions are in [ADR 0019](decisions/0019-extra-heads-fits-and-facial-hair.md).
+
+- **Extra heads** (`engine/rigging/limbRig.ts`): the `head` template is the
+  body's head and neck, cut with the eyes and brows and the face morphs, on a
+  neck grown from the cut. It is mounted like an arm. `headLayout`
+  (`features/figures/limbActions.ts`) places heads in a row, in tiers or
+  around. `dressEveryHead` (`features/accessories/attachmentActions.ts`)
+  copies the base head's and neck's items to each.
+- **Fits** (`engine/fitting/`): `fitBody` measures every fit from one probe
+  of the body at rest. That covers the skull, garlands, rings and ear lobes
+  (`ringMeasure`), the face (`faceMeasure`: profile landmarks and a nearest-hit
+  grid) and the torso (`torsoMeasure`: a cylinder of radii). Stored fits for
+  the stock bodies are in `data/assets/*Fits.data.ts`; a sculpted body is
+  measured in the fitting worker (`MeasuredFits`).
+- **Jewellery** (`engine/attachments/jewelleryBuilders.ts`): built over the
+  rings and ear fits; items are merged into one mesh per material
+  (`assetKit.mergeByMaterial`), and silver is a per-instance material.
+- **Facial hair** (`engine/attachments/facialHair.ts`, styles in
+  `data/assets/facialHair.ts`): roots spread over regions of the face fit,
+  strands grown in a shell over the skin; the long beard hangs on guide
+  chains in the drape worker (`FACIAL_HAIR_SOFT` in `engine/drape/softParts.ts`),
+  and in solid mode every style keeps its rest shape.
+- **Marks** (`engine/attachments/markingBuilders.ts`): ribbons, spots and
+  seams lying on the skull, face and torso fits; one per `slot` per head.
+- **Builds and lying poses:** the Dwarf body type; action specs may be solved
+  on a body type (`type`); the `forearm-down` contact
+  (`engine/posing/contacts.ts`) keeps a forearm on the floor on any body.
+
 ## Source layout
 
 ```

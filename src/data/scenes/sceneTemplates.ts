@@ -129,6 +129,34 @@ const NATARAJA_BACK_ARMS = [
   { side: 'L', attach: BEHIND(), pose: { 'upperArm.L': { x: -69.7, y: -11.7, z: -23.5 }, 'forearm.L': { x: -90, y: 51, z: 0 }, 'hand.L': { x: 0, y: 35, z: -40 } }, item: 'agni' },
 ] satisfies SceneArm[];
 
+/**
+ * Apasmara, the dwarf of forgetfulness, under Nataraja's right foot (Roadmap 2, Phase 11): face down,
+ * his head on Nataraja's right and his legs on the left, as the Amsumadbhedagama has it (Gopinatha
+ * Rao, vol. 2, p. 225). His mid-back lies under the standing foot, which turns out along his spine,
+ * as on the Cleveland bronze; Nataraja and his ring stand that much higher (`ON_APASMARA`).
+ */
+const ON_APASMARA = 0.2;
+const APASMARA: SceneFigure = {
+  name: 'Apasmara',
+  body: 'ubc-male',
+  type: 'dwarf',
+  pose: 'deity.apasmara',
+  at: [0, 0, 0.18],
+  turn: -90,
+  scale: 0.72,
+  hair: 'hair-curly',
+  hairParams: { length: 0.45, volume: 0.35 },
+  // Looking up at the dancer, untroubled.
+  face: { expression: 'serene', amount: 0.3 },
+};
+/** The standing foot on his back. */
+const FOOT_ON_APASMARA = (nataraja: number, apasmara: number): SceneLink => ({
+  from: nataraja,
+  reach: { kind: 'sole', side: 'R' },
+  to: apasmara,
+  goal: { kind: 'skin', joint: 'spine2', dir: [0, 0, -1] },
+});
+
 export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'single.swordsman',
@@ -239,7 +267,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'single.nataraja',
     name: 'Nataraja-inspired dance',
-    description: 'Four arms, matted locks flying, the right hand saying "fear not", the damaru and the flame behind, framed by a ring of fire.',
+    description: 'Four arms, matted locks flying, the right hand saying "fear not", the damaru and the flame behind, the dwarf Apasmara under his foot, framed by a ring of fire.',
     kind: 'deity',
     gallery: 'nataraja',
     inspiredBy: pieceCredit('nataraja'),
@@ -250,15 +278,17 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         pose: 'deity.nataraja',
         // The head and the standing foot on the ring's centre line, as on the bronzes (the sway puts the
         // pelvis to his left of it).
-        at: [0.13, 0, 0],
+        at: [0.13, ON_APASMARA, 0],
         hair: 'hair-jata',
         worn: ['crescent-moon'],
         // The bronzes' calm face over the dance: eyes lowered, a faint smile.
         face: { expression: 'serene', amount: 0.5 },
         arms: NATARAJA_BACK_ARMS,
       },
+      APASMARA,
     ],
-    objects: [{ assetId: 'prabha', at: [0, 1.05, -0.2] }],
+    links: [FOOT_ON_APASMARA(0, 1)],
+    objects: [{ assetId: 'prabha', at: [0, 1.05 + ON_APASMARA, -0.2] }],
     wind: breeze(90, 0.45),
     // Cast in bronze, as the Chola Natarajas are: the figure, its hair, the damaru, the flame and the ring.
     finish: 'bronze',
@@ -384,7 +414,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'deity.nataraja-group',
     name: 'Nataraja with Shivakami and a devotee',
-    description: 'Shiva dances in his ring of fire; Shivakami stands beside him in the thrice-bent pose and a devotee kneels with folded hands.',
+    description: 'Shiva dances in his ring of fire on the dwarf Apasmara; Shivakami stands beside him in the thrice-bent pose and a devotee kneels with folded hands.',
     kind: 'deity',
     gallery: 'nataraja-with-shivakami',
     inspiredBy: pieceCredit('nataraja-with-shivakami'),
@@ -395,7 +425,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         pose: 'deity.nataraja',
         // The head and the standing foot on the ring's centre line, as on the bronzes (the sway puts the
         // pelvis to his left of it).
-        at: [0.13, 0, 0],
+        at: [0.13, ON_APASMARA, 0],
         hair: 'hair-jata',
         worn: ['crescent-moon'],
         // The bronzes' calm face over the dance: eyes lowered, a faint smile.
@@ -404,8 +434,10 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       },
       { name: 'Shivakami', body: 'ubc-female', pose: 'deity.shivakami', at: [1.15, 0, 0.15], turn: -15, scale: 0.9, hair: 'hair-bun', worn: ['karanda-mukuta'], face: { expression: 'serene', amount: 0.5 } },
       { name: 'Devotee', body: 'ubc-male', pose: 'together.kneel-anjali', at: [-1.05, 0, 0.7], turn: 50, hair: 'hair-short' },
+      APASMARA,
     ],
-    objects: [{ assetId: 'prabha', at: [0, 1.05, -0.2] }],
+    links: [FOOT_ON_APASMARA(0, 3)],
+    objects: [{ assetId: 'prabha', at: [0, 1.05 + ON_APASMARA, -0.2] }],
     wind: breeze(90, 0.4),
     camera: { position: [0, 1.4, 5], target: [0, 1, 0] },
   },
