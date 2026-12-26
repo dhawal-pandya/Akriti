@@ -87,6 +87,8 @@ export interface FittedBuild {
   hemLoops: number[][];
   /** How far it stands off each body vertex (m; 0 where it does not cover it). */
   cover: Float32Array;
+  /** Each vertex's own skin point, bind space (n × 3): where the cloth gives way to when pressed. */
+  skin: Float32Array;
 }
 
 const level = (marks: Landmarks, l: Level) => marks(l.from)[1] + (marks(l.to)[1] - marks(l.from)[1]) * l.t;
@@ -276,13 +278,13 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   const rolls: { loop: number[]; radius: number; top: boolean }[] = [];
   if (spec.rolls?.top && topLoop.length) rolls.push({ loop: topLoop, radius: spec.rolls.top, top: true });
   if (spec.rolls?.edge) for (const l of hemLoops) rolls.push({ loop: l, radius: spec.rolls.edge, top: false });
-  const rolled = rolls.length ? addRolls(s, rolls, fromHem, fromTop, offset, units) : { surface: s, fromHem, fromTop, offset };
+  const rolled = rolls.length ? addRolls(s, rolls, fromHem, fromTop, offset, units, skin) : { surface: s, fromHem, fromTop, offset, skin: skin.slice() };
   // Near every edge, the body is covered as thickly as the edge stands (with its roll): the edges run
   // between the body's vertices, so the copies alone would miss them, and a garment over this one
   // would cut through its rolled edge.
   const edgeRolls = [{ loop: topLoop, radius: spec.rolls?.top ?? 0 }, ...hemLoops.map((loop) => ({ loop, radius: spec.rolls?.edge ?? 0 }))];
   coverEdges(body.surface, s, edgeRolls, offset, cover);
-  return { surface: rolled.surface, fromHem: rolled.fromHem, fromTop: rolled.fromTop, offset: rolled.offset, topLoop, hemLoops, cover };
+  return { surface: rolled.surface, fromHem: rolled.fromHem, fromTop: rolled.fromTop, offset: rolled.offset, topLoop, hemLoops, cover, skin: rolled.skin };
 }
 
 /**
@@ -404,7 +406,8 @@ function addRolls(
   fromTop: Float32Array,
   offset: Float32Array,
   units: number,
-): { surface: Surface; fromHem: Float32Array; fromTop: Float32Array; offset: Float32Array } {
+  skin: Float32Array,
+): { surface: Surface; fromHem: Float32Array; fromTop: Float32Array; offset: Float32Array; skin: Float32Array } {
   const SEG = 8;
   const weld = weldKeys(s);
   // Neighbours (welded) of each vertex, to find which way the cloth runs from an edge.
@@ -435,6 +438,7 @@ function addRolls(
   const hem = grow(fromHem, 1, (l) => new Float32Array(l));
   const top = grow(fromTop, 1, (l) => new Float32Array(l));
   const off = grow(offset, 1, (l) => new Float32Array(l));
+  const skinOut = grow(skin, 3, (l) => new Float32Array(l));
   const index = Array.from(s.index);
   let next = s.n;
   for (const { loop, radius, top: isTop } of rolls) {
@@ -507,6 +511,7 @@ function addRolls(
         hem[i] = isTop ? fromHem[v]! : 0;
         top[i] = isTop ? (fromCrest / (Math.PI / 3)) * 0.022 : fromTop[v]!;
         off[i] = offset[v]! + radius * (0.9 + c);
+        skinOut.set(skin.subarray(v * 3, v * 3 + 3), i * 3);
       }
     });
     for (let k = 0; k < L; k++) {
@@ -522,6 +527,7 @@ function addRolls(
     fromHem: hem,
     fromTop: top,
     offset: off,
+    skin: skinOut,
   };
 }
 

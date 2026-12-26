@@ -1,5 +1,6 @@
 import type { ColliderInput } from './bodyColliders';
 import type { DrapeItemResult, DrapeRequest } from './drapeSolve';
+import type { FittedShape } from '../garments/clothYield';
 
 /**
  * The drape worker's client (Phase 5.8). One worker for the app; a body's
@@ -25,6 +26,7 @@ function start(): Worker {
     for (const done of pending.values()) done(null);
     pending.clear();
     sent.clear();
+    shapesSent.clear();
     worker?.terminate();
     worker = null;
   };
@@ -37,6 +39,16 @@ export function sendColliders(input: ColliderInput): void {
   const w = start();
   sent.add(input.bodyKey);
   w.postMessage({ type: 'colliders', input }, [input.points.buffer, input.normals.buffer, input.bones.buffer, input.weights.buffer, input.rest.buffer, ...(input.clear ? [input.clear.buffer] : [])]);
+}
+
+const shapesSent = new Set<string>();
+
+/** Sends a fitted garment's shape to the worker, once (the arrays are copied: the caller keeps its own). */
+export function sendGarmentShape(shape: FittedShape): void {
+  if (shapesSent.has(shape.key)) return;
+  const w = start();
+  shapesSent.add(shape.key);
+  w.postMessage({ type: 'shape', shape });
 }
 
 /** Each figure numbers its own requests: the client gives every request a unique id on the wire. */

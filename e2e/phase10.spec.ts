@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { libraryTab } from './helpers';
+import { libraryTab, openSettings } from './helpers';
 
 /**
  * Roadmap 2, Phase 10 (spike): a fitted kaccha dhoti and its hanging pleat
@@ -86,6 +87,35 @@ test.describe('Phase 10 — clothing spike', () => {
     expect(fan.min[1]).toBeGreaterThan(-0.001);
     expect(fan.min[1]).toBeLessThan(0.05);
     expect(fan.max[1]).toBeGreaterThan(pelvis![1]);
+    expect(errors).toEqual([]);
+  });
+
+  test('the 3D model keeps the cloth: each garment with its border texture, as shown', async ({ page }) => {
+    const errors = await open(page);
+    await openStudy(page);
+    await expect.poll(async () => (await garments(page)).length, { timeout: 15000 }).toBe(4);
+    await openSettings(page, 'export');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-model').click()]);
+    const bytes = await readFile((await download.path())!);
+    const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8')) as {
+      nodes: { name?: string; mesh?: number }[];
+      meshes: { primitives: { attributes: Record<string, number>; material?: number }[] }[];
+      materials: { name?: string; pbrMetallicRoughness?: { baseColorTexture?: { index: number }; metallicRoughnessTexture?: { index: number } } }[];
+    };
+    const cloth = gltf.nodes.filter((n) => n.name?.startsWith('garment:') && n.mesh !== undefined);
+    // The dhoti and its fan, the uttariya and its end.
+    expect(cloth.length).toBe(4);
+    const textures = new Set<number>();
+    for (const n of cloth)
+      for (const prim of gltf.meshes[n.mesh!]!.primitives) {
+        expect(prim.attributes.TEXCOORD_0, n.name).toBeDefined();
+        const m = gltf.materials[prim.material!]!;
+        expect(m.pbrMetallicRoughness?.baseColorTexture, n.name).toBeTruthy();
+        expect(m.pbrMetallicRoughness?.metallicRoughnessTexture, n.name).toBeTruthy();
+        textures.add(m.pbrMetallicRoughness!.baseColorTexture!.index).add(m.pbrMetallicRoughness!.metallicRoughnessTexture!.index);
+      }
+    // One colour and one shine texture per textile (the dhoti's and the uttariya's), shared by its hanging parts.
+    expect(textures.size).toBe(4);
     expect(errors).toEqual([]);
   });
 });

@@ -21,6 +21,8 @@ export interface TextileLook {
 
 /** Where a vertex sits on its garment: distance up from the hem, and down from the top edge (m). */
 export const GARMENT_ATTRIBUTE = 'garmentPlace';
+/** How far a fitted garment's vertex is pressed in by the body (bind space; zero on hanging cloth). */
+export const PUSH_ATTRIBUTE = 'garmentPush';
 
 export function textileMaterial(look: TextileLook, name = 'akriti-textile'): MeshPhysicalMaterial {
   const base = new Color(look.base);
@@ -43,8 +45,9 @@ export function textileMaterial(look: TextileLook, name = 'akriti-textile'): Mes
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec2 ${GARMENT_ATTRIBUTE};\nvarying vec2 vGarment;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGarment = ${GARMENT_ATTRIBUTE};`);
+      .replace('#include <common>', `#include <common>\nattribute vec2 ${GARMENT_ATTRIBUTE};\nattribute vec3 ${PUSH_ATTRIBUTE};\nvarying vec2 vGarment;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGarment = ${GARMENT_ATTRIBUTE};`)
+      .replace('#include <morphtarget_vertex>', `#include <morphtarget_vertex>\ntransformed += ${PUSH_ATTRIBUTE};`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -91,4 +94,33 @@ export function recolour(m: MeshPhysicalMaterial, look: TextileLook): void {
   const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color } } | undefined;
   u?.uZari.value.set(look.border);
   u?.uLine.value.set(look.line);
+}
+
+/** How far from an edge a baked textile reaches (m); beyond it the cloth is plain. */
+export const TEXTILE_REACH = 0.2;
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The cloth as the shader paints it, `hem` and `top` metres from its edges
+ * (without the fine weave, finer than a texel): linear colour, metalness and
+ * roughness. For baking the border where the shader cannot go (the 3D model export).
+ */
+export function textileAt(m: MeshPhysicalMaterial, hem: number, top: number, out: { color: Color; metalness: number; roughness: number }): void {
+  const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uBorder: { value: [number, number] } };
+  const [bh, bt] = u.uBorder.value;
+  const w = 0.0004;
+  const inHem = bh > 0 ? 1 - smooth(bh - w, bh + w, hem) : 0;
+  const inTop = bt > 0 ? 1 - smooth(bt - w, bt + w, top) : 0;
+  const band = Math.max(inHem, inTop);
+  const d = inHem >= inTop ? hem / Math.max(bh, 1e-4) : top / Math.max(bt, 1e-4);
+  const line = band * smooth(0.62, 0.66, d) * (1 - smooth(0.78, 0.82, d));
+  const edge = band * (1 - smooth(0.08, 0.12, d));
+  const zari = Math.min(1, Math.max(0, band - line));
+  out.color.copy(m.color).lerp(u.uZari.value, zari).lerp(u.uLine.value, line).lerp(u.uZari.value.clone().multiplyScalar(0.8), edge);
+  out.metalness = m.metalness + (0.85 - m.metalness) * zari;
+  out.roughness = m.roughness + (0.38 - m.roughness) * zari;
 }

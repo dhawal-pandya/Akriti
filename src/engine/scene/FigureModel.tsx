@@ -37,7 +37,7 @@ import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Ma
 import { FigureParts, findBodyMesh } from './figureParts';
 import { TestHooks } from './TestHooks';
 import { extractColliders, skinMatrices } from '../drape/bodyColliders';
-import { drapeAvailable } from '../drape/drapeClient';
+import { drapeAvailable, sendGarmentShape } from '../drape/drapeClient';
 import { anchorMatrix, capsuleData, PIN_JOINTS } from '../drape/drapeFrames';
 import { DrapeScheduler } from '../drape/drapeScheduler';
 import type { SoftInstance } from './figureParts';
@@ -415,7 +415,10 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       () => {
         const items = parts.softItems();
         const sheets = garments?.sheets() ?? [];
-        if (!items.length && !sheets.length) return null;
+        const fitted = garments?.yields() ?? [];
+        if (!items.length && !sheets.length && !fitted.length) return null;
+        // The worker keeps each fitted garment's shape; sent before the request that needs it.
+        for (const f of fitted) sendGarmentShape(f.shape);
         root.updateMatrixWorld(true);
         const figInv = root.parent ? root.parent.matrixWorld.clone().invert() : new Matrix4();
         const s = { ...read(), wind: useFigureStore.getState().wind };
@@ -442,7 +445,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
         const floorY = new Vector3(0, probe.lowestApprox(), 0).applyMatrix4(root.parent ? root.parent.matrixWorld : new Matrix4()).y;
         const air = MathUtils.clamp((floorY - 0.03) / 0.27, 0, 1) * 0.6;
         if (air > 0) blow.addScaledVector(down, -air);
-        const instances = new Map<string, SoftInstance | object>();
+        const instances = new Map<string, SoftInstance | object | string>();
         const reqItems = items.map(({ id, object, soft }) => {
           instances.set(id, soft);
           return { id, toFigure: new Matrix4().multiplyMatrices(figInv, object.matrixWorld).elements.slice(), plan: soft.plan };
@@ -466,6 +469,10 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
             items: reqItems,
             cloths,
             floor: [floor.x, floor.y, floor.z] as [number, number, number],
+            fitted: fitted.map((f) => {
+              instances.set(f.request.id, f.request.key);
+              return f.request;
+            }),
           },
           instances,
           colliders: () => {
@@ -479,9 +486,14 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       },
       (results, instances) => {
         for (const r of results) {
+          if ('push' in r) {
+            const key = instances.get(r.id);
+            if (typeof key === 'string') garments?.applyPush(r.id, key, r.push ?? null);
+            continue;
+          }
           if (r.cloth) {
             const stamp = instances.get(r.id);
-            if (stamp) garments?.apply(r.id, stamp, r.cloth);
+            if (stamp && typeof stamp === 'object') garments?.apply(r.id, stamp, r.cloth);
             continue;
           }
           const item = parts.items.get(r.id);

@@ -1,6 +1,8 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { Color, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { BufferAttribute, Color, Matrix4, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { buildColliders, extractColliders, gapPosed, poseColliders, skinMatrices } from '../drape/bodyColliders';
+import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
@@ -43,6 +45,15 @@ export interface AkritiE2EHooks {
   drapeStats: () => { coarse: number; full: number; failed: number; lastFullMs: number };
   /** The active figure's garment meshes: fitted (skinned) or hanging sheets, their vertex counts, world bounds and material. */
   garments: (sample?: number[]) => { name: string; kind: 'fitted' | 'sheet'; vertices: number; min: [number, number, number]; max: [number, number, number]; centre: [number, number, number]; material: string; samples: [number, number, number][] }[];
+  /**
+   * The stress bench's clipping score (Phase 10): for each garment mesh of the
+   * active figure as drawn (a fitted garment's give included), the share of
+   * its points more than 4 mm inside the posed skin (`unpressed`: the same without the give). A
+   * fitted point with no room between its own skin and the part pressing on it (a hand on the
+   * hip, thighs together: what the give cannot clear) is under that part, as cloth is: it
+   * counts as `buried`, not inside.
+   */
+  garmentClipping: (where?: boolean) => { name: string; material: string; kind: 'fitted' | 'sheet'; points: number; inside: number; unpressed: number; buried: number; where?: [number, number, number, number][] }[];
   /** World scale of an item's object (its size as seen), or null when it is not in the scene. */
   attachmentWorldScale: (id: string) => number | null;
   /** The displayed body's key (`<body>` or `<body>~<shape>`), and whether fits were measured for it in the browser. */
@@ -185,6 +196,82 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
           out.push({ name: mesh.name, kind: (mesh as SkinnedMesh).isSkinnedMesh ? 'fitted' : 'sheet', vertices: count, min: r(min), max: r(max), centre: r(centre), material: (mesh.material as Material).name, samples });
         });
         return out;
+      },
+      garmentClipping: (where = false) => {
+        const runtime = getFigureRuntime();
+        if (!bodyMesh || !runtime) return [];
+        let root: Object3D = bodyMesh;
+        while (root.parent && !root.name.startsWith('figure:')) root = root.parent;
+        root.updateMatrixWorld(true);
+        const meshes: Mesh[] = [];
+        root.traverse((o) => {
+          const mesh = o as Mesh;
+          if (mesh.isMesh && mesh.name.startsWith('garment:')) meshes.push(mesh);
+        });
+        const { pose, hips } = useFigureStore.getState();
+        return runtime.withProbe((probe) => {
+          const colliders = buildColliders(extractColliders(probe, 'bench'));
+          probe.set(pose, hips);
+          const body = poseColliders(colliders, skinMatrices(probe));
+          const toFigure = probe.figureToWorld().clone().invert();
+          return meshes.map((mesh) => {
+            const g = mesh.geometry;
+            const pos = g.getAttribute('position') as BufferAttribute;
+            const push = g.getAttribute('garmentPush') as BufferAttribute | undefined;
+            const skinned = (mesh as SkinnedMesh).isSkinnedMesh ? (mesh as SkinnedMesh) : null;
+            const skinAt = mesh.userData.garmentSkin as Float32Array | undefined;
+            const morphs = g.morphAttributes.position ?? [];
+            const influences = mesh.morphTargetInfluences ?? [];
+            const world = new Matrix4().multiplyMatrices(toFigure, mesh.matrixWorld);
+            const v = new Vector3();
+            const u = new Vector3();
+            const sk = new Vector3();
+            let inside = 0;
+            let unpressed = 0;
+            let buried = 0;
+            const at: [number, number, number, number][] = [];
+            const share = (k: number) => Math.round((k / Math.max(1, pos.count)) * 1e4) / 1e4;
+            for (let i = 0; i < pos.count; i++) {
+              v.fromBufferAttribute(pos, i);
+              if (skinned) {
+                if (skinAt) sk.fromArray(skinAt, i * 3);
+                morphs.forEach((m, j) => {
+                  const w = influences[j] ?? 0;
+                  if (!w) return;
+                  const d = new Vector3().fromBufferAttribute(m, i);
+                  v.addScaledVector(d, w);
+                  sk.addScaledVector(d, w);
+                });
+                if (skinAt) skinned.applyBoneTransform(i, sk).applyMatrix4(world);
+                u.copy(v);
+                if (push) v.add(new Vector3().fromBufferAttribute(push, i));
+                skinned.applyBoneTransform(i, v);
+                skinned.applyBoneTransform(i, u).applyMatrix4(world);
+                if (gapPosed(body, u.x, u.y, u.z) < -0.004) unpressed++;
+              }
+              v.applyMatrix4(world);
+              const gap = gapPosed(body, v.x, v.y, v.z);
+              if (gap < -0.004 && skinned && skinAt) {
+                // The give's own test: a clear place (1 mm) from the cloth to 2 mm off its skin.
+                const len = v.distanceTo(sk);
+                let room = false;
+                for (let t = 1; t <= 12 && !room && len > 0.002; t++) {
+                  const at = u.lerpVectors(v, sk, ((1 - 0.002 / len) * t) / 12);
+                  room = gapPosed(body, at.x, at.y, at.z) >= 0.001;
+                }
+                if (!room) {
+                  buried++;
+                  continue;
+                }
+              }
+              if (gap < -0.004) {
+                inside++;
+                if (where && inside % 7 === 1 && at.length < 60) at.push([+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3), +gap.toFixed(4)]);
+              }
+            }
+            return { name: mesh.name, material: (mesh.material as Material).name, kind: skinned ? 'fitted' : 'sheet', points: pos.count, inside: share(inside), unpressed: share(skinned ? unpressed : inside), buried: share(buried), ...(where ? { where: at } : {}) };
+          });
+        });
       },
       attachmentWorldScale: (id) => {
         const item = parts.items.get(id);

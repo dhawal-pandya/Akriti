@@ -18,6 +18,7 @@ import { solveCloth } from './clothSolve';
 import { buildFitted, cutLines, landmarks, type FittedBuild, type GarmentBody, type Landmarks } from './fitted';
 import { boundaryLoops, clip, subdivide, surfaceOf, weldKeys, type Surface } from './garmentSurface';
 import { pleatSheet } from './figureGarments';
+import { posedFitted, yieldFitted, type FittedShape } from './clothYield';
 
 const DHOTI = GARMENT_MAP.get('dhoti-kaccha')!;
 
@@ -217,5 +218,65 @@ describe('colliders over a garment', () => {
     pushOutPosed(clothed, b, 0, 0.004);
     expect(gapPosed(bare, a[0]!, a[1]!, a[2]!)).toBeLessThan(0.015);
     expect(gapPosed(bare, b[0]!, b[1]!, b[2]!)).toBeGreaterThan(0.03);
+  });
+});
+
+describe('fitted cloth gives way', () => {
+  // A hand resting on the hip and calves folded against the thighs come through a fitted dhoti;
+  // the give presses the cloth back towards its own skin, just outside the part pressing on it.
+  const body = 'ubc-female';
+  let lab: Lab;
+  let fit: FittedBuild;
+  let colliders: Colliders;
+  let shape: FittedShape;
+  beforeAll(async () => {
+    lab = await loadLab(body);
+    const m = measure(lab);
+    fit = buildFitted(m.body, DHOTI.fitted);
+    colliders = buildColliders(extractColliders(lab, `${body}-give`));
+    shape = {
+      key: 'dhoti',
+      bind: lab.body.bindMatrix.elements.slice(),
+      boneInverses: new Float32Array(lab.body.skeleton.boneInverses.flatMap((b) => b.elements)),
+      pos: fit.surface.pos,
+      skin: fit.skin,
+      bones: fit.surface.bones,
+      weights: fit.surface.weights,
+      morphPos: [],
+    };
+  });
+
+  /** The share of the cloth's points more than 4 mm inside the posed skin. */
+  const insideShare = (points: Float32Array, posed: ReturnType<typeof poseColliders>) => {
+    let inside = 0;
+    for (let i = 0; i < points.length; i += 3) if (gapPosed(posed, points[i]!, points[i + 1]!, points[i + 2]!) < -0.004) inside++;
+    return inside / (points.length / 3);
+  };
+
+  it('poses the cloth as the GPU does: at rest, the build itself', () => {
+    lab.set({}, [0, 0, 0]);
+    const at = posedFitted(shape, [], skinMatrices(lab));
+    for (let i = 0; i < at.length; i += 997) expect(Math.abs(at[i]! - fit.surface.pos[i]!)).toBeLessThan(1e-4);
+    expect(yieldFitted(shape, [], skinMatrices(lab), poseColliders(colliders, skinMatrices(lab)))).toBeNull();
+  });
+
+  it.each(['everyday.kneeling', 'yoga.easy-seat', 'athletic.lunge'])('leaves far less of the cloth inside the body: %s', (pose) => {
+    lab.set(presetPoseData(POSE_PRESET_MAP.get(pose)!, body).joints, 'ground');
+    const skin = skinMatrices(lab);
+    const posed = poseColliders(colliders, skin);
+    const before = insideShare(posedFitted(shape, [], skin), posed);
+    const push = yieldFitted(shape, [], skin, posed);
+    const after = insideShare(posedFitted(shape, [], skin, push), posed);
+    expect(before).toBeGreaterThan(0.002);
+    expect(after).toBeLessThan(before * 0.35);
+    // It only presses in: never further than the cloth stood off its skin.
+    let worst = 0;
+    for (let i = 0; i < fit.surface.n; i++) {
+      const p = Math.hypot(push![i * 3]!, push![i * 3 + 1]!, push![i * 3 + 2]!);
+      const off = Math.hypot(fit.surface.pos[i * 3]! - fit.skin[i * 3]!, fit.surface.pos[i * 3 + 1]! - fit.skin[i * 3 + 1]!, fit.surface.pos[i * 3 + 2]! - fit.skin[i * 3 + 2]!);
+      worst = Math.max(worst, p - off);
+    }
+    expect(worst).toBeLessThan(1e-3);
+    lab.set({}, [0, 0, 0]);
   });
 });

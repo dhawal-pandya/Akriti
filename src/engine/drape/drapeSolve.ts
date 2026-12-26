@@ -3,6 +3,7 @@ import { COARSE, FULL, solveChain, toItemFrame, type SolveOptions } from './soft
 import type { SoftPlan } from './softParts';
 import { growStrands } from './strands';
 import { solveCloth, type ClothRequest } from '../garments/clothSolve';
+import { yieldFitted, type FittedShape, type YieldRequest } from '../garments/clothYield';
 
 /**
  * One drape of a figure's soft items (Phase 5.8), as plain data in and out so
@@ -33,6 +34,8 @@ export interface DrapeRequest {
   cloths?: ClothRequest[];
   /** A point on the floor, figure space (cloth rests on it). */
   floor?: [number, number, number];
+  /** Fitted garments that give way where the body presses on them (Phase 10). */
+  fitted?: YieldRequest[];
 }
 
 export interface DrapeItemResult {
@@ -43,9 +46,11 @@ export interface DrapeItemResult {
   strands: Float32Array | null;
   /** A cloth sheet's settled points in its own frame (garments), when this result is a sheet's. */
   cloth?: Float32Array;
+  /** A fitted garment's give (bind-space offsets, or null for none), when this result is a fitted garment's. */
+  push?: Float32Array | null;
 }
 
-export function solveDrape(req: DrapeRequest, colliders: Colliders | null): DrapeItemResult[] {
+export function solveDrape(req: DrapeRequest, colliders: Colliders | null, shapes: ReadonlyMap<string, FittedShape> = new Map()): DrapeItemResult[] {
   const body = colliders ? poseColliders(colliders, req.skin, req.capsules) : null;
   const opts: SolveOptions = { gravity: req.gravity, wind: req.wind, ...(req.full ? FULL : COARSE) };
   const items = req.items.map(({ id, toFigure, plan }): DrapeItemResult => {
@@ -55,5 +60,12 @@ export function solveDrape(req: DrapeRequest, colliders: Colliders | null): Drap
   });
   const world = colliders ? { colliders, skin: req.skin, capsules: req.capsules, floor: req.floor ?? null } : null;
   const cloths = (req.cloths ?? []).map((c): DrapeItemResult => ({ id: c.id, chains: [], strands: null, cloth: toItemFrame(solveCloth(c, world, { ...opts, full: req.full }), c.toFigure) }));
-  return [...items, ...cloths];
+  // The give is measured from the bare skin: by the cloth's cover, every garment would lie inside itself.
+  const skinOnly = body && (req.fitted?.length ?? 0) > 0 ? { ...body, clear: null } : null;
+  const fitted = (req.fitted ?? []).flatMap((f): DrapeItemResult[] => {
+    const shape = shapes.get(f.key);
+    if (!shape || !skinOnly) return [];
+    return [{ id: f.id, chains: [], strands: null, push: yieldFitted(shape, f.influences, req.skin, skinOnly) }];
+  });
+  return [...items, ...cloths, ...fitted];
 }

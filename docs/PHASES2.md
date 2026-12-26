@@ -238,19 +238,19 @@ Three tiers:
 | Task | Status |
 |------|--------|
 | **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. Built: the kaccha dhoti (fitted) and its pleat fan (hanging), in the scene *Rama in a dhoti (clothing study)*. Approach in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md). Approved on 23 Dec 2026. | ✅ |
-| *From the spike:* the fitted part built in the background worker, so changing a garment or body type never freezes the screen | ⏸ |
-| *From the spike:* the waist roll (the cloth folded over at the waistband) and the kaccha tuck at the back (the end passed between the legs and tucked in at the spine) | ⏸ |
-| *From the spike:* pleats with depth: the fan reads as layered folds from every side, not a flat slab when seen edge-on | ⏸ |
+| *From the spike:* the fitted part built in the background worker, so changing a garment or body type never freezes the screen. Built in layers and cached; about 0.3 s a garment. | ✅ |
+| *From the spike:* the waist roll (the cloth folded over at the waistband) and the kaccha tuck at the back (the end passed between the legs and tucked in at the spine). Built: a rolled waistband with its border on top, rolled hems, and the tuck as gathered folds at the back. | ✅ |
+| *From the spike:* pleats with depth: the fan reads as layered folds from every side, not a flat slab when seen edge-on. The pleats are now thinner, uneven and offset; from the side the fan still reads thin. | 🟡 |
 | *From the spike:* no V at the crotch: the cloth spans between the legs as a wrapped cloth does | ⏸ |
-| *From the spike:* cloth with thickness: hems and edges turned over, so they are not paper-thin up close | ⏸ |
-| *From the spike:* hands and arms stay outside the cloth: pose collision and hand contacts count the garment's clearance | ⏸ |
-| *From the spike:* the model export keeps the borders and lines (baked into the exported mesh) | ⏸ |
+| *From the spike:* cloth with thickness: hems and edges turned over, so they are not paper-thin up close. Fitted cloth has rolled hems; the hanging pieces are still a single layer. | 🟡 |
+| *From the spike:* hands and arms stay outside the cloth: the fitted cloth gives way where a hand or another part of the body presses on it (after it, at most 0.35% of a garment lies inside the body on the stress bench, from up to 13% before). Where the body touches itself (a hand on the hip, heavy thighs together) the cloth goes under that part, as cloth does. | ✅ |
+| *From the spike:* the model export keeps the borders and lines (baked into textures on the exported cloth), and the cloth's give | ✅ |
 | Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). | ⏸ |
-| Fitted garments on every body type and sculpt | ⏸ |
-| Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish | ⏸ |
-| Textiles drawn in code: zari borders, buti motifs, silk and cotton | ⏸ |
-| Stress bench: each garment × each body × hard poses (cross-legged, lunge, leap, kneel), rendered to a contact sheet, with an automatic clipping score | ⏸ |
-| First garments: Rama's orange dhoti (kaccha-style, pleated fan in front), uttariya; Ravana's dhoti and sash; a girdle (kati-bandha) | ⏸ |
+| Fitted garments on every body type and sculpt (checked on both bodies, stock and heavy, on the stress bench) | ✅ |
+| Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish. Pinned edges now follow the garment's curve instead of cutting into the hip. Not yet: the finer settle at publish. | 🟡 |
+| Textiles drawn in code: zari borders, buti motifs, silk and cotton. Borders and silk sheen are built; buti motifs are not. | 🟡 |
+| Stress bench: each garment × each body × hard poses (cross-legged, lunge, leap, kneel), rendered to a contact sheet, with an automatic clipping score. `node scripts/garment-bench.mjs` (needs the dev server); the give is also checked in the unit tests. | ✅ |
+| First garments: Rama's orange dhoti (kaccha-style, pleated fan in front), uttariya; Ravana's dhoti and sash; a girdle (kati-bandha). All built, each in its own study scene. | ✅ |
 
 **Win condition:** the first garments pass the stress bench on both bodies
 and read correctly beside the references.
@@ -269,13 +269,10 @@ and read correctly beside the references.
   figure in the project file.
 - The rough parts it showed are the *From the spike* tasks above.
 
-**Paused 23 Dec 2026 (resume here):** done since the spike: garments built
-in a worker and cached; layers; band and region cuts; rolled waistband and
-hems; the kaccha's gather at the back; thinner, uneven pleats; hanging ends
-and loops; new garments (yellow silk dhoti, hip sash, uttariya, girdle) and
-studies for Ravana and the girdle. Next: run `npx playwright test
-e2e/phase10.spec.ts` (not rerun since the new thumbnails), then hands on
-the cloth, export borders, textiles, the stress bench, docs.
+**Resumed 26 Dec 2026.** Done since: the cloth gives way under hands and
+limbs; the model export keeps borders and the give; the stress bench. Left:
+no crotch V, sheets with thickness, buti motifs, the finer settle at
+publish, the version step, docs and the phase report.
 
 ## Phase 11 — Character kit ⏸
 

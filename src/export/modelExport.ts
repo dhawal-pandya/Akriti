@@ -1,21 +1,30 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  ClampToEdgeWrapping,
   Color,
+  DataTexture,
   DoubleSide,
   Group,
   InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
+  NoColorSpace,
+  RGBAFormat,
+  SRGBColorSpace,
   ShaderMaterial,
   SkinnedMesh,
   Vector3,
   type Material,
   type Object3D,
 } from 'three';
+import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, TEXTILE_REACH, textileAt } from '../engine/garments/textiles';
 import { FLOOR_NAME } from '../engine/rendering/capture';
 import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
 import { REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
@@ -24,7 +33,8 @@ import { REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
  * 3D model export (Phase 7). The scene is baked as it is shown: every visible
  * mesh becomes a static mesh in world space, with skinning, body-shape
  * morphs, extra arms and the hair's camera-facing ribbons applied, so any
- * glTF viewer shows exactly the posed composition. Helpers (floor, grid,
+ * glTF viewer shows exactly the posed composition. Cloth keeps its borders
+ * (baked into textures) and the give where the body presses on it. Helpers (floor, grid,
  * gizmos, guides) are left out. The rig itself is not exported.
  */
 
@@ -79,6 +89,7 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
   };
   const materials = new Map<Material, Material>();
   const partMaterials = new Map<Material, Material>();
+  const textiles = new Map<Material, Material>();
   let meshes = 0;
   let vertices = 0;
 
@@ -98,6 +109,9 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     const region = baked.getAttribute(REGION_ATTRIBUTE);
     if (parts && region && source instanceof MeshStandardMaterial && !source.map && bakePartColours(baked, source.color, parts)) material = partColourMaterial(material as MeshStandardMaterial, partMaterials, source);
     baked.deleteAttribute(REGION_ATTRIBUTE);
+    // Cloth (Roadmap 2, Phase 10): its border painted into a texture, placed by the distance to each edge.
+    if (!Array.isArray(source) && source instanceof MeshPhysicalMaterial && source.userData.textile && baked.getAttribute(GARMENT_ATTRIBUTE)) material = textileExport(baked, source, textiles);
+    baked.deleteAttribute(GARMENT_ATTRIBUTE);
     const mesh = new Mesh(baked, material);
     mesh.name = o.name || (Array.isArray(source) ? source[0]?.name : source.name) || 'mesh';
     groupFor(o).add(mesh);
@@ -138,10 +152,16 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
   const P = new Float32Array(count * 3 * instances);
   const N = normals ? new Float32Array(count * 3 * instances) : null;
   const skinned = mesh instanceof SkinnedMesh && g.getAttribute('skinIndex') && g.getAttribute('skinWeight');
-  // Positions in the mesh's own space, as shown (shared by all instances).
+  // Positions in the mesh's own space, as shown (shared by all instances); fitted cloth as pressed in by the body.
+  const push = skinned ? g.getAttribute(PUSH_ATTRIBUTE) : undefined;
   const local = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    mesh.getVertexPosition(used[i]!, _p);
+    if (push) {
+      // Morphed but not yet skinned (Mesh's own, not the SkinnedMesh override, which skins).
+      (Mesh.prototype as unknown as { getVertexAttribute(this: Mesh, name: string, i: number, out: Vector3): Vector3 }).getVertexAttribute.call(mesh, 'position', used[i]!, _p);
+      _p.add(_n.fromBufferAttribute(push, used[i]!));
+      (mesh as SkinnedMesh).applyBoneTransform(used[i]!, _p);
+    } else mesh.getVertexPosition(used[i]!, _p);
     _p.toArray(local, i * 3);
   }
 
@@ -169,6 +189,8 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
   if (uv) out.setAttribute('uv', pick(uv, used, instances));
   const region = g.getAttribute(REGION_ATTRIBUTE);
   if (region) out.setAttribute(REGION_ATTRIBUTE, pick(region, used, instances));
+  const place = g.getAttribute(GARMENT_ATTRIBUTE);
+  if (place) out.setAttribute(GARMENT_ATTRIBUTE, pick(place, used, instances));
   if (index) {
     const I = new Uint32Array(index.count * instances);
     for (let k = 0; k < instances; k++) for (let j = 0; j < index.count; j++) I[k * index.count + j] = remap[index.getX(j)]! + k * count;
@@ -294,6 +316,63 @@ function partColourMaterial(exported: MeshStandardMaterial, cache: Map<Material,
     cache.set(source, c);
     m = c;
   }
+  return m;
+}
+
+/** Texels of a baked textile along each edge distance (TEXTILE_REACH / TEXELS: 1 mm). */
+const TEXELS = 200;
+
+/**
+ * A textile as glTF can carry it: the cloth's colour, its gold border and the
+ * zari's shine baked into textures (one pair per material), read at uv =
+ * (distance from the hem, distance from the top edge) / TEXTILE_REACH.
+ */
+function textileExport(geo: BufferGeometry, source: MeshPhysicalMaterial, cache: Map<Material, Material>): Material {
+  const place = geo.getAttribute(GARMENT_ATTRIBUTE);
+  const uv = new Float32Array(place.count * 2);
+  for (let v = 0; v < place.count; v++) {
+    uv[v * 2] = Math.min(place.getX(v), TEXTILE_REACH) / TEXTILE_REACH;
+    uv[v * 2 + 1] = Math.min(place.getY(v), TEXTILE_REACH) / TEXTILE_REACH;
+  }
+  geo.setAttribute('uv', new BufferAttribute(uv, 2));
+  let m = cache.get(source);
+  if (m) return m;
+  const colour = new Uint8Array(TEXELS * TEXELS * 4);
+  const shine = new Uint8Array(TEXELS * TEXELS * 4);
+  const at = { color: new Color(), metalness: 0, roughness: 0 };
+  const srgb = new Color();
+  for (let y = 0; y < TEXELS; y++)
+    for (let x = 0; x < TEXELS; x++) {
+      textileAt(source, ((x + 0.5) / TEXELS) * TEXTILE_REACH, ((y + 0.5) / TEXELS) * TEXTILE_REACH, at);
+      const o = (y * TEXELS + x) * 4;
+      srgb.copy(at.color).convertLinearToSRGB();
+      colour.set([srgb.r * 255, srgb.g * 255, srgb.b * 255, 255].map((c) => Math.round(Math.min(255, Math.max(0, c)))), o);
+      // glTF's metallic-roughness texture: roughness in green, metalness in blue.
+      shine.set([0, Math.round(at.roughness * 255), Math.round(at.metalness * 255), 255], o);
+    }
+  const texture = (data: Uint8Array, srgbData: boolean) => {
+    const t = new DataTexture(data, TEXELS, TEXELS, RGBAFormat);
+    t.colorSpace = srgbData ? SRGBColorSpace : NoColorSpace;
+    t.wrapS = t.wrapT = ClampToEdgeWrapping;
+    t.magFilter = LinearFilter;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
+    return t;
+  };
+  const out = source.clone();
+  out.onBeforeCompile = () => {};
+  out.customProgramCacheKey = () => 'akriti-textile-export';
+  out.userData = {};
+  out.color.set(0xffffff);
+  out.map = texture(colour, true);
+  const mr = texture(shine, false);
+  out.metalnessMap = mr;
+  out.roughnessMap = mr;
+  out.metalness = 1;
+  out.roughness = 1;
+  cache.set(source, out);
+  m = out;
   return m;
 }
 

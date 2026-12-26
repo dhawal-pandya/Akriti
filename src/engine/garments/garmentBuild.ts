@@ -76,7 +76,7 @@ export type BuildReply = { seq: number; builds: FittedBuild[] } | { seq: number;
 const surfaceBuffers = (s: Surface): ArrayBuffer[] =>
   [s.pos, s.nrm, s.rest, s.bones, s.weights, s.index, s.under, s.source, ...s.morphPos, ...s.morphNrm].map((a) => a.buffer as ArrayBuffer);
 
-export const buildBuffers = (b: FittedBuild): ArrayBuffer[] => [...surfaceBuffers(b.surface), b.fromHem.buffer as ArrayBuffer, b.fromTop.buffer as ArrayBuffer, b.offset.buffer as ArrayBuffer, b.cover.buffer as ArrayBuffer];
+export const buildBuffers = (b: FittedBuild): ArrayBuffer[] => [...surfaceBuffers(b.surface), b.fromHem.buffer as ArrayBuffer, b.fromTop.buffer as ArrayBuffer, b.offset.buffer as ArrayBuffer, b.cover.buffer as ArrayBuffer, b.skin.buffer as ArrayBuffer];
 
 function copySurface(s: Surface): Surface {
   return {

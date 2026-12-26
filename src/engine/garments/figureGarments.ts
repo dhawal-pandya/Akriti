@@ -7,7 +7,8 @@ import type { ClothSpec } from './clothSolve';
 import { landmarks, type FittedBuild, type GarmentBody, type Landmarks, type Spot } from './fitted';
 import { buildGarments, stackKey, type StackItem } from './garmentBuild';
 import { surfaceOf } from './garmentSurface';
-import { GARMENT_ATTRIBUTE, recolour, textileMaterial, type TextileLook } from './textiles';
+import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, recolour, textileMaterial, type TextileLook } from './textiles';
+import type { FittedShape, YieldRequest } from './clothYield';
 
 /**
  * A figure's garments in the scene (Roadmap 2, Phase 10), rebuilt from store
@@ -37,7 +38,7 @@ interface Built {
   /** The build's identity (body and the garments beneath), and the colours shown. */
   key: string;
   colours: string;
-  fitted: { mesh: SkinnedMesh; morphIndex: number[] }[];
+  fitted: { mesh: SkinnedMesh; morphIndex: number[]; shape: FittedShape }[];
   sheets: Sheet[];
   cover: Float32Array;
   material: MeshPhysicalMaterial;
@@ -139,13 +140,26 @@ export class FigureGarments {
     const mesh = fittedMesh(fit, this.mesh, material);
     mesh.name = `garment:${g.id}`;
     mesh.userData.garmentId = g.id;
+    // Each vertex's own skin point (bind space), for the stress bench's clipping score.
+    mesh.userData.garmentSkin = fit.skin;
     this.mesh.parent?.add(mesh);
     const rootOf = this.restInRoot(fit);
     const sheets = def.hanging.map((h, k) => {
       const id = `garment:${g.id}:${k}`;
       return h.kind === 'pleats' ? this.pleats(id, h, fit, rootOf, material, mesh) : this.strip(id, h, fit, rootOf, material, mesh);
     });
-    return { key, colours: JSON.stringify(g.colours ?? null), fitted: [{ mesh, morphIndex: fit.surface.morphIndex }], sheets, cover: fit.cover, material };
+    const kept = mesh.userData.morphIndex as number[];
+    const shape: FittedShape = {
+      key,
+      bind: this.mesh.bindMatrix.elements.slice(),
+      boneInverses: boneInversesOf(this.mesh),
+      pos: fit.surface.pos,
+      skin: fit.skin,
+      bones: fit.surface.bones,
+      weights: fit.surface.weights,
+      morphPos: kept.map((j) => fit.surface.morphPos[j]!),
+    };
+    return { key, colours: JSON.stringify(g.colours ?? null), fitted: [{ mesh, morphIndex: fit.surface.morphIndex, shape }], sheets, cover: fit.cover, material };
   }
 
   /** The garment's vertices and normals at rest in root space (metres). */
@@ -174,7 +188,7 @@ export class FigureGarments {
   }
 
   /** A pleat fan hanging from the garment's top edge at `angle` round the body, carried by the hips. */
-  private pleats(id: string, spec: PleatsSpec, fit: FittedBuild, at: { pos: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
+  private pleats(id: string, spec: PleatsSpec, fit: FittedBuild, at: { pos: Float32Array; nrm: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
     const { anchor, origin, bone } = this.anchorOn('pelvis', id);
     const a = ((spec.angle ?? 0) * Math.PI) / 180;
     const out = new Vector3(Math.sin(a), 0, Math.cos(a));
@@ -222,6 +236,7 @@ export class FigureGarments {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(cloth.spec.rest.slice(), 3));
     geometry.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(cloth.place, 2));
+    geometry.setAttribute(PUSH_ATTRIBUTE, new Float32BufferAttribute(new Float32Array(cloth.spec.cols * cloth.spec.rows * 3), 3));
     geometry.setIndex(gridIndex(cloth.spec.cols, cloth.spec.rows));
     geometry.computeVertexNormals();
     const mesh = new Mesh(geometry, material);
@@ -233,17 +248,29 @@ export class FigureGarments {
     return mesh;
   }
 
-  /** Each pin hangs from its nearest garment vertex (of `candidates`, as at rest), at the same offset from it. */
-  private pinOn(pinned: Float32Array, origin: Vector3, candidates: number[], at: { pos: Float32Array }, mesh: SkinnedMesh): Sheet['pinOn'] {
+  /**
+   * Each pin hangs from its nearest garment vertex (of `candidates`, as at
+   * rest), at the same offset from it, but never less than 5 mm out from the
+   * cloth: a straight pinned edge follows the garment round a curve (the
+   * hip) instead of cutting into it.
+   */
+  private pinOn(pinned: Float32Array, origin: Vector3, candidates: number[], at: { pos: Float32Array; nrm: Float32Array }, mesh: SkinnedMesh): Sheet['pinOn'] {
     const pins = pinned.length / 3;
     const vertex = new Int32Array(pins);
     const offset = new Float32Array(pins * 3);
+    const n = new Vector3();
     for (let k = 0; k < pins; k++) {
       const pin = new Vector3().fromArray(pinned, k * 3).add(origin);
       const v = nearest(at.pos, candidates, pin);
       if (v < 0) return null;
       vertex[k] = v;
-      offset.set([pin.x - at.pos[v * 3]!, pin.y - at.pos[v * 3 + 1]!, pin.z - at.pos[v * 3 + 2]!], k * 3);
+      const d = pin.sub(new Vector3().fromArray(at.pos, v * 3));
+      n.fromArray(at.nrm, v * 3);
+      const out = d.dot(n);
+      if (out < PIN_CLEAR) d.addScaledVector(n, PIN_CLEAR - out);
+      offset.set([d.x, d.y, d.z], k * 3);
+      // The sheet starts where it is pinned.
+      pinned.set([d.x + at.pos[v * 3]! - origin.x, d.y + at.pos[v * 3 + 1]! - origin.y, d.z + at.pos[v * 3 + 2]! - origin.z], k * 3);
     }
     return { mesh, vertex, offset };
   }
@@ -259,6 +286,26 @@ export class FigureGarments {
         const kept = mesh.userData.morphIndex as number[];
         kept.forEach((m, j) => (to[j] = from[morphIndex[m] ?? m] ?? 0));
       }
+  }
+
+  /** The fitted garments, for the drape to press in where the body comes through them. */
+  yields(): { shape: FittedShape; request: YieldRequest }[] {
+    const out: { shape: FittedShape; request: YieldRequest }[] = [];
+    for (const [id, b] of this.built)
+      for (const f of b.fitted) out.push({ shape: f.shape, request: { id: `fitted:${id}`, key: f.shape.key, influences: Array.from(f.mesh.morphTargetInfluences ?? []) } });
+    return out;
+  }
+
+  /** A fitted garment's give from the drape (null: none), unless it was rebuilt since. */
+  applyPush(id: string, key: string, push: Float32Array | null): void {
+    const b = this.built.get(id.replace(/^fitted:/, ''));
+    const f = b?.fitted.find((x) => x.shape.key === key);
+    if (!f) return;
+    const attr = f.mesh.geometry.getAttribute(PUSH_ATTRIBUTE) as BufferAttribute;
+    const arr = attr.array as Float32Array;
+    if (push) arr.set(push);
+    else arr.fill(0);
+    attr.needsUpdate = true;
   }
 
   /** How far each body vertex is covered by fitted cloth (m), or null when nothing is worn. */
@@ -336,6 +383,17 @@ export class FigureGarments {
   }
 }
 
+/** The least a pinned edge stands out from the garment it hangs from (m). */
+const PIN_CLEAR = 0.005;
+
+/** The skeleton's inverse bind matrices (B × 16). */
+function boneInversesOf(mesh: SkinnedMesh): Float32Array {
+  const inv = mesh.skeleton.boneInverses;
+  const out = new Float32Array(inv.length * 16);
+  inv.forEach((m, i) => out.set(m.elements, i * 16));
+  return out;
+}
+
 /** The nearest of `candidates` (vertex indices into `pos`) to `p`, or -1. */
 function nearest(pos: Float32Array, candidates: readonly number[], p: Vector3): number {
   let best = -1;
@@ -364,6 +422,7 @@ function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: MeshPhysicalM
     place[i * 2 + 1] = fit.fromTop[i]!;
   }
   g.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(place, 2));
+  g.setAttribute(PUSH_ATTRIBUTE, new Float32BufferAttribute(new Float32Array(s.n * 3), 3));
   g.setIndex(new BufferAttribute(s.index, 1));
   // Only the body's morphs that move this part of the skin.
   const kept: number[] = [];
