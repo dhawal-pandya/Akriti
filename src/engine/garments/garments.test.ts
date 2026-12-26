@@ -212,6 +212,23 @@ describe.each(['ubc-male', 'ubc-female'])('the pleat fan on %s', (body) => {
     expect(Array.from(again())).toEqual(Array.from(points));
     lab.set({}, [0, 0, 0]);
   });
+
+  it('blows with the wind: its free end goes downwind, clear of the body', () => {
+    const still = settle('basic.relaxed-standing').points;
+    const blown = settle('basic.relaxed-standing', { gravity: [0, -1, 0], wind: [-0.7, 0, 0], ...FULL, full: true });
+    // The lowest point of each: the fan's free end.
+    const low = (q: ArrayLike<number>) => {
+      let k = 0;
+      for (let i = 0; i < q.length; i += 3) if (q[i + 1]! < q[k + 1]!) k = i;
+      return k;
+    };
+    const a = low(still), b = low(blown.points);
+    expect(blown.points[b]! - still[a]!).toBeLessThan(-0.05);
+    let inside = 0;
+    for (let i = 0; i < blown.points.length; i += 3) if (gapPosed(blown.posed, blown.points[i]!, blown.points[i + 1]!, blown.points[i + 2]!) < 0) inside++;
+    expect(inside / (blown.points.length / 3)).toBeLessThan(0.02);
+    lab.set({}, [0, 0, 0]);
+  });
 });
 
 describe('colliders over a garment', () => {

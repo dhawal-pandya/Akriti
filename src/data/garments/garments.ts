@@ -83,6 +83,11 @@ export interface SkirtSpec extends HangingBase {
   wrap?: number;
   /** A border down the edge where the ends meet (a wrapped cloth's front edge), besides the hem's. */
   edgeBorder?: boolean;
+  /**
+   * Pleats tucked in at the waist (a saree's): a panel of folds round `angle` (degrees, as `seam`),
+   * `width` wide at the top (m), each fold standing `depth` out; the extra cloth opens towards the hem.
+   */
+  pleats?: { angle: number; width: number; count: number; depth: number };
 }
 
 export type HangingSpec = PleatsSpec | StripSpec | SkirtSpec;
@@ -220,6 +225,69 @@ export const GARMENTS: readonly GarmentDef[] = [
     },
     hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 2.6, gathers: { count: 20, depth: 0.018 }, seam: 180, spacing: 0.03, bend: 0.4 }],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.09, topBorder: 0.02, silk: 0.85, buti: { spacing: 0.06, size: 0.012, colour: '#d8a23c' } },
+  },
+  {
+    id: 'saree-nivi',
+    name: 'Saree (nivi), the skirt',
+    note: 'The nivi saree below the waist: tucked in just under the navel and falling to the feet, with its pleats tucked in at the front, opening towards the hem. Worn with the pallu over the left shoulder. Red silk with a gold border and small gold flowers.',
+    layer: 0,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.03 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.06 },
+      ease: [
+        [0, 0.014],
+        [1, 0.026],
+      ],
+      drape: 40,
+      minEase: 0.006,
+      detail: 2,
+      rolls: { top: 0.01 },
+    },
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 1.4, pleats: { angle: 4, width: 0.13, count: 7, depth: 0.035 }, seam: 180, spacing: 0.03, bend: 0.45 }],
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.08, topBorder: 0.014, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
+  },
+  {
+    id: 'saree-pallu',
+    name: 'Saree (nivi), the pallu',
+    note: "The saree's end, the pallu: from the right of the waist up across the breast and over the left shoulder, falling down the back. Worn with the nivi saree, in its colours.",
+    layer: 1,
+    fitted: {
+      band: { from: { joint: 'upperArm.L', offset: [-0.04, 0.075, 0] }, to: { joint: 'thigh.R', offset: [-0.045, 0.12, 0.01] }, width: 0.2 },
+      region: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
+      ease: [
+        [0, 0.008],
+        [1, 0.007],
+      ],
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [
+      { kind: 'strip', from: { joint: 'upperArm.L', offset: [-0.05, 0.05, -0.07] }, across: [1, 0, 0], width: 0.2, widthEnd: 0.26, length: 0.7, spacing: 0.025, bend: 0.3 },
+    ],
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.035, topBorder: 0.02, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
+  },
+  {
+    id: 'kuchabandha',
+    name: 'Breast band (kuchabandha)',
+    note: 'A band of cloth bound round the breast, as women are dressed in temple sculpture and painting (kuchabandha, stanapatta). Worn under the pallu.',
+    layer: 0,
+    fitted: {
+      top: { from: 'spine3', to: 'neck', t: 0.2 },
+      bottom: { from: 'spine1', to: 'spine2', t: 0.85 },
+      region: ['spine1', 'spine2', 'spine3'],
+      ease: [
+        [0, 0.004],
+        [1, 0.004],
+      ],
+      drape: 20,
+      minEase: 0.003,
+      detail: 2,
+      rolls: { top: 0.004, edge: 0.004 },
+    },
+    hanging: [],
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.006, topBorder: 0.006, silk: 0.85 },
   },
   {
     id: 'sash-hips',

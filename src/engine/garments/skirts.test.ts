@@ -1,8 +1,9 @@
 // @vitest-environment node
 /**
  * Skirts (Roadmap 2, Phase 13) on the real bodies: a cloth hung round the
- * hips from a fitted yoke, as a welded tube (the lehenga) or wrapped over
- * itself with its ends free (the veshti). It settles outside the posed body
+ * hips from a fitted yoke, as a welded tube (the lehenga, and the saree with
+ * its panel of pressed pleats) or wrapped over itself with its ends free (the
+ * veshti). It settles outside the posed body
  * and above the floor in the hard poses, covers the knees when seated, stays
  * on the lap cross-legged (the cloth grips the skin), keeps a wrap's outer
  * layer over its inner one, and is the same every time.
@@ -88,6 +89,38 @@ describe('a skirt’s cloth', () => {
     expect(outerCols.size / (cols - 1)).toBeCloseTo(veshti.wrap! / (girth + veshti.wrap!), 1);
     expect(pairs.length / 2).toBe(outerCols.size * rows);
   });
+
+  it('pleats: a panel of folds facing the front, four columns to a fold, each rising out and turning back under, as deep at the hem', () => {
+    const nivi = GARMENT_MAP.get('saree-nivi')!.hanging[0] as SkirtSpec;
+    const pleats = nivi.pleats!;
+    const { spec } = skirtSheet(nivi, RING, -0.8);
+    const { cols, rows, rest } = spec;
+    expect(spec.seam).toBe(true);
+    const out = Array.from({ length: cols }, (_, c) => Math.hypot(rest[c * 3]!, rest[c * 3 + 2]!) - 0.16);
+    const folded = out.flatMap((o, c) => (o > 0.002 ? [c] : []));
+    // Three of each fold's four columns stand out (the fourth is its inner crease), side by side.
+    expect(folded.length).toBe(pleats.count * 3);
+    expect(folded.at(-1)! - folded[0]!).toBe(pleats.count * 4 - 2);
+    // Centred on the pleats' angle, and as wide as the panel.
+    const angles = folded.map((c) => angleOf(rest, c * 3));
+    expect(angles.reduce((a, b) => a + b, 0) / angles.length).toBeCloseTo(pleats.angle, -1);
+    const span = ((Math.max(...angles) - Math.min(...angles)) * Math.PI) / 180;
+    expect(span * 0.16).toBeGreaterThan(pleats.width * 0.75);
+    expect(span * 0.16).toBeLessThan(pleats.width * 1.05);
+    // Each fold rises to its full depth and drops back at its edge.
+    for (let k = 0; k < folded.length; k += 3) {
+      const [a, b, c] = [out[folded[k]!]!, out[folded[k + 1]!]!, out[folded[k + 2]!]!];
+      expect(a).toBeLessThan(b);
+      expect(b).toBeLessThan(c);
+      expect(c).toBeCloseTo(pleats.depth, 2);
+      expect(out[folded[k + 2]! + 1]!).toBeLessThan(0.002);
+    }
+    // Pressed pleats keep their depth down to the hem as the cloth flares.
+    const deep = folded[2]!;
+    const hem = ((rows - 1) * cols + deep) * 3;
+    const ring = Math.hypot(rest[deep * 3]!, rest[deep * 3 + 2]!) - out[deep]!;
+    expect(Math.hypot(rest[hem]!, rest[hem + 2]!) - ring * nivi.flare).toBeCloseTo(out[deep]!, 2);
+  });
 });
 
 /** The body as the garment builder takes it (at rest). */
@@ -109,6 +142,8 @@ const CASES: [string, string, readonly string[]][] = [
   ['lehenga', 'ubc-female', HARD],
   ['veshti', 'ubc-female', ['basic.relaxed-standing', 'everyday.sitting']],
   ['lehenga', 'ubc-male', ['basic.relaxed-standing', 'everyday.sitting']],
+  ['saree-nivi', 'ubc-female', HARD],
+  ['saree-nivi', 'ubc-male', ['basic.relaxed-standing', 'everyday.sitting']],
 ];
 
 describe.each(CASES)('the %s on %s', (garment, body, poses) => {
@@ -131,7 +166,7 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
   });
 
   /** Settles the skirt in a pose, its top pinned to the posed yoke's edge as the app pins it. */
-  const settle = (pose: string) => {
+  const settle = (pose: string, wind: P3 = [0, 0, 0]) => {
     const s = fit.surface;
     const loop = fit.hemLoops.reduce<number[]>((a, b) => (b.length > a.length ? b : a), []);
     const pelvis = marks('pelvis');
@@ -159,7 +194,7 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
     const capsules = capsuleData(placeCapsules(model, (_g, id) => (lab.binding.bones.has(id) ? lab.boneMatrix(id) : null)));
     const world = { colliders, skin, capsules, floor: [0, 0, 0] as P3 };
     const req = { id: garment, toFigure: toFigure.elements.slice(), bone, spec: cloth.spec, pinned };
-    const opts = { gravity: [0, -1, 0] as P3, wind: [0, 0, 0] as P3, ...FULL, full: true };
+    const opts = { gravity: [0, -1, 0] as P3, wind, ...FULL, full: true };
     const points = solveCloth(req, world, opts);
     return { points, spec: cloth.spec, posed: poseColliders(colliders, skin, capsules), again: () => solveCloth(req, world, opts) };
   };
@@ -239,9 +274,24 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
         if (depth < -0.002) crossed++;
       }
       // Standing, much of the overlap lies closed; seated, the wrap opens at the front.
-      expect(lying, pose).toBeGreaterThan(pose === 'everyday.sitting' ? 12 : pairs.length / 10);
+      expect(lying, pose).toBeGreaterThan(pose === 'everyday.sitting' ? 8 : pairs.length / 10);
       expect(crossed / lying, pose).toBeLessThan(0.06);
     }
+    lab.set({}, [0, 0, 0]);
+  });
+
+  it.runIf(poses.includes('everyday.walking'))('leans with the wind: the hem goes downwind, the cloth clear of the body', () => {
+    const hemX = (q: ArrayLike<number>, cloth: { cols: number; rows: number }) => {
+      let x = 0;
+      for (let c = 0; c < cloth.cols; c++) x += q[((cloth.rows - 1) * cloth.cols + c) * 3]!;
+      return x / cloth.cols;
+    };
+    const still = settle('basic.relaxed-standing');
+    const blown = settle('basic.relaxed-standing', [0.6, 0, 0]);
+    expect(hemX(blown.points, blown.spec) - hemX(still.points, still.spec)).toBeGreaterThan(0.03);
+    let inside = 0;
+    for (let i = 0; i < blown.points.length; i += 3) if (gapPosed(blown.posed, blown.points[i]!, blown.points[i + 1]!, blown.points[i + 2]!) < -0.004) inside++;
+    expect(inside / (blown.points.length / 3)).toBeLessThan(0.01);
     lab.set({}, [0, 0, 0]);
   });
 

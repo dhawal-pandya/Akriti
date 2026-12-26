@@ -19,10 +19,12 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     the flare times the top's); a wrap goes round once and on by its
     overlap, its outer end at the seam and its inner end the overlap's
     angle before it, the outer layer paired with the points under it and
-    kept further from the skin;
-  - the veshti on the male body and the lehenga on the female body standing,
-    walking, in horse stance, seated, kneeling and cross-legged (and each on
-    the other body standing and seated): under 1% of the cloth inside the
+    kept further from the skin; the saree's pleats are a panel of folds
+    centred where they are set and as wide, four columns to a fold, each
+    rising out to its depth and turning back under, as deep at the hem;
+  - the veshti on the male body, and the lehenga and the nivi saree on the
+    female body, standing, walking, in horse stance, seated, kneeling and
+    cross-legged (and each on the other body standing and seated): under 1% of the cloth inside the
     body and none below the floor, and under 1% of the cloth between
     neighbouring points inside either (the knee showing through taut
     cloth), 4% cross-legged, where cloth is caught between the legs and the
@@ -30,9 +32,18 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - cross-legged, cloth lies over both thighs (the cloth grips the skin);
   - the veshti's outer layer stays over its inner one where they lie
     together (the pinned top row aside);
+  - in a side wind the hem goes downwind, the cloth still clear of the body;
   - the same every time.
-- `scripts/garment-bench.mjs` takes the studies `study.veshti` and
-  `study.lehenga`; it now waits until no further drape arrives before it
+- `src/engine/garments/garments.test.ts`: the dhoti's pleat fan blows with
+  the wind, its free end downwind and clear of the body.
+- `e2e/phase13.spec.ts` (desktop): the saree study dresses the figure in
+  five pieces (the breast band, the saree's yoke and skirt, the pallu and its
+  end): the skirt from the hips to the floor round the figure, the pallu up
+  to the left shoulder with its end down the back, the band on the chest;
+  all five back after a reload. With the wind set towards the back (Body →
+  Hair), the pallu's end streams back.
+- `scripts/garment-bench.mjs` takes the studies `study.veshti`,
+  `study.lehenga` and `study.saree`; it now waits until no further drape arrives before it
   measures (a body change drapes again once the body's fits are measured).
 
 ## Phase 11 coverage (Roadmap 2: character kit)

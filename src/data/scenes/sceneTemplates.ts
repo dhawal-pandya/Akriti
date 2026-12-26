@@ -42,6 +42,9 @@ export interface SceneGarment {
   colours: { base?: string; border?: string; motif?: string };
 }
 
+/** The nivi saree, its pallu and the breast band beneath, all in one set of colours. */
+const sareeIn = (colours: SceneGarment['colours']): SceneGarment[] => ['kuchabandha', 'saree-nivi', 'saree-pallu'].map((id) => ({ id, colours }));
+
 /** The brothers' orange, the kaccha dhoti's, for an uttariya to match it. */
 const DHOTI_ORANGE = GARMENT_MAP.get('dhoti-kaccha')!.look.base;
 
@@ -279,6 +282,32 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border.',
     kind: 'gentle',
     figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['lehenga'] }],
+  },
+  {
+    id: 'study.saree',
+    name: 'Nivi saree (clothing study)',
+    description: 'A red silk saree with a gold border: pleats tucked in at the front, the pallu across the breast and over the left shoulder, a breast band beneath.',
+    kind: 'gentle',
+    figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['kuchabandha', 'saree-nivi', 'saree-pallu'] }],
+  },
+  {
+    id: 'study.sarees',
+    name: 'Sita, Lakshmi and Parvati in sarees (clothing study)',
+    description: 'The nivi saree in three colours: Sita in yellow silk with a red border, Lakshmi in red silk with gold, Parvati in green silk with gold.',
+    kind: 'deity',
+    figures: [
+      { name: 'Sita', body: 'ubc-female', pose: 'basic.relaxed-standing', at: [-0.85, 0, 0.1], turn: 12, hair: 'hair-braid', garments: sareeIn({ base: '#e3ad26', border: '#a3161c', motif: '#a3161c' }) },
+      { name: 'Lakshmi', body: 'ubc-female', pose: 'basic.neutral-standing', hair: 'hair-bun', garments: sareeIn({ base: '#a3161c', border: '#d8a23c', motif: '#d8a23c' }) },
+      { name: 'Parvati', body: 'ubc-female', pose: 'basic.relaxed-standing', mirror: true, at: [0.85, 0, 0.1], turn: -12, hair: 'hair-long', garments: sareeIn({ base: '#1d6a3c', border: '#d8a23c', motif: '#d8a23c' }) },
+    ],
+    camera: { position: [0, 1.25, 4.4], target: [0, 0.95, 0] },
+    inspiredBy: {
+      note: "Sita's yellow silk is Valmiki's. Lakshmi's red and gold, and Parvati's green, follow how they are commonly painted; they are a choice of this study, not scripture.",
+      sources: [
+        'Valmiki, Ramayana, Aranya Kanda 52: her yellow silk streams in the wind as Ravana carries her off',
+        'Valmiki, Ramayana, Sundara Kanda 15: Hanuman finds her in a soiled robe of yellow silk',
+      ],
+    },
   },
   {
     id: 'single.archer',

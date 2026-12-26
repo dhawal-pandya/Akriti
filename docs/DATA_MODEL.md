@@ -488,6 +488,9 @@ the way from one joint to another; a spot is a joint plus an offset.
     //   0 the front, 90 the figure's left); without `wrap` the cloth is a tube welded at the seam;
     //   with it, the cloth goes round once and on by `wrap` metres, its outer end over its inner
     //   one and at the seam, both ends free (it opens at the front when the legs part).
+    //   pleats?: { angle: 4, width: 0.13, count: 7, depth: 0.035 }: instead of gathers, a panel of
+    //   pressed knife pleats `width` metres across, centred `angle` degrees round from the front;
+    //   each fold rises out to `depth` and turns back under, and keeps its depth to the hem.
   ],
   look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45,
           buti?: { spacing: 0.06, size: 0.016, colour?: '#a3161c' } },  // small flowers over the cloth
@@ -499,7 +502,12 @@ yellow silk with red buti), `sash-hips` (white, with gold buti), `uttariya`
 (over the left shoulder to the right hip), `kati-bandha` (a red girdle with
 loops on the thighs), `veshti` (a cream cotton wrap to the ankles with a
 gold border down its front edge), `lehenga` (a red silk skirt gathered at the
-waist, its hem 2.6 times the waist).
+waist, its hem 2.6 times the waist), and the nivi saree in three pieces worn
+together: `saree-nivi` (the skirt to the feet, a panel of pleats at the
+front), `saree-pallu` (from the right of the waist across the breast and over
+the left shoulder, falling down the back) and `kuchabandha` (a band bound
+round the breast). A yoke that carries a skirt draws no border along its
+lower edge: the skirt hangs from there and covers it.
 
 A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);
 an unknown id is an error when the scene is built. In a project, a figure's

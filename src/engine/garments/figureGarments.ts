@@ -138,7 +138,8 @@ export class FigureGarments {
 
   private build(g: GarmentInstance, def: GarmentDef, key: string, fit: FittedBuild): Built {
     const material = textileMaterial(lookOf(g, def), `garment:${def.id}`);
-    const mesh = fittedMesh(fit, this.mesh, material);
+    // A yoke's lower edge is hidden under the skirt it carries: no border there.
+    const mesh = fittedMesh(fit, this.mesh, material, def.hanging.some((h) => h.kind === 'skirt'));
     mesh.name = `garment:${g.id}`;
     mesh.userData.garmentId = g.id;
     // Each vertex's own skin point (bind space), for the stress bench's clipping score.
@@ -418,7 +419,7 @@ function nearest(pos: Float32Array, candidates: readonly number[], p: Vector3): 
 }
 
 /** The fitted surface as a skinned mesh on the body's skeleton. */
-function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: MeshPhysicalMaterial): SkinnedMesh {
+function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: MeshPhysicalMaterial, hemless = false): SkinnedMesh {
   const s = fit.surface;
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(s.pos, 3));
@@ -427,7 +428,7 @@ function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: MeshPhysicalM
   g.setAttribute('skinWeight', new Float32BufferAttribute(s.weights, 4));
   const place = new Float32Array(s.n * 2);
   for (let i = 0; i < s.n; i++) {
-    place[i * 2] = fit.fromHem[i]!;
+    place[i * 2] = hemless ? 1 : fit.fromHem[i]!;
     place[i * 2 + 1] = fit.fromTop[i]!;
   }
   g.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(place, 2));
@@ -604,13 +605,55 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): 
   const length = girth + wrap;
   const from = start - wrap;
   const g = spec.gathers;
-  // Columns: one every `spacing` of cloth at the hem, at least four to a gathered fold, a whole number of folds.
-  let n = Math.max(16, Math.round((length * spec.flare) / spec.spacing));
-  if (g) n = Math.ceil(Math.max(n, g.count * 4) / g.count) * g.count;
+  // Columns: one every `spacing` of cloth at the hem, at least four to a gathered fold, a whole number
+  // of folds; each at a place along the edge (`arcs`, from the cloth's start) and standing out from it
+  // by a fold (`folds`).
+  const arcs: number[] = [];
+  const folds: number[] = [];
+  const pleats = spec.pleats;
+  if (pleats) {
+    // Plain cloth to the panel, the panel's folds (four columns to a fold), plain cloth after it.
+    const dir = (pleats.angle * Math.PI) / 180;
+    let centre = 0;
+    let near = -Infinity;
+    for (let k = 0; k < m; k++) {
+      const d = Math.cos(Math.atan2(round[k]![0] - cx, round[k]![2] - cz) - dir);
+      if (d > near) {
+        near = d;
+        centre = along[k]!;
+      }
+    }
+    const mid = (((centre - from) % girth) + girth) % girth;
+    const a = Math.max(0, mid - pleats.width / 2), b = Math.min(length, mid + pleats.width / 2);
+    const plain = (s0: number, s1: number, last: boolean) => {
+      const k = Math.max(1, Math.round(((s1 - s0) * spec.flare) / spec.spacing));
+      for (let i = 0; i < k + (last ? 1 : 0); i++) {
+        arcs.push(s0 + ((s1 - s0) * i) / k);
+        folds.push(0);
+      }
+    };
+    plain(0, a, false);
+    const steps = pleats.count * 4;
+    for (let i = 0; i < steps; i++) {
+      arcs.push(a + ((b - a) * i) / steps);
+      // Knife pleats: each fold's face rises out across its width and turns sharply back under at its
+      // edge, so the folds lie over one another to one side.
+      folds.push(pleats.depth * ((i % 4) / 3));
+    }
+    plain(b, length, true);
+  } else {
+    let n = Math.max(16, Math.round((length * spec.flare) / spec.spacing));
+    if (g) n = Math.ceil(Math.max(n, g.count * 4) / g.count) * g.count;
+    for (let c = 0; c <= n; c++) {
+      arcs.push((length * c) / n);
+      folds.push(g ? g.depth * (0.5 - 0.5 * Math.cos((2 * Math.PI * g.count * c) / n)) : 0);
+    }
+  }
+  const n = arcs.length - 1;
   const cols = n + 1;
-  const top = Array.from({ length: cols }, (_, c) => at(from + (length * c) / n));
+  const top = arcs.map((s) => at(from + s));
   // The outer layer: the columns past once round.
-  const outer = (c: number) => wrap > 0 && (length * c) / n > girth + 1e-6;
+  const outer = (c: number) => wrap > 0 && arcs[c]! > girth + 1e-6;
   const drop = top.reduce((s, p) => s + (p[1] - hemY), 0) / cols;
   const rows = Math.max(3, Math.round(drop / spec.spacing) + 1);
   const rest = new Float32Array(cols * rows * 3);
@@ -620,20 +663,21 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): 
     const p = top[c]!;
     const ox = p[0] - cx, oz = p[2] - cz;
     const ol = Math.hypot(ox, oz) || 1;
-    const fold = g ? g.depth * (0.5 - 0.5 * Math.cos((2 * Math.PI * g.count * c) / n)) : 0;
+    const fold = folds[c]!;
     const lift = outer(c) ? WRAP_LAYER : 0;
     const fall = Math.max(0.05, p[1] - hemY);
     for (let r = 0; r < rows; r++) {
       const t = r / (rows - 1);
       const grow = 1 + (spec.flare - 1) * Math.pow(t, 0.8);
-      const out = fold * (1 + t) + lift;
+      // Gathers open as the girth grows; pressed pleats keep their depth.
+      const out = fold * (pleats ? 1 : 1 + t) + lift;
       const i = r * cols + c;
       rest[i * 3] = cx + ox * grow + (ox / ol) * out;
       rest[i * 3 + 1] = p[1] - t * fall;
       rest[i * 3 + 2] = cz + oz * grow + (oz / ol) * out;
       place[i * 2] = (1 - t) * fall;
       // Distance from the cloth's ends, for the border down its edge; far from any edge without one.
-      place[i * 2 + 1] = spec.edgeBorder ? (Math.min(c, n - c) * length * grow) / n : 10;
+      place[i * 2 + 1] = spec.edgeBorder ? Math.min(arcs[c]!, length - arcs[c]!) * grow : 10;
       if (clear && lift) clear[i] = WRAP_LAYER;
     }
   }
@@ -642,9 +686,13 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number): 
   pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
   if (!wrap) return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, seam: true }, pinned, place };
   // Each point of the outer layer lies over the point once round before it.
-  const round1 = Math.round((n * girth) / length);
   const pairs: number[] = [];
-  for (let c = round1 + 1; c < cols; c++) for (let r = 0; r < rows; r++) pairs.push(r * cols + c, r * cols + c - round1);
+  for (let c = 0; c < cols; c++) {
+    if (!outer(c)) continue;
+    let under = 0;
+    for (let u = 1; u < c; u++) if (Math.abs(arcs[u]! - (arcs[c]! - girth)) < Math.abs(arcs[under]! - (arcs[c]! - girth))) under = u;
+    for (let r = 0; r < rows; r++) pairs.push(r * cols + c, r * cols + under);
+  }
   return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend, clear, over: { pairs: Int32Array.from(pairs), gap: WRAP_LAYER } }, pinned, place };
 }
 

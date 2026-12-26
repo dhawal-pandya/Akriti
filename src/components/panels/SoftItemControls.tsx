@@ -117,7 +117,7 @@ export function WindControls() {
   return (
     <section aria-label="Wind" data-testid="wind-controls" className="space-y-2">
       <h4 className="text-sm font-semibold text-fg">Wind</h4>
-      <p className="text-xs text-fg-muted">Blows on all hair and flowing items. Direction: 0° towards the front, 90° towards the figure’s left.</p>
+      <p className="text-xs text-fg-muted">Blows on all hair, flowing items and hanging cloth. Direction: 0° towards the front, 90° towards the figure’s left.</p>
       <AxisSlider testId="wind-strength" label="Strength" unit="%" min={0} max={100} value={pct(wind.strength)} onChange={(v) => setWind({ ...wind, strength: v / 100 })} />
       <AxisSlider testId="wind-direction" label="Direction" min={0} max={359} value={wind.direction} onChange={(v) => setWind({ ...wind, direction: v })} />
     </section>

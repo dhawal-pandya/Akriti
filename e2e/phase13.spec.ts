@@ -1,0 +1,89 @@
+import { expect, test, type Page } from '@playwright/test';
+import { bodySection, libraryTab } from './helpers';
+
+/**
+ * Roadmap 2, Phase 13: the full drape. The nivi saree (its skirt hung free
+ * from a yoke at the hips, the pallu over the left shoulder, the breast band
+ * beneath) in its clothing study, and cloth in the wind.
+ */
+
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('./?e2e');
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  return errors;
+}
+
+const garments = (page: Page) => page.evaluate(() => window.__akritiE2E!.garments());
+const fulls = (page: Page) => page.evaluate(() => window.__akritiE2E!.drapeStats().full);
+const fill = (page: Page, id: string, value: number) => page.getByTestId(id).getByRole('spinbutton').fill(String(value));
+const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+
+const SAREE = ['garment:kuchabandha/fitted', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu/sheet'];
+
+async function openStudy(page: Page) {
+  await libraryTab(page, 'scene');
+  await page.getByTestId('scene-section-presets').click();
+  await page.getByTestId('scene-study.saree').click();
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  await expect.poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 20000 }).toEqual(SAREE);
+}
+
+test.describe('Phase 13 — full drape', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'desktop flow');
+
+  test('the saree study: the skirt from the hips to the feet, the pallu over the left shoulder and down the back; saved and back after a reload', async ({ page }) => {
+    const errors = await open(page);
+    await openStudy(page);
+    await expect.poll(() => fulls(page), { timeout: 15000 }).toBeGreaterThan(0);
+    const list = await garments(page);
+    const of = (m: string, kind: string) => list.find((g) => g.material === `garment:${m}` && g.kind === kind)!;
+    const [pelvis, shoulder] = await page.evaluate(() => ['pelvis', 'upperArm.L'].map((j) => window.__akritiE2E!.jointWorld(j)!));
+    const skirt = of('saree-nivi', 'sheet');
+    // From just under the yoke at the hips down to the feet, and round the figure.
+    expect(skirt.max[1]).toBeLessThan(pelvis![1] + 0.12);
+    expect(skirt.max[1]).toBeGreaterThan(pelvis![1] - 0.12);
+    expect(skirt.min[1]).toBeGreaterThan(-0.001);
+    expect(skirt.min[1]).toBeLessThan(0.08);
+    for (const k of [0, 2]) {
+      expect(skirt.min[k]).toBeLessThan(pelvis![k]! - 0.1);
+      expect(skirt.max[k]).toBeGreaterThan(pelvis![k]! + 0.1);
+    }
+    // The pallu over the left shoulder, its end hanging down the back.
+    const pallu = of('saree-pallu', 'fitted');
+    expect(pallu.max[1]).toBeGreaterThan(shoulder![1] - 0.02);
+    const end = of('saree-pallu', 'sheet');
+    expect(end.max[1]).toBeGreaterThan(shoulder![1] - 0.1);
+    expect(end.min[1]).toBeLessThan(pelvis![1] + 0.2);
+    expect(end.centre[2]).toBeLessThan(pelvis![2]);
+    // The breast band on the chest, above the waist.
+    const band = of('kuchabandha', 'fitted');
+    expect(band.min[1]).toBeGreaterThan(pelvis![1] + 0.1);
+    expect(band.max[1]).toBeLessThan(shoulder![1] + 0.05);
+
+    await waitSaved(page);
+    await page.reload();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 20000 }).toEqual(SAREE);
+    expect(errors).toEqual([]);
+  });
+
+  test('in the wind the pallu streams downwind', async ({ page }) => {
+    const errors = await open(page);
+    await openStudy(page);
+    await page.waitForTimeout(1500);
+    const still = (await garments(page)).find((g) => g.material === 'garment:saree-pallu' && g.kind === 'sheet')!;
+    const before = await fulls(page);
+    // A strong wind towards the back (the wind is set with the hair, in Body → Hair).
+    await bodySection(page, 'hair');
+    await fill(page, 'wind-direction', 180);
+    await fill(page, 'wind-strength', 80);
+    await expect.poll(() => fulls(page), { timeout: 15000 }).toBeGreaterThan(before);
+    await expect
+      .poll(async () => (await garments(page)).find((g) => g.material === 'garment:saree-pallu' && g.kind === 'sheet')!.min[2], { timeout: 15000 })
+      .toBeLessThan(still.min[2] - 0.05);
+    expect(errors).toEqual([]);
+  });
+});
