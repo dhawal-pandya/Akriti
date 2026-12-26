@@ -437,7 +437,7 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 | Task | Status |
 |------|--------|
 | **1. Face features:** sliders for the muzzle, brow ridge, jaw, nose and cheeks (Body → Face → Features). They reshape the head itself, so eyes, expressions, beards and crowns keep fitting, and extra heads follow | 🟡 Built; the muzzle is being reshaped after an ape's face (row 2) |
-| **2. An ape's face from an open-source model** (your request): find a model with a licence safe for a public repo, check it, and use it to shape the vanara muzzle and the mask | 🟡 Looking for candidates and checking licences |
+| **2. An ape's face from an open-source model** (your request): find a model with a licence safe for a public repo, check it, and use it to shape the vanara muzzle and the mask. Chosen: *Clay Ape Head* (Sketchfab, CC BY: a scan of a clay sculpture, credited in ASSET_PIPELINE and the app). The face's shape is taken from it as data; the scan itself is not shipped | ⛔ Waiting for you to download it (Sketchfab needs an account); then fitted to our faces and used for the muzzle and the mask |
 | **3. Face colour:** the bare face round the eyes, nose and mouth, a colour of its own beside the lips and lids (Body → Face → Colours); in the 3D model too | 🟡 Built; tests to write |
 | **4. Mighty build:** a body type with more muscle than *Muscular*, a bull neck, a deep chest (Body → Type) | ✅ Built, with its thumbnails |
 | **5. Vanara ruff:** fur framing the face from the temples round the jaw, the muzzle left bare (a facial hair style, colour and length in Body → Face) | 🟡 Built; to check with the ape face |
