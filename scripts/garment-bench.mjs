@@ -5,7 +5,7 @@
  * give included), and renders a front and a side view into one contact sheet.
  *
  * Needs a running dev server:   npx vite --port 5173
- * Then:   node scripts/garment-bench.mjs [baseUrl] [outDir] [scene,scene,…] [pose,pose,…]
+ * Then:   node scripts/garment-bench.mjs [baseUrl] [outDir] [scene,…] [pose,…] [stock,heavy,…]
  * Writes <outDir>/bench.jpg and <outDir>/bench.json (default outDir: test-results/garment-bench).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -24,7 +24,7 @@ const poses = process.argv[5]?.split(',') ?? [
   'dance.aramandi',
   'action.leaping-strike',
 ];
-const bodyTypes = [null, 'heavy'];
+const bodyTypes = process.argv[6] ? process.argv[6].split(',').map((t) => (t === 'stock' ? null : t)) : [null, 'heavy'];
 const W = 260;
 const H = 360;
 mkdirSync(out, { recursive: true });

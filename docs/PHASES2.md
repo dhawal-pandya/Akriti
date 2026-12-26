@@ -16,7 +16,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
 | 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
-| 10 | Clothing engine I: fitted garments and hanging cloth | 🟡 in progress (spike approved; building the engine) |
+| 10 | Clothing engine I: fitted garments and hanging cloth | 🟡 built; waiting for your gate ([report](phase-reports/phase-10.md)) |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ⏸ not started |
 | 12 | First piece: Rama and Ravana | ⏸ not started |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
@@ -240,7 +240,7 @@ Three tiers:
 | **Spike first:** one fitted and one hanging garment on Rama. You decide go or no-go before the full engine. Built: the kaccha dhoti (fitted) and its pleat fan (hanging), in the scene *Rama in a dhoti (clothing study)*. Approach in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md). Approved on 23 Dec 2026. | ✅ |
 | *From the spike:* the fitted part built in the background worker, so changing a garment or body type never freezes the screen. Built in layers and cached; about 0.3 s a garment. | ✅ |
 | *From the spike:* the waist roll (the cloth folded over at the waistband) and the kaccha tuck at the back (the end passed between the legs and tucked in at the spine). Built: a rolled waistband with its border on top, rolled hems, and the tuck as gathered folds at the back. | ✅ |
-| *From the spike:* pleats with depth: the fan reads as layered folds from every side, not a flat slab when seen edge-on. The pleats are now thinner, uneven and offset; from the side the fan still reads thin. | 🟡 |
+| *From the spike:* pleats with depth: the fan reads as layered folds from every side, not a flat slab when seen edge-on. The pleats are uneven, offset, deeper and bowed out, drawn with thickness; the hems step where the folds end. Edge-on the fan is a narrow stack of folds, as a real one is: yours to judge at the gate. | ✅ |
 | *From the spike:* cloth with thickness: hems and edges turned over, so they are not paper-thin up close. Fitted cloth has rolled hems; the hanging pieces are drawn with two faces 2.5 mm apart, joined round the edge. | ✅ |
 | *From the spike:* hands and arms stay outside the cloth: the fitted cloth gives way where a hand or another part of the body presses on it (after it, at most 0.35% of a garment lies inside the body on the stress bench, from up to 13% before). Where the body touches itself (a hand on the hip, heavy thighs together) the cloth goes under that part, as cloth does. | ✅ |
 | *From the spike:* the model export keeps the borders and lines (baked into textures on the exported cloth), and the cloth's give | ✅ |
@@ -271,7 +271,7 @@ and read correctly beside the references.
 **Resumed 26 Dec 2026.** Done since: the cloth gives way under hands and
 limbs; the model export keeps borders and the give; the stress bench;
 hanging cloth with thickness; the finer settle at publish; project format
-version 8; buti motifs; docs. Left: the phase report and the gate.
+version 8; buti motifs; docs; the phase report. Left: your gate.
 
 **Moved to Phase 13: no V at the crotch.** Two ways were tried and dropped.
 Blending the cloth's skin weights across the crotch let the body come
