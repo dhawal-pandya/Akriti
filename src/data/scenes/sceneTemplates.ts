@@ -284,6 +284,22 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     figures: [{ name: 'Man', body: 'ubc-male', pose: 'martial.horse-stance', hair: 'hair-short', skin: { mode: 'custom', rgb: '#3e3846' }, garments: ['dhoti-draped', 'uttariya'] }],
   },
   {
+    id: 'study.skins',
+    name: 'Hides and bark (clothing study)',
+    description: 'Shiva in a tiger skin, its forepaws hanging in front; a sage with a deer skin over his shoulder; Rama in exile in bark cloth.',
+    kind: 'deity',
+    figures: [
+      { name: 'Shiva', body: 'ubc-male', pose: 'basic.relaxed-standing', at: [-0.9, 0, 0.1], turn: 12, hair: 'hair-jata', skin: { mode: 'custom', rgb: '#9aa3b0' }, worn: ['crescent-moon', 'rudraksha-mala'], garments: ['tiger-skin'] },
+      { name: 'Sage', body: 'ubc-male', type: 'elder', pose: 'basic.neutral-standing', hair: 'hair-jata', hairParams: { colour: '#d8d4cf' }, worn: ['beard-full', 'yajnopavita'], wornHair: { 'beard-full': { colour: '#d8d4cf', length: 0.8 } }, garments: ['veshti', 'deer-skin'] },
+      { name: 'Rama', body: 'ubc-male', pose: 'basic.relaxed-standing', mirror: true, at: [0.9, 0, 0.1], turn: -12, hair: 'hair-jata', skin: { mode: 'custom', rgb: '#3e3846' }, garments: ['valkala', 'valkala-uttariya'] },
+    ],
+    camera: { position: [0, 1.3, 4.6], target: [0, 0.95, 0] },
+    inspiredBy: {
+      note: "Rama's bark cloth is Valmiki's. Shiva's tiger skin and the sage's deer skin follow his images and the sages' dress.",
+      sources: ['Valmiki, Ramayana, Ayodhya Kanda 37: Kaikeyi brings the bark garments, and Rama and Lakshmana put them on before the court'],
+    },
+  },
+  {
     id: 'study.lehenga',
     name: 'Lehenga (clothing study)',
     description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border.',

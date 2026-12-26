@@ -24,7 +24,7 @@ import {
   type Material,
   type Object3D,
 } from 'three';
-import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, TEXTILE_REACH, textileAt } from '../engine/garments/textiles';
+import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileAt, type TextileLook } from '../engine/garments/textiles';
 import { FLOOR_NAME } from '../engine/rendering/capture';
 import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
 import { REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
@@ -112,6 +112,7 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     // Cloth (Roadmap 2, Phase 10): its border painted into a texture, placed by the distance to each edge.
     if (!Array.isArray(source) && source instanceof MeshPhysicalMaterial && source.userData.textile && baked.getAttribute(GARMENT_ATTRIBUTE)) material = textileExport(baked, source, textiles);
     baked.deleteAttribute(GARMENT_ATTRIBUTE);
+    baked.deleteAttribute(REST_ATTRIBUTE);
     const mesh = new Mesh(baked, material);
     mesh.name = o.name || (Array.isArray(source) ? source[0]?.name : source.name) || 'mesh';
     groupFor(o).add(mesh);
@@ -191,6 +192,9 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
   if (region) out.setAttribute(REGION_ATTRIBUTE, pick(region, used, instances));
   const place = g.getAttribute(GARMENT_ATTRIBUTE);
   if (place) out.setAttribute(GARMENT_ATTRIBUTE, pick(place, used, instances));
+  // Where the cloth was at rest, for a hide's marks.
+  const rest = place ? g.getAttribute(REST_ATTRIBUTE) : undefined;
+  if (rest) out.setAttribute(REST_ATTRIBUTE, pick(rest, used, instances));
   if (index) {
     const I = new Uint32Array(index.count * instances);
     for (let k = 0; k < instances; k++) for (let j = 0; j < index.count; j++) I[k * index.count + j] = remap[index.getX(j)]! + k * count;
@@ -319,6 +323,8 @@ function partColourMaterial(exported: MeshStandardMaterial, cache: Map<Material,
   return m;
 }
 
+const WHITE = new Color(1, 1, 1);
+
 /** Texels of a baked textile along each edge distance (TEXTILE_REACH / TEXELS: 1 mm). */
 const TEXELS = 200;
 
@@ -335,6 +341,24 @@ function textileExport(geo: BufferGeometry, source: MeshPhysicalMaterial, cache:
     uv[v * 2 + 1] = Math.min(place.getY(v), TEXTILE_REACH) / TEXTILE_REACH;
   }
   geo.setAttribute('uv', new BufferAttribute(uv, 2));
+  // A hide's marks (Phase 13) are drawn where the cloth was at rest, not along its edges: baked into
+  // the vertices' colours, over a white texture.
+  const hide = source.userData.hide as TextileLook['hide'] | null;
+  const rest = geo.getAttribute(REST_ATTRIBUTE);
+  if (hide && rest) {
+    const marks = (source.userData.textile as { uHideColour: { value: Color } }).uHideColour.value;
+    const colours = new Float32Array(rest.count * 3);
+    const c = new Color();
+    const r = [0, 0, 0];
+    for (let v = 0; v < rest.count; v++) {
+      r[0] = rest.getX(v);
+      r[1] = rest.getY(v);
+      r[2] = rest.getZ(v);
+      c.copy(source.color).lerp(marks, hideAt(hide, r));
+      colours.set([c.r, c.g, c.b], v * 3);
+    }
+    geo.setAttribute('color', new BufferAttribute(colours, 3));
+  }
   let m = cache.get(source);
   if (m) return m;
   const colour = new Uint8Array(TEXELS * TEXELS * 4);
@@ -343,7 +367,7 @@ function textileExport(geo: BufferGeometry, source: MeshPhysicalMaterial, cache:
   const srgb = new Color();
   for (let y = 0; y < TEXELS; y++)
     for (let x = 0; x < TEXELS; x++) {
-      textileAt(source, ((x + 0.5) / TEXELS) * TEXTILE_REACH, ((y + 0.5) / TEXELS) * TEXTILE_REACH, at);
+      textileAt(source, ((x + 0.5) / TEXELS) * TEXTILE_REACH, ((y + 0.5) / TEXELS) * TEXTILE_REACH, at, hide && rest ? WHITE : undefined);
       const o = (y * TEXELS + x) * 4;
       srgb.copy(at.color).convertLinearToSRGB();
       colour.set([srgb.r * 255, srgb.g * 255, srgb.b * 255, 255].map((c) => Math.round(Math.min(255, Math.max(0, c)))), o);
@@ -365,6 +389,7 @@ function textileExport(geo: BufferGeometry, source: MeshPhysicalMaterial, cache:
   out.customProgramCacheKey = () => 'akriti-textile-export';
   out.userData = {};
   out.color.set(0xffffff);
+  out.vertexColors = !!(hide && rest);
   out.map = texture(colour, true);
   const mr = texture(shine, false);
   out.metalnessMap = mr;

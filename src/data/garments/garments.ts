@@ -94,6 +94,8 @@ export interface SkirtSpec extends HangingBase {
    * edge rising up the inside of the leg, and the cloth spans between the legs when they part.
    */
   kaccha?: { drop: number };
+  /** An uneven hem, as a hide's or bark's edge (m up or down from level, at most). */
+  ragged?: number;
 }
 
 export type HangingSpec = PleatsSpec | StripSpec | SkirtSpec;
@@ -373,6 +375,96 @@ export const GARMENTS: readonly GarmentDef[] = [
       { kind: 'strip', from: { joint: 'thigh.R', offset: [-0.1, 0.1, 0.02] }, across: [0, -0.3, 1], width: 0.1, widthEnd: 0.13, length: 0.45, spacing: 0.02, bend: 0.3 },
     ],
     look: { base: '#efb72e', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.025, topBorder: 0.025, silk: 0.7 },
+  },
+  {
+    id: 'tiger-skin',
+    name: 'Tiger skin (vyaghra-charma)',
+    note: "A tiger's skin wrapped round the hips to above the knee, its forepaws hanging in front and its tail behind: Shiva's garment in his images (Krittivasa, clad in a hide). Its stripes are drawn in code.",
+    layer: 1,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.5, frontDrop: 0.03 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      ease: [
+        [0, 0.02],
+        [1, 0.034],
+      ],
+      drape: 40,
+      minEase: 0.008,
+      detail: 2,
+      rolls: { top: 0.012 },
+    },
+    hanging: [
+      { kind: 'skirt', bottom: { from: 'thigh.L', to: 'shin.L', t: 0.8 }, flare: 1.3, seam: 30, wrap: 0.25, ragged: 0.035, spacing: 0.028, bend: 0.35 },
+      // The forepaws, knotted at the front; the tail behind.
+      { kind: 'strip', from: { joint: 'thigh.R', offset: [0.05, 0.12, 0.11] }, across: [1, 0, 0], width: 0.04, widthEnd: 0.03, length: 0.28, spacing: 0.015, bend: 0.3 },
+      { kind: 'strip', from: { joint: 'thigh.L', offset: [-0.05, 0.12, 0.11] }, across: [1, 0, 0], width: 0.04, widthEnd: 0.03, length: 0.24, spacing: 0.015, bend: 0.3 },
+      { kind: 'strip', from: { joint: 'thigh.L', offset: [-0.09, 0.1, -0.14] }, across: [1, 0, 0], width: 0.045, widthEnd: 0.025, length: 0.6, spacing: 0.02, bend: 0.3 },
+    ],
+    look: { base: '#c97a26', border: '#c97a26', line: '#c97a26', hemBorder: 0, topBorder: 0, silk: 0.15, hide: { pattern: 'stripes', colour: '#17100a' } },
+  },
+  {
+    id: 'deer-skin',
+    name: 'Deer skin (ajina)',
+    note: "A deer's skin (ajina) worn over the left shoulder and across the body to the right hip, as sages and students of the Veda wear it, its legs hanging at the hip. Spotted, as it is painted; the spots are drawn in code.",
+    layer: 1,
+    fitted: {
+      band: { from: { joint: 'upperArm.L', offset: [-0.035, 0.075, 0] }, to: { joint: 'thigh.R', offset: [-0.07, 0.11, 0] }, width: 0.2 },
+      region: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
+      ease: [
+        [0, 0.008],
+        [1, 0.007],
+      ],
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [
+      { kind: 'strip', from: { joint: 'thigh.R', offset: [-0.1, 0.1, 0.02] }, across: [0, -0.3, 1], width: 0.08, widthEnd: 0.05, length: 0.4, spacing: 0.02, bend: 0.3 },
+    ],
+    look: { base: '#9a6630', border: '#9a6630', line: '#9a6630', hemBorder: 0, topBorder: 0, silk: 0.1, hide: { pattern: 'spots', colour: '#f1e6cf' } },
+  },
+  {
+    id: 'valkala',
+    name: 'Bark cloth (valkala)',
+    note: 'Cloth of bark (cīra, valkala) wrapped round the waist to below the knee, as Rama and Lakshmana put it on to leave Ayodhya for the forest (Valmiki, Ayodhya Kanda 37). Brown, streaked with its fibres, drawn in code.',
+    layer: 0,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.55, frontDrop: 0.025 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      ease: [
+        [0, 0.016],
+        [1, 0.03],
+      ],
+      drape: 40,
+      minEase: 0.006,
+      detail: 2,
+      rolls: { top: 0.012 },
+    },
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.3 }, flare: 1.15, seam: 35, wrap: 0.3, ragged: 0.025, spacing: 0.028, bend: 0.3 }],
+    look: { base: '#7b5a3c', border: '#7b5a3c', line: '#7b5a3c', hemBorder: 0, topBorder: 0, silk: 0, hide: { pattern: 'fibre', colour: '#3f2a1a' } },
+  },
+  {
+    id: 'valkala-uttariya',
+    name: 'Bark cloth over the shoulder',
+    note: 'An upper cloth of bark worn over the left shoulder and across the body to the right hip, its end hanging there: with the bark cloth at the waist, the dress of the exiles.',
+    layer: 1,
+    fitted: {
+      band: { from: { joint: 'upperArm.L', offset: [-0.035, 0.075, 0] }, to: { joint: 'thigh.R', offset: [-0.07, 0.11, 0] }, width: 0.14 },
+      region: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
+      ease: [
+        [0, 0.008],
+        [1, 0.007],
+      ],
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [
+      { kind: 'strip', from: { joint: 'thigh.R', offset: [-0.1, 0.1, 0.02] }, across: [0, -0.3, 1], width: 0.1, widthEnd: 0.12, length: 0.4, spacing: 0.02, bend: 0.3 },
+    ],
+    look: { base: '#7b5a3c', border: '#7b5a3c', line: '#7b5a3c', hemBorder: 0, topBorder: 0, silk: 0, hide: { pattern: 'fibre', colour: '#3f2a1a' } },
   },
   {
     id: 'kati-bandha',

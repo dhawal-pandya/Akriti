@@ -495,9 +495,12 @@ the way from one joint to another; a spot is a joint plus an offset.
     //   legs, `drop` m below the hip joints, so each half goes round a leg (the edge rising up the
     //   inside of it) and the cloth spans between the legs when they part. Other hanging cloth of
     //   any garment lies over a skirt.
+    //   ragged?: 0.035: an uneven hem, as a hide's or bark's edge (m up or down, at most).
   ],
   look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45,
-          buti?: { spacing: 0.06, size: 0.016, colour?: '#a3161c' } },  // small flowers over the cloth
+          buti?: { spacing: 0.06, size: 0.016, colour?: '#a3161c' },  // small flowers over the cloth
+          hide?: { pattern: 'stripes' | 'patches' | 'spots' | 'fibre', colour: '#17100a', scale?: 1 } },
+          // a hide or bark instead of woven cloth: marks of `colour` over the base; a scene's motif colour sets them
 }
 ```
 
@@ -513,7 +516,9 @@ to each leg, leaves a V), and the nivi saree in three pieces worn
 together: `saree-nivi` (the skirt to the feet, a panel of pleats at the
 front), `saree-pallu` (from the right of the waist across the breast and over
 the left shoulder, falling down the back) and `kuchabandha` (a band bound
-round the breast). A yoke that carries a skirt draws no border along its
+round the breast); `tiger-skin` (round the hips, its paws and tail hanging),
+`deer-skin` (over the left shoulder, spotted), `valkala` (bark cloth wrapped
+to below the knee) and `valkala-uttariya` (bark over the left shoulder). A yoke that carries a skirt draws no border along its
 lower edge: the skirt hangs from there and covers it.
 
 A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);

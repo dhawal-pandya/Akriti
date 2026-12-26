@@ -33,6 +33,10 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     cloth), 4% cross-legged, where cloth is caught between the legs and the
     floor (and 1.5% of the draped dhoti's points: its cloth passes between
     the crossed legs);
+  - a hide's ragged hem is uneven within its bound; the tiger skin (standing,
+    in horse stance, seated, cross-legged) and the bark cloth (the hard
+    poses) settle as the others do, and keep their wrap's outer layer over
+    the inner one (a little more open seated than the veshti);
   - the draped dhoti spans between the knees below the crotch in horse
     stance (no V); its pleat fan, solved after it, lies over it (under 3% of
     the fan behind it, against over 20% solved alone);
@@ -43,6 +47,13 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - the same every time.
 - `src/engine/garments/garments.test.ts`: the dhoti's pleat fan blows with
   the wind, its free end downwind and clear of the body.
+- `src/engine/garments/textiles.test.ts` (node): hides and bark. Stripes,
+  patches and spots each cover part of a band round the hips and leave
+  ground over the rest; bark's streaks run down the cloth more than round
+  it; the marks scale and are the same every time.
+- `src/export/modelExport.test.ts`: a tiger skin's stripes go into the
+  vertex colours, each vertex as the pattern has it there, over a white
+  texture.
 - `e2e/phase13.spec.ts` (desktop): the saree study dresses the figure in
   five pieces (the breast band, the saree's yoke and skirt, the pallu and its
   end): the skirt from the hips to the floor round the figure, the pallu up
@@ -50,9 +61,12 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   all five back after a reload. With the wind set towards the back (Body →
   Hair), the pallu's end streams back. The draped dhoti study (horse
   stance): its cloth lies between the knees below the crotch, and its fan
-  in front of it at the middle.
+  in front of it at the middle. The hides study's 3D model carries vertex
+  colours on every part of the tiger skin, the deer skin and the bark
+  cloth, and none on the woven veshti.
 - `scripts/garment-bench.mjs` takes the studies `study.veshti`,
-  `study.lehenga` and `study.saree`; it now waits until no further drape arrives before it
+  `study.lehenga`, `study.saree`, `study.dhoti-drape` and `study.skins`
+  (`study.skins@1` for its second figure); it now waits until no further drape arrives before it
   measures (a body change drapes again once the body's fits are measured).
 
 ## Phase 11 coverage (Roadmap 2: character kit)

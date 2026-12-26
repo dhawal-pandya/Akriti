@@ -19,7 +19,16 @@ export interface TextileLook {
   silk: number;
   /** Small woven flowers (buti) over the body of the cloth: how far apart and how big (m), and their colour (default: the border's). */
   buti?: { spacing: number; size: number; colour?: string };
+  /**
+   * A hide or bark instead of woven cloth (Phase 13): marks of `colour` over the base, drawn where
+   * the cloth was at rest. Stripes (a tiger's), patches (a blackbuck's pale patches on dark), spots (a
+   * spotted deer's), or fibre (bark cloth's streaks). `scale` enlarges the marks (default 1).
+   */
+  hide?: { pattern: HidePattern; colour: string; scale?: number };
 }
+
+export type HidePattern = 'stripes' | 'patches' | 'spots' | 'fibre';
+const HIDE_PATTERNS: readonly HidePattern[] = ['stripes', 'patches', 'spots', 'fibre'];
 
 /** Where a vertex sits on its garment: distance up from the hem, and down from the top edge (m). */
 export const GARMENT_ATTRIBUTE = 'garmentPlace';
@@ -47,8 +56,12 @@ export function textileMaterial(look: TextileLook, name = 'akriti-textile'): Mes
     // Spacing and size (m; spacing 0: none) and colour of the buti.
     uButi: { value: [look.buti?.spacing ?? 0, look.buti?.size ?? 0] as [number, number] },
     uButiColour: { value: new Color(look.buti?.colour ?? look.border) },
+    // The hide's pattern (1 + its index; 0: none) and scale, and the marks' colour.
+    uHide: { value: [look.hide ? HIDE_PATTERNS.indexOf(look.hide.pattern) + 1 : 0, look.hide?.scale ?? 1] as [number, number] },
+    uHideColour: { value: new Color(look.hide?.colour ?? look.base) },
   };
   m.userData.textile = uniforms;
+  m.userData.hide = look.hide ?? null;
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -64,9 +77,12 @@ uniform vec3 uLine;
 uniform vec2 uBorder;
 uniform vec2 uButi;
 uniform vec3 uButiColour;
+uniform vec2 uHide;
+uniform vec3 uHideColour;
 varying vec2 vGarment;
 varying vec3 vRest;
 float akritiZari = 0.0;
+${HIDE_GLSL}
 // A buti on a staggered grid (grid units), smoothed by \`aa\`: five round petals (x) and their centre (y).
 vec2 akritiFlower(vec2 p, float r, float aa) {
   vec2 a = p - floor(p + 0.5);
@@ -110,6 +126,7 @@ vec2 akritiFlower(vec2 p, float r, float aa) {
     diffuseColor.rgb = mix(diffuseColor.rgb, uZari, buti.y);
     akritiZari = max(akritiZari, max(buti.x * 0.6, buti.y));
   }
+  if (uHide.x > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, uHideColour, akritiHide(vRest, uHide.x, uHide.y, fwidth(vRest.y) + fwidth(vRest.x)));
 }`,
       )
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, akritiZari);')
@@ -119,15 +136,108 @@ vec2 akritiFlower(vec2 p, float r, float aa) {
   return m;
 }
 
+/*
+ * The hide's marks, in GLSL and again in TypeScript (for the model export, which bakes them into the
+ * vertices): value noise on the rest position, read round the body (the angle about the upright axis,
+ * as metres at the hips) and up it.
+ */
+const HIDE_GLSL = `
+float akritiHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float akritiNoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(akritiHash(i), akritiHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(akritiHash(i + vec3(0.0, 1.0, 0.0)), akritiHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(akritiHash(i + vec3(0.0, 0.0, 1.0)), akritiHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(akritiHash(i + vec3(0.0, 1.0, 1.0)), akritiHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+float akritiFbm(vec3 p) {
+  return 0.5 * akritiNoise(p) + 0.25 * akritiNoise(p * 2.03 + 1.7) + 0.125 * akritiNoise(p * 4.01 + 3.1);
+}
+float akritiHide(vec3 r, float pattern, float scale, float aa) {
+  vec3 p = r / scale;
+  float a = atan(p.x, p.z) * 0.15;
+  aa = max(aa / scale, 1e-4);
+  if (pattern < 1.5) {
+    // A tiger's stripes: bands round the body, bent and broken by noise, tapering at their ends.
+    float s = sin(a * 90.0 + (akritiFbm(p * 8.0) - 0.45) * 9.0);
+    float cut = smoothstep(0.32, 0.42, akritiFbm(p * 5.0 + 7.0));
+    return smoothstep(0.55, 0.7, s) * cut;
+  }
+  if (pattern < 2.5) {
+    // A blackbuck's pale patches on its dark hide.
+    return smoothstep(0.5, 0.56, akritiFbm(p * 7.0));
+  }
+  if (pattern < 3.5) {
+    // A spotted deer's spots: in loose rows, each moved a little in its cell.
+    vec2 q = vec2(a, p.y) / 0.035;
+    vec2 cell = floor(q);
+    vec2 j = vec2(akritiHash(vec3(cell, 1.0)), akritiHash(vec3(cell, 2.0))) - 0.5;
+    float d = length(fract(q) - 0.5 - j * 0.4) * 0.035;
+    float r = 0.006 + 0.004 * akritiHash(vec3(cell, 3.0));
+    return (1.0 - smoothstep(r - aa, r + aa, d)) * step(0.25, akritiHash(vec3(cell, 4.0)));
+  }
+  // Bark cloth: long streaks of its fibres, down the cloth.
+  return smoothstep(0.3, 0.7, akritiFbm(vec3(a * 70.0, p.y * 5.0, 0.5))) * 0.85;
+}
+`;
+
+const fract = (x: number) => x - Math.floor(x);
+const mixN = (a: number, b: number, t: number) => a + (b - a) * t;
+function hash3(x: number, y: number, z: number): number {
+  let [a, b, c] = [fract(x * 0.3183099 + 0.1) * 17, fract(y * 0.3183099 + 0.1) * 17, fract(z * 0.3183099 + 0.1) * 17];
+  return fract(a * b * c * (a + b + c));
+}
+function noise3(x: number, y: number, z: number): number {
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  const f = (v: number) => {
+    const t = v - Math.floor(v);
+    return t * t * (3 - 2 * t);
+  };
+  const [fx, fy, fz] = [f(x), f(y), f(z)];
+  const h = (dx: number, dy: number, dz: number) => hash3(ix + dx, iy + dy, iz + dz);
+  return mixN(mixN(mixN(h(0, 0, 0), h(1, 0, 0), fx), mixN(h(0, 1, 0), h(1, 1, 0), fx), fy), mixN(mixN(h(0, 0, 1), h(1, 0, 1), fx), mixN(h(0, 1, 1), h(1, 1, 1), fx), fy), fz);
+}
+const fbm3 = (x: number, y: number, z: number) => 0.5 * noise3(x, y, z) + 0.25 * noise3(x * 2.03 + 1.7, y * 2.03 + 1.7, z * 2.03 + 1.7) + 0.125 * noise3(x * 4.01 + 3.1, y * 4.01 + 3.1, z * 4.01 + 3.1);
+
+/** How much of a hide's marks there is at a rest position (0 … 1), as the shader draws it (unsmoothed edges aside). */
+export function hideAt(hide: NonNullable<TextileLook['hide']>, rest: ArrayLike<number>): number {
+  const scale = hide.scale ?? 1;
+  const [x, y, z] = [rest[0]! / scale, rest[1]! / scale, rest[2]! / scale];
+  const a = Math.atan2(x, z) * 0.15;
+  switch (hide.pattern) {
+    case 'stripes': {
+      const s = Math.sin(a * 90 + (fbm3(x * 8, y * 8, z * 8) - 0.45) * 9);
+      return smooth(0.55, 0.7, s) * smooth(0.32, 0.42, fbm3(x * 5 + 7, y * 5 + 7, z * 5 + 7));
+    }
+    case 'patches':
+      return smooth(0.5, 0.56, fbm3(x * 7, y * 7, z * 7));
+    case 'spots': {
+      const qx = a / 0.035, qy = y / 0.035;
+      const cx = Math.floor(qx), cy = Math.floor(qy);
+      const jx = hash3(cx, cy, 1) - 0.5, jy = hash3(cx, cy, 2) - 0.5;
+      const d = Math.hypot(fract(qx) - 0.5 - jx * 0.4, fract(qy) - 0.5 - jy * 0.4) * 0.035;
+      const r = 0.006 + 0.004 * hash3(cx, cy, 3);
+      return (d < r ? 1 : 0) * (hash3(cx, cy, 4) >= 0.25 ? 1 : 0);
+    }
+    case 'fibre':
+      return smooth(0.3, 0.7, fbm3(a * 70, y * 5, 0.5)) * 0.85;
+  }
+}
+
 /** Changes a textile's colours in place (the garment's shape is kept). */
 export function recolour(m: MeshPhysicalMaterial, look: TextileLook): void {
   const base = new Color(look.base);
   m.color.copy(base);
   m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.35));
-  const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uButiColour: { value: Color } } | undefined;
+  const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uButiColour: { value: Color }; uHideColour: { value: Color } } | undefined;
   u?.uZari.value.set(look.border);
   u?.uLine.value.set(look.line);
   u?.uButiColour.value.set(look.buti?.colour ?? look.border);
+  u?.uHideColour.value.set(look.hide?.colour ?? look.base);
 }
 
 /** How far from an edge a baked textile reaches (m); beyond it the cloth is plain. */
@@ -143,7 +253,7 @@ const smooth = (a: number, b: number, x: number) => {
  * (without the fine weave, finer than a texel): linear colour, metalness and
  * roughness. For baking the border where the shader cannot go (the 3D model export).
  */
-export function textileAt(m: MeshPhysicalMaterial, hem: number, top: number, out: { color: Color; metalness: number; roughness: number }): void {
+export function textileAt(m: MeshPhysicalMaterial, hem: number, top: number, out: { color: Color; metalness: number; roughness: number }, cloth: Color = m.color): void {
   const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uBorder: { value: [number, number] } };
   const [bh, bt] = u.uBorder.value;
   const w = 0.0004;
@@ -154,7 +264,7 @@ export function textileAt(m: MeshPhysicalMaterial, hem: number, top: number, out
   const line = band * smooth(0.62, 0.66, d) * (1 - smooth(0.78, 0.82, d));
   const edge = band * (1 - smooth(0.08, 0.12, d));
   const zari = Math.min(1, Math.max(0, band - line));
-  out.color.copy(m.color).lerp(u.uZari.value, zari).lerp(u.uLine.value, line).lerp(u.uZari.value.clone().multiplyScalar(0.8), edge);
+  out.color.copy(cloth).lerp(u.uZari.value, zari).lerp(u.uLine.value, line).lerp(u.uZari.value.clone().multiplyScalar(0.8), edge);
   out.metalness = m.metalness + (0.85 - m.metalness) * zari;
   out.roughness = m.roughness + (0.38 - m.roughness) * zari;
 }

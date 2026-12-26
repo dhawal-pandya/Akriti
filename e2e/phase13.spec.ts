@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { bodySection, libraryTab } from './helpers';
+import { bodySection, libraryTab, openSettings } from './helpers';
 
 /**
  * Roadmap 2, Phase 13: the full drape. The nivi saree (its skirt hung free
@@ -96,6 +97,33 @@ test.describe('Phase 13 — full drape', () => {
     const mean = (q: [number, number, number][]) => q.reduce((a, p) => a + p[2], 0) / Math.max(1, q.length);
     expect(band(fan.samples).length).toBeGreaterThan(8);
     expect(mean(band(fan.samples))).toBeGreaterThan(mean(band(cloth.samples)));
+    expect(errors).toEqual([]);
+  });
+
+  test('hides and bark: the 3D model keeps their marks in its vertex colours', async ({ page }) => {
+    const errors = await open(page);
+    await libraryTab(page, 'scene');
+    await page.getByTestId('scene-section-presets').click();
+    await page.getByTestId('scene-study.skins').click();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(async () => (await garments(page)).filter((g) => g.material === 'garment:tiger-skin').length, { timeout: 20000 }).toBe(5);
+    await openSettings(page, 'export');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-model').click()]);
+    const bytes = await readFile((await download.path())!);
+    const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8')) as {
+      meshes: { primitives: { attributes: Record<string, number>; material?: number }[] }[];
+      materials: { name?: string }[];
+    };
+    // Every part of the tiger skin, the deer skin and the bark cloth (by its material) carries its colours per vertex.
+    const prims = gltf.meshes.flatMap((m) => m.primitives);
+    for (const id of ['tiger-skin', 'deer-skin', 'valkala', 'valkala-uttariya']) {
+      const parts = prims.filter((p) => gltf.materials[p.material!]?.name === `garment:${id}`);
+      // The fitted part and each hanging part.
+      expect(parts.length, id).toBeGreaterThanOrEqual(2);
+      for (const p of parts) expect(p.attributes.COLOR_0, id).toBeDefined();
+    }
+    // Woven cloth keeps its colour in the texture (the sage's veshti).
+    for (const p of prims.filter((p) => gltf.materials[p.material!]?.name === 'garment:veshti')) expect(p.attributes.COLOR_0).toBeUndefined();
     expect(errors).toEqual([]);
   });
 

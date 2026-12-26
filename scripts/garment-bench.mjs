@@ -6,6 +6,7 @@
  *
  * Needs a running dev server:   npx vite --port 5173
  * Then:   node scripts/garment-bench.mjs [baseUrl] [outDir] [scene,…] [pose,…] [stock,heavy,…]
+ *         (a scene as `id@2` measures its third figure)
  * Writes <outDir>/bench.jpg and <outDir>/bench.json (default outDir: test-results/garment-bench).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -52,8 +53,20 @@ for (const scene of scenes) {
   for (const type of bodyTypes) {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.error('PAGEERROR', e.message));
-    await page.goto(`${base}?e2e&scene=${scene}`);
+    // `scene@2`: the scene's third figure, made the active one.
+    const [sceneId, figure] = scene.split('@');
+    await page.goto(`${base}?e2e&scene=${sceneId}`);
     await page.waitForSelector('[data-model-status="ready"]');
+    if (figure) {
+      await page.waitForFunction(() => window.__akritiE2E?.garments().length > 0, null, { timeout: 60_000 });
+      await using(page, '/src/store/compositionStore.ts', async (c, k) => {
+        const f = (p) => performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes(p)) ?? p;
+        const a = await import(f('/src/features/figures/compositionActions.ts'));
+        a.activateFigure(c.useCompositionStore.getState().figures[k].id);
+      }, +figure);
+      await page.waitForSelector('[data-model-status="ready"]');
+      await page.waitForTimeout(1000);
+    }
     await page.addStyleTag({ content: '[data-testid="viewport"] *:not(canvas):not(:has(canvas)) { visibility: hidden !important; }' });
     await using(page, '/src/store/workspaceStore.ts', (m) => m.useWorkspaceStore.getState().setShowGrid(false));
     await page.waitForFunction(() => window.__akritiE2E?.garments().length > 0, null, { timeout: 60_000 });

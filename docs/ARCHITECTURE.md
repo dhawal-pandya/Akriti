@@ -486,8 +486,13 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
     shader from a per-vertex distance to the hem and to the top edge.
   - The buti (small five-petalled flowers) are drawn from where each point is
     on the cloth at rest, so they stay put as the cloth moves.
+  - Hides and bark (Phase 13): a tiger's stripes, a deer's spots, a
+    blackbuck's patches or bark's fibres, from value noise on the rest
+    position (read round the body and up it), in the shader and again in
+    TypeScript (`hideAt`).
   - The model export bakes the border into textures, read by the same two
-    distances. The buti are not exported.
+    distances. A hide's marks go into the vertices' colours (over a white
+    texture). The buti are not exported.
   - Finishes (bronze, stone) replace the material like any other part of the
     figure.
 - **Stress bench** (`scripts/garment-bench.mjs`): every clothing study, on

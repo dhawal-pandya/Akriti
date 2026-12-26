@@ -49,6 +49,8 @@ const lookOf = (g: GarmentInstance, def: GarmentDef): TextileLook => ({
   ...(g.colours?.base ? { base: g.colours.base } : {}),
   ...(g.colours?.border ? { border: g.colours.border } : {}),
   ...(g.colours?.motif && def.look.buti ? { buti: { ...def.look.buti, colour: g.colours.motif } } : {}),
+  // A hide's marks are its motif.
+  ...(g.colours?.motif && def.look.hide ? { hide: { ...def.look.hide, colour: g.colours.motif } } : {}),
 });
 
 export class FigureGarments {
@@ -555,6 +557,9 @@ export function stripSheet(spec: StripSpec, from: P3, to: P3 | null): ClothSheet
   return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend }, pinned, place };
 }
 
+/** An uneven edge along the cloth (−1 … 1, the same every time): a few waves of different lengths. */
+const ragged = (s: number) => 0.5 * Math.sin(s * 37.1) + 0.3 * Math.sin(s * 91.7 + 1.3) + 0.2 * Math.sin(s * 13.3 + 0.7);
+
 /** How far a wrapped cloth's outer layer lies outside the inner one (m). */
 const WRAP_LAYER = 0.006;
 
@@ -681,7 +686,7 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, l
     const ol = Math.hypot(ox, oz) || 1;
     const fold = folds[c]!;
     const lift = outer(c) ? WRAP_LAYER : 0;
-    const fall = Math.max(0.05, p[1] - hemY);
+    const fall = Math.max(0.05, p[1] - hemY + (spec.ragged ? spec.ragged * ragged(arcs[c]!) : 0));
     for (let r = 0; r < rows; r++) {
       const t = r / (rows - 1);
       const grow = 1 + (spec.flare - 1) * Math.pow(t, 0.8);

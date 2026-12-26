@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, Group, Mesh, MeshPhysicalMaterial, SkinnedMesh, Vector3, type Object3D } from 'three';
-import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, TEXTILE_REACH, textileMaterial } from '../engine/garments/textiles';
+import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileMaterial, type TextileLook } from '../engine/garments/textiles';
 import { loadLab } from '../test/rigLab';
 import { POSE_PRESET_MAP, presetPoseData } from '../data/presets/poses';
 import { bakeScene } from './modelExport';
@@ -95,6 +95,53 @@ describe('3D model export keeps the cloth as shown', () => {
     expect(near(texel(2), look.base)).toBeGreaterThan(0.05);
     // Past the reach the cloth is plain: uv clamps there.
     expect(uv.getY(0)).toBeCloseTo(TEXTILE_REACH / TEXTILE_REACH);
+  });
+
+  it("keeps a hide's marks: a tiger's stripes in the vertices' colours, as the shader draws them, over a white texture", () => {
+    const tiger: TextileLook = { base: '#c97a26', border: '#c97a26', line: '#c97a26', hemBorder: 0, topBorder: 0, silk: 0.15, hide: { pattern: 'stripes', colour: '#17100a' } };
+    // A ring of cloth round the hips (radius 0.16 m), 20 cm tall, 2 cm apart.
+    const g = new BufferGeometry();
+    const pos: number[] = [];
+    const place: number[] = [];
+    const cols = 50, rows = 11;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const a = (c / cols) * Math.PI * 2;
+        pos.push(Math.sin(a) * 0.16, 1 - r * 0.02, Math.cos(a) * 0.16);
+        place.push(0.2 - r * 0.02, r * 0.02);
+      }
+    g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute(GARMENT_ATTRIBUTE, new BufferAttribute(new Float32Array(place), 2));
+    g.setAttribute(REST_ATTRIBUTE, new BufferAttribute(new Float32Array(pos), 3));
+    const index: number[] = [];
+    for (let r = 0; r + 1 < rows; r++) for (let c = 0; c + 1 < cols; c++) index.push(r * cols + c, (r + 1) * cols + c, r * cols + c + 1, (r + 1) * cols + c, (r + 1) * cols + c + 1, r * cols + c + 1);
+    g.setIndex(index);
+    const { root } = bakeScene(new Group().add(new Mesh(g, textileMaterial(tiger, 'garment:tiger'))), { viewFrom: new Vector3(0, 1, 3) });
+    let baked: Mesh | null = null;
+    root.traverse((o) => o instanceof Mesh && (baked = o));
+    const mesh = baked as unknown as Mesh;
+    expect(mesh.geometry.getAttribute(REST_ATTRIBUTE)).toBeUndefined();
+    const colour = mesh.geometry.getAttribute('color');
+    expect(colour.count).toBe(cols * rows);
+    const m = mesh.material as MeshPhysicalMaterial;
+    expect(m.vertexColors).toBe(true);
+    const d = (m.map as DataTexture).image.data as Uint8Array;
+    expect(Math.min(d[0]!, d[1]!, d[2]!)).toBeGreaterThan(250);
+    // Each vertex as the pattern has it there: orange, black, or between.
+    const base = new Color(tiger.base), marks = new Color(tiger.hide!.colour);
+    let striped = 0;
+    const at = mesh.geometry.getAttribute('position');
+    for (let v = 0; v < colour.count; v++) {
+      // The cloth is where it was at rest (nothing moved it).
+      const f = hideAt(tiger.hide!, [at.getX(v), at.getY(v), at.getZ(v)]);
+      const want = base.clone().lerp(marks, f);
+      expect(colour.getX(v)).toBeCloseTo(want.r, 4);
+      expect(colour.getZ(v)).toBeCloseTo(want.b, 4);
+      if (f > 0.9) striped++;
+    }
+    // Striped, not all one colour.
+    expect(striped / colour.count).toBeGreaterThan(0.05);
+    expect(striped / colour.count).toBeLessThan(0.6);
   });
 
   it('bakes the give: fitted cloth pressed in by the body is exported where it is shown', { timeout: 120_000 }, async () => {

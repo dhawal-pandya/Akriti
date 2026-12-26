@@ -122,6 +122,15 @@ describe('a skirt’s cloth', () => {
     expect(Math.hypot(rest[hem]!, rest[hem + 2]!) - ring * nivi.flare).toBeCloseTo(out[deep]!, 2);
   });
 
+  it('a hide’s ragged hem: uneven, within its bound, the same every time', () => {
+    const tiger = GARMENT_MAP.get('tiger-skin')!.hanging[0] as SkirtSpec;
+    const { spec } = skirtSheet(tiger, RING, -0.5);
+    const hem = Array.from({ length: spec.cols }, (_, c) => spec.rest[((spec.rows - 1) * spec.cols + c) * 3 + 1]!);
+    expect(Math.max(...hem) - Math.min(...hem)).toBeGreaterThan(tiger.ragged!);
+    for (const y of hem) expect(Math.abs(y + 0.5)).toBeLessThanOrEqual(tiger.ragged! + 1e-6);
+    expect(Array.from(skirtSheet(tiger, RING, -0.5).spec.rest)).toEqual(Array.from(spec.rest));
+  });
+
   it('worn kaccha: the hem goes round each leg, its middle at the front and the back joined under the crotch', () => {
     const dhoti = GARMENT_MAP.get('dhoti-draped')!.hanging.find((h) => h.kind === 'skirt') as SkirtSpec;
     const legs: Legs = {
@@ -184,6 +193,8 @@ const CASES: [string, string, readonly string[]][] = [
   ['saree-nivi', 'ubc-female', HARD],
   ['saree-nivi', 'ubc-male', ['basic.relaxed-standing', 'everyday.sitting']],
   ['dhoti-draped', 'ubc-male', [...HARD, 'athletic.lunge']],
+  ['tiger-skin', 'ubc-male', ['basic.relaxed-standing', 'martial.horse-stance', 'everyday.sitting', 'yoga.easy-seat']],
+  ['valkala', 'ubc-male', HARD],
   ['dhoti-draped', 'ubc-female', ['basic.relaxed-standing', 'martial.horse-stance', 'everyday.sitting']],
 ];
 
@@ -289,7 +300,7 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
     lab.set({}, [0, 0, 0]);
   });
 
-  it.runIf(garment === 'veshti')('keeps the outer layer over the inner one', () => {
+  it.runIf(!!spec.wrap)('keeps the outer layer over the inner one', () => {
     /** The cloth's normal at a point, from its neighbours in the grid. */
     const normal = (q: ArrayLike<number>, cols: number, rows: number, i: number) => {
       const c = i % cols, r = (i - c) / cols;
@@ -320,9 +331,11 @@ describe.each(CASES)('the %s on %s', (garment, body, poses) => {
         lying++;
         if (depth < -0.002) crossed++;
       }
-      // Standing, much of the overlap lies closed; seated, the wrap opens at the front.
-      expect(lying, pose).toBeGreaterThan(pose === 'everyday.sitting' ? 8 : pairs.length / 10);
-      expect(crossed / lying, pose).toBeLessThan(0.06);
+      // Standing, much of the overlap lies closed; seated, the wrap opens at the front (more so for a
+      // wrap to the knee, the tiger skin's or the bark cloth's, than for the veshti to the ankles).
+      const long = garment === 'veshti';
+      expect(lying, pose).toBeGreaterThan(pose === 'everyday.sitting' ? (long ? 8 : 3) : pairs.length / 10);
+      expect(crossed / lying, pose).toBeLessThan(long ? 0.06 : 0.08);
     }
     lab.set({}, [0, 0, 0]);
   });
