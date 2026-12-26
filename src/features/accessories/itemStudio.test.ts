@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ASSET_MAP, ASSETS, HAND_POINTS, defaultTransform, searchAssets, spunInHand } from '../../data/assets/catalogue';
-import { Euler, Quaternion, Vector3 } from 'three';
+import { DoubleSide, Euler, Quaternion, Vector3, type BufferGeometry, type Material, type Mesh } from 'three';
 import { BODY_MODELS } from '../../data/models/bodyModels';
 import { GRIP_SHAPE, GRIP_SHAPES, holdingHand } from '../../data/presets/handShapes';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
@@ -46,6 +46,33 @@ describe('asset catalogue (Phase 5)', () => {
       expect(asset.description, asset.id).toBeTruthy();
       for (const m of asset.mounts) expect(asset.defaults[m], `${asset.id} ${m}`).toBeDefined();
       for (const body of BODY_MODELS) expect(instantiateAsset(asset.source, body.id).missing, `${asset.id} on ${body.id}`).toBe(false);
+    }
+  });
+
+  it('draws the open shells one sees into on both sides: no see-through shield from behind', () => {
+    // Edges with a triangle on one side only (corners matched by position): the rim of an open shell.
+    const openEdges = (g: BufferGeometry) => {
+      const pos = g.getAttribute('position')!;
+      const index = g.getIndex();
+      const key = (i: number) => [pos.getX(i), pos.getY(i), pos.getZ(i)].map((n) => n.toFixed(4)).join();
+      const edges = new Map<string, number>();
+      for (let t = 0; t + 2 < (index ? index.count : pos.count); t += 3) {
+        const v = [0, 1, 2].map((k) => key(index ? index.getX(t + k) : t + k));
+        if (new Set(v).size < 3) continue;
+        for (let e = 0; e < 3; e++) {
+          const ab = [v[e]!, v[(e + 1) % 3]!].sort().join('|');
+          edges.set(ab, (edges.get(ab) ?? 0) + 1);
+        }
+      }
+      return [...edges.values()].filter((n) => n === 1).length;
+    };
+    // The shield's dome, the quiver's mouth, the conch's opening, the pot's mouth.
+    for (const id of ['shield', 'tunira', 'shankha', 'kalasha']) {
+      instantiateAsset(ASSET_MAP.get(id)!.source, BODY_MODELS[0]!.id).object.traverse((o) => {
+        const mesh = o as Mesh;
+        // More open than an uncapped shaft's end or two.
+        if (mesh.isMesh && openEdges(mesh.geometry) > 24) expect((mesh.material as Material).side, `${id}: ${(mesh.material as Material).name}`).toBe(DoubleSide);
+      });
     }
   });
 

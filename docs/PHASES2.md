@@ -20,6 +20,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ✅ complete ([report](phase-reports/phase-11.md)) |
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 in progress |
+| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ⏸ not started |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -339,6 +340,7 @@ leg, as on many bronzes.
 | **The Chandrahas** (your second review): Ravana held it like a scythe | ✅ The edged blades (Chandrahas, talwar, parashu) are turned in the hand so the edge faces outward and down, and a curved blade's tip sweeps back toward the heads: a scimitar. In a right hand the studio mirrors the left hand's grip, which puts a one-edged blade's edge to the palm, so turning it outward took an impossible twist of the wrist (the Chandrahas was 21° off, the parashu 33°). Ravana's right hands now hold their blades turned half round the handle, edge to the knuckles (`spin`, `spunInHand`); every blade is within 15° of its direction and its face. The studio's own right-hand grips are unchanged, so the approved pieces stay as they are. |
 | **Beards** (your second review): Lakshmana's chin showed through his beard; thicker beards; the philtrum still bare | ✅ Fixed facial hair now follows the skin of the jaw and throat, which moves up to 2 cm against the head as the neck and head turn. Each strand takes the skin weights of the three body vertices nearest its root (`followSkin`). Both brothers wear the full beard at 60% length (new: hair settings per worn item in a scene, `wornHair`); the trimmed beard is denser (40 roots per cm², was 18). The moustache now starts at the nose's underside, found column by column: under the nostrils it lies some 5° higher than the philtrum's hollow the old line used, and the columella's dip is bridged. Its hair always reaches 1.5° past the lip's edge, whatever the length setting. The result is a full Indian moustache over the whole upper lip. |
 | **After approval** (your third review): the danda through Ravana's leg; his fists short of the waist; Ravana in red, after Valmiki; the brothers' uttariya orange | ✅ The danda is held near its middle, so pointed out like the other weapons its lower half crossed into the right thigh (4.8 cm inside). It is now held at right angles to the arm, along his side, its front end towards Rama. A new check holds every weapon of the fan at least 2 cm clear of the trunk, head and legs. The fists were aimed by a direction only and stopped short of the waist; now each palm is anchored 4 cm out from the flank, just above the hip bone and a little behind the side, so the curled fingers rest on it. Ravana's dhoti is red silk with the gold border and gold flowers, his sash a darker red: Trijata's dream of his end sees him in red clothes (*raktavāsāḥ*, Sundara Kanda 27.22). The yellow dress stays in the dress study. Rama and Lakshmana wear uttariyas in their dhoti's orange (Lakshmana had none). Scenes can now colour each garment, its woven flowers included. **Light and background:** the piece is lit as a clear day (a new *Daylight* preset: a high sun to one side, the sky's blue in the shade, warm light from the ground). Valmiki puts the Sun above the duel (6.105.31), and as Ravana falls the sky clears and the sun shines steady (6.108.32); he names no hour. Every piece now has a background of its own, so its images sit well on a light or a dark page: the studio's dark grey for this one until it has a set (Phase 15), near black behind the bronze Nataraja, kumkum red behind Durga. Durga and Nataraja are titled [WIP] until they are refined. *Nataraja with Shivakami* is taken down at your request: the bronze Nataraja stays, to be improved later; Shivakami's pose stays in the studio. |
+| **After approval** (your fourth review): Ravana's weapons went into one another; the shield was see-through from behind | ✅ Measured in the scene: five pairs touched or crossed. The broad shield sat mid-fan, where the noose, the goad and the parigha passed through it. The axe's blade, which faces out and down, met the club below it. The noose's rope, which hangs, fell onto the parigha. The fan is re-ordered (the danda stays along the left side): the shield in the top left hand, the axe low on the right with nothing under its blade, the noose in the lowest right hand so its rope hangs free, and the katar in the noose's old place. A new check builds the real weapons where the scene holds them and keeps every pair at least 1 cm apart; in the scene the nearest two are now 2 cm apart. The shield's leather was drawn on one side only, so from behind its dome vanished and only the gold rim showed. Leather, ivory and copper are now drawn on both sides, which also closes the quiver's and the kalasha's mouths and the conch's opening, and a test covers it. Rama and Ravana and Durga are republished. |
 | **Piece:** published at `/gallery/rama-ravana/`, first in the gallery | ✅ Model 7.1 MB (under the 8 MB limit; republished after your second and third reviews, packed with meshopt's filters for normals and rotations), cover, card, share image and view; the story, note and sources from Valmiki, with the tellings not followed named. Opens in the studio with all three figures. |
 | **Review:** compared side by side with the references; reads well on a phone | ✅ Reviewed twice; your comments are the rows above. Approved on 27 Dec 2026. |
 
@@ -381,9 +383,22 @@ go or no-go before the rest.
 | **Spike:** the cloth tube, pinned round the hips, flared and gathered, settled against the legs and the floor; two garments on it: an ankle-length veshti (white cotton, gold border) and a gathered lehenga. On both bodies: standing, walking, a wide stance, seated, kneeling, cross-legged. You decide go or no-go. | 🟡 |
 | Full cloth simulation for skirts and long drapes: the nivi saree (pleats and pallu), lehenga, ankle-length dhoti, uttariya in the wind | ⏸ |
 | *From Phase 10:* no V at the crotch: the dhoti draped as one cloth spans between the legs in wide stances (see Phase 10 for what was tried) | ⏸ |
-| Women's garments for the pieces: Sita, Draupadi, Kunti, Mandodari | ⏸ |
+| Women's garments for the pieces: Sita, Lakshmi, Parvati | ⏸ |
 | Animal skins worn: tiger skin (Shiva), deer skin (ascetics), elephant hide (Gajasurasamhara) | ⏸ |
 | Bark cloth (valkala) for the years of exile | ⏸ |
+
+## Phase 13.5 — Character classes ⏸
+
+**Goal:** figures that recur across the pieces, ready to reuse, each a
+starting point that can still be changed part by part.
+
+| Task | Status |
+|------|--------|
+| **Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; varied faces and builds so a crowd does not look cloned | ⏸ |
+| **Vanaras with monkey faces:** a monkey's face on the human head (the first of the animal heads, moved here from Phase 16), on a build more muscular than *Muscular*; fur and colour per vanara | ⏸ |
+| **Vanaras as men (an experiment):** a human face with a **monkey mask** that can be worn or taken off, and a **tail worn as an ornament**: its colour chosen, jewelled if wanted, swinging like the strands. After the reading that takes the vanaras as *nara*. Hanuman meeting Rama wears no mask. | ⏸ |
+| **Devas** on the daśatāla canon (already under Body → Iconographic proportions) with a larger frame than men's: Indra beside Karna | ⏸ |
+| **Hanuman:** no mace (later iconography); in Valmiki he fights with trees, rocks and his hands | ⏸ |
 
 ## Phase 14 — Creature kit I: the main vahanas ⏸
 
@@ -407,7 +422,7 @@ go or no-go before the rest.
 
 | Task | Status |
 |------|--------|
-| Stage: a plinth; a pandal-style arched backdrop (chalchitra); sets for the Lanka battlefield, a forest, Kurukshetra, a river bank; sky | ⏸ |
+| Stage: a plinth; a pandal-style arched backdrop (chalchitra); sets for the Lanka battlefield, a forest with trees, Kurukshetra, a river bank and the Yamuna's water, the ocean of milk (waves under Vishnu's serpent); sky | ⏸ |
 | Props: chariot (ratha), throne (simhasana), lotus pedestal (padmapitha), bed of arrows, Shiva's bow (Pinaka), the Dronagiri mountain, padukas, a boat, lamps | ⏸ |
 | Pieces with more figures (five and more, baked) | ⏸ |
 
@@ -416,10 +431,10 @@ go or no-go before the rest.
 | Task | Status |
 |------|--------|
 | Birds: Garuda (a human figure with wings and a beak), hamsa, peacock, vulture (Jatayu), owl | ⏸ |
-| Serpents: Shesha (many-hooded), Vasuki, Kaliya, Shiva's snakes, Apasmara's snake; on a chain rig, reusing the strand simulation | ⏸ |
+| Serpents: Shesha and Kaliya with many hoods and heads (from the many-heads kit), Vasuki, Shiva's snakes, Apasmara's snake; on a chain rig, reusing the strand simulation; Shesha giant, his coils a bed | ⏸ |
 | Others: mouse, cow (Kamadhenu), deer (the golden deer), buffalo (Mahisha, Yama's), tiger, tortoise (Yamuna), fish (Matsya) | ⏸ |
 | Ganga's makara: built from kit parts (a crocodile's body, an elephant's trunk, a fish's tail) | ⏸ |
-| Animal heads on human bodies, from the many-heads kit: Ganesha, Narasimha, Hanuman, Hayagriva, Varaha, Garuda; a buffalo-headed Mahisha for the Durga piece | ⏸ |
+| Animal heads on human bodies, from the many-heads kit: Ganesha, Hayagriva, Varaha, Garuda (the vanaras' monkey face comes first, in Phase 13.5; Narasimha is left for now); a buffalo-headed Mahisha for the Durga piece | ⏸ |
 
 ## Phase 17 — Gallery series ⏸
 
@@ -427,27 +442,15 @@ Each piece gets a reference board, sources, and a side-by-side check.
 
 | Task | Status |
 |------|--------|
-| **The list of pieces, approved by you:** [GALLERY_PIECES.md](GALLERY_PIECES.md) lists the pieces in the gallery, those planned below, and a few suggestions, each with its source and what it needs first. No new piece starts until you approve it. | 🟡 waiting for you |
+| **The list of pieces, approved by you:** [GALLERY_PIECES.md](GALLERY_PIECES.md) lists the pieces in the gallery, those planned, and a few suggestions, each with its source and what it needs first. No new piece starts until you approve it. | 🟡 waiting for you |
 
-- **Ramayana:**
-  - Rama breaks Shiva's bow;
-  - Bharata receives the padukas;
-  - Shabari's berries;
-  - Kevat;
-  - Hanuman at Rama's feet;
-  - Hanuman with Dronagiri;
-  - Jatayu against Ravana;
-  - the golden deer;
-  - Ram darbar.
-- **Mahabharata:**
-  - the Gita on the chariot;
-  - Bhishma on the bed of arrows;
-  - Bhima against Duryodhana;
-  - Ekalavya;
-  - Karna gives away his armour;
-  - Arjuna's aim at Draupadi's swayamvara.
+The pieces themselves are listed in [GALLERY_PIECES.md](GALLERY_PIECES.md),
+with their sources and what each needs first: Valmiki's Ramayana, four from
+the Mahabharata, and three from other texts (Vishnu on Shesha, Krishna on
+Kaliya, Shiva on Nandi with Parvati on her lion).
 
-**Before the first piece with Brahma, Kartikeya or Vishnu in his many-faced forms:**
+**Before the first piece with many faces on one neck** (Brahma, Kartikeya,
+Vishnu's many-faced forms; Brahma is left for now):
 
 | Task | Status |
 |------|--------|

@@ -78,9 +78,13 @@ function fan(side: Side, weapons: string[]): FanArm[] {
 /**
  * The weapons, each side's from the top of the fan down: a battlefield's
  * arms, with Chandrahas, the sword Shiva gave him (Uttara Kanda). Which hand
- * holds which is ours.
+ * holds which is ours, set so that no weapon crosses another: the broad shield
+ * in the top hand, above the fan, with only a slim javelin two hands below it;
+ * the axe low, its blade (which faces out and down) with nothing under it; the
+ * noose in the lowest hand, its rope hanging free; the danda along the side
+ * in the lowest left.
  */
 export const RAVANA_FAN: readonly FanArm[] = [
-  ...fan('R', ['trishul', 'chandrahas', 'spear', 'arrow', 'gada', 'parashu', 'sword', 'mudgara', 'katar']),
-  ...fan('L', ['tomara', 'shakti-bells', 'bow', 'shield', 'pasha', 'ankusha', 'parigha', 'talwar', 'staff']),
+  ...fan('R', ['trishul', 'chandrahas', 'spear', 'arrow', 'gada', 'mudgara', 'sword', 'parashu', 'pasha']),
+  ...fan('L', ['shield', 'shakti-bells', 'tomara', 'bow', 'katar', 'ankusha', 'parigha', 'talwar', 'staff']),
 ];

@@ -185,6 +185,9 @@ const RAVANA_ARMS: SceneArm[] = (() => {
   return RAVANA_ARM_POSES.map((a, i) => ({ side: a.side, attach: BEHIND(k[a.side]++), pose: a.pose, item: a.item, ...(RAVANA_FAN[i]?.spin ? { spin: true } : {}) }));
 })();
 
+/** Where each of Ravana's arms hangs, from its shoulder (figure space at rest, as for a left arm): for the weapons' check. */
+export const RAVANA_ARM_OFFSETS = RAVANA_ARMS.map((a) => a.attach!.offset);
+
 const SHYAMA = ICONIC_SKINS.find((s) => s.id === 'shyama')!;
 
 export const SCENE_TEMPLATES: readonly SceneTemplate[] = [

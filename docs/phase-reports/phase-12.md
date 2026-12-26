@@ -33,6 +33,18 @@ IMPLEMENTED:
   - Both brothers wear uttariyas in their dhoti's orange.
   - Shared necks for Brahma, Kartikeya and Vishnu's many faces are on the
     roadmap (Phase 17). Ravana's heads keep a neck each.
+- **After approval** (your fourth review):
+  - Ravana's weapons went into one another: five pairs touched or crossed
+    in the scene. The broad shield sat mid-fan, the axe's blade met the club
+    below it, and the noose's hanging rope fell onto the parigha. The fan is
+    re-ordered: the shield in the top left hand, the axe low on the right,
+    the noose in the lowest right hand so its rope hangs free, and the danda
+    still along the left side. A new check keeps every pair of weapons at
+    least 1 cm apart. In the scene the nearest two are 2 cm apart.
+  - The shield was see-through from behind: its leather was drawn on one
+    side only. Leather, ivory and copper are now drawn on both sides, which
+    also closes the quiver's and the kalasha's mouths and the conch's
+    opening. Rama and Ravana and Durga are republished.
 - **Poses**, written as targets and solved: `deity.rama-akarna`,
   `deity.lakshmana-ready`, `deity.ravana-defiant` (solved on the muscular
   build). Ravana's eighteen arms are solved as a fan and stored as data

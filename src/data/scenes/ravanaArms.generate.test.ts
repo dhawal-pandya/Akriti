@@ -7,10 +7,12 @@
  *   AKRITI_WRITE_ARMS=1 npx vitest run src/data/scenes/ravanaArms.generate.test.ts
  */
 import { writeFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { fitCollisionModel, placeCapsules, type Capsule } from '../../engine/posing/bodyCollision';
+import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
 import { itemMatrix } from '../../engine/posing/figureLinks';
+import { minGap, surfaceSamples } from '../../engine/scene/itemGap';
 import { checkArm, heldItems, solveArm } from '../../test/poseAuthoring';
 import { ASSET_MAP } from '../assets/catalogue';
 import { buildShapedLab, type Lab } from '../../test/rigLab';
@@ -18,6 +20,7 @@ import { BODY_TYPE_MAP, bodyTypeValues } from '../bodies/bodyTypes';
 import { ACTION_POSE_DATA } from '../presets/actionPoses.data';
 import type { Pose } from '../../types/pose';
 import { RAVANA_FAN } from './ravanaArms';
+import { RAVANA_ARM_OFFSETS } from './sceneTemplates';
 import { RAVANA_ARM_POSES } from './ravanaArms.data';
 
 const WRITE = process.env.AKRITI_WRITE_ARMS === '1';
@@ -27,6 +30,9 @@ async function lab(): Promise<Lab> {
   const shaped = await buildShapedLab(BODY);
   return shaped.reshape(bodyTypeValues(BODY_TYPE_MAP.get('muscular')!, 'masculine'));
 }
+
+/** Held items with a rope's end that hangs (`softParts.ts`): its length below the fist (m). */
+const HANGING: Record<string, number> = { pasha: 0.34 };
 
 const stance = () => ACTION_POSE_DATA['deity.ravana-defiant']![BODY]!;
 const armJoints = (s: string) => [`upperArm.${s}`, `forearm.${s}`, `hand.${s}`];
@@ -91,5 +97,40 @@ describe('Ravana’s fan of arms', () => {
       }
       expect(worst, `${t.side} ${t.assetId} clear of the body (m)`).toBeGreaterThan(0.02);
     });
+  });
+
+  it('hold the weapons clear of one another', { timeout: 300_000 }, async () => {
+    const probe = await lab();
+    probe.set({}, [0, 0, 0]);
+    const rest = new Quaternion().setFromRotationMatrix(probe.boneMatrix('spine3'));
+    const { joints, hips } = stance();
+    const items = RAVANA_FAN.map((t, i) => {
+      probe.set({ ...joints, ...RAVANA_ARM_POSES[i]!.pose }, hips);
+      // In the scene each arm hangs from the chest a little behind the shoulder (its offset at rest,
+      // turned with the chest), so its weapon is the lab's moved by that much.
+      const turn = new Quaternion().setFromRotationMatrix(probe.boneMatrix('spine3')).multiply(rest.clone().invert());
+      const [ox, oy, oz] = RAVANA_ARM_OFFSETS[i]!;
+      const shift = new Vector3(t.side === 'L' ? ox : -ox, oy, oz).applyQuaternion(turn);
+      const m = new Matrix4().makeTranslation(shift).multiply(itemMatrix(probe, heldItems([{ side: t.side, assetId: t.assetId, spin: t.spin }], BODY)[0]!)!);
+      const { object } = instantiateAsset(ASSET_MAP.get(t.assetId)!.source, BODY);
+      object.matrixAutoUpdate = false;
+      object.matrix.copy(m);
+      object.matrixWorldNeedsUpdate = true;
+      let samples = surfaceSamples(object);
+      if (HANGING[t.assetId]) {
+        // A rope's free end (a soft part) hangs from the fist: straight down, as far as it reaches.
+        const grip = new Vector3().setFromMatrixPosition(m);
+        const drop = Array.from({ length: Math.round(HANGING[t.assetId]! / 0.01) + 1 }, (_, k) => [grip.x, grip.y - k * 0.01, grip.z]).flat();
+        samples = Float32Array.from([...samples, ...drop]);
+      }
+      return { name: `${t.side} ${t.assetId}`, samples };
+    });
+    const close: string[] = [];
+    for (let i = 0; i < items.length; i++)
+      for (let j = i + 1; j < items.length; j++) {
+        const gap = minGap(items[i]!.samples, items[j]!.samples);
+        if (gap < 0.01) close.push(`${items[i]!.name} × ${items[j]!.name}: ${(gap * 100).toFixed(1)} cm`);
+      }
+    expect(close, 'weapons within 1 cm of one another').toEqual([]);
   });
 });

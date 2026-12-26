@@ -62,7 +62,12 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 - `src/data/scenes/ravanaArms.generate.test.ts`: Ravana's eighteen weapon
   arms, solved on the muscular build, stay as stored: each wrist within
   4 cm of its target, each weapon within 15° of its direction (regenerate
-  with `AKRITI_WRITE_ARMS=1 … -t "are solved"`).
+  with `AKRITI_WRITE_ARMS=1 … -t "are solved"`). Every weapon stays 2 cm
+  clear of the trunk, head and legs. No two weapons come within 1 cm of
+  each other: their real meshes are built where the scene holds them, each
+  arm moved back to where it hangs behind the shoulder, and the noose's
+  rope hangs straight down from the fist. In the browser, the e2e hook
+  `itemGap` measures the same thing between any two items.
 - `src/data/presets/actionPoses.generate.test.ts`: Rama's archer stance,
   Lakshmana ready and Ravana defiant (on the muscular build) are solved and
   checked.
@@ -549,6 +554,9 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   fitter (Web Worker) matches the stored fits.
 - `src/features/accessories/itemStudio.test.ts`:
   - catalogue: every item builds on every body, with metadata and defaults;
+  - open shells one sees into (the shield's dome, the quiver's and the
+    kalasha's mouths, the conch's opening) are drawn on both sides, so they
+    are not see-through from behind;
   - search by name, tag or deity, ignoring case and accents;
   - per-body grip, palm and fingertip placement, mirrored on the right hand;
   - resize, hide, duplicate and remove, all undoable;

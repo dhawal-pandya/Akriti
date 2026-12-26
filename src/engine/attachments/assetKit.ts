@@ -21,7 +21,7 @@ export const ASSET_MATERIALS = {
   iron: Object.assign(mat('#4a4a4e', 0.45, 0.9), { name: 'iron' }),
   /** Unbleached cotton thread (the sacred thread). */
   thread: mat('#efe4c8', 0.9),
-  ivory: mat('#ece4cf', 0.5),
+  ivory: mat('#ece4cf', 0.5, 0, DoubleSide),
   bone: mat('#ddd2b8', 0.6, 0, DoubleSide),
   skin: mat('#b98a62', 0.6),
   lotus: mat('#e59ab4', 0.55, 0, DoubleSide),
@@ -33,7 +33,7 @@ export const ASSET_MATERIALS = {
   serpent: mat('#46553f', 0.45, 0.1),
   serpentBelly: mat('#b9ae86', 0.55),
   rope: mat('#9a6a3a', 0.85),
-  copper: Object.assign(mat('#c7835a', 0.35, 1), { name: 'copper' }),
+  copper: Object.assign(mat('#c7835a', 0.35, 1, DoubleSide), { name: 'copper' }),
   /** Set stones: polished, under a clear coat that catches the light. */
   ruby: new MeshPhysicalMaterial({ name: 'ruby', color: '#9e0f22', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76 }),
   emerald: new MeshPhysicalMaterial({ name: 'emerald', color: '#0c6b43', roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.58 }),
@@ -41,7 +41,7 @@ export const ASSET_MATERIALS = {
   pearl: new MeshPhysicalMaterial({ name: 'pearl', color: '#efe7da', roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.15, iridescence: 0.35, iridescenceIOR: 1.6, sheen: 0.4, sheenColor: '#f6e6ff' }),
   /** Worn in place of gold on a piece set to silver. */
   silver: Object.assign(mat('#d3d5d8', 0.24, 1, DoubleSide), { name: 'silver' }),
-  leather: mat('#5a3a26', 0.8),
+  leather: mat('#5a3a26', 0.8, 0, DoubleSide),
   cloth: mat('#b23a2e', 0.75, 0, DoubleSide),
   dark: mat('#221c18', 0.7),
   feather: mat('#1f6f6a', 0.5, 0.15, DoubleSide),
