@@ -68,12 +68,14 @@ rāvaṇasya*, 6.108.18) and goes on into the earth (6.108.19). There is no
 nectar in the navel in this sarga.
 
 The nectar in the navel, and the arrow that dries it, is the later telling
-of Tulsidas's *Ramcharitmanas* (Lanka Kand), where Vibhishana tells Rama
-where Ravana's life is kept. The exact doha and chaupai are still to be
-checked before the piece's note cites them.
+of Tulsidas's *Ramcharitmanas* (Lanka Kand). Vibhishana tells Rama where
+Ravana's life is kept: नाभिकुंड पियूष बस याकें (the nectar dwells in the
+pool of his navel). Then, at doha 102, खैचि सरासन श्रवन लगि छाड़े सर एकतीस
+(drawing the bow to his ear, Rama looses thirty-one arrows), and सायक एक
+नाभि सर सोषा (one arrow dries the pool of the navel).
 
-This is the open question in [PHASES2.md](../PHASES2.md): an arrow at the
-navel follows Tulsidas; an arrow at the heart follows Valmiki.
+The piece follows Valmiki: the arrow is aimed at the heart (your call). The
+note names Tulsidas's telling as the one not followed.
 
 ## Images to compare with
 

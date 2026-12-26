@@ -1,5 +1,7 @@
 import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
+import { ICONIC_SKINS } from '../defaults/skinTones';
+import { RAVANA_ARM_POSES } from './ravanaArms.data';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
 import type { BodyColours, FaceExpression, HairParams, HeadLayout, LimbAttach, SkinColour, Wind } from '../../types/figure';
@@ -156,6 +158,17 @@ const FOOT_ON_APASMARA = (nataraja: number, apasmara: number): SceneLink => ({
   to: apasmara,
   goal: { kind: 'skin', joint: 'spine2', dir: [0, 0, -1] },
 });
+
+/**
+ * Ravana's other eighteen arms, a fan of spokes round each shoulder, each with a weapon (targets in
+ * `ravanaArms.ts`, solved on his build and stance). Each hangs a little further behind the last.
+ */
+const RAVANA_ARMS: SceneArm[] = (() => {
+  const k = { L: 0, R: 0 };
+  return RAVANA_ARM_POSES.map((a) => ({ side: a.side, attach: BEHIND(k[a.side]++), pose: a.pose, item: a.item }));
+})();
+
+const SHYAMA = ICONIC_SKINS.find((s) => s.id === 'shyama')!;
 
 export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
@@ -440,6 +453,66 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     objects: [{ assetId: 'prabha', at: [0, 1.05 + ON_APASMARA, -0.2] }],
     wind: breeze(90, 0.4),
     camera: { position: [0, 1.4, 5], target: [0, 1, 0] },
+  },
+
+  {
+    id: 'deity.rama-ravana',
+    name: 'Rama and Ravana',
+    description: 'Rama draws the Kodanda to his ear, the arrow aimed at Ravana’s heart, Lakshmana beside him with bow and arrow; the ten-headed, twenty-armed king stands square to them, fists on his hips, his other hands full of weapons.',
+    kind: 'deity',
+    gallery: 'rama-ravana',
+    inspiredBy: pieceCredit('rama-ravana'),
+    figures: [
+      {
+        name: 'Rama',
+        body: 'ubc-male',
+        pose: 'deity.rama-akarna',
+        at: [-3.8, 0, 1.7],
+        // Turned so the arrow's line meets Ravana's heart (checked in sceneTemplates.test.ts).
+        turn: 111,
+        hair: 'hair-jata',
+        skin: { mode: 'custom', rgb: SHYAMA.hex },
+        colours: SHYAMA.colours,
+        face: { expression: 'fierce', amount: 0.25 },
+        worn: ['beard-trimmed', 'tunira', 'yajnopavita'],
+        garments: ['dhoti-kaccha', 'uttariya'],
+      },
+      {
+        name: 'Lakshmana',
+        body: 'ubc-male',
+        pose: 'deity.lakshmana-ready',
+        at: [-4.63, 0, 1.16],
+        // Turned towards the viewer; his head turns to watch Ravana.
+        turn: 60,
+        scale: 0.98,
+        hair: 'hair-jata',
+        skin: { mode: 'natural', tone: 0.667 },
+        face: { expression: 'fierce', amount: 0.15 },
+        worn: ['beard-trimmed', 'tunira', 'yajnopavita'],
+        garments: ['dhoti-kaccha'],
+      },
+      {
+        name: 'Ravana',
+        body: 'ubc-male',
+        type: 'muscular',
+        pose: 'deity.ravana-defiant',
+        // About 8.5 m from Rama: a few long strides, as on a battlefield, not within a sword's reach.
+        at: [3.8, 0, -2.1],
+        turn: -63,
+        scale: 1.35,
+        hair: null,
+        skin: { mode: 'custom', rgb: '#2e2c3a' },
+        face: { expression: 'fierce', amount: 0.5 },
+        worn: ['kirita-mukuta', 'makara-kundala', 'moustache-twirled', 'fangs', 'kantha', 'haar-layered', 'battle-scars', 'keyura', 'kankana', 'udarabandha', 'nupura'],
+        heads: { layout: 'row', count: 10 },
+        garments: ['dhoti-silk', 'sash-hips'],
+        arms: RAVANA_ARMS,
+      },
+    ],
+    // Rama in profile at full draw, Lakshmana three-quarter, Ravana's ten heads and the fan of weapons
+    // turned enough towards the viewer to read.
+    // From the brothers' side, past Rama's chest: his profile at the drawn string, Ravana facing us across the field.
+    camera: { position: [-4.9, 1.8, 7.3], target: [-1.55, 1.35, -1.06] },
   },
 
   // ---- gentle and affectionate ----------------------------------------------------------

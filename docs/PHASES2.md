@@ -12,13 +12,13 @@ and the live site stay as they are until then. The deploy runs only from
 
 | # | Phase | Status |
 |---|-------|--------|
-| — | Planning (this document, open questions below) | ✅ complete (one question open, needed by Phase 12) |
+| — | Planning (this document, open questions below) | ✅ complete (open questions answered) |
 | 8 | Gallery shell and shareable pieces | ✅ complete ([report](phase-reports/phase-8.md)) |
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
 | 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ✅ complete ([report](phase-reports/phase-10.md)) |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | 🟡 built, waiting for your approval at the gate ([report](phase-reports/phase-11.md)) |
-| 12 | First piece: Rama and Ravana | ⏸ not started |
+| 12 | First piece: Rama and Ravana | 🟡 published on the branch, waiting for your review |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
@@ -305,30 +305,48 @@ leg, as on many bronzes.
 
 **Report:** [phase-reports/phase-11.md](phase-reports/phase-11.md). Waiting for your approval at the gate.
 
-## Phase 12 — First piece: Rama and Ravana ⏸
+## Phase 12 — First piece: Rama and Ravana 🟡
 
 **Goal:** the first new gallery piece, published.
 
-**Composition (draft):**
+**Composition**, following Valmiki (your call):
 
-- **Rama:** the bow drawn to the ear, the arrow aimed at Ravana's navel; dark
-  skin with a slight blue undertone, matted hair (jata), an orange dhoti and
-  uttariya, a quiver on his back.
-- **Ravana:** about 1.35 × Rama's height, facing Rama squarely. Two hands on
-  his hips; the other eighteen spread round him with weapons. Ten crowned
-  heads in a row, a twirled moustache, extravagant jewellery.
-- **Stage:** a simple plinth and backdrop until Phase 15.
+- **Rama:** the Kodanda drawn to the ear (*akarna*), the arrow aimed at
+  Ravana's heart; Shyama skin with its pink lids, lips, palms and soles;
+  jata, as a forest dweller; a short trimmed beard (your call: Valmiki does
+  not describe one); an orange dhoti and uttariya, the quiver on his back,
+  the sacred thread.
+- **Lakshmana** at his side (your call): a bow in his left hand and an arrow
+  in his right, ready, his head turned to watch Ravana; jata and the same
+  short beard; fairer skin, as the paintings show him (Valmiki says only
+  that he resembles his brother, 5.35.22).
+- **Ravana:** 1.35 × a man's height (muscular build), facing Rama squarely.
+  Two hands on his hips; the other eighteen fanned out round him with
+  weapons. Ten crowned heads in one row, a twirled moustache, fangs, battle
+  scars, extravagant jewellery, a gold silk dhoti.
+- **Distance:** about 8.5 m between Rama and Ravana (your call: at least 2.5–3
+  times the first draft's 3.1 m), a battlefield's gap, not a sword's reach.
+- **Stage:** the bare studio floor until Phase 15 (no chariot yet).
+
+| Task | Status |
+|------|--------|
+| **Poses:** Rama's archer stance drawn to the ear, Lakshmana ready, Ravana defiant with hands on hips | ✅ Written as targets and solved like the other action poses (`deity.rama-akarna`, `deity.lakshmana-ready`, `deity.ravana-defiant`, the last solved on the muscular build). Rama's string hand is held at his ear by an anchor to the nock. |
+| **Ravana's eighteen arms:** each holding a weapon, fanned round him | ✅ Solved once, on the muscular build, from a fan of directions from high to low on each side, nearly straight arms, the weapons pointing outward and up; stored as data (`ravanaArms.data.ts`) and checked (each wrist within 4 cm of its target, each weapon within 15° of its direction). Nine weapons a side: trishul, Chandrahas, spear, arrow, gada, parashu, sword, mudgara, katar; tomara, the belled shakti, bow, shield, pasha, ankusha, parigha, talwar, staff. Which hand holds which is ours. |
+| **The aim:** the arrow on Ravana's heart | ✅ Tested: the drawn arrow's line, from nock to tip, passes within 5 cm of a point on Ravana's chest skin over the heart, 7.4 m away. |
+| **Facial hair** (from your review): the moustache sank into the lip and left the philtrum bare, in spiky separate strands, and shone like a sheet | ✅ The face map read the inside of the mouth through the gap between the lips as skin (up to 15 mm too deep along the mouth line); it now keeps the outer lip. Roots lift 1 mm, strands keep 1.5 mm clear of the skin; every style has at least 60 roots per cm² over the lip (a trimmed beard had 18); the middle of the moustache grows 70% of the full length, not 45%; facial hair has a third the shine of head hair, so combed strands don't line up into a glossy band. Every face fit regenerated. |
+| **Piece:** published at `/gallery/rama-ravana/`, first in the gallery | ✅ Model 7.6 MB (under the 8 MB limit), cover, card, share image and view; the story, note and sources from Valmiki, with the tellings not followed named. Opens in the studio with all three figures. |
+| **Review:** compared side by side with the references; reads well on a phone | 🟡 Waiting for your review. |
 
 **Sources:**
 
-- Tulsidas, *Ramcharitmanas*, Lanka Kand. Vibhishana tells Rama that
-  Ravana's life rests in the nectar in his navel. Rama draws the bow to his
-  ear and looses thirty-one arrows: one dries the navel, the others strike
-  the heads and arms. This is the moment shown.
-- Valmiki, *Ramayana*, Yuddha Kanda, tells it differently: Rama, on Indra's
-  chariot driven by Matali, kills Ravana with the Brahmastra, which falls on
-  his chest and tears through his heart (6.108.17–18; no nectar in the navel
-  in that sarga). The piece's note says which telling it follows.
+- Valmiki, *Ramayana*, Yuddha Kanda 108: Matali urges the Brahma weapon;
+  Rama fits Agastya's arrow; it falls on Ravana's chest and tears through
+  his heart (6.108.17–18), then goes into the earth. Followed here, without
+  the chariot until Phase 15.
+- Tulsidas, *Ramcharitmanas*, Lanka Kand, tells it differently: Vibhishana
+  tells Rama that Ravana's life rests in the nectar in his navel; Rama draws
+  the bow to his ear and looses thirty-one arrows, one of which dries the
+  navel (around doha 102). Not followed; the piece's note says so.
 - Reference boards, verse by verse: [Rama](references/rama.md),
   [Ravana](references/ravana.md).
 - For Ravana's many arms in sculpture: the Ravananugraha panels (Ravana
@@ -429,14 +447,14 @@ Each piece gets a reference board, sources, and a side-by-side check.
 
 ## Open questions
 
-1. **The navel or the heart?** The arrow at the navel is Tulsidas's telling
-   (*Ramcharitmanas*). Valmiki, our usual reference, has the Brahmastra fall
-   on Ravana's chest and tear through his heart (Yuddha Kanda 6.108.17–18,
-   checked against the text), with Rama on Indra's chariot. Options: keep the
-   navel and credit Tulsidas; or follow Valmiki and aim at the heart (the
-   chariot can come later, with Phase 15). Needed before Phase 12.
+None open.
 
 ### Answered
+
+- The navel or the heart: the heart, following Valmiki (Yuddha Kanda
+  6.108.17–18). The chariot comes later, with Phase 15.
+- Rama's facial hair: a short trimmed beard, and the same for Lakshmana,
+  who stands beside him.
 
 - Rama's skin: dark with a slight blue undertone, not a bright blue.
 - Rama's head: jata, as a forest dweller in exile; facial hair is planned in Phase 11.

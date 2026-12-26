@@ -36,7 +36,9 @@ limbs' girth or the torso's surface.
    - the *face*: a 3° grid of skin distances round a centre at mouth height,
      and the mid-profile's landmarks (glabella, nasion, nose base, lips,
      chin) found where the profile turns, for facial hair, fangs and forehead
-     marks;
+     marks. Rays in the band of the mouth keep the outer lip: a ray that
+     slips through the gap between closed lips takes the furthest surface it
+     leaves within 3 cm of the first hit, not the inside of the mouth;
    - the *torso*: a cylinder of skin distances round a vertical axis through
      the chest, for paste, ash and scars.
 3. **Facial hair is hair.** Moustaches and beards are strands grown from roots

@@ -55,6 +55,21 @@ interface Root {
   side: 1 | -1;
 }
 
+/**
+ * How far off the measured skin a strand starts and the least it keeps (metres). Between the face
+ * map's samples the real skin bulges out by up to a millimetre (most over the upper lip), so hair
+ * kept closer than that sinks into it.
+ */
+const ROOT_LIFT = 0.001;
+const CLEAR = 0.0015;
+/** Roots per cm² over the lip at least, whatever the style's density (a beard's is sparser). */
+const MOUSTACHE_DENSITY = 60;
+/**
+ * Beard and moustache hair is coarse and dull beside the hair of the head; and over the lip the strands
+ * all lie one way, so a full shine would line up into one glossy band.
+ */
+const GLOSS = 0.1;
+
 // ---- where hair grows ---------------------------------------------------------
 
 /** The moustache's region on the face grid, or null outside it. */
@@ -69,8 +84,11 @@ function moustacheAt(fit: FaceFit, m: MoustacheSpec, e: number, a: number): (Omi
   if (e > top || e < bottom) return null;
   const side: 1 | -1 = a >= 0 ? 1 : -1;
   const out = Math.min(1, A / corner + 0.2);
-  const reach = 0.45 + 0.55 * Math.min(1, A / corner);
-  const edge = Math.min(top - e, e - bottom, corner + m.past - A);
+  // Shorter towards the middle, but long enough to cover the upper lip there too.
+  const reach = 0.7 + 0.3 * Math.min(1, A / corner);
+  // Faded over a degree at the top and bottom (under the nose the band is only a few degrees tall),
+  // over three at its outer end.
+  const edge = Math.min(3 * (top - e), 3 * (e - bottom), corner + m.past - A);
   const twirl = (m.twirl ?? 0) * smooth(0.35, 0.9, A / corner);
   return {
     edge,
@@ -157,7 +175,7 @@ function rootsFor(fit: FaceFit, style: FacialHairStyle, quality: HairQuality, se
       const m = style.moustache ? moustacheAt(fit, style.moustache, ce, ca) : null;
       const b = !m && style.beard ? beardAt(fit, style.beard, ce, ca) : null;
       if (!m && !b) continue;
-      const expected = style.density * factor * cellArea(fit, ce, ca, step);
+      const expected = (m ? Math.max(style.density, MOUSTACHE_DENSITY) : style.density) * factor * cellArea(fit, ce, ca, step);
       const count = Math.floor(expected + rand());
       for (let i = 0; i < count; i++) {
         const re = e - rand() * step;
@@ -242,7 +260,7 @@ const pathAt = (path: P3[], s: number): P3 => {
 function growFixed(fit: FaceFit, r: Root, lengthScale: number, curl: number, phase: number, n: number, out: Float32Array, o: number, twirl: P3[] | null): void {
   const length = r.length * lengthScale;
   const stepLen = length / (n - 1);
-  let p = facePoint(fit, r.e, r.a, 0.0006);
+  let p = facePoint(fit, r.e, r.a, ROOT_LIFT);
   const normal = faceNormal(fit, r.e, r.a);
   const flow = along(norm(r.flow), normal);
   const lift = r.lift * RAD;
@@ -260,8 +278,8 @@ function growFixed(fit: FaceFit, r: Root, lengthScale: number, curl: number, pha
     const g = faceAngles(fit, p);
     if (onFaceGrid(g.elevation, g.azimuth)) {
       const skin = faceRadius(fit, g.elevation, g.azimuth);
-      const lo = skin + 0.0008 + 0.0012 * u;
-      const hi = skin + 0.0008 + r.shell * Math.max(u, 0.15) ** 0.8;
+      const lo = skin + CLEAR + 0.001 * u;
+      const hi = skin + CLEAR + r.shell * Math.max(u, 0.15) ** 0.8;
       const want = Math.min(Math.max(g.r, lo), Math.max(lo, hi));
       if (want !== g.r) {
         const d = faceDirection(g.elevation, g.azimuth);
@@ -436,7 +454,7 @@ function render(style: FacialHairStyle, ctx: SoftContext, p: SoftPlan) {
       growFixed(fit, r, settings.length, settings.curl, rand() * Math.PI * 2, n, points, i * n * 3, twirls ? (r.side > 0 ? twirls.L : twirls.R) : null);
       widths[i] = 0.7 + rand() * 0.6;
     });
-    const fixed = strandMesh(roots.fixed.length, n, style.width, widths, settings.colour);
+    const fixed = strandMesh(roots.fixed.length, n, style.width, widths, settings.colour, GLOSS);
     fixed.update(points);
     object.add(fixed.mesh);
   }
@@ -447,7 +465,7 @@ function render(style: FacialHairStyle, ctx: SoftContext, p: SoftPlan) {
     const s = p.strands;
     const m = strandPoints(GUIDE_POINTS, s.subdiv);
     const widths = new Float32Array(s.layout.count).map((_, i) => s.layout.rand[i * 3 + 2]!);
-    hanging = strandMesh(s.layout.count, m, style.width, widths, settings.colour);
+    hanging = strandMesh(s.layout.count, m, style.width, widths, settings.colour, GLOSS);
     const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const keep = new Float32Array(s.layout.count).map((_, i) => 0.62 + 0.38 * ((s.layout.rand[i * 3]! * 7.31) % 1));
     const trim = (pts: Float32Array) => trimStrands(pts, s.layout.count, m, keep);

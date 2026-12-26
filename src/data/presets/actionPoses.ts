@@ -110,6 +110,13 @@ const NOCK_AT_CHEEK: Anchor = {
   gap: 0.012,
 };
 
+/** Drawn to the ear (*ākarṇa*): the nock past the cheek, at the right ear. */
+const NOCK_AT_EAR: Anchor = {
+  reach: { kind: 'item', side: 'L', point: 'nock' },
+  goal: { kind: 'skin', joint: 'head', dir: [-0.95, -0.15, 0.25] },
+  gap: 0.015,
+};
+
 /** Standing on the left leg, the right foot raised in front to rest on something low (a fallen foe). */
 const FOOT_RAISED: Pose = {
   'thigh.R': r({ x: 48, z: 6 }),
@@ -1053,5 +1060,82 @@ export const ACTION_SPECS: ActionSpec[] = [
       { kind: 'forearm-down', side: 'L' },
       { kind: 'forearm-down', side: 'R' },
     ],
+  },
+  {
+    id: 'deity.rama-akarna',
+    category: 'deity',
+    name: 'Rama draws the Kodanda to the ear',
+    description: 'Side-on to the foe, the Kodanda held out at arm’s length and the string drawn back to the ear (ākarṇa), the arrow level; the leading knee a little bent, the weight between the feet.',
+    note: 'After Rama loosing the Brahma weapon at Ravana, which strikes his chest and tears through his heart (Valmiki, Ramayana, Yuddha Kanda 108). An approximation for reference.',
+    holds: [{ side: 'L', assetId: 'kodanda-drawn' }],
+    grip: 'two',
+    body: {
+      pelvis: r({ y: -72 }),
+      spine1: r({ x: 2 }),
+      spine2: r({ y: -6 }),
+      spine3: r({ y: -4 }),
+      neck: r({ y: 38 }),
+      head: r({ x: 2, y: 40 }),
+      // The leading (left) leg forward and a little bent, the back leg straight.
+      'thigh.L': r({ x: 14, z: 12 }),
+      'shin.L': r({ x: 16 }),
+      'foot.L': r({ x: -2 }),
+      'thigh.R': r({ x: -6, z: 10 }),
+    },
+    // Aimed a little upward: at the heart of a foe a third taller, some way off.
+    arms: [{ side: 'L', toward: [-0.1, 0.235, 1], reach: 0.88, item: [0, 1, 0.06], itemFace: [0, 0, 1] }],
+    anchors: [NOCK_AT_EAR],
+    second: [{ side: 'R', on: { side: 'L', at: [ARROW_REST[0], ARROW_REST[1], -0.7] }, hold: 'draw', elbow: [-0.2, 0.2, -1] }],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'deity.lakshmana-ready',
+    category: 'deity',
+    name: 'Bow and arrow at the ready, beside his brother',
+    description: 'Standing at ease and watchful, the bow held upright in the left hand before the hip, an arrow in the lowered right hand, the head turned well to the left to watch the foe.',
+    note: 'After the hands of Chola bronzes of Rama and Lakshmana, placed for a bow in the left and an arrow in the right. An approximation for reference.',
+    holds: [
+      { side: 'L', assetId: 'bow' },
+      { side: 'R', assetId: 'arrow' },
+    ],
+    grip: 'one',
+    body: {
+      pelvis: r({ y: 4 }),
+      spine1: r({ x: 2, y: 4 }),
+      neck: r({ y: 22 }),
+      head: r({ x: 3, y: 24 }),
+      'thigh.L': r({ x: 6, z: 5 }),
+      'shin.L': r({ x: 6 }),
+      'thigh.R': r({ x: -3, z: 4 }),
+    },
+    arms: [
+      { side: 'L', toward: [0.3, -0.55, 0.75], reach: 0.72, elbow: [0.5, -1, -0.5], item: [0, 1, 0.1] },
+      { side: 'R', toward: [-0.22, -0.95, 0.2], reach: 0.95, item: [-0.1, -0.6, 1] },
+    ],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'deity.ravana-defiant',
+    category: 'deity',
+    name: 'Hands on hips, facing the foe',
+    description: 'Standing square to the foe, the feet planted apart, the chest thrown out and the head up, both fists on the hips with the elbows out.',
+    note: 'Ravana facing Rama on the battlefield, unafraid. Solved on the Muscular build. An approximation for reference.',
+    holds: [],
+    grip: 'none',
+    type: 'muscular',
+    body: {
+      spine1: r({ x: -4 }),
+      spine2: r({ x: -3 }),
+      spine3: r({ x: -2 }),
+      neck: r({ x: 2 }),
+      head: r({ x: -3 }),
+      'thigh.L': r({ z: 9 }),
+      'thigh.R': r({ z: 9 }),
+    },
+    arms: [
+      { side: 'R', toward: [-0.45, -0.8, -0.1], reach: 0.62, elbow: [-1, 0.5, -0.4] },
+      { side: 'L', toward: [0.45, -0.8, -0.1], reach: 0.62, elbow: [1, 0.5, -0.4] },
+    ],
+    contacts: flat('L', 'R'),
   },
 ];

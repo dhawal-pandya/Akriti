@@ -51,6 +51,25 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   contact, the blessing reaching a man's head.
 - `src/persistence/documents.test.ts`: files hold up to five figures, not
   six.
+
+## Phase 12 coverage (Roadmap 2: Rama and Ravana)
+
+- `src/features/scenes/sceneTemplates.test.ts`: in *Rama and Ravana*, Rama's
+  drawn arrow points at Ravana's heart: its line from nock to tip passes
+  within 5 cm of the chest skin over the heart, which lies ahead of the tip
+  (`AKRITI_AIM=1` prints how far off in yaw and pitch, to re-aim after a
+  move). The three figures also go through the overlap tests.
+- `src/data/scenes/ravanaArms.generate.test.ts`: Ravana's eighteen weapon
+  arms, solved on the muscular build, stay as stored: each wrist within
+  4 cm of its target, each weapon within 15° of its direction (regenerate
+  with `AKRITI_WRITE_ARMS=1 … -t "are solved"`).
+- `src/data/presets/actionPoses.generate.test.ts`: Rama's archer stance,
+  Lakshmana ready and Ravana defiant (on the muscular build) are solved and
+  checked.
+- `src/data/assets/fits.generate.test.ts`: the face fits, measured again
+  after the fix that keeps the outer lip at the mouth line.
+- `src/data/gallery/pieces.test.ts`: the piece is published with its model,
+  images and view.
 - `src/engine/rigging/bodyShape.test.ts`: the leg and arm length sliders at
   their new minimum (0.7×) keep the mesh clean and the feet on the floor.
 - `e2e/phase11.spec.ts` (desktop): ten heads in a row, crowned, with the

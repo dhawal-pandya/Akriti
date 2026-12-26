@@ -46,8 +46,12 @@ edition; other editions can be off by a verse or a sarga.
   painting, not Valmiki's bark cloth. The piece's note says so.
 - Hair: the *jata* style in the studio, as a forest dweller.
 - Facial hair: Valmiki does not describe a beard for Rama, and temple
-  images show him clean-shaven. Facial hair stays planned (Phase 11, in Body → Face), but
-  Rama does not need it.
+  images show him clean-shaven. In the piece he has a short trimmed beard
+  (your call), after years in the forest, and so does Lakshmana; the
+  piece's note says Valmiki does not describe it.
+- Lakshmana: Valmiki says he resembles his brother in form (Sundara Kanda
+  5.35.22) but does not give his colour. His fairer skin follows the
+  paintings, and the piece's note says so.
 
 ## Images to compare with
 

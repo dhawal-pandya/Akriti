@@ -32,6 +32,28 @@ export interface GalleryPiece {
 
 export const GALLERY_PIECES: readonly GalleryPiece[] = [
   {
+    id: 'rama-ravana',
+    scene: 'deity.rama-ravana',
+    title: 'Rama and Ravana',
+    tradition: 'Valmiki’s Ramayana',
+    summary: 'Rama draws the Kodanda to his ear and aims the Brahma weapon at Ravana’s heart; the ten-headed king stands square to him, fists on his hips, his other arms bristling with weapons.',
+    story: [
+      'Ravana, king of Lanka, has carried Sita away. Rama and his brother Lakshmana, with the army of the vanaras, have bridged the sea and laid siege to the city. One by one Ravana’s brothers, sons and generals have fallen, and at last the king himself comes out to fight.',
+      'Valmiki describes him as the gods saw him: ten heads and twenty arms, dark as a rain cloud, a great gold crown hung with pearls, his chest scarred by the tusks of Indra’s elephant Airavata, by the thunderbolt and by Vishnu’s discus. He is terrible, and splendid too.',
+      'The fight goes on until Matali, Indra’s charioteer, reminds Rama of the Brahma weapon, the arrow the sage Agastya gave him. Rama fits it to the string and looses it. It falls on Ravana’s chest, tears through his heart and goes on into the earth.',
+      'Here Rama has drawn the arrow back to his ear. Lakshmana stands at his side with his own bow and an arrow, and Ravana faces them, unafraid.',
+    ],
+    note: 'Inspired by Valmiki’s Ramayana. In Valmiki, Rama fights from Indra’s chariot, driven by Matali; here everyone stands on the ground until chariots come to the studio. The arrow is aimed at the heart, as in Valmiki; in Tulsidas’s Ramcharitmanas, one of Rama’s arrows dries the nectar in Ravana’s navel. Rama and Lakshmana wear the matted hair of forest dwellers and, after years in the forest, short beards, which Valmiki does not describe. The orange dhoti follows popular painting, not Valmiki’s bark cloth. Valmiki says only that Lakshmana resembles his brother; his fairer skin follows the paintings. Ravana is about a third taller than Rama, his ten heads equal and in one row, as on Dussehra effigies. Which hand holds which weapon is ours. An approximation for reference, not a canonical depiction.',
+    sources: [
+      'Valmiki, Ramayana, Yuddha Kanda 108: Rama looses the Brahma weapon; it falls on Ravana’s chest (108.17) and tears through his heart (108.18)',
+      'Valmiki, Ramayana, Aranya Kanda 32.7–10: twenty arms and ten necks (viṃśadbhujaṃ daśagrīvaṃ); scars from Airavata’s tusks, the thunderbolt and Vishnu’s discus',
+      'Valmiki, Ramayana, Sundara Kanda 35.16: Rama’s dark complexion (śyāmaṃ varṇam); 35.22: Lakshmana resembles his brother in form',
+      'Valmiki, Ramayana, Sundara Kanda 49.2–7: Ravana’s gold crown hung with pearls, his fangs and ornaments',
+      'Tulsidas, Ramcharitmanas, Lanka Kand, doha 102: Rama draws the bow to his ear and looses thirty-one arrows, one of which dries the nectar in the navel (the telling not followed here)',
+      'Ravana addresses Sita in the garden of Lanka, Pahari (Guler), c. 1725 — Cleveland Museum of Art (1966.143)',
+    ],
+  },
+  {
     id: 'durga-mahishasuramardini',
     scene: 'deity.durga-mahishasura',
     title: 'Durga, slayer of Mahisha',

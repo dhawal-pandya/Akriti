@@ -60,8 +60,14 @@ function turningUp(profile: { y: number; z: number }[], from: number, dir: 1 | -
   return null;
 }
 
-/** Nearest hit of a ray from `o` along `d` with the triangles (Möller–Trumbore), or NaN. */
-function nearestHit(tris: Float64Array, o: [number, number, number], d: [number, number, number]): number {
+/**
+ * Nearest hit of a ray from `o` along `d` with the triangles (Möller–Trumbore), or NaN.
+ * With `through` (metres): the furthest place within that distance of the nearest hit where the
+ * ray leaves the body, so a ray into the gap between closed lips finds the lips' outer skin, not
+ * the inside of the mouth behind them.
+ */
+function nearestHit(tris: Float64Array, o: [number, number, number], d: [number, number, number], through = 0): number {
+  const all: { dist: number; leaving: boolean }[] = [];
   let best = Infinity;
   for (let t = 0; t + 8 < tris.length; t += 9) {
     const ax = tris[t]!, ay = tris[t + 1]!, az = tris[t + 2]!;
@@ -78,9 +84,14 @@ function nearestHit(tris: Float64Array, o: [number, number, number], d: [number,
     const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv;
     if (v < 0 || u + v > 1) continue;
     const dist = (e2x * qx + e2y * qy + e2z * qz) * inv;
-    if (dist > 0.01 && dist < best) best = dist;
+    if (dist <= 0.01) continue;
+    if (dist < best) best = dist;
+    // Leaving the body: the triangle faces along the ray (e1 × e2 · d > 0).
+    if (through) all.push({ dist, leaving: (e1y * e2z - e1z * e2y) * d[0] + (e1z * e2x - e1x * e2z) * d[1] + (e1x * e2y - e1y * e2x) * d[2] > 0 });
   }
-  return best === Infinity ? NaN : best;
+  if (best === Infinity) return NaN;
+  for (const h of all) if (h.leaving && h.dist > best && h.dist <= best + through) best = h.dist;
+  return best;
 }
 
 /** `tris`: the skin's triangles about the face and throat (9 numbers each), head frame, head units. */
@@ -120,9 +131,18 @@ export function measureFaceFit(tris: Float64Array, skull: SkullFit): FaceFit {
   const centre: [number, number, number] = [0, at(mouth).y, cz];
   const elevationOf = (i: number) => Math.atan2(at(i).y - centre[1], at(i).z - centre[2]) * RAD;
 
+  // Round the mouth the lips are closed: a ray into the gap between them reads the lips' outer skin
+  // (else the moustache over the upper lip, and anything else fitted there, would sink into the lip).
+  // The band stops below the nose, whose underside must not stand in for the lip under it.
+  const mouthE = elevationOf(mouth);
+  const inMouth = (e: number, a: number) => e >= mouthE - 4 && e <= mouthE + 6 && Math.abs(a) <= 30;
   const radii: number[] = [];
   for (let i = 0; i < FACE_ROWS; i++)
-    for (let j = 0; j < FACE_COLS; j++) radii.push(nearestHit(tris, centre, faceDirection(FACE_TOP - i * FACE_STEP, j * FACE_STEP - FACE_SIDE)));
+    for (let j = 0; j < FACE_COLS; j++) {
+      const e = FACE_TOP - i * FACE_STEP;
+      const a = j * FACE_STEP - FACE_SIDE;
+      radii.push(nearestHit(tris, centre, faceDirection(e, a), inMouth(e, a) ? 0.03 : 0));
+    }
   // Directions with no skin take their neighbours' average.
   const get = (i: number, j: number) => (i < 0 || j < 0 || i >= FACE_ROWS || j >= FACE_COLS ? NaN : radii[i * FACE_COLS + j]!);
   for (let pass = 0; pass < 40 && radii.some(Number.isNaN); pass++) {

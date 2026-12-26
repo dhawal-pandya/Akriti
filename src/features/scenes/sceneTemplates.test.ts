@@ -8,11 +8,12 @@
  * AKRITI_SCENE_REPORT=<file> writes how close each contact came.
  */
 import { writeFileSync } from 'node:fs';
-import { Group } from 'three';
+import { Group, type Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PRESET_SCENES, SCENE_TEMPLATES, type SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { fitCollisionModel, placeCapsules, segmentClosest, type Capsule, type CollisionModel } from '../../engine/posing/bodyCollision';
-import { LINK_TOLERANCE, linkError, measureGoal, solveLink } from '../../engine/posing/figureLinks';
+import { itemPoint, LINK_TOLERANCE, linkError, measureGoal, solveLink } from '../../engine/posing/figureLinks';
+import type { LinkGoal } from '../../types/link';
 import { MAX_FIGURES_IN_FILE, projectDocumentSchema, type ProjectDocument } from '../../persistence/schemas';
 import { MAX_FIGURES } from '../../store/compositionStore';
 import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
@@ -30,6 +31,10 @@ type FigureDoc = ProjectDocument['figures'][0];
  */
 const FIGURE_OVERLAP_MAX = 0.06;
 
+
+const DEG = Math.PI / 180;
+/** Ravana's heart: the skin of the chest left of the breastbone, a little below its top. */
+const HEART: LinkGoal = { kind: 'skin', joint: 'spine3', dir: [0.35, -0.3, 1] };
 describe('starter scenes', () => {
   it('have unique ids, poses that exist, three figures at most (a gallery piece up to a file’s five)', () => {
     expect(new Set(SCENE_TEMPLATES.map((t) => t.id)).size).toBe(SCENE_TEMPLATES.length);
@@ -235,6 +240,39 @@ describe('starter scenes', () => {
       try {
         const r = solveLink(lab, A.pose.joints, A.pose.hips, A.attachments, link.reach, goal!, { limits: true, gap: link.gap });
         expect(linkError(lab, r.joints, A.pose.hips, A.attachments, link.reach, goal!, link.gap), 'the giant’s palm on the head').toBeLessThanOrEqual(LINK_TOLERANCE * 1.5);
+      } finally {
+        unplace(lab);
+      }
+    });
+
+    // Valmiki, Yuddha Kanda 108.17–18: the Brahma weapon falls on Ravana's chest and tears through his heart.
+    it('Rama and Ravana: Rama’s drawn arrow points at Ravana’s heart', { timeout: 300_000 }, async () => {
+      const doc = sceneDocument(SCENE_TEMPLATES.find((t) => t.id === 'deity.rama-ravana')!);
+      const rama = doc.figures.find((f) => f.name === 'Rama')!;
+      const ravana = doc.figures.find((f) => f.name === 'Ravana')!;
+      const labR = await labFor(ravana);
+      place(labR, ravana);
+      let heart: Vector3;
+      try {
+        // Left of the breastbone, a little below the top of the chest.
+        heart = measureGoal(labR, ravana.pose.joints, ravana.pose.hips, ravana.attachments, HEART)!.point;
+      } finally {
+        unplace(labR);
+      }
+      const lab = await labFor(rama);
+      place(lab, rama);
+      try {
+        lab.set(rama.pose.joints, rama.pose.hips);
+        const toWorld = lab.figureToWorld();
+        const nock = itemPoint(lab, rama.attachments, 'L', 'nock')!.at.applyMatrix4(toWorld);
+        const tip = itemPoint(lab, rama.attachments, 'L', 'tip')!.at.applyMatrix4(toWorld);
+        const dir = tip.clone().sub(nock).normalize();
+        const to = heart.clone().sub(tip);
+        const along = to.dot(dir);
+        const miss = to.clone().sub(dir.clone().multiplyScalar(along));
+        if (process.env.AKRITI_AIM) console.log(`arrow ${along.toFixed(2)} m to the heart; misses by ${miss.length().toFixed(3)} m (up ${miss.y.toFixed(3)}, across ${Math.hypot(miss.x, miss.z).toFixed(3)}); yaw off ${(Math.atan2(to.x, to.z) / DEG - Math.atan2(dir.x, dir.z) / DEG).toFixed(1)}°, pitch off ${(Math.asin(to.clone().normalize().y) / DEG - Math.asin(dir.y) / DEG).toFixed(1)}°`);
+        expect(along, 'the heart is ahead of the arrow').toBeGreaterThan(1.5);
+        expect(miss.length(), 'the arrow’s line passes through the heart').toBeLessThan(0.05);
       } finally {
         unplace(lab);
       }

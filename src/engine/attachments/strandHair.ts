@@ -32,6 +32,7 @@ void main() {
 
 const fragment = /* glsl */ `
 uniform vec3 uColor;
+uniform float uGloss;
 uniform vec3 uKey;
 uniform vec3 uFill;
 varying vec3 vT;
@@ -55,8 +56,8 @@ void main() {
   float fill = 0.25 * sqrt(max(0.0, 1.0 - tf * tf));
   vec3 base = uColor * mix(0.45, 1.0, smoothstep(0.0, 0.35, vt));
   vec3 col = base * (0.32 + 0.75 * diffuse + fill);
-  col += vec3(0.2) * kk(T, V, L, 0.08, 80.0);
-  col += base * 0.7 * kk(T, V, L, -0.12, 18.0);
+  col += uGloss * vec3(0.2) * kk(T, V, L, 0.08, 80.0);
+  col += uGloss * base * 0.7 * kk(T, V, L, -0.12, 18.0);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -71,6 +72,7 @@ export function strandMaterial(colour: string): ShaderMaterial {
     uniforms: {
       uColor: { value: new Color(colour) },
       uWidth: { value: 1 },
+      uGloss: { value: 1 },
       // The studio's key and fill lights (Viewport.tsx), world directions.
       uKey: { value: new Vector3(2.2, 4.2, 3).normalize() },
       uFill: { value: new Vector3(-3, 2.5, -2.5).normalize() },
@@ -83,8 +85,9 @@ export function strandMaterial(colour: string): ShaderMaterial {
 /**
  * A mesh of `count` ribbons of `n` points each. `update` takes the strand
  * points (item frame, count × n × 3) and rewrites the ribbons in place.
+ * `gloss` scales the highlights (1 for the hair of the head).
  */
-export function strandMesh(count: number, n: number, width: number, widths: Float32Array, colour: string): { mesh: Mesh; update: (points: Float32Array) => void } {
+export function strandMesh(count: number, n: number, width: number, widths: Float32Array, colour: string, gloss = 1): { mesh: Mesh; update: (points: Float32Array) => void } {
   const verts = count * n * 2;
   const g = new BufferGeometry();
   const position = new BufferAttribute(new Float32Array(verts * 3), 3);
@@ -114,6 +117,7 @@ export function strandMesh(count: number, n: number, width: number, widths: Floa
   g.setIndex(new BufferAttribute(index, 1));
   const material = strandMaterial(colour);
   material.uniforms.uWidth!.value = width;
+  material.uniforms.uGloss!.value = gloss;
   const mesh = new Mesh(g, material);
   mesh.name = 'strand-hair';
   mesh.frustumCulled = false;
