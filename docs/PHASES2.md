@@ -247,7 +247,7 @@ Three tiers:
 | Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). Project format version 8; version 7 files open with bare figures. Colours are per garment in the project file; picking them in the studio comes with clothes as a studio feature (later). | ✅ |
 | Fitted garments on every body type and sculpt (checked on both bodies, stock and heavy, on the stress bench) | ✅ |
 | Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish (about five times the work, when the publish script opens a piece). Pinned edges follow the garment's curve instead of cutting into the hip. | ✅ |
-| Textiles drawn in code: zari borders, buti motifs, silk and cotton. Borders and silk sheen are built; buti motifs are not. | 🟡 |
+| Textiles drawn in code: zari borders, buti motifs, silk and cotton. Borders with a fine weave; buti (small five-petalled flowers, fixed to the cloth as it moves: red on Ravana's silk, gold on the sash); silk shines, cotton stays matte. The model export keeps the borders, not yet the buti. | ✅ |
 | Stress bench: each garment × each body × hard poses (cross-legged, lunge, leap, kneel), rendered to a contact sheet, with an automatic clipping score. `node scripts/garment-bench.mjs` (needs the dev server); the give is also checked in the unit tests. | ✅ |
 | First garments: Rama's orange dhoti (kaccha-style, pleated fan in front), uttariya; Ravana's dhoti and sash; a girdle (kati-bandha). All built, each in its own study scene. | ✅ |
 
@@ -271,7 +271,7 @@ and read correctly beside the references.
 **Resumed 26 Dec 2026.** Done since: the cloth gives way under hands and
 limbs; the model export keeps borders and the give; the stress bench;
 hanging cloth with thickness; the finer settle at publish; project format
-version 8. Left: buti motifs, docs and the phase report.
+version 8; buti motifs; docs. Left: the phase report and the gate.
 
 **Moved to Phase 13: no V at the crotch.** Two ways were tried and dropped.
 Blending the cloth's skin weights across the crotch let the body come

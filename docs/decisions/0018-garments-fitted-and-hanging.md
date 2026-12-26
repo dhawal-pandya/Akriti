@@ -1,6 +1,6 @@
 # ADR 0018: Garments: a fitted part cut from the skin, hanging parts simulated
 
-- **Status:** Accepted (Roadmap 2, Phase 10; the spike approved on 23 Dec 2026)
+- **Status:** Accepted (Roadmap 2, Phase 10; the spike approved on 23 Dec 2026; amended as Phase 10 was built, 26 Dec 2026)
 - **Date:** 2026-12-23
 
 ## Context
@@ -52,9 +52,32 @@ A garment modelled once in a fixed pose breaks the moment a body is reshaped.
   where real cloth would bunch (behind a bent knee), it stretches like skin.
   Garments that hang free over a large area (the saree's pallu, skirts) need
   the full drape of Phase 13.
-- Single-sided cloth: edges look paper-thin up close. A thickness or rolled
-  edge is a later refinement.
-- The shader border is not in a GLB export (the export carries the base
-  colour).
-- The fitted part is built on the main thread (a few hundred ms when the
-  garment or body changes); moving it to the worker is possible later.
+
+## Amendments (Phase 10, after the spike)
+
+- **Built in a worker, in layers.** The fitted part is built in a worker and
+  cached. A garment is built over the ones beneath (`layer`); the cloth
+  beneath is widened and softened first, so an upper layer bridges its
+  creases. This replaces "built on the main thread".
+- **More cuts:** a band between two places (the uttariya) and a region (only
+  the skin given joints carry), besides the top and bottom levels.
+- **Rolled edges.** Waistbands and hems are turned over into rolls, and
+  hanging cloth is drawn with two faces 2.5 mm apart. This replaces
+  "single-sided cloth".
+- **The cloth gives way.** A part of the body pressing into a fitted garment
+  (a hand on the hip, a calf against the thigh) would come through it. With
+  each drape, the worker moves the cloth there towards its own skin, just
+  clear of the part pressing on it, as an offset per vertex added before
+  skinning. It is measured from the bare skin: by the garments' own cover,
+  every garment would lie inside itself.
+- **The export keeps the border.** It is baked into textures read by the
+  same distances from the hem and the top. The give is baked into the
+  positions. This replaces "the shader border is not in a GLB export". The
+  buti (drawn from the cloth's rest place) are not exported yet.
+- **A stress bench** scores every garment, as drawn, in hard poses on two
+  bodies (`scripts/garment-bench.mjs`).
+- **The crotch stays wrapped round each leg** until the full drape (Phase 13).
+  Two ways to span it were tried and dropped:
+  - blending the skin weights across the crotch let the body through the
+    cloth where it lagged behind the thighs;
+  - a pinned cloth web sat as a taut shelf in wide stances.

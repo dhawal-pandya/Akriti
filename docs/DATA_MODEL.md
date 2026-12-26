@@ -250,7 +250,7 @@ project and restored exactly on open. An orthographic view (Phase 6) stores
 stands at least 9 m from the target so nothing is cut by the near plane.
 Switching projection keeps the visible extent at the orbit target.
 
-## Project document (`akriti.project`, version 7)
+## Project document (`akriti.project`, version 8)
 
 ```jsonc
 {
@@ -436,28 +436,46 @@ goes with it. The `default([])` keeps v7 files without links valid.
 
 ## Garment (bundled data, Roadmap 2, Phase 10)
 
-`src/data/garments/garments.ts`. Lengths in metres on a body about 1.8 m
-tall; levels are measured on the skeleton at rest (a point `t` of the way
-from one joint to another).
+`src/data/garments/garments.ts`. Lengths are in metres on a body about 1.8 m
+tall. Places are measured on the skeleton at rest: a level is a point `t` of
+the way from one joint to another; a spot is a joint plus an offset.
 
 ```ts
 {
   id: 'dhoti-kaccha', name: 'Dhoti, kaccha', note: '…',
+  layer: 0,                                                              // worn over garments of lower layers
   fitted: {
     top:    { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },  // the waistline; dips this much at the front
     bottom: { from: 'shin.L', to: 'foot.L', t: 0.28, outerRise: 0.06 },   // the hem; rises this much at the outer leg
-    ease: [[0, 0.034], [0.35, 0.018], [0.7, 0.009], [1, 0.005]],          // [0 = hem … 1 = waist, metres off the skin]
+    // or band: { from: Spot, to: Spot, width }  (a cloth across the body: an uttariya)
+    // and/or region: ['pelvis', 'spine1', …]   (only skin these joints mostly carry)
+    ease: [[0, 0.034], [0.35, 0.018], [0.7, 0.009], [1, 0.005]],          // [0 = hem … 1 = top, metres off the skin]
     folds: { count: 6, depth: 0.014, lean: 1.5 },                         // round each leg, fading towards the waist
+    gather: { count: 5, depth: 0.012, width: 0.12 },                      // creases up the back (the kaccha's tuck)
     drape: 40, minEase: 0.005, detail: 2,                                 // smoothing passes, closest to the skin, subdivisions
+    rolls: { top: 0.011, edge: 0.0025 },                                  // the waistband and the hems turned over (radius)
   },
-  hanging: [{ kind: 'pleats', pleats: 7, widthTop: 0.08, widthBottom: 0.2, depth: 0.034,
-              bottom: { from: 'shin.L', to: 'foot.L', t: 0.6 }, spacing: 0.024, bend: 0.7 }],
-  look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45 },
+  hanging: [
+    { kind: 'pleats', pleats: 7, widthTop: 0.08, widthBottom: 0.17, depth: 0.022,
+      bottom: { from: 'shin.L', to: 'foot.L', t: 0.6 }, spacing: 0.024, bend: 0.7,
+      stagger: 0.03, bow: 0.01, angle?: 0 },                              // uneven pleats; angle: round the waist from the front
+    // an end: { kind: 'strip', from: Spot, across: [x, y, z], width, widthEnd?, length, spacing, bend, bone? }
+    // a loop: the same with `to: Spot` (sagging by its extra length)
+  ],
+  look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45,
+          buti?: { spacing: 0.06, size: 0.016, colour?: '#a3161c' } },  // small flowers over the cloth
 }
 ```
 
+The garments: `dhoti-kaccha` (Rama's orange cotton), `dhoti-silk` (Ravana's
+yellow silk with red buti), `sash-hips` (white, with gold buti), `uttariya`
+(over the left shoulder to the right hip), `kati-bandha` (a red girdle with
+loops on the thighs).
+
 A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);
-an unknown id is an error when the scene is built.
+an unknown id is an error when the scene is built. In a project, a figure's
+garment is `{ id, garmentId, colours: { base, border } | null }`; version 7
+files open with no garments (the v7 → v8 step).
 
 ## Pose preset (bundled data)
 

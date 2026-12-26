@@ -150,7 +150,7 @@ export const GARMENTS: readonly GarmentDef[] = [
         bow: 0.01,
       },
     ],
-    look: { base: '#e2a72c', border: '#f0c45a', line: '#a3161c', hemBorder: 0.07, topBorder: 0.022, silk: 0.9 },
+    look: { base: '#e2a72c', border: '#f0c45a', line: '#a3161c', hemBorder: 0.07, topBorder: 0.022, silk: 0.9, buti: { spacing: 0.06, size: 0.016, colour: '#a3161c' } },
   },
   {
     id: 'sash-hips',
@@ -173,7 +173,7 @@ export const GARMENTS: readonly GarmentDef[] = [
       { kind: 'strip', from: { joint: 'thigh.L', offset: [0.05, 0.07, 0.03] }, across: [0, -0.2, 1], width: 0.075, widthEnd: 0.09, length: 0.42, spacing: 0.02, bend: 0.3 },
       { kind: 'strip', from: { joint: 'thigh.L', offset: [0.06, 0.06, -0.02] }, across: [0, -0.2, 1], width: 0.07, widthEnd: 0.085, length: 0.32, spacing: 0.02, bend: 0.3 },
     ],
-    look: { base: '#efe9dc', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.03, topBorder: 0.012, silk: 0.85 },
+    look: { base: '#efe9dc', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.03, topBorder: 0.012, silk: 0.85, buti: { spacing: 0.035, size: 0.008 } },
   },
   {
     id: 'uttariya',

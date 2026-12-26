@@ -7,7 +7,7 @@ import type { ClothSpec } from './clothSolve';
 import { landmarks, type FittedBuild, type GarmentBody, type Landmarks, type Spot } from './fitted';
 import { buildGarments, stackKey, type StackItem } from './garmentBuild';
 import { surfaceOf } from './garmentSurface';
-import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, recolour, textileMaterial, type TextileLook } from './textiles';
+import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, recolour, textileMaterial, type TextileLook } from './textiles';
 import type { FittedShape, YieldRequest } from './clothYield';
 
 /**
@@ -233,7 +233,7 @@ export class FigureGarments {
   }
 
   private sheetMesh(id: string, anchor: Object3D, cloth: { spec: ClothSpec; place: Float32Array }, material: MeshPhysicalMaterial): Mesh {
-    const geometry = thickSheet(cloth.spec.cols, cloth.spec.rows, cloth.place);
+    const geometry = thickSheet(cloth.spec.cols, cloth.spec.rows, cloth.place, cloth.spec.rest);
     layOut(geometry, cloth.spec.cols, cloth.spec.rows, cloth.spec.rest);
     const mesh = new Mesh(geometry, material);
     mesh.name = id;
@@ -415,6 +415,8 @@ function fittedMesh(fit: FittedBuild, body: SkinnedMesh, material: MeshPhysicalM
   }
   g.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(place, 2));
   g.setAttribute(PUSH_ATTRIBUTE, new Float32BufferAttribute(new Float32Array(s.n * 3), 3));
+  // At rest, the cloth is where it was built.
+  g.setAttribute(REST_ATTRIBUTE, g.getAttribute('position'));
   g.setIndex(new BufferAttribute(s.index, 1));
   // Only the body's morphs that move this part of the skin.
   const kept: number[] = [];
@@ -538,9 +540,13 @@ const SHEET_THICKNESS = 0.0025;
  * back, facing the other way) and a strip joining them round the edge, so an
  * edge seen up close or edge-on is not paper-thin. Positions by `layOut`.
  */
-function thickSheet(cols: number, rows: number, place: Float32Array): BufferGeometry {
+function thickSheet(cols: number, rows: number, place: Float32Array, rest: Float32Array): BufferGeometry {
   const n = cols * rows;
   const g = new BufferGeometry();
+  const restBoth = new Float32Array(n * 6);
+  restBoth.set(rest);
+  restBoth.set(rest, n * 3);
+  g.setAttribute(REST_ATTRIBUTE, new Float32BufferAttribute(restBoth, 3));
   g.setAttribute('position', new Float32BufferAttribute(new Float32Array(n * 6), 3));
   const both = new Float32Array(n * 4);
   both.set(place);

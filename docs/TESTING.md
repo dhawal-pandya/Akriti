@@ -10,7 +10,7 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
-## Phase 10 coverage (Roadmap 2: clothing engine, the spike)
+## Phase 10 coverage (Roadmap 2: clothing engine)
 
 - `src/engine/garments/garments.test.ts` (node, both real bodies):
   - cutting: on the line (within the snap), winding kept, subdivision splits
@@ -19,30 +19,57 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     line; the front of the waist between the hips and the navel, the hem
     below the knee joint; clear of the skin almost everywhere (the drape's
     own skin search, at rest), loosest at the hem; no spikes; built in well
-    under a second; carries the body's morphs where the skin under it
-    moves;
+    under a second; keeps only the morphs that move it;
+  - layers, bands and regions, rolls and borders measured on the finished
+    cloth;
   - the pleat fan: settled outside the body (measured from the skin) and
     above the floor when standing, seated, kneeling and cross-legged; the
-    same every time;
+    same every time; the fine settle for publishing likewise;
+  - the give: posed as the GPU poses it (at rest, the build itself); after
+    it, kneeling, cross-legged and in a lunge, less than a third of the cloth
+    that was inside the body still is, and no point is pressed past its own
+    skin;
   - colliders over a garment keep a point clear of the cloth, not only the
     skin.
 - `src/data/garments/garments.test.ts`: the catalogue is data the engine
-  can build (known joints, levels in range, ease from top to hem, colours);
-  garments are per figure and one undo step; saved and restored; an older
-  file without garments opens bare; a bad colour is refused; the study
-  scene dresses Rama; an unknown garment in a scene is refused.
+  can build (known joints, spots and regions, levels in range, ease from top
+  to hem, colours); garments are per figure and one undo step; saved and
+  restored; project format 8, a version 7 file opens with bare figures; a
+  bad colour is refused; the study scene dresses Rama; an unknown garment in
+  a scene is refused.
+- `src/export/modelExport.test.ts`: a textile's border baked into a texture
+  (gold, the line, plain cloth at the right distances from the hem); the
+  give baked into a posed body, exactly as three.js skins it when there is
+  none.
 - `e2e/phase10.spec.ts` (desktop): the study scene dresses Rama (the dhoti
-  from the hips to mid-shin, its fan in front), still dressed after a
-  reload; seated, the fan falls between the knees to the floor, not through
-  the legs or under the floor.
+  from the hips to mid-shin, its fan in front, the uttariya over the
+  shoulder), still dressed after a reload; seated, the fan falls between the
+  knees to the floor, not through the legs or under the floor; the GLB
+  export carries each garment with its border and shine textures.
+- **Stress bench** (`node scripts/garment-bench.mjs`, needs the dev
+  server): the three clothing studies × stock and heavy bodies × relaxed
+  standing, sitting, cross-legged, kneeling, lunge, aramandi and a leaping
+  strike. It writes `test-results/garment-bench/bench.jpg` (front and side
+  views) and `bench.json`. For each garment it scores the share of points
+  more than 4 mm inside the posed skin: fitted cloth with the give (and
+  without it), and buried (under a part of the body touching another).
+  Latest run: fitted cloth at most 0.33% inside after the give (up to 12.8%
+  before it); hanging cloth at most a few points.
 
-## Manual happy path (Phase 10 spike)
+## Manual happy path (Phase 10)
 
-1. Library → Scene → Presets → *Rama in a dhoti (clothing study)*.
-2. The dhoti sits just under the navel; the pleats hang straight in front.
+1. Library → Scene → Presets → *Rama in dhoti and uttariya (clothing study)*.
+2. The dhoti sits just under the navel, rolled at the waist; the pleats hang
+   in front; the uttariya crosses from the left shoulder to the right hip,
+   its end hanging there.
 3. Poses → Everyday → Sitting: within a second the pleats fall between the
-   knees to the floor. Try the lunge, kneeling and cross-legged poses.
-4. Body → Type: another body type; the dhoti follows the shape.
+   knees to the floor. Try kneeling, the lunge and cross-legged: no knee,
+   calf or hand comes through the cloth.
+4. Body → Type → Heavy: the garments are rebuilt for the new shape.
+5. *Ravana's dress* and *Dhoti and girdle*: the yellow silk with red
+   flowers, the white sash with gold ones, the red girdle's loops on the
+   thighs.
+6. Settings → Export → 3D model: the exported GLB shows the gold borders.
 
 ## Phase 9.5 coverage (Roadmap 2: canon pass; face and body colours)
 

@@ -390,49 +390,97 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   The model export writes the parts into vertex colours on plain-colour
   (clay) skin.
 
-## Clothing (Roadmap 2, Phase 10: the spike)
+## Clothing (Roadmap 2, Phase 10)
 
 The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
 
 - **Data** (`data/garments/garments.ts`): a garment is a fitted part (where
-  it is cut, how loose it is, its folds) plus hanging parts (a pleat fan for
-  now) and a look (base colour, gold border, inner line, silk). A figure
-  lists what it wears in `figure.garments`.
+  it is cut, how loose it is, its folds, rolls and gathers), hanging parts
+  (a pleat fan, ends and loops) and a look (base colour, gold border, inner
+  line, silk, buti). Its `layer` says what it is worn over. A figure lists
+  what it wears in `figure.garments`, with optional colours per garment.
 - **Fitted part** (`engine/garments/fitted.ts`, `garmentSurface.ts`): cut
-  from the body's own mesh at rest, between a waistline (dipping at the
-  front) and a hem (rising at the outer leg), both measured from the
-  skeleton's rest joints. Points within 4 mm of a cut line are moved onto it,
-  so the cut leaves no sliver triangles. The cut is then shaped into cloth:
-  pushed off the skin and smoothed (Taubin) into an envelope that bridges
-  over muscle, kept clear of the skin after each round; subdivided with the
-  skin; smoothed again, lightly; then eased out towards the hem, with folds
-  round each leg. A last pass pushes it clear of the skin in the creases
-  (crotch, groin), using the drape's own skin search. It is a
-  `SkinnedMesh` on the body's skeleton with the skin weights of the skin it
-  grew from, and copies the body's shape morphs that move it (about 12 of
-  21), so it follows every pose, body type and sculpt like the skin.
-- **Hanging part** (`clothSolve.ts`, run in the drape worker): a grid of
-  points (here an accordion of pleats with a constant fold width) solved
-  with position-based dynamics: stretch, shear and bend constraints, the
-  body's skin as colliders, a floor with friction. Its top row is pinned to
-  points on the fitted garment (`pinsNow`: CPU-skinned garment vertices plus
-  an offset), so it rides the waist exactly. A full solve walks the bones
-  from rest to the pose in 10 stages (4 for a coarse one) before settling,
-  so a thigh rising into a seated pose lifts the cloth instead of passing
-  through it.
+  from the body's own mesh at rest. There are three kinds of cut, combined
+  as a garment needs:
+  - between a top and a bottom level (a waistline dipping at the front, a
+    hem rising at the outer leg), measured from the skeleton's rest joints;
+  - a band between two places (an uttariya from one shoulder to the other
+    hip);
+  - a region: only the skin the named joints mostly carry.
+
+  Points within 4 mm of a cut are moved onto it, so the cut leaves no sliver
+  triangles. Only the shape morphs that move the skin within 2 cm of the cut
+  are kept. The cut is then shaped into cloth:
+  1. pushed off the skin and smoothed (Taubin) into an envelope that bridges
+     over muscle, kept clear of the skin (and of the layers beneath) after
+     each round;
+  2. subdivided with the skin, then smoothed again, lightly;
+  3. eased out towards the hem, with folds round each leg and the kaccha's
+     gathered folds up the back;
+  4. pushed clear of the skin in the creases (crotch, groin), using the
+     drape's own skin search;
+  5. its edges turned into rolls: a waistband with its border on top, and
+     hems.
+
+  The borders are measured on the finished cloth. The result is a
+  `SkinnedMesh` on the body's skeleton, with the skin weights of the skin it
+  grew from, so it follows every pose, body type and sculpt like the skin.
+- **Built in the background** (`garmentBuild.ts`, `garment.worker.ts`):
+  - A figure's garments are built in layer order in a worker, which keeps
+    each body it is sent. Without workers they are built inline.
+  - Each layer is built over the ones beneath. The height of the cloth
+    beneath is widened and softened first, so an upper layer bridges the
+    creases of a lower one instead of following them.
+  - Builds are cached by body, garments and layer. A build takes about 0.3 s
+    a garment.
+  - `FigureGarments` (`figureGarments.ts`) shows results as they arrive and
+    drops stale ones. A colour change recolours in place.
+- **Hanging parts** (`clothSolve.ts`, run in the drape worker): a grid of
+  points solved with position-based dynamics (stretch, shear and bend
+  constraints, the body as colliders, a floor with friction). There are
+  three kinds:
+  - pleats: an accordion with depth, uneven and offset;
+  - ends: a strip hanging from a place on the garment;
+  - loops: a strip pinned at both ends, sagging by its extra length.
+
+  Pinned points ride the fitted garment (`pinsNow`: CPU-skinned garment
+  vertices plus an offset, at least 5 mm out from the cloth). A full solve
+  walks the bones from rest to the pose in 10 stages (4 for a coarse one)
+  before settling, so a thigh rising into a seated pose lifts the cloth
+  instead of passing through it. Opened with `?publish` (the gallery's
+  publish script), each full solve is fine: 24 stages, about five times the
+  work. Hanging cloth is drawn with two faces 2.5 mm apart, joined round the
+  edge.
+- **The give** (`clothYield.ts`, in the drape worker with each drape): a
+  fitted garment follows its own skin, so another part of the body can come
+  through it (a hand resting on the hip, calves folded against the thighs).
+  - Each vertex is posed as the GPU poses it. Where it is inside the bare
+    body, it is moved towards its own skin point to the first place 1 mm
+    clear of the part pressing on it, never closer than 2 mm to the skin.
+  - The result is an offset per vertex in bind space. The shader adds it
+    before skinning; the model export bakes it.
+  - Where the body touches itself (thighs together), there is no clear
+    place, and the cloth stays under the part touching it, as cloth does.
 - **Colliders over cloth**: the body's colliders carry a clearance per point
-  (`coverage`: how far the fitted garment stands off the skin there). Hair,
-  malas and the fan are kept that much further out, so they lie on the
-  dhoti, not on the skin under it. The colliders' key includes the garments,
-  so they are rebuilt when the garments change.
-- **Material** (`textiles.ts`): a `MeshPhysicalMaterial` with sheen; the gold
-  border and the inner line are drawn in the shader from a per-vertex
-  attribute (distance from the hem and from the top). Finishes (bronze,
-  stone) replace it like any other part of the figure.
-- **In the scene** (`figureGarments.ts`, `FigureModel.tsx`): `FigureGarments`
-  builds and disposes the meshes when `figure.garments` changes, keeps
-  their morphs in step with the body's, and adds the hanging parts to the
-  drape requests; the drape scheduler's coarse and full solves settle them.
+  (`cover`: how far the fitted garments stand off the skin there, rolled
+  edges included). Hair, malas and hanging cloth are kept that much further
+  out, so they lie on the garment, not on the skin under it. The give
+  measures from the bare skin instead. The colliders' key includes the
+  garments, so they are rebuilt when the garments change.
+- **Material** (`textiles.ts`): a `MeshPhysicalMaterial` with sheen (silk
+  shines, cotton stays matte).
+  - The gold border, the inner line and the fine weave are drawn in the
+    shader from a per-vertex distance to the hem and to the top edge.
+  - The buti (small five-petalled flowers) are drawn from where each point is
+    on the cloth at rest, so they stay put as the cloth moves.
+  - The model export bakes the border into textures, read by the same two
+    distances. The buti are not exported.
+  - Finishes (bronze, stone) replace the material like any other part of the
+    figure.
+- **Stress bench** (`scripts/garment-bench.mjs`): every clothing study, on
+  its own body and a heavy one, in hard poses. Each garment is scored by how
+  much of it lies inside the posed skin, as drawn (the `garmentClipping`
+  test hook). Front and side views go into a contact sheet.
 
 ## Source layout
 
@@ -463,7 +511,7 @@ src/
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
-│   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), clothSolve (hanging cloth, PBD), textiles (cloth material), figureGarments (meshes on a figure)
+│   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), garmentBuild + garment.worker (layered builds), clothSolve (hanging cloth, PBD), clothYield (the give), textiles (cloth material), figureGarments (meshes on a figure)
 │   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
 ├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
