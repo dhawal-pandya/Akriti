@@ -20,6 +20,10 @@ import { HAIR_FALLS } from './hairFalls.data';
 import { SKULL_FITS } from './skullFits.data';
 import type { SkullFit } from './skullFits';
 import { EAR_FITS, RING_FITS } from './ringFits.data';
+import { FACE_FITS } from './faceFits.data';
+import type { FaceFit } from './faceFits';
+import { TORSO_FITS } from './torsoFits.data';
+import type { TorsoFit } from './torsoFits';
 import type { EarFit, RingFit } from './ringFits';
 
 const WRITE = process.env.AKRITI_WRITE_FITS === '1';
@@ -32,6 +36,8 @@ describe('stored fits', () => {
     const falls: Record<string, number[][]> = {};
     const rings: Record<string, Record<string, RingFit>> = {};
     const ears: Record<string, EarFit> = {};
+    const faces: Record<string, FaceFit> = {};
+    const torsos: Record<string, TorsoFit> = {};
     for (const { id: body } of BODY_MODELS) {
       const lab = await loadLab(body);
       // Drape hair on the stored skull when checking (so a 0.1 mm skull difference cannot cascade).
@@ -41,7 +47,16 @@ describe('stored fits', () => {
       falls[body] = fits.hairFall;
       rings[body] = fits.rings;
       ears[body] = fits.ears;
+      faces[body] = fits.face;
+      torsos[body] = fits.torso;
       if (WRITE) continue;
+      const torso = TORSO_FITS[body];
+      expect(torso, `${body} torso stored`).toBeDefined();
+      expect.soft(Math.max(worst(fits.torso.radii, torso!.radii), Math.abs(fits.torso.axisZ - torso!.axisZ), Math.abs(fits.torso.bottom - torso!.bottom)), `${body} torso`).toBeLessThan(0.001);
+      const face = FACE_FITS[body];
+      expect(face, `${body} face stored`).toBeDefined();
+      expect.soft(Math.max(worst(fits.face.radii, face!.radii), worst(fits.face.centre, face!.centre)), `${body} face`).toBeLessThan(0.001);
+      expect.soft(fits.face.profile, `${body} face profile`).toEqual(face!.profile);
       for (const [station, ring] of Object.entries(fits.rings)) {
         const stored = RING_FITS[body]?.[station];
         expect(stored, `${body} ring ${station} stored`).toBeDefined();
@@ -81,6 +96,18 @@ describe('stored fits', () => {
         .map(([b, rs]) => `  '${b}': {\n${Object.entries(rs).map(([k, r]) => `    ${k}: { centre: [${r.centre.join(', ')}], axis: [${r.axis.join(', ')}], ref: [${r.ref.join(', ')}], radii: [${r.radii.join(', ')}] },`).join('\n')}\n  },`)
         .join('\n')}\n};\n\nexport const EAR_FITS: Record<string, EarFit> = {\n${Object.entries(ears)
         .map(([b, e]) => `  '${b}': { L: [${e.L.join(', ')}], R: [${e.R.join(', ')}] },`)
+        .join('\n')}\n};\n`,
+    );
+    writeFileSync(
+      new URL('./faceFits.data.ts', import.meta.url),
+      `${header('The lower face: skin distance from a centre at the mouth, per direction, and the profile (see faceFits.ts). Metres, head frame.')}import type { FaceFit } from './faceFits';\n\nexport const FACE_FITS: Record<string, FaceFit> = {\n${Object.entries(faces)
+        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    profile: ${JSON.stringify(f.profile).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')},\n    corner: [${f.corner.join(', ')}],\n    radii: [${f.radii.join(', ')}],\n  },`)
+        .join('\n')}\n};\n`,
+    );
+    writeFileSync(
+      new URL('./torsoFits.data.ts', import.meta.url),
+      `${header('The torso: skin distance from a vertical axis through the chest, by height and azimuth (see torsoFits.ts). Metres, spine3 frame.')}import type { TorsoFit } from './torsoFits';\n\nexport const TORSO_FITS: Record<string, TorsoFit> = {\n${Object.entries(torsos)
+        .map(([b, f]) => `  '${b}': {\n    axisZ: ${f.axisZ},\n    bottom: ${f.bottom},\n    rowStep: ${f.rowStep},\n    rows: ${f.rows},\n    radii: [${f.radii.join(', ')}],\n  },`)
         .join('\n')}\n};\n`,
     );
     writeFileSync(

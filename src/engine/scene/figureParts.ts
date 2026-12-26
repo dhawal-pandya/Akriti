@@ -1,4 +1,4 @@
-import { Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type SkinnedMesh } from 'three';
+import { Color, Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type ShaderMaterial, type SkinnedMesh } from 'three';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import type { Attachment, JointRef, LimbInstance } from '../../types/figure';
 import { instantiateAsset, setItemMetal } from '../attachments/proceduralAssets';
@@ -163,6 +163,17 @@ export class FigureParts {
               if (mesh.isMesh && (mesh.material as Material).name === 'hair') mesh.material = m;
             });
           }
+          // Strand hair drawn solid (a beard): its own copy of the shader in its colour.
+          if (a.hair?.colour)
+            object.traverse((o) => {
+              const mesh = o as Mesh;
+              const shader = mesh.material as ShaderMaterial;
+              if (!mesh.isMesh || shader.name !== 'strand-hair') return;
+              const own = shader.clone();
+              own.uniforms.uColor!.value = new Color(a.hair!.colour);
+              mesh.material = own;
+              mesh.userData.ownMaterial = true;
+            });
         }
         object.userData.buildKey = buildKey;
         const anchor = new Object3D();
@@ -224,6 +235,10 @@ export class FigureParts {
   private drop(item: { anchor: Object3D; soft?: SoftInstance }): void {
     item.anchor.removeFromParent();
     if (item.soft) item.soft.render.dispose();
+    else
+      item.anchor.traverse((o) => {
+        if (o.userData.ownMaterial) ((o as Mesh).material as Material).dispose();
+      });
   }
 
   dispose(): void {

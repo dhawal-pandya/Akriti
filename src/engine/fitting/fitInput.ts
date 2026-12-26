@@ -31,6 +31,10 @@ export interface FitInput {
   hand: { palm: V3; tip: V3; grip: Record<string, Float64Array> };
   /** The skin's cross-section at each ring station (Phase 11), in the station joint's frame and units. */
   rings: Record<RingStation, { points: Float64Array; centre: V3; axis: V3; ref: V3 }>;
+  /** The skin's triangles about the face and throat (Phase 11 beards), 9 numbers each, relative to the head joint, head units. */
+  faceTris: Float64Array;
+  /** The torso's skin triangles (Phase 11 marks), 9 numbers each, relative to spine3, chest units; and the heights to measure. */
+  torso: { tris: Float64Array; from: number; to: number };
 }
 
 const flat = (vs: readonly Vector3[], origin: Vector3) => {
@@ -101,6 +105,44 @@ export function ringSection(probe: BodyProbe, station: RingStation, size = 1): F
   };
 }
 
+/** The skin's triangles about the face and throat (rest pose), relative to the head joint, divided by `size`. */
+export function faceTriangles(probe: BodyProbe, size = 1): Float64Array {
+  const head = probe.pos('head');
+  const indices = [...new Set(['head', 'neck'].flatMap((part) => probe.vertexIndices(part, 0.05)))];
+  const at = new Map<number, Vector3>();
+  probe.vertices(indices).forEach((v, i) => at.set(indices[i]!, v.clone().sub(head).divideScalar(size)));
+  const index = probe.body.geometry.getIndex();
+  const out: number[] = [];
+  if (index)
+    for (let t = 0; t < index.count; t += 3) {
+      const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)].map((v) => at.get(v));
+      if (tri.some((v) => !v)) continue;
+      // The front of the head and the throat: not the back of the skull, nor above the brows.
+      if (tri.every((v) => v!.z < -0.05) || tri.every((v) => v!.y > 0.16)) continue;
+      for (const v of tri) out.push(v!.x, v!.y, v!.z);
+    }
+  return Float64Array.from(out);
+}
+
+/** The torso's skin (pelvis to the base of the neck, not the arms) at rest, relative to spine3, divided by `size`. */
+export function torsoTriangles(probe: BodyProbe, size = 1): FitInput['torso'] {
+  const spine3 = probe.pos('spine3');
+  const parts = ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R', 'neck'];
+  const indices = [...new Set(parts.flatMap((part) => probe.vertexIndices(part, 0.3)))];
+  const at = new Map<number, Vector3>();
+  probe.vertices(indices).forEach((v, i) => at.set(indices[i]!, v.clone().sub(spine3).divideScalar(size)));
+  const index = probe.body.geometry.getIndex();
+  const out: number[] = [];
+  if (index)
+    for (let t = 0; t < index.count; t += 3) {
+      const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)].map((v) => at.get(v));
+      if (tri.some((v) => !v)) continue;
+      for (const v of tri) out.push(v!.x, v!.y, v!.z);
+    }
+  const rel = (id: string) => (probe.pos(id).y - spine3.y) / size;
+  return { tris: Float64Array.from(out), from: rel('spine1'), to: rel('neck') + 0.01 };
+}
+
 /**
  * Reads the fitting input off a body (the probe's skeleton is left in the rest
  * pose). `gripPose` closes the left hand round a shaft (the body's Grip shape).
@@ -151,6 +193,8 @@ export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
   probe.set({}, [0, 0, 0]);
   const rings = Object.fromEntries(RING_STATION_IDS.map((st) => [st, ringSection(probe, st, sizeOf(RING_STATIONS[st].joint))])) as FitInput['rings'];
   const inChest = (v: Vector3) => v3(v.clone().divideScalar(chestSize));
-  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip }, rings };
+  const faceTris = faceTriangles(probe, headSize);
+  const torso = torsoTriangles(probe, chestSize);
+  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip }, rings, faceTris, torso };
 }
 

@@ -15,7 +15,7 @@ import { ARROW_REST, closesRound, type HandHold } from '../presets/handShapes';
  * files, no licence obligations. Glb-file assets slot in through `source`.
  */
 
-export type AssetCategory = 'hair' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld';
+export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld';
 
 /**
  * Where on a body an asset is designed to sit. Each maps to a base joint name
@@ -73,6 +73,8 @@ export interface AssetDef {
   points?: Record<string, { at: Vec3; radius?: number }>;
   /** Built for the left side and drawn mirrored on the right (a crest on the outside of each arm). */
   sided?: boolean;
+  /** One item per head (or limb) in this slot: a new one takes the place of the old (a forehead mark). */
+  slot?: string;
   /** Worn as a pair: added to the body's left and right together. */
   pair?: boolean;
   /** Its gold can be worn as silver. */
@@ -972,10 +974,56 @@ ASSETS.push(
   },
 );
 
+// Moustaches and beards (Roadmap 2, Phase 11): grown on the measured face; chosen in Body → Face.
+const facialHair = (id: string, name: string, description: string, tags: string[]): AssetDef => ({
+  id,
+  name,
+  category: 'facial-hair',
+  source: `procedural:${id}`,
+  mounts: ['head'],
+  defaults: { head: t([0, 0, 0]) },
+  licence: ORIGINAL,
+  description,
+  tags: ['facial hair', ...tags],
+});
+ASSETS.push(
+  facialHair('moustache', 'Moustache', 'A trimmed moustache over the upper lip, to the corners of the mouth.', ['mustache', 'mooch']),
+  facialHair('moustache-twirled', 'Twirled moustache', 'A thick moustache swept out to the sides, its ends curled up: a warrior’s or a king’s, Ravana’s.', ['mustache', 'handlebar', 'ravana', 'rajput']),
+  facialHair('beard-trimmed', 'Trimmed beard', 'A short beard close along the jaw and chin, with a moustache.', ['beard', 'short']),
+  facialHair('beard-goatee', 'Goatee', 'Hair on the chin only, with a moustache.', ['beard', 'chin']),
+  facialHair('beard-full', 'Full beard', 'A full beard standing off the jaw and chin, with a moustache.', ['beard']),
+  facialHair('beard-long', 'Long beard', 'A long beard hanging on the chest, narrowing to a point: a rishi’s, an elder’s (white for Bhishma).', ['beard', 'rishi', 'sage', 'bhishma', 'drona', 'vasishtha']),
+);
+
+// Marks on the face and skin (Roadmap 2, Phase 11): fitted to each body; chosen in Body → Face and Body → Skin.
+const marking = (id: string, name: string, mount: MountPoint, description: string, tags: string[], slot?: string): AssetDef => ({
+  id,
+  name,
+  category: 'markings',
+  source: `procedural:${id}`,
+  mounts: [mount],
+  defaults: { [mount]: t([0, 0, 0]) },
+  licence: ORIGINAL,
+  description,
+  tags,
+  ...(slot ? { slot } : {}),
+});
+ASSETS.push(
+  marking('tripundra', 'Tripundra', 'head', 'Three lines of sacred ash across the forehead, a red dot on the middle one: worn by Shiva and Shaiva devotees.', ['tilak', 'vibhuti', 'ash', 'shiva', 'shaiva'], 'forehead'),
+  marking('urdhva-pundra', 'Urdhva pundra', 'head', 'Two white lines rising from the bridge of the nose, joined at the foot, a red line between them: the Vaishnava namam (Vishnu, Rama, Krishna).', ['tilak', 'namam', 'vishnu', 'rama', 'krishna', 'vaishnava'], 'forehead'),
+  marking('bindi', 'Bindi', 'head', 'A red dot of kumkum between the brows.', ['tilak', 'kumkum', 'dot'], 'forehead'),
+  marking('fangs', 'Fangs', 'head', 'A pair of fangs at the corners of the mouth, over the lower lip: Kali, Bhairava, Narasimha, Ravana (“large, sharp, bright fangs”, Valmiki 5.49.5).', ['teeth', 'danta', 'kali', 'bhairava', 'narasimha', 'ravana', 'rakshasa'], 'fangs'),
+  marking('sandal-chest', 'Red sandal paste', 'chest', 'Stripes of red sandal paste across the chest, a dot of kumkum: Ravana “smeared with red sandal paste, painted in designs” (Valmiki 5.10.8).', ['chandana', 'rakta chandana', 'ravana', 'paste'], 'chest-paint'),
+  marking('vibhuti-chest', 'Ash on the chest', 'chest', 'Three lines of sacred ash across the chest, as Shaivas wear them.', ['vibhuti', 'bhasma', 'ash', 'shiva', 'tripundra'], 'chest-paint'),
+  marking('battle-scars', 'Battle scars', 'chest', 'Old scars: Airavata’s tusks across the chest, Indra’s thunderbolt on the shoulder, Vishnu’s discus below (Ravana, Valmiki 3.32.7–10).', ['scars', 'wounds', 'ravana', 'airavata', 'vajra']),
+);
+
 export const ASSET_MAP: ReadonlyMap<string, AssetDef> = new Map(ASSETS.map((a) => [a.id, a]));
 
 export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: 'hair', label: 'Hair' },
+  { id: 'facial-hair', label: 'Facial hair' },
+  { id: 'markings', label: 'Marks on the skin' },
   { id: 'headwear', label: 'Headwear' },
   { id: 'jewellery', label: 'Jewellery' },
   { id: 'ornament', label: 'Garlands & ornaments' },

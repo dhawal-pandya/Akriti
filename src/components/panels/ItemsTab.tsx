@@ -8,7 +8,7 @@ import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
-type ItemSection = 'figure' | Exclude<AssetCategory, 'hair'>;
+type ItemSection = 'figure' | Exclude<AssetCategory, 'hair' | 'facial-hair' | 'markings'>;
 const SECTIONS: { id: ItemSection; label: string }[] = [
   { id: 'figure', label: 'On figure' },
   { id: 'headwear', label: 'Headwear' },
@@ -17,8 +17,12 @@ const SECTIONS: { id: ItemSection; label: string }[] = [
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held' },
 ];
-/** Hair is chosen in Body → Hair; the item catalogue is everything else. */
-const ITEMS = ASSETS.filter((a) => a.category !== 'hair');
+/** Hair, facial hair and marks are chosen in Body (Hair, Face, Skin); the item catalogue is everything else. */
+const onBody = (assetId: string) => {
+  const c = ASSET_MAP.get(assetId)?.category;
+  return c === 'hair' || c === 'facial-hair' || c === 'markings';
+};
+const ITEMS = ASSETS.filter((a) => !onBody(a.id));
 
 /**
  * Items in sub-tabs: what this figure wears and holds (and items free in the
@@ -33,14 +37,14 @@ export function ItemsTab() {
   const [query, setQuery] = useState('');
   /** The held item whose hand picker is open. */
   const [picking, setPicking] = useState<string | null>(null);
-  const [section, setSection] = useState<ItemSection>(() => (attachments.some((a) => ASSET_MAP.get(a.assetId)?.category !== 'hair') ? 'figure' : 'headwear'));
+  const [section, setSection] = useState<ItemSection>(() => (attachments.some((a) => !onBody(a.assetId)) ? 'figure' : 'headwear'));
   const selectedId = selection?.kind === 'attachment' ? selection.id : null;
   const searching = query.trim().length > 0;
   const results = searchAssets(query, ITEMS);
 
   const rows = [
-    // Hair is set in Body → Hair, so it isn't listed here.
-    ...attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category !== 'hair').map((a) => ({ id: a.id, assetId: a.assetId, visible: a.visible, where: jointRefLabel(a.target, limbs) })),
+    // Hair and facial hair are set in Body, so they aren't listed here.
+    ...attachments.filter((a) => !onBody(a.assetId)).map((a) => ({ id: a.id, assetId: a.assetId, visible: a.visible, where: jointRefLabel(a.target, limbs) })),
     ...sceneObjects.map((o) => ({ id: o.id, assetId: o.assetId, visible: o.visible, where: 'Free in the scene' })),
   ];
 

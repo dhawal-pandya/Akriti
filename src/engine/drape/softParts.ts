@@ -9,6 +9,7 @@ import { jataTopknot, scalp } from '../attachments/hairBuilders';
 import { GARLAND_OBJECTS } from '../attachments/ornamentBuilders';
 import { strandMesh } from '../attachments/strandHair';
 import { faceZone, hairGuides, strandLayout, type HairQuality } from './hairGuides';
+import { FACIAL_HAIR_SOFT } from '../attachments/facialHair';
 import type { StrandInput } from './strands';
 import type { SoftChainSpec } from './softChain';
 import { growStrands, strandPoints } from './strands';
@@ -328,6 +329,7 @@ export const SOFT_DEFS: Record<string, SoftDef> = {
   damaru,
   'japa-mala': japaMala,
   'held-garland': heldGarland,
+  ...FACIAL_HAIR_SOFT,
 };
 
 /** The builder key of a catalogue source (`procedural:<key>`). */

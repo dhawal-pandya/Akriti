@@ -9,7 +9,7 @@ import { AxisSlider } from '../controls/AxisSlider';
 import { Button } from '../common/Button';
 import { ASSET_MAP, ASSETS } from '../../data/assets/catalogue';
 import { HAIR_STYLES } from '../../data/assets/hairStyles';
-import { addAttachment, removeHair } from '../../features/accessories/attachmentActions';
+import { addAttachment, removeFacialHair, removeHair, removeSlot, toggleBodyItem } from '../../features/accessories/attachmentActions';
 import { useWorkspaceStore, type BodySection } from '../../store/workspaceStore';
 import { BodyModelSelect } from '../controls/BodyModelSelect';
 import { Segmented } from '../controls/Segmented';
@@ -18,7 +18,7 @@ import { SubTabs } from '../controls/SubTabs';
 import { ArmsTab } from './ArmsTab';
 import { HeadsTab } from './HeadsTab';
 import { MudrasTab } from './MudrasTab';
-import { HairControls, WindControls } from './SoftItemControls';
+import { FacialHairControls, HairControls, WindControls } from './SoftItemControls';
 import { FACE_EXPRESSION_INFO } from '../../data/defaults/faceExpressions';
 import { BODY_COLOUR_PARTS, type BodyColourPart } from '../../data/defaults/bodyColours';
 import { asHistoryStep } from '../../store/historyStore';
@@ -294,7 +294,95 @@ function FaceSection() {
         <AxisSlider testId="face-amount" label="Strength" value={Math.round(face.amount * 100)} min={5} max={100} step={1} unit="%" onChange={(v) => setFaceAmount(v / 100)} />
       )}
       <p className="text-xs text-fg-subtle">About 50% is the usual look; 100% is the extreme. Expressions move the skin, brows, lashes and eyelids, on every body shape; the eyeballs stay put.</p>
+      <FacialHairSection />
+      <FaceMarksSection />
       <BodyColoursSection />
+    </section>
+  );
+}
+
+const FACIAL_HAIRS = ASSETS.filter((a) => a.category === 'facial-hair');
+
+/** Moustache or beard (Phase 11): one at a time on the body's own head (or none), then its length, curl and colour. */
+function FacialHairSection() {
+  const attachments = useFigureStore((s) => s.attachments);
+  const worn = attachments.find((a) => ASSET_MAP.get(a.assetId)?.category === 'facial-hair' && !a.target.limbId);
+  const tile = (on: boolean) => `rounded-md border px-2 py-2 text-left text-sm ${on ? 'border-accent bg-accent/10 text-fg' : 'border-line text-fg hover:bg-surface-hover'}`;
+  return (
+    <section className="space-y-2 border-t border-line pt-3" data-testid="facial-hair">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={heading}>Facial hair</h3>
+        <button type="button" data-testid="facial-hair-none" aria-pressed={!worn} onClick={removeFacialHair} className={`${tile(!worn)} py-1`}>
+          None
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Moustaches and beards">
+        {FACIAL_HAIRS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            data-testid={`asset-${a.id}`}
+            aria-pressed={worn?.assetId === a.id}
+            title={a.description}
+            onClick={() => worn?.assetId !== a.id && addAttachment(a.id, { jointId: 'head' }, { select: false })}
+            className={tile(worn?.assetId === a.id)}
+          >
+            {a.name}
+          </button>
+        ))}
+      </div>
+      {worn && <FacialHairControls item={worn} />}
+      <p className="text-xs text-fg-subtle">Grown on this face; extra heads take it with Heads → Dress like the first.</p>
+    </section>
+  );
+}
+
+const markTile = (on: boolean) => `rounded-md border px-2 py-2 text-left text-sm ${on ? 'border-accent bg-accent/10 text-fg' : 'border-line text-fg hover:bg-surface-hover'}`;
+const MARKS = ASSETS.filter((a) => a.category === 'markings');
+
+/** A mark on the forehead (one at a time, or none), and fangs (Phase 11). */
+function FaceMarksSection() {
+  const attachments = useFigureStore((s) => s.attachments);
+  const own = (id: string) => attachments.some((a) => a.assetId === id && !a.target.limbId);
+  const forehead = MARKS.filter((a) => a.slot === 'forehead');
+  const worn = forehead.find((a) => own(a.id));
+  return (
+    <section className="space-y-2 border-t border-line pt-3" data-testid="face-marks">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={heading}>Forehead mark</h3>
+        <button type="button" data-testid="forehead-none" aria-pressed={!worn} onClick={() => removeSlot('forehead')} className={`${markTile(!worn)} py-1`}>
+          None
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Forehead marks">
+        {forehead.map((a) => (
+          <button key={a.id} type="button" data-testid={`asset-${a.id}`} aria-pressed={worn?.id === a.id} title={a.description} onClick={() => worn?.id !== a.id && addAttachment(a.id, { jointId: 'head' }, { select: false })} className={markTile(worn?.id === a.id)}>
+            {a.name}
+          </button>
+        ))}
+        <button type="button" data-testid="asset-fangs" aria-pressed={own('fangs')} title={ASSET_MAP.get('fangs')?.description} onClick={() => toggleBodyItem('fangs')} className={markTile(own('fangs'))}>
+          Fangs
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Marks on the body (Phase 11): paste and ash on the chest, scars; each on or off. */
+function BodyMarksSection() {
+  const attachments = useFigureStore((s) => s.attachments);
+  const own = (id: string) => attachments.some((a) => a.assetId === id && !a.target.limbId);
+  return (
+    <section className="space-y-2 border-t border-line pt-3" data-testid="body-marks">
+      <h3 className={heading}>On the skin</h3>
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Marks on the skin">
+        {MARKS.filter((a) => a.mounts[0] === 'chest').map((a) => (
+          <button key={a.id} type="button" data-testid={`asset-${a.id}`} aria-pressed={own(a.id)} title={a.description} onClick={() => toggleBodyItem(a.id)} className={markTile(own(a.id))}>
+            {a.name}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-fg-subtle">Fitted to this body’s chest and shoulders; paste and ash take each other’s place.</p>
     </section>
   );
 }
@@ -386,6 +474,7 @@ function SkinSection() {
         />
       </section>
       <SkinColourControl />
+      <BodyMarksSection />
     </>
   );
 }

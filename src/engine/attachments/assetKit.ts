@@ -51,6 +51,12 @@ export const ASSET_MATERIALS = {
   horn: mat('#3b3330', 0.42, 0.05),
   flame: Object.assign(mat('#ff9a2e', 0.6, 0, DoubleSide), { emissive: new Color('#ff6a00'), emissiveIntensity: 0.9 }),
   flameCore: Object.assign(mat('#ffe08a', 0.5), { emissive: new Color('#ffc23d'), emissiveIntensity: 1 }),
+  /** Marks painted on the skin (Phase 11): drawn a hair above it, never fighting it for depth. */
+  ash: Object.assign(mat('#e6e2da', 1), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  kumkum: Object.assign(mat('#b0141c', 0.7), { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+  sandalRed: Object.assign(mat('#a5361f', 0.85), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  /** Old scars: a raised seam, paler and redder than the skin round it. */
+  scar: mat('#a06a60', 0.5),
   missing: new MeshStandardMaterial({ color: '#d9468f', roughness: 0.6, wireframe: true }),
 };
 
@@ -135,6 +141,8 @@ export function mergeByMaterial(root: Object3D): Object3D {
   root.traverse((o) => {
     const m = o as Mesh & { isSkinnedMesh?: boolean; isInstancedMesh?: boolean };
     if (m.isSkinnedMesh || m.isInstancedMesh || (o as { isLine?: boolean }).isLine || (o as { isPoints?: boolean }).isPoints) plain = false;
+    // Strand hair (its own shader and attributes) is drawn as built.
+    if (m.isMesh && (m.material as { isShaderMaterial?: boolean }).isShaderMaterial) plain = false;
     if (!m.isMesh || !plain) return;
     if (Array.isArray(m.material) || !m.visible) {
       plain = false;

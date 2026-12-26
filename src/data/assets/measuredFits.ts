@@ -1,6 +1,8 @@
 import type { Vec3 } from '../../types/pose';
 import type { SkullFit } from './skullFits';
 import type { EarFit, RingFit, RingStation } from './ringFits';
+import type { FaceFit } from './faceFits';
+import type { TorsoFit } from './torsoFits';
 
 /**
  * Fits measured in the browser (Phase 5.3) for bodies without stored fits,
@@ -17,6 +19,8 @@ export interface MeasuredFits {
   hand: { grip: Vec3; palm: Vec3; tip: Vec3 };
   rings?: Record<RingStation, RingFit>;
   ears?: EarFit;
+  face?: FaceFit;
+  torso?: TorsoFit;
 }
 
 const measured = new Map<string, MeasuredFits>();

@@ -9,6 +9,10 @@ import { measureHandPoints, type HandPoints } from './handPoints';
 import { buildSkinField } from './skinField';
 import { measureSkull } from './skullMeasure';
 import { measureEars, measureRing } from './ringMeasure';
+import { measureFaceFit } from './faceMeasure';
+import { measureTorso } from './torsoMeasure';
+import type { FaceFit } from '../../data/assets/faceFits';
+import type { TorsoFit } from '../../data/assets/torsoFits';
 import { RING_STATION_IDS, type EarFit, type RingFit, type RingStation } from '../../data/assets/ringFits';
 
 /** Every fit an item needs on one body: plain data, the same shape as the stored fits. */
@@ -23,6 +27,10 @@ export interface BodyFits {
   rings: Record<RingStation, RingFit>;
   /** The ear lobes (earrings). */
   ears: EarFit;
+  /** The lower face (beards and moustaches). */
+  face: FaceFit;
+  /** The torso (marks and scars on the skin). */
+  torso: TorsoFit;
   /** Milliseconds each part took. */
   timings: Record<'skin' | 'skull' | 'garlands' | 'hair' | 'hand' | 'rings', number>;
 }
@@ -68,6 +76,8 @@ export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: rea
     return [st, measureRing(r.points, r.centre, r.axis, r.ref)];
   })) as Record<RingStation, RingFit>;
   const ears = measureEars(input.headVerts);
+  const face = measureFaceFit(input.faceTris, skull);
+  const torso = measureTorso(input.torso.tris, input.torso.from, input.torso.to);
   lap('rings');
-  return { skull, garlands, hairFall, hand, rings, ears, timings };
+  return { skull, garlands, hairFall, hand, rings, ears, face, torso, timings };
 }

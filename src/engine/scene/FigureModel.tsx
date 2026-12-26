@@ -529,7 +529,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       if (hasStoredFits(bodyKey) || measuredFits(bodyKey)) return;
       tools
         .measureFits()
-        .then((fits) => setMeasuredFits(bodyKey, { skull: fits.skull, garlands: fits.garlands, hairFall: fits.hairFall, hand: fits.hand, rings: fits.rings, ears: fits.ears }))
+        .then((fits) => setMeasuredFits(bodyKey, { skull: fits.skull, garlands: fits.garlands, hairFall: fits.hairFall, hand: fits.hand, rings: fits.rings, ears: fits.ears, face: fits.face, torso: fits.torso }))
         .catch(() => {
           /* fits stay those of the base body; items still show */
         });

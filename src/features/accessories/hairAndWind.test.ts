@@ -60,6 +60,8 @@ describe('hair settings', () => {
     expect(soft.map((a) => a.id)).toEqual(expect.arrayContaining(['hair-long', 'hair-curly', 'hair-ponytail', 'hair-braids', 'hair-dreads', 'hair-wild', 'hair-jata', 'hair-crew', 'hair-side-part', 'hair-swept', 'hair-tousled', 'hair-shoulder', 'hair-topknot', 'hair-shikha', 'rudraksha-mala', 'mund-mala', 'pasha', 'damaru', 'japa-mala', 'held-garland']));
     for (const a of soft) {
       const plan = SOFT_DEFS[softKey(a.source)]!.plan({ bodyKey: 'ubc-female', underCrown: false, quality: 'low', side: 'L' });
+      // Short facial hair is fixed to the face (nothing to drape); only a long beard hangs.
+      if (a.category === 'facial-hair' && a.id !== 'beard-long') continue;
       expect(plan.chains.length, a.id).toBeGreaterThan(0);
       for (const c of plan.chains) expect(c.rest.every(Number.isFinite), a.id).toBe(true);
     }

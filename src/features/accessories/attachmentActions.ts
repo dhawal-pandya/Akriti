@@ -1,5 +1,5 @@
 import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
-import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
+import { ASSET_MAP, defaultTransform, MOUNT_JOINT, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
 import { bowHand, cuppedHand, fingerJointIds, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
 import { defaultHairFor } from '../../data/assets/hairStyles';
@@ -81,9 +81,14 @@ export function addAttachment(assetId: string, target?: JointRef, options: { sel
   asHistoryStep(() => {
     const store = useFigureStore.getState();
     if (partner) store.addAttachment(partner);
-    if (asset.category === 'hair') {
-      // One head of hair per head.
-      const old = store.attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'hair' && (a.target.limbId ?? null) === (to.limbId ?? null));
+    const slot = asset.slot ?? (asset.category === 'hair' || asset.category === 'facial-hair' ? asset.category : null);
+    if (slot) {
+      // One head of hair, one beard or moustache, one forehead mark… per head (or limb).
+      const slotOf = (id: string) => {
+        const d = ASSET_MAP.get(id);
+        return d?.slot ?? (d?.category === 'hair' || d?.category === 'facial-hair' ? d.category : null);
+      };
+      const old = store.attachments.filter((a) => slotOf(a.assetId) === slot && (a.target.limbId ?? null) === (to.limbId ?? null));
       for (const a of old) store.removeAttachment(a.id);
     }
     store.addAttachment(item);
@@ -129,6 +134,37 @@ export function setItemMetal(id: string, metal: ItemMetal): void {
     if (found.kind === 'attached') store.updateAttachment(id, patch);
     else store.updateSceneObject(id, patch);
   });
+}
+
+/** Takes the moustache or beard off the body's own head (Body → Face → None); extra heads keep theirs. */
+export function removeFacialHair(): void {
+  const hair = useFigureStore.getState().attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'facial-hair' && !a.target.limbId);
+  if (!hair.length) return;
+  asHistoryStep(() => {
+    for (const a of hair) useFigureStore.getState().removeAttachment(a.id);
+  });
+}
+
+/** Takes the body's own items of one slot off (Body → Face → forehead mark None, fangs off). */
+export function removeSlot(slot: string): void {
+  const items = useFigureStore.getState().attachments.filter((a) => ASSET_MAP.get(a.assetId)?.slot === slot && !a.target.limbId);
+  if (!items.length) return;
+  asHistoryStep(() => {
+    for (const a of items) useFigureStore.getState().removeAttachment(a.id);
+  });
+}
+
+/** Puts a mark on the body, or takes it off if it is there (Body → Skin). */
+export function toggleBodyItem(assetId: string): void {
+  const on = useFigureStore.getState().attachments.filter((a) => a.assetId === assetId && !a.target.limbId);
+  if (on.length) {
+    asHistoryStep(() => {
+      for (const a of on) useFigureStore.getState().removeAttachment(a.id);
+    });
+    return;
+  }
+  const asset = ASSET_MAP.get(assetId);
+  if (asset) addAttachment(assetId, { jointId: MOUNT_JOINT[asset.mounts[0]!] }, { select: false });
 }
 
 /** Takes the hair off the figure (Body → Hair → None). */

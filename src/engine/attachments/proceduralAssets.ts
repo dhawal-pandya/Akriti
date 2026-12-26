@@ -19,9 +19,12 @@ import {
 } from 'three';
 import type { ItemMetal } from '../../types/figure';
 import { ASSET_MATERIALS, group, mergeByMaterial, part } from './assetKit';
+import { FACIAL_HAIR_STYLES } from '../../data/assets/facialHair';
+import { facialHairRest } from './facialHair';
 import { HAIR_BUILDERS } from './hairBuilders';
 import { HEADWEAR_BUILDERS } from './headwearBuilders';
 import { JEWELLERY_BUILDERS } from './jewelleryBuilders';
+import { MARKING_BUILDERS } from './markingBuilders';
 import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
 import { WEAPON_BUILDERS } from './weaponBuilders';
 import { SOFT_DEFS } from '../drape/softParts';
@@ -166,8 +169,10 @@ const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group
   ...HAIR_BUILDERS,
   ...HEADWEAR_BUILDERS,
   ...JEWELLERY_BUILDERS,
+  ...MARKING_BUILDERS,
   'japa-mala': restShape('japa-mala'),
   'held-garland': restShape('held-garland'),
+  ...Object.fromEntries(Object.keys(FACIAL_HAIR_STYLES).map((id) => [id, (body: string | undefined) => facialHairRest(id, body)])),
 };
 
 const cache = new Map<string, Group>();

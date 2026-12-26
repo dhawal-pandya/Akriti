@@ -1,4 +1,5 @@
 import { HAIR_RANGES, HAIR_STYLES, hairSettings } from '../../data/assets/hairStyles';
+import { FACIAL_HAIR_LENGTH, facialHairSettings } from '../../data/assets/facialHair';
 import { resetAttachmentHair, setAttachmentHair } from '../../features/accessories/attachmentActions';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type HairQualityPref } from '../../store/workspaceStore';
@@ -78,6 +79,33 @@ export function HairControls({ item }: { item: Attachment }) {
           />
         ))}
         <input type="color" aria-label="Custom hair colour" data-testid="hair-colour-custom" value={h.colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
+      </div>
+    </section>
+  );
+}
+
+/** A moustache's or beard's length and colour (Body → Face). */
+export function FacialHairControls({ item }: { item: Attachment }) {
+  const h = facialHairSettings(item.assetId, item.hair);
+  const set = (patch: HairParams) => setAttachmentHair(item.id, patch);
+  return (
+    <section aria-label="Facial hair settings" data-testid="facial-hair-controls" className="space-y-2">
+      <AxisSlider testId="facial-hair-length" label="Length" unit="%" min={pct(FACIAL_HAIR_LENGTH[0])} max={pct(FACIAL_HAIR_LENGTH[1])} value={pct(h.length)} onChange={(v) => set({ length: v / 100 })} />
+      <AxisSlider testId="facial-hair-curl" label="Curl" unit="%" min={0} max={100} value={pct(h.curl)} onChange={(v) => set({ curl: v / 100 })} />
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Facial hair colour">
+        {HAIR_SWATCHES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Facial hair colour ${c}`}
+            aria-pressed={h.colour === c}
+            data-testid={`facial-hair-colour-${c.slice(1)}`}
+            onClick={() => set({ colour: c })}
+            className={`h-6 w-6 rounded-full border ${h.colour === c ? 'border-accent ring-2 ring-accent' : 'border-line'}`}
+            style={{ background: c }}
+          />
+        ))}
+        <input type="color" aria-label="Custom facial hair colour" data-testid="facial-hair-colour-custom" value={h.colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
       </div>
     </section>
   );
