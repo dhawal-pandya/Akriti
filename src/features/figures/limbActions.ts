@@ -213,15 +213,20 @@ const isArmJoint = (id: string) => ARM_JOINT.test(id);
  */
 export { HEAD_LAYOUTS, type HeadLayout };
 
-/** Spacing of a row of heads, centre to centre (metres; a head with its ears is about 0.16 wide). */
-export const HEAD_SPACING = 0.11;
+/**
+ * Spacing of a row of heads, centre to centre (metres; a head with its ears
+ * is about 0.16 wide). The heads overlap: each one stands a little behind
+ * the one inside it and hides most of its neck, as in Pahari paintings,
+ * and ten of them span no more than the shoulders and arms.
+ */
+export const HEAD_SPACING = 0.09;
 
 /** The k-th head out from the body's own (k ≥ 1) in a row. */
 export function headRowAttach(k: number): LimbAttach {
   return {
     parentJoint: 'spine3',
-    offset: [round(HEAD_SPACING * k), round(-0.01 * k - 0.002 * k * k), round(-0.035 * k)],
-    rotation: [0, round(7 * k), round(2 * k)],
+    offset: [round(HEAD_SPACING * k), round(-0.012 * k - 0.002 * k * k), round(-0.045 * k)],
+    rotation: [0, round(9 * k), round(2 * k)],
     scale: 1,
   };
 }

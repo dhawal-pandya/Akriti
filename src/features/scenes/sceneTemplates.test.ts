@@ -208,6 +208,38 @@ describe('starter scenes', () => {
       });
     }
 
+    // Giants (Roadmap 2, Phase 11): a figure scaled up reaches as a man does. Ravana stands 1.35× a man;
+    // here the elder of the blessing is that size, the one he blesses a little further off (the giant reaches down to a man's head).
+    it('a giant (1.35×) makes its contacts: the blessing from a giant’s height', { timeout: 300_000 }, async () => {
+      const base = SCENE_TEMPLATES.find((t) => t.id === 'gentle.ashirwad')!;
+      const giant: SceneTemplate = {
+        ...base,
+        id: 'test.giant-ashirwad',
+        figures: [{ ...base.figures[0]!, scale: 1.35 }, { ...base.figures[1]!, at: [0, 0, 1.15] }],
+      };
+      const doc = sceneDocument(giant);
+      const [A, B] = doc.figures as [FigureDoc, FigureDoc];
+      const link = doc.scene.links[0]!;
+      const labB = await labFor(B);
+      place(labB, B);
+      const goal = (() => {
+        try {
+          return measureGoal(labB, B.pose.joints, B.pose.hips, B.attachments, link.goal);
+        } finally {
+          unplace(labB);
+        }
+      })();
+      expect(goal).not.toBeNull();
+      const lab = await labFor(A);
+      place(lab, A);
+      try {
+        const r = solveLink(lab, A.pose.joints, A.pose.hips, A.attachments, link.reach, goal!, { limits: true, gap: link.gap });
+        expect(linkError(lab, r.joints, A.pose.hips, A.attachments, link.reach, goal!, link.gap), 'the giant’s palm on the head').toBeLessThanOrEqual(LINK_TOLERANCE * 1.5);
+      } finally {
+        unplace(lab);
+      }
+    });
+
     // Figures do not pass through each other (contacts touch; nothing crosses).
     const models = new Map<string, CollisionModel>();
     const overlapReport: string[] = [];

@@ -47,7 +47,8 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   at full length, low on the floor, the head raised.
 - `src/features/scenes/sceneTemplates.test.ts`: the foot reaches his back
   (1 mm) and no figure passes through another; presets have at most three
-  figures, gallery pieces up to a file's five.
+  figures, gallery pieces up to a file's five; a giant (1.35×) makes its
+  contact, the blessing reaching a man's head.
 - `src/persistence/documents.test.ts`: files hold up to five figures, not
   six.
 - `src/engine/rigging/bodyShape.test.ts`: the leg and arm length sliders at
