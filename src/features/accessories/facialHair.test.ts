@@ -68,9 +68,9 @@ describe('facial hair (Phase 11)', () => {
     }
   });
 
-  it('the catalogue has six styles, chosen in Body → Face, not in Items', () => {
+  it('the catalogue has seven styles, chosen in Body → Face, not in Items', () => {
     const ids = ASSETS.filter((a) => a.category === 'facial-hair').map((a) => a.id);
-    expect(ids).toEqual(['moustache', 'moustache-twirled', 'beard-trimmed', 'beard-goatee', 'beard-full', 'beard-long']);
+    expect(ids).toEqual(['moustache', 'moustache-twirled', 'beard-trimmed', 'beard-goatee', 'beard-full', 'beard-long', 'vanara-ruff']);
     for (const id of ids) expect(FACIAL_HAIR_STYLES[id], id).toBeDefined();
   });
 

@@ -27,7 +27,7 @@ import {
 import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileAt, type TextileLook } from '../engine/garments/textiles';
 import { FLOOR_NAME } from '../engine/rendering/capture';
 import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
-import { REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
+import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
 
 /**
  * 3D model export (Phase 7). The scene is baked as it is shown: every visible
@@ -109,6 +109,7 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     const region = baked.getAttribute(REGION_ATTRIBUTE);
     if (parts && region && source instanceof MeshStandardMaterial && !source.map && bakePartColours(baked, source.color, parts)) material = partColourMaterial(material as MeshStandardMaterial, partMaterials, source);
     baked.deleteAttribute(REGION_ATTRIBUTE);
+    baked.deleteAttribute(FACE_REGION_ATTRIBUTE);
     // Cloth (Roadmap 2, Phase 10): its border painted into a texture, placed by the distance to each edge.
     if (!Array.isArray(source) && source instanceof MeshPhysicalMaterial && source.userData.textile && baked.getAttribute(GARMENT_ATTRIBUTE)) material = textileExport(baked, source, textiles);
     baked.deleteAttribute(GARMENT_ATTRIBUTE);
@@ -190,6 +191,8 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
   if (uv) out.setAttribute('uv', pick(uv, used, instances));
   const region = g.getAttribute(REGION_ATTRIBUTE);
   if (region) out.setAttribute(REGION_ATTRIBUTE, pick(region, used, instances));
+  const bareFace = g.getAttribute(FACE_REGION_ATTRIBUTE);
+  if (bareFace) out.setAttribute(FACE_REGION_ATTRIBUTE, pick(bareFace, used, instances));
   const place = g.getAttribute(GARMENT_ATTRIBUTE);
   if (place) out.setAttribute(GARMENT_ATTRIBUTE, pick(place, used, instances));
   // Where the cloth was at rest, for a hide's marks.
@@ -290,13 +293,17 @@ function bakePartColours(geo: BufferGeometry, skin: Color, parts: BodyColourUnif
   const tints = parts.akritiTint.value;
   if (!tints.some((t) => t.w > 0)) return false;
   const region = geo.getAttribute(REGION_ATTRIBUTE);
+  const bareFace = geo.getAttribute(FACE_REGION_ATTRIBUTE);
   const out = new Float32Array(region.count * 3);
+  // The face first, then the lips, lids, palms and soles over it (as the shader lays them).
+  const order = [4, 0, 1, 2, 3];
   for (let v = 0; v < region.count; v++) {
     let r = skin.r;
     let g = skin.g;
     let b = skin.b;
-    const weights = [region.getX(v), region.getY(v), region.getZ(v), 1 - region.getW(v)];
-    tints.forEach((t, i) => {
+    const weights = [region.getX(v), region.getY(v), region.getZ(v), 1 - region.getW(v), bareFace ? bareFace.getX(v) : 0];
+    order.forEach((i) => {
+      const t = tints[i]!;
       const w = Math.min(1, Math.max(0, weights[i]!)) * t.w;
       r += (t.x - r) * w;
       g += (t.y - g) * w;

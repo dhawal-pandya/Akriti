@@ -21,6 +21,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 built, waiting for your approval with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | 🟡 in progress |
+| 13.7 | Faces and builds: more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ⏸ not started |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -33,10 +34,15 @@ and the live site stay as they are until then. The deploy runs only from
   skin and bark cloth, and cloth that blows in the wind. To see them: Library
   → Scene → Presets, the *(clothing study)* scenes. It waits for your approval,
   together with Phase 13.5.
-- **Phase 13.5 (character classes) is being planned:** rakshasas, vanaras with
-  monkey faces, vanaras as men in removable monkey masks with tails, and
-  devas.
-- **Next after your approval:** Phase 14, the vahanas (horse, lion, bull,
+- **Phase 13.5 (character classes) is in progress.** Its table below has a
+  row per piece of work, each marked as it moves. Built so far: face
+  feature sliders (the vanara muzzle), a face colour, the *Mighty* build, the
+  vanara ruff, the tail (now from the base of the spine, ending in a
+  teardrop tuft), the monkey mask, and the vanaras' long arms
+  (*ājānubāhu*). Now: an ape's face from an open-source model, to shape
+  the muzzle and the mask.
+- **Next after your approval:** Phase 13.7, more faces and builds for women
+  and men (your request), then Phase 14, the vahanas (horse, lion, bull,
   elephant).
 
 ---
@@ -430,11 +436,51 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 
 | Task | Status |
 |------|--------|
-| **Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; varied faces and builds so a crowd does not look cloned | ⏸ |
-| **Vanaras with monkey faces:** a monkey's face on the human head (the first of the animal heads, moved here from Phase 16), on a build more muscular than *Muscular*; fur and colour per vanara | ⏸ |
-| **Vanaras as men (an experiment):** a human face with a **monkey mask** that can be worn or taken off, and a **tail worn as an ornament**: its colour chosen, jewelled if wanted, swinging like the strands. After the reading that takes the vanaras as *nara*. Hanuman meeting Rama wears no mask. | ⏸ |
-| **Devas** on the daśatāla canon (already under Body → Iconographic proportions) with a larger frame than men's: Indra beside Karna | ⏸ |
-| **Hanuman:** no mace (later iconography); in Valmiki he fights with trees, rocks and his hands | ⏸ |
+| **1. Face features:** sliders for the muzzle, brow ridge, jaw, nose and cheeks (Body → Face → Features). They reshape the head itself, so eyes, expressions, beards and crowns keep fitting, and extra heads follow | 🟡 Built; the muzzle is being reshaped after an ape's face (row 2) |
+| **2. An ape's face from an open-source model** (your request): find a model with a licence safe for a public repo, check it, and use it to shape the vanara muzzle and the mask | 🟡 Looking for candidates and checking licences |
+| **3. Face colour:** the bare face round the eyes, nose and mouth, a colour of its own beside the lips and lids (Body → Face → Colours); in the 3D model too | 🟡 Built; tests to write |
+| **4. Mighty build:** a body type with more muscle than *Muscular*, a bull neck, a deep chest (Body → Type) | ✅ Built, with its thumbnails |
+| **5. Vanara ruff:** fur framing the face from the temples round the jaw, the muzzle left bare (a facial hair style, colour and length in Body → Face) | 🟡 Built; to check with the ape face |
+| **6. The tail:** from the base of the spine, rising in an arc behind the back, swinging in the wind; its colour, length and tip curl in its settings. Plain fur, or jewelled (gold bands, a gold cap, and a gold collar with a ruby where the tuft begins) | ✅ Fixed after your review: the root moved up from the buttocks to the base of the spine; the ball at the tip is now a teardrop tuft that swells and closes to a point |
+| **7. Fur on the tail:** hair along the tail and a tuft at the tip, grown like the strands of a beard | ⏸ After row 6: needs strands grown along a moving tube, not from a face |
+| **8. The monkey mask:** built on each face's measurements (now reaching the forehead and measuring the eyes): a painted shell with eye holes, muzzle, brows, nostrils and lips, a gold rim and a cord round the head; colour in its settings | 🟡 Built; smoothing its painted edges; its shape to follow the ape face (row 2) |
+| **9. Characters as data:** a body type and sliders, skin and face colours, face, hair, facial hair, jewellery, clothes and size, applied to a figure in one undo step, the pose kept | ⏸ |
+| **10. Character picker:** Body → Type → Characters, with variants | ⏸ |
+| **11. Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; of many forms, as Valmiki has them (very tall, very short, pot-bellied, handsome or deformed: Sundara Kanda 4.15–19), so a crowd does not look cloned | ⏸ |
+| **12. Vanaras with monkey faces:** Hanuman (a reddish face, tawny eyes: Sundara Kanda 1), Sugriva, Vali, a vanara; Mighty build, ruff, tail, and long arms (*ājānubāhu*: arms 1.3×, the fingertips almost at the knees; the legs left as a man's) | ⏸ (the long arms are set in the study) |
+| **13. Vanaras as men (the experiment):** a human face with the monkey mask, worn or taken off, and the jewelled tail as an ornament, after the reading that takes the vanaras as *nara*; the same long arms | ⏸ (the long arms are set in the study) |
+| **14. Hanuman as a mendicant:** no mask, a vanara's build (Kishkindha Kanda 3), for the piece where he meets Rama | ⏸ |
+| **15. Devas** on the daśatāla canon with a larger frame than men's: Indra beside Karna | ⏸ |
+| **16. Hanuman with no mace** (later iconography); in Valmiki he fights with trees, rocks and his hands. Check every scene and preset | ⏸ |
+| **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | 🟡 *Vanaras (character study)* is in the presets, with its sources: Hanuman with a monkey's face and a vanara in a mask, both with long arms. Rakshasas and devas to come |
+| **18. Tests:** face features, face colour, ruff, tail, mask, characters, studies (unit and browser) | 🟡 The body-shape checks now cover the face sliders (each moves the face, folds no skin, keeps the feet down; the muzzle has a looser limit until row 2). The rest to write |
+| **19. Docs and report:** DATA_MODEL, ARCHITECTURE, ASSET_PIPELINE, TESTING, an ADR, the phase report | ⏸ |
+
+## Phase 13.7 — Faces and builds: more kinds of women and men ⏸
+
+**Goal (your request):** an artist can make a cute, motherly or sultry
+woman, and men who don't all look alike: boyish, rugged, noble, soft, an
+elder. Today every woman and every man starts from the same stock face and
+the same "superhero" body.
+
+**Approach.** The face sliders from Phase 13.5 grow into a full set, and a
+*face type* is a preset of their values (data, like body types), applied in
+one step and then editable slider by slider. The stock skin carries sharply
+drawn muscles in its surface detail; a *definition* control softens them, so
+soft bodies read as soft.
+
+| Task | Status |
+|------|--------|
+| **1. References:** faces by type for women and men, from artists' references and from Indian painting and sculpture (the lotus-eyed, the moon-faced of the texts), on a reference board | ⏸ |
+| **2. More face sliders:** eye size, shape (almond or round), tilt and spacing; lid weight (hooded, heavy-lidded); lip fullness and mouth width; cheek fullness and cheekbones; chin (round, pointed, receding); face length and width; forehead; nose width, length, bridge and tip | ⏸ |
+| **3. Age in the face:** young, grown, old: fuller and smoother when young; the cheeks and jaw settling, deeper folds round the mouth and eyes when old | ⏸ |
+| **4. Face types for women:** cute (a round face, large eyes, a small nose and chin, full cheeks), motherly (soft, full cheeks, gentle brows), sultry (heavy-lidded almond eyes, full lips, high cheekbones), regal, girlish, an elder | ⏸ |
+| **5. Face types for men:** boyish, rugged, noble (a high bridge, a strong chin), broad-faced, soft and round, a lean ascetic, an elder sage (Vasishtha, Valmiki) | ⏸ |
+| **6. Softer builds:** for women petite, soft, curvy, full-figured; for men soft, portly (pot-bellied), slight. With a *definition* slider that softens the muscle lines drawn in the skin | ⏸ |
+| **7. Picker:** Body → Face → Types, with thumbnails; then every slider stays editable | ⏸ |
+| **8. Vary:** a button that nudges a face's sliders a little, so a crowd (rakshasas, vanaras, courtiers) doesn't look cloned | ⏸ |
+| **9. Characters use them:** Sita, Lakshmi, Parvati, the sages and the rakshasas given faces of their own | ⏸ |
+| **10. Tests, docs and report** | ⏸ |
 
 ## Phase 14 — Creature kit I: the main vahanas ⏸
 
@@ -448,30 +494,45 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 
 | Task | Status |
 |------|--------|
-| **Horse spike first.** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow CC0 rigged animal bases (a change to the in-house rule). | ⏸ |
-| Horse: chariots (Rama's, Arjuna's, Surya's seven) | ⏸ |
-| Lion: Durga's; completes Mahishasuramardini | ⏸ |
-| Bull: Nandi | ⏸ |
-| Elephant: Airavata, Gajalakshmi | ⏸ |
+| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | ⏸ |
+| **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | ⏸ |
+| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | ⏸ |
+| **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | ⏸ |
+| **5. Horse:** bridle and reins; chariot harness (Rama's, Arjuna's, Surya's seven) | ⏸ |
+| **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | ⏸ |
+| **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | ⏸ |
+| **8. Elephant:** trunk on a chain rig, ears, tusks; Airavata, Gajalakshmi; caparisons made like garments | ⏸ |
+| **9. Riders:** a figure seated on a creature (a seat on its back, a riding pose), moving with it | ⏸ |
+| **10. Saved and exported:** creatures in the project file, pose-only files and the 3D model | ⏸ |
+| **11. Studies, tests, docs and report** | ⏸ |
 
 ## Phase 15 — Staging and props ⏸
 
 | Task | Status |
 |------|--------|
-| Stage: a plinth; a pandal-style arched backdrop (chalchitra); sets for the Lanka battlefield, a forest with trees, Kurukshetra, a river bank and the Yamuna's water, the ocean of milk (waves under Vishnu's serpent); sky | ⏸ |
-| Props: chariot (ratha), throne (simhasana), lotus pedestal (padmapitha), bed of arrows, Shiva's bow (Pinaka), the Dronagiri mountain, padukas, a boat, lamps | ⏸ |
-| Pieces with more figures (five and more, baked) | ⏸ |
+| **1. Stage:** a plinth; a pandal-style arched backdrop (chalchitra) | ⏸ |
+| **2. Sky and ground:** a sky by time of day; earth, grass, sand, stone floors drawn in code | ⏸ |
+| **3. Trees and plants:** a tree builder (ashoka, banyan, kadamba, sal), lotus ponds, grasses; a forest from a few trees | ⏸ |
+| **4. Water:** a river bank, the Yamuna, the ocean of milk (waves under Vishnu's serpent) | ⏸ |
+| **5. Sets:** the Lanka battlefield, Kurukshetra, a forest hermitage, a court (Janaka's, Ayodhya's) | ⏸ |
+| **6. Props:** chariot (ratha), throne (simhasana), lotus pedestal (padmapitha), bed of arrows, Shiva's bow (Pinaka), the mountain of herbs, padukas, a boat, lamps | ⏸ |
+| **7. Props in the studio library:** placed, moved, scaled and saved like items | ⏸ |
+| **8. Pieces with more figures** (five and more, baked), within the download budget | ⏸ |
+| **9. Tests, docs and report** | ⏸ |
 
 ## Phase 16 — Creature kit II ⏸
 
 | Task | Status |
 |------|--------|
-| Birds: Garuda (a human figure with wings and a beak), hamsa, peacock, vulture (Jatayu), owl | ⏸ |
-| Serpents: Shesha and Kaliya with many hoods and heads (from the many-heads kit), Vasuki, Shiva's snakes, Apasmara's snake; on a chain rig, reusing the strand simulation; Shesha giant, his coils a bed | ⏸ |
-| Others: mouse, cow (Kamadhenu), deer (the golden deer), buffalo (Mahisha, Yama's), tiger, tortoise (Yamuna), fish (Matsya) | ⏸ |
-| Ganga's makara: built from kit parts (a crocodile's body, an elephant's trunk, a fish's tail) | ⏸ |
-| *From Phase 13:* the elephant hide of Gajasurasamhara, held stretched behind Shiva by his hands (cloth pinned to the hands, not the garment), the elephant's head at his feet | ⏸ |
-| Animal heads on human bodies, from the many-heads kit: Ganesha, Hayagriva, Varaha, Garuda (the vanaras' monkey face comes first, in Phase 13.5; Narasimha is left for now); a buffalo-headed Mahisha for the Durga piece | ⏸ |
+| **1. Wings:** a wing rig (folded, spread), feathers drawn in code | ⏸ |
+| **2. Birds:** hamsa, peacock, owl, the vulture (Jatayu); Garuda as a figure with wings and a beak | ⏸ |
+| **3. The serpent rig:** a chain of joints, reusing the strand simulation; coils that lie on the ground or form a bed | ⏸ |
+| **4. Serpents:** Shesha (giant, many hoods, his coils a bed), Kaliya (many heads), Vasuki, Shiva's snakes, Apasmara's snake | ⏸ |
+| **5. Others:** mouse, cow (Kamadhenu), deer (the golden deer), buffalo (Mahisha, Yama's), tiger, tortoise (Yamuna), fish (Matsya) | ⏸ |
+| **6. Ganga's makara:** built from kit parts (a crocodile's body, an elephant's trunk, a fish's tail) | ⏸ |
+| **7. *From Phase 13:*** the elephant hide of Gajasurasamhara, held stretched behind Shiva by his hands (cloth pinned to the hands, not the garment), the elephant's head at his feet | ⏸ |
+| **8. Animal heads on human bodies,** from the many-heads kit: Ganesha, Hayagriva, Varaha, Garuda (Narasimha is left for now); a buffalo-headed Mahisha for the Durga piece | ⏸ |
+| **9. Tests, docs and report** | ⏸ |
 
 ## Phase 17 — Gallery series ⏸
 
@@ -480,6 +541,11 @@ Each piece gets a reference board, sources, and a side-by-side check.
 | Task | Status |
 |------|--------|
 | **The list of pieces, approved by you:** [GALLERY_PIECES.md](GALLERY_PIECES.md) lists the pieces in the gallery, those planned, and a few suggestions, each with its source and what it needs first. No new piece starts until you approve it. | 🟡 waiting for you |
+| **Finish the two in progress:** Durga, slayer of Mahisha (her lion from 14, a buffalo-headed Mahisha from 16); Nataraja (the hands after the texts, Apasmara's snake from 16) | ⏸ |
+| **Ramayana, as their parts arrive:** Hanuman meets Rama and Hanuman at Rama's feet (after 13.5); Rama shoots Vali (13.5, trees from 15); Bharata receives the padukas, Rama breaks Shiva's bow, the mountain of herbs, Ram darbar (15); Jatayu against Ravana, the golden deer (16) | ⏸ |
+| **Mahabharata:** Bhima against Duryodhana (ready now); Karna gives away his armour (13.5); Bhishma on the bed of arrows (15); the Gita on the chariot (14, 15) | ⏸ |
+| **Other texts:** Shiva on Nandi, Parvati on her lion (14); Vishnu on Shesha, Krishna on Kaliya (15, 16) | ⏸ |
+| **Each piece:** reference board, sources, side-by-side check, thumbnail with light for its hour, your review | ⏸ |
 
 The pieces themselves are listed in [GALLERY_PIECES.md](GALLERY_PIECES.md),
 with their sources and what each needs first: Valmiki's Ramayana, four from

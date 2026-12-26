@@ -18,7 +18,7 @@ import { baseBodyId, measuredFits } from './measuredFits';
  * grid: the base of the nose, the lips, the chin and its underside.
  */
 export const FACE_STEP = 3;
-export const FACE_TOP = 51;
+export const FACE_TOP = 72;
 export const FACE_BOTTOM = -72;
 export const FACE_SIDE = 108;
 export const FACE_ROWS = (FACE_TOP - FACE_BOTTOM) / FACE_STEP + 1;
@@ -54,6 +54,12 @@ export interface FaceFit {
   profile: FaceProfile;
   /** The mouth's left corner, [elevation, azimuth] (degrees); the right one is its mirror. */
   corner: [number, number];
+  /**
+   * The left eye's opening (Phase 13.5), where the lids part round the
+   * eyeball: its centre [elevation, azimuth] and its half-height and
+   * half-width (degrees). The right one is its mirror.
+   */
+  eye: { at: [number, number]; half: [number, number] };
 }
 
 export function faceFit(bodyKey: string | undefined): FaceFit {

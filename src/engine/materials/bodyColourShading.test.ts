@@ -14,7 +14,7 @@ const compile = (m: MeshStandardMaterial) => {
   m.onBeforeCompile(shader, {} as WebGLRenderer);
   return shader;
 };
-const colours = (patch: Record<string, string | null>) => ({ eyes: null, lips: null, lids: null, hands: null, feet: null, ...patch });
+const colours = (patch: Record<string, string | null>) => ({ eyes: null, face: null, lips: null, lids: null, hands: null, feet: null, ...patch });
 
 describe('face and body colours on the skin (Phase 9.5)', () => {
   it('sets the colour (linear) and strength of each part; a part as modelled has none', () => {
@@ -22,7 +22,7 @@ describe('face and body colours on the skin (Phase 9.5)', () => {
     setBodyColourUniforms(u, colours({ lips: '#c4707c', feet: '#b3242c' }));
     const lips = new Color('#c4707c');
     expect(u.akritiTint.value[0]!.toArray().slice(0, 3)).toEqual([lips.r, lips.g, lips.b]);
-    expect(u.akritiTint.value.map((t) => t.w)).toEqual([PART_STRENGTH[0], 0, 0, PART_STRENGTH[3]]);
+    expect(u.akritiTint.value.map((t) => t.w)).toEqual([PART_STRENGTH[0], 0, 0, PART_STRENGTH[3], 0]);
     setBodyColourUniforms(u, null);
     expect(u.akritiTint.value.every((t) => t.w === 0)).toBe(true);
   });

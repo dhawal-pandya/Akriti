@@ -186,7 +186,7 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         if (!bodyMesh) return null;
         const u = (bodyMesh.material as Material).userData.akritiParts as { akritiTint: { value: { x: number; y: number; z: number; w: number }[] } } | undefined;
         const shown: Record<string, string | null> = {};
-        (['lips', 'lids', 'hands', 'feet'] as const).forEach((p, i) => {
+        (['lips', 'lids', 'hands', 'feet', 'face'] as const).forEach((p, i) => {
           const t = u?.akritiTint.value[i];
           shown[p] = t && t.w > 0 ? `#${new Color(t.x, t.y, t.z).getHexString()}` : null;
         });

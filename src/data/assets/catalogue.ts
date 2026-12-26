@@ -22,7 +22,7 @@ export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | '
  * (one mount per joint): rings round a limb hang from the bone they close
  * round — the upper arm, the forearm at the wrist, the shin at the ankle.
  */
-export type MountPoint = 'head' | 'chest' | 'hand' | 'upperArm' | 'wrist' | 'ankle' | 'waist' | 'neck';
+export type MountPoint = 'head' | 'chest' | 'hand' | 'upperArm' | 'wrist' | 'ankle' | 'waist' | 'neck' | 'hips';
 
 export const MOUNT_JOINT: Record<MountPoint, string> = {
   head: 'head',
@@ -33,6 +33,8 @@ export const MOUNT_JOINT: Record<MountPoint, string> = {
   ankle: 'shin',
   waist: 'spine1',
   neck: 'neck',
+  /** The base of the spine, for a tail. */
+  hips: 'pelvis',
 };
 
 /**
@@ -993,6 +995,39 @@ ASSETS.push(
   facialHair('beard-goatee', 'Goatee', 'Hair on the chin only, with a moustache.', ['beard', 'chin']),
   facialHair('beard-full', 'Full beard', 'A full beard standing off the jaw and chin, with a moustache.', ['beard']),
   facialHair('beard-long', 'Long beard', 'A long beard hanging on the chest, narrowing to a point: a rishi’s, an elder’s (white for Bhishma).', ['beard', 'rishi', 'sage', 'bhishma', 'drona', 'vasishtha']),
+  facialHair('vanara-ruff', 'Vanara ruff', 'Fur framing the face from the temples round the jaw, the muzzle left bare: with Body → Face → Muzzle, a vanara’s face.', ['vanara', 'monkey', 'fur', 'hanuman', 'sugriva', 'vali']),
+);
+
+// Tails (Roadmap 2, Phase 13.5): from the base of the spine, swinging like the strands; colour, length and curl in the item's settings.
+const tail = (id: string, name: string, description: string, tags: string[]): AssetDef => ({
+  id,
+  name,
+  category: 'ornament',
+  source: `procedural:${id}`,
+  mounts: ['hips'],
+  // At the base of the spine, above the buttocks; moved out of the skin of any body when draped.
+  defaults: { hips: t([0, 0.09, -0.065]) },
+  licence: ORIGINAL,
+  description,
+  tags: ['tail', 'vanara', 'monkey', ...tags],
+  slot: 'tail',
+});
+// The monkey mask (Roadmap 2, Phase 13.5): fitted to each face; its colour in the item's settings.
+ASSETS.push({
+  id: 'mask-vanara',
+  name: 'Monkey mask',
+  category: 'headwear',
+  source: 'procedural:mask-vanara',
+  mounts: ['head'],
+  defaults: { head: t([0, 0, 0]) },
+  licence: ORIGINAL,
+  description: 'A vanara’s face worn over a man’s: a painted mask with a muzzle, a jutting brow and full cheeks, tied round the head. For the reading that takes the vanaras as men (nara). Its colour in its settings.',
+  tags: ['mask', 'vanara', 'monkey', 'hanuman', 'ramlila', 'nara'],
+  slot: 'mask',
+});
+ASSETS.push(
+  tail('vanara-tail', 'Vanara tail', 'A vanara’s tail from the base of the spine, raised in an arc behind the back, ending in a tuft. Colour, length and curl in its settings.', ['hanuman', 'sugriva', 'vali', 'fur']),
+  tail('tail-ornament', 'Jewelled tail', 'A tail worn as an ornament: gold bands along it, a gold cap at the root, and a gold collar with a ruby where the tuft begins. For the vanaras shown as men in masks.', ['ornament', 'jewelled', 'gold', 'mask']),
 );
 
 // Marks on the face and skin (Roadmap 2, Phase 11): fitted to each body; chosen in Body → Face and Body → Skin.

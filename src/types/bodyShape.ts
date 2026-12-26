@@ -28,7 +28,12 @@ export type ShapeParamId =
   | 'muscleCalves'
   | 'neckThickness'
   | 'bust'
-  | 'glutes';
+  | 'glutes'
+  | 'muzzle'
+  | 'brow'
+  | 'jaw'
+  | 'nose'
+  | 'cheeks';
 
 export type ShapeValues = Partial<Record<ShapeParamId, number>>;
 

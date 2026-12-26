@@ -1,6 +1,6 @@
 import { Color, MeshStandardMaterial, Vector4, type Material } from 'three';
 import type { BodyColours } from '../../types/figure';
-import { REGION_ATTRIBUTE } from '../rigging/bodyRegions';
+import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../rigging/bodyRegions';
 
 /**
  * Face and body colours on a figure's skin (Roadmap 2, Phase 9.5). The skin
@@ -13,9 +13,10 @@ import { REGION_ATTRIBUTE } from '../rigging/bodyRegions';
  * material (inside the iris disc of the bodies' eye texture).
  */
 
-/** How far each part goes to its colour (lips, lids, palms and fingertips, soles). */
-export const PART_STRENGTH = [0.85, 0.75, 0.8, 0.85] as const;
-const PARTS = ['lips', 'lids', 'hands', 'feet'] as const;
+/** How far each part goes to its colour (lips, lids, palms and fingertips, soles, the bare face). */
+export const PART_STRENGTH = [0.85, 0.75, 0.8, 0.85, 0.85] as const;
+/** The parts, by tint index. The face (last) is laid first, so the lips and lids lie over it. */
+const PARTS = ['lips', 'lids', 'hands', 'feet', 'face'] as const;
 
 export interface BodyColourUniforms {
   akritiTint: { value: Vector4[] };
@@ -55,16 +56,17 @@ export function withBodyColours<M extends Material>(m: M, u: BodyColourUniforms,
     before.call(m, shader, renderer);
     shader.uniforms.akritiTint = u.akritiTint;
     shader.uniforms.akritiSkinLuma = skinLuma;
-    shader.vertexShader = `attribute vec4 ${REGION_ATTRIBUTE};\nvarying vec4 vAkritiRegion;\n${shader.vertexShader.replace(
+    shader.vertexShader = `attribute vec4 ${REGION_ATTRIBUTE};\nattribute float ${FACE_REGION_ATTRIBUTE};\nvarying vec4 vAkritiRegion;\nvarying float vAkritiFace;\n${shader.vertexShader.replace(
       '#include <begin_vertex>',
-      `#include <begin_vertex>\n\tvAkritiRegion = ${REGION_ATTRIBUTE};`,
+      `#include <begin_vertex>\n\tvAkritiRegion = ${REGION_ATTRIBUTE};\n\tvAkritiFace = ${FACE_REGION_ATTRIBUTE};`,
     )}`;
-    shader.fragmentShader = `uniform vec4 akritiTint[ 4 ];\nuniform float akritiSkinLuma;\nvarying vec4 vAkritiRegion;\n${shader.fragmentShader.replace(
+    shader.fragmentShader = `uniform vec4 akritiTint[ 5 ];\nuniform float akritiSkinLuma;\nvarying vec4 vAkritiRegion;\nvarying float vAkritiFace;\n${shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
 	{
 		float akritiShade = clamp( dot( diffuseColor.rgb, ${LUMA} ) / max( akritiSkinLuma, 1e-3 ), 0.55, 1.45 );
 		vec4 akritiWeights = vec4( vAkritiRegion.xyz, 1.0 - vAkritiRegion.w );
+		diffuseColor.rgb = mix( diffuseColor.rgb, akritiTint[ 4 ].rgb * akritiShade, clamp( vAkritiFace, 0.0, 1.0 ) * akritiTint[ 4 ].a );
 		for ( int i = 0; i < 4; i ++ ) {
 			diffuseColor.rgb = mix( diffuseColor.rgb, akritiTint[ i ].rgb * akritiShade, clamp( akritiWeights[ i ], 0.0, 1.0 ) * akritiTint[ i ].a );
 		}

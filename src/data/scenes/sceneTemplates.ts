@@ -300,6 +300,24 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     },
   },
   {
+    id: 'study.vanaras',
+    name: 'Vanaras (character study)',
+    description: 'Two readings of the vanaras: Hanuman with a monkey’s face, ruff and tail; a man in a monkey mask with a jewelled tail. Both with arms reaching to the knees.',
+    kind: 'deity',
+    camera: { position: [0.5, 1.4, 4.2], target: [0.5, 1.05, 0] },
+    inspiredBy: {
+      note: 'Hanuman’s face is reddish, like the sun at twilight, his eyes tawny. The masked vanara follows the reading that takes the vanaras as men; it is an experiment, not Valmiki’s description.',
+      sources: [
+        'Valmiki, Ramayana, Sundara Kanda 1: Hanuman’s face, red like the twilight sun, and his tawny eyes',
+        'Valmiki, Ramayana, Kishkindha Kanda 3: Hanuman comes to Rama and Lakshmana in the form of a mendicant',
+      ],
+    },
+    figures: [
+      { name: 'Hanuman', body: 'ubc-male', type: 'mighty', shape: { muzzle: 1, armLength: 1.3 }, pose: 'basic.relaxed-standing', hair: null, skin: { mode: 'custom', rgb: '#b98a52' }, colours: { face: '#a9473a', eyes: '#7a3c1c' }, worn: ['vanara-ruff', 'vanara-tail'], wornHair: { 'vanara-ruff': { colour: '#a8743f' }, 'vanara-tail': { colour: '#a8743f' } } },
+      { name: 'Vanara', body: 'ubc-male', type: 'mighty', shape: { armLength: 1.3 }, pose: 'basic.relaxed-standing', at: [1, 0, 0], hair: 'hair-short', worn: ['mask-vanara', 'tail-ornament'] },
+    ],
+  },
+  {
     id: 'study.lehenga',
     name: 'Lehenga (clothing study)',
     description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border.',

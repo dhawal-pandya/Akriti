@@ -17,7 +17,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { refKey } from '../../types/figure';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
-import { SoftItemControls } from './SoftItemControls';
+import { MaskControls, SoftItemControls } from './SoftItemControls';
 import { SOFT_DEFS, softKey } from '../../engine/drape/softParts';
 
 const isSoft = (source: string | undefined) => softKey(source) in SOFT_DEFS;
@@ -162,6 +162,7 @@ export function AttachmentInspector({ id }: { id: string }) {
         </button>
       </div>
       {attached && isSoft(asset?.source) && <SoftItemControls item={attached} />}
+      {attached && attached.assetId === 'mask-vanara' && <MaskControls item={attached} />}
     </section>
   );
 }

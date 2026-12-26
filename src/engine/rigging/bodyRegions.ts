@@ -14,8 +14,13 @@ import type { RigBinding } from './rigBinding';
  *   last joint of every finger; lighter on the back);
  * - w: the soles, stored as 1 − weight. A mesh without the attribute reads
  *   (0, 0, 0, 1) in the shader, which is then "no part" rather than "sole".
+ *
+ * And in `akritiFace`, the bare face (Phase 13.5): an oval from above the
+ * brows to under the mouth, cheek to cheek, fading at its edge.
  */
 export const REGION_ATTRIBUTE = 'akritiRegion';
+/** The bare face's weight (Phase 13.5), one per vertex: a second attribute, the first being full. */
+export const FACE_REGION_ATTRIBUTE = 'akritiFace';
 
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const;
 const smooth = (a: number, b: number, x: number) => {
@@ -57,6 +62,7 @@ export function addRegionWeights(body: SkinnedMesh, binding: RigBinding, face: F
   const sw = geo.getAttribute('skinWeight');
   const count = pos.count;
   const out = new Float32Array(count * 4);
+  const bare = new Float32Array(count);
   const M = new Matrix4().multiplyMatrices(toFigure, body.matrixWorld);
   const N = new Matrix3().getNormalMatrix(M);
   const fromRoot = new Matrix4().multiplyMatrices(toFigure, binding.root.matrixWorld);
@@ -83,12 +89,24 @@ export function addRegionWeights(body: SkinnedMesh, binding: RigBinding, face: F
   const rel = new Vector3();
   const eyes = face ? [new Vector3(...face.eye.L), new Vector3(...face.eye.R)] : [];
   const halfMouth = face ? Math.abs(face.corner.L[0] - face.corner.R[0]) / 2 : 0;
+  // The bare face: an oval from above the brows to the chin, cheek to cheek, on the front of the head.
+  const eyeX = face ? face.eye.L[0] : 0;
+  const faceTop = face ? face.eye.L[1] + 0.035 : 0;
+  const faceBottom = face ? face.mouth[1] - 0.05 : 0;
+  const faceFront = face ? face.eye.L[2] - 0.035 : 0;
   for (let v = 0; v < count; v++) {
     p.fromBufferAttribute(pos, v).applyMatrix4(M);
     if (nor) n.fromBufferAttribute(nor, v).applyMatrix3(N).normalize();
     let lips = 0;
     let lids = 0;
+    let bareFace = 0;
     if (face && weightOf(head, v) > 0.5) {
+      if (p.z > faceFront - 0.02) {
+        const cy = (faceTop + faceBottom) / 2;
+        const ex = p.x / (eyeX * 1.75);
+        const ey = (p.y - cy) / ((faceTop - faceBottom) / 2);
+        bareFace = (1 - smooth(0.7, 1, ex * ex + ey * ey)) * smooth(faceFront - 0.02, faceFront + 0.005, p.z);
+      }
       // Lips: an oval between the corners, deeper below the line between the lips than above it.
       if (p.z > face.mouth[2] - 0.012 && halfMouth > 0) {
         const dy = p.y - face.mouth[1];
@@ -121,7 +139,9 @@ export function addRegionWeights(body: SkinnedMesh, binding: RigBinding, face: F
     out[v * 4 + 1] = unit(lids);
     out[v * 4 + 2] = unit(hands);
     out[v * 4 + 3] = 1 - unit(feet);
+    bare[v] = unit(bareFace);
   }
   geo.setAttribute(REGION_ATTRIBUTE, new BufferAttribute(out, 4));
+  geo.setAttribute(FACE_REGION_ATTRIBUTE, new BufferAttribute(bare, 1));
   return out;
 }

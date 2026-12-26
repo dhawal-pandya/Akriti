@@ -152,7 +152,7 @@ export const skinColourSchema = z.discriminatedUnion('mode', [
 
 /** One face or body colour: #rrggbb, or null (as modelled). */
 const bodyColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Body colours must be #rrggbb').nullable().default(null);
-const bodyColoursSchema = z.strictObject({ eyes: bodyColour, lips: bodyColour, lids: bodyColour, hands: bodyColour, feet: bodyColour });
+const bodyColoursSchema = z.strictObject({ eyes: bodyColour, face: bodyColour, lips: bodyColour, lids: bodyColour, hands: bodyColour, feet: bodyColour });
 
 /** A garment worn (Roadmap 2, Phase 10): a catalogue id and its colours (null: the garment's own). */
 const garmentSchema = z.strictObject({

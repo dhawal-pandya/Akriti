@@ -57,6 +57,7 @@ describe('stored fits', () => {
       expect(face, `${body} face stored`).toBeDefined();
       expect.soft(Math.max(worst(fits.face.radii, face!.radii), worst(fits.face.centre, face!.centre)), `${body} face`).toBeLessThan(0.001);
       expect.soft(fits.face.profile, `${body} face profile`).toEqual(face!.profile);
+      expect.soft(fits.face.eye, `${body} eye opening`).toEqual(face!.eye);
       for (const [station, ring] of Object.entries(fits.rings)) {
         const stored = RING_FITS[body]?.[station];
         expect(stored, `${body} ring ${station} stored`).toBeDefined();
@@ -101,7 +102,7 @@ describe('stored fits', () => {
     writeFileSync(
       new URL('./faceFits.data.ts', import.meta.url),
       `${header('The lower face: skin distance from a centre at the mouth, per direction, and the profile (see faceFits.ts). Metres, head frame.')}import type { FaceFit } from './faceFits';\n\nexport const FACE_FITS: Record<string, FaceFit> = {\n${Object.entries(faces)
-        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    profile: ${JSON.stringify(f.profile).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')},\n    corner: [${f.corner.join(', ')}],\n    radii: [${f.radii.join(', ')}],\n  },`)
+        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    profile: ${JSON.stringify(f.profile).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')},\n    corner: [${f.corner.join(', ')}],\n    eye: { at: [${f.eye.at.join(', ')}], half: [${f.eye.half.join(', ')}] },\n    radii: [${f.radii.join(', ')}],\n  },`)
         .join('\n')}\n};\n`,
     );
     writeFileSync(

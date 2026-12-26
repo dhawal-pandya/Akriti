@@ -1,5 +1,6 @@
 import { FACE_COLS, FACE_ROWS, FACE_SIDE, FACE_STEP, FACE_TOP, faceDirection, type FaceFit, type FaceProfile } from '../../data/assets/faceFits';
 import type { SkullFit } from '../../data/assets/skullFits';
+import type { FitInput } from './fitInput';
 
 /**
  * Measures the lower face for beards and moustaches (see `data/assets/faceFits.ts`)
@@ -95,7 +96,7 @@ function nearestHit(tris: Float64Array, o: [number, number, number], d: [number,
 }
 
 /** `tris`: the skin's triangles about the face and throat (9 numbers each), head frame, head units. */
-export function measureFaceFit(tris: Float64Array, skull: SkullFit): FaceFit {
+export function measureFaceFit(tris: Float64Array, skull: SkullFit, eyeball: FitInput['eye'] = null): FaceFit {
   const [, cy, cz] = skull.centre;
   const profile = midProfile(tris);
   // The nose's tip: the most forward point of the profile from 2 to 9 cm below the skull's centre.
@@ -178,5 +179,20 @@ export function measureFaceFit(tris: Float64Array, skull: SkullFit): FaceFit {
 
   const e = (i: number) => Math.round(elevationOf(i) * 10) / 10;
   const marks: FaceProfile = { glabella: e(glabella), nasion: e(nasion), noseBase: e(noseBase), upperLip: e(upperLip), mouth: e(mouth), lowerLip: e(lowerLip), fold: e(fold), chin: e(chin), underChin: e(underChin) };
-  return { centre: [0, round(centre[1]), round(centre[2])], radii: radii.map(round), profile: marks, corner: [marks.mouth, cornerAz] };
+  const eye = eyeOpening(eyeball, centre);
+  return { centre: [0, round(centre[1]), round(centre[2])], radii: radii.map(round), profile: marks, corner: [marks.mouth, cornerAz], eye };
+}
+
+/**
+ * The left eye's opening, as directions from the face's centre (degrees):
+ * the front of the eyeball, and how far the lids part round it (about the
+ * eyeball's width across, two thirds of it up and down).
+ */
+function eyeOpening(eye: FitInput['eye'], centre: [number, number, number]): FaceFit['eye'] {
+  if (!eye) return { at: [36, 22], half: [5, 9] };
+  const [x, y, z] = [eye.centre[0] - centre[0], eye.centre[1] - centre[1], eye.centre[2] + eye.radius - centre[2]];
+  const r = Math.hypot(x, y, z) || 1e-9;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const deg = (m: number) => (Math.atan2(m, r) * RAD);
+  return { at: [r1(Math.asin(y / r) * RAD), r1(Math.atan2(x, z) * RAD)], half: [r1(deg(eye.radius * 0.65)), r1(deg(eye.radius * 1.05))] };
 }

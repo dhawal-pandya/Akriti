@@ -38,6 +38,10 @@ export interface BeardSpec {
   shell: number;
   /** Hangs below the chin and is draped (long beards), narrowing to `point` (0 broad … 1 pointed). */
   hang?: { point: number };
+  /** The front of the face left bare this wide (degrees either side of the middle), down to under the chin: a vanara's muzzle in a ruff. */
+  bare?: number;
+  /** How the hair lies: 0 down (a beard) … 1 swept out from the face (a ruff). */
+  flare?: number;
 }
 
 export interface FacialHairStyle {
@@ -86,6 +90,14 @@ export const FACIAL_HAIR_STYLES: Record<string, FacialHairStyle> = {
     density: 15,
     width: 0.0019,
     defaults: { curl: 0.2 },
+  }),
+  // A vanara's ruff (Phase 13.5): fur framing the face from the temples round the jaw, the muzzle bare.
+  'vanara-ruff': style({
+    id: 'vanara-ruff',
+    beard: { length: 0.055, cheekLength: 0.9, cheek: 1, neck: 0.45, sideburns: true, shell: 0.035, bare: 34, flare: 0.8 },
+    density: 24,
+    width: 0.0019,
+    defaults: { colour: '#8a5a2b', curl: 0.15 },
   }),
   'beard-long': style({
     id: 'beard-long',

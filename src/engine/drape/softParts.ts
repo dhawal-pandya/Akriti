@@ -1,10 +1,10 @@
-import { CylinderGeometry, Group, Object3D, SphereGeometry, TorusGeometry, type Mesh } from 'three';
+import { CylinderGeometry, Group, Object3D, Quaternion, SphereGeometry, TorusGeometry, Vector3, type Mesh } from 'three';
 import { handPoints } from '../../data/assets/catalogue';
 import { GARLAND_KINDS, GARLAND_SPEC, garlandPath, type GarlandKind } from '../../data/assets/garlandFits';
 import { HAIR_STYLES, hairSettings, type HairStyle } from '../../data/assets/hairStyles';
 import { skullFit, skullPoint } from '../../data/assets/skullFits';
 import type { HairParams } from '../../types/figure';
-import { ASSET_MATERIALS as M, hairMaterial, part, spaced, taperedTube, tube } from '../attachments/assetKit';
+import { ASSET_MATERIALS as M, hairMaterial, part, profiledTube, spaced, taperedTube, tube } from '../attachments/assetKit';
 import { jataTopknot, scalp } from '../attachments/hairBuilders';
 import { GARLAND_OBJECTS } from '../attachments/ornamentBuilders';
 import { strandMesh } from '../attachments/strandHair';
@@ -322,7 +322,112 @@ const heldGarland: SoftDef = {
   },
 };
 
+// ---- tails (Phase 13.5) ---------------------------------------------------------
+
+/**
+ * A vanara's tail at length 100%, in the frame of its root at the base of the
+ * spine (+Y up, +Z the figure's front): out and down behind, then rising in
+ * an arc behind the back, as the images raise it. `curl` turns the tip over.
+ */
+const TAIL_ARC: P3[] = [
+  [0, 0, 0],
+  [0, -0.008, -0.05],
+  [0, -0.03, -0.12],
+  [0, -0.055, -0.2],
+  [0, -0.06, -0.29],
+  [0, -0.03, -0.37],
+  [0, 0.04, -0.43],
+  [0, 0.15, -0.47],
+  [0, 0.28, -0.48],
+  [0, 0.41, -0.46],
+  [0, 0.52, -0.41],
+];
+const TAIL_STRAIGHT: P3[] = [
+  [0, 0.62, -0.35],
+  [0, 0.71, -0.29],
+  [0, 0.79, -0.24],
+];
+const TAIL_CURLED: P3[] = [
+  [0, 0.6, -0.33],
+  [0, 0.62, -0.25],
+  [0, 0.58, -0.19],
+];
+export const TAIL_POINTS = 30;
+/** Radius of the tail at its root (m). */
+const TAIL_RADIUS = 0.024;
+/** Where the tip's tuft begins (along the tail, 0 … 1). */
+const TUFT = 0.84;
+/**
+ * The tail's radius along it (× the root's): narrowing to a little over half,
+ * then a teardrop tuft that swells and closes to a point.
+ */
+export function tailProfile(u: number): number {
+  if (u <= TUFT) return 1 - 0.45 * (u / TUFT);
+  const t = (u - TUFT) / (1 - TUFT);
+  return (0.55 + 0.5 * t) * Math.sqrt(Math.max(0, 1 - t ** 2.5));
+}
+
+/** The tail's rest shape for a length (×) and curl (0 … 1). */
+export function tailRest(length: number, curl: number): P3[] {
+  const tip = TAIL_STRAIGHT.map((p, i): P3 => [0, p[1] + (TAIL_CURLED[i]![1] - p[1]) * curl, p[2] + (TAIL_CURLED[i]![2] - p[2]) * curl]);
+  return resample([...TAIL_ARC, ...tip], TAIL_POINTS).map((p): P3 => [p[0] * length, p[1] * length, p[2] * length]);
+}
+
+function tail(jewelled: boolean): SoftDef {
+  return {
+    plan: ({ hair }) => {
+      const rest = flat(tailRest(hair?.length ?? 1, hair?.curl ?? 0.6));
+      // The root is fixed at the base of the spine (moved out of the skin first); the rest keeps its carriage, swaying.
+      const hold = Array.from({ length: TAIL_POINTS - 2 }, (_, i) => ({ index: i + 2, weight: 0.22 }));
+      return { chains: [{ rest, closed: false, radius: 0.02, bend: 0.85, pins: [pin(rest, 0), pin(rest, 1)], hold, pinsOutside: true }], strands: null };
+    },
+    render: ({ hair }, plan) => {
+      const fur = hairMaterial(hair?.colour ?? TAIL_COLOUR);
+      const band = new TorusGeometry(1, 0.16, 6, 18);
+      const up = new Vector3(0, 0, 1);
+      const q = new Quaternion();
+      return rebuilt(([c]) => {
+        const g = new Group();
+        g.add(profiledTube(c!, TAIL_RADIUS, tailProfile, fur, 72, 10));
+        const tip = c!.at(-1)!;
+        if (!jewelled) {
+          // The root closed against the skin.
+          g.add(part(new SphereGeometry(TAIL_RADIUS, 12, 8), fur, c![0]!));
+          return [g];
+        }
+        // Gold bands along it, a cap at the root and a jewelled finial at the tip.
+        const marks = spaced(c!, 0.11);
+        marks.forEach(({ at, tangent }, i) => {
+          if (i === 0 || i === marks.length - 1) return;
+          const u = i / (marks.length - 1);
+          if (u > TUFT) return;
+          const r = TAIL_RADIUS * tailProfile(u) + 0.002;
+          const ring = part(band, M.gold, [at.x, at.y, at.z]);
+          ring.quaternion.copy(q.setFromUnitVectors(up, tangent));
+          ring.scale.setScalar(r);
+          g.add(ring);
+        });
+        g.add(part(new SphereGeometry(TAIL_RADIUS * 1.15, 12, 8), M.gold, c![0]!, [0, 0, 0], [1, 0.7, 1]));
+        // A gold band where the tuft begins, set with a ruby.
+        const tuft = marks[Math.min(marks.length - 1, Math.round(TUFT * (marks.length - 1)))]!;
+        const collar = part(band, M.gold, [tuft.at.x, tuft.at.y, tuft.at.z]);
+        collar.quaternion.copy(q.setFromUnitVectors(up, tuft.tangent));
+        collar.scale.set(TAIL_RADIUS * 0.6, TAIL_RADIUS * 0.6, TAIL_RADIUS * 1.6);
+        g.add(collar);
+        const side = new Vector3(0, 1, 0).cross(tuft.tangent).normalize().multiplyScalar(TAIL_RADIUS * 0.62);
+        g.add(part(new SphereGeometry(TAIL_RADIUS * 0.22, 10, 8), M.ruby, [tuft.at.x + side.x, tuft.at.y + side.y, tuft.at.z + side.z]));
+        void tip;
+        return [g];
+      }, plan);
+    },
+  };
+}
+/** The tail's own colour (a tawny brown) when none is set. */
+export const TAIL_COLOUR = '#8a5a2b';
+
 export const SOFT_DEFS: Record<string, SoftDef> = {
+  'vanara-tail': tail(false),
+  'tail-ornament': tail(true),
   ...Object.fromEntries(GARLAND_KINDS.map((k) => [k, garland(k)])),
   ...Object.fromEntries(Object.values(HAIR_STYLES).map((s) => [s.id, hair(s)])),
   pasha,

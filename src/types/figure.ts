@@ -165,11 +165,13 @@ export interface FaceExpression {
 
 /**
  * Colours of the face and body beyond the skin (Roadmap 2, Phase 9.5), each
- * `#rrggbb` or null (as modelled): the irises, the lips, the eyelids, the
- * palms and fingertips, and the soles.
+ * `#rrggbb` or null (as modelled): the irises, the bare face, the lips, the
+ * eyelids, the palms and fingertips, and the soles.
  */
 export interface BodyColours {
   eyes: string | null;
+  /** The bare face round the eyes, nose and mouth (Phase 13.5): a vanara's face. */
+  face: string | null;
   lips: string | null;
   lids: string | null;
   hands: string | null;

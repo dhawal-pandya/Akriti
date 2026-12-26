@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3, type SkinnedMesh } from 'three';
 import type { BodyProbe } from '../rigging/bodyProbe';
 import type { Pose } from '../../types/pose';
 import { RING_STATIONS, RING_STATION_IDS, type RingStation, type RingStationSpec } from '../../data/assets/ringFits';
@@ -35,6 +35,8 @@ export interface FitInput {
   faceTris: Float64Array;
   /** The torso's skin triangles (Phase 11 marks), 9 numbers each, relative to spine3, chest units; and the heights to measure. */
   torso: { tris: Float64Array; from: number; to: number };
+  /** The left eyeball (Phase 13.5): its centre relative to the head joint and its radius, head units; null without eyeballs. */
+  eye: { centre: V3; radius: number } | null;
 }
 
 const flat = (vs: readonly Vector3[], origin: Vector3) => {
@@ -118,7 +120,7 @@ export function faceTriangles(probe: BodyProbe, size = 1): Float64Array {
       const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)].map((v) => at.get(v));
       if (tri.some((v) => !v)) continue;
       // The front of the head and the throat: not the back of the skull, nor above the brows.
-      if (tri.every((v) => v!.z < -0.05) || tri.every((v) => v!.y > 0.16)) continue;
+      if (tri.every((v) => v!.z < -0.05) || tri.every((v) => v!.y > 0.2)) continue;
       for (const v of tri) out.push(v!.x, v!.y, v!.z);
     }
   return Float64Array.from(out);
@@ -195,6 +197,30 @@ export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
   const inChest = (v: Vector3) => v3(v.clone().divideScalar(chestSize));
   const faceTris = faceTriangles(probe, headSize);
   const torso = torsoTriangles(probe, chestSize);
-  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip }, rings, faceTris, torso };
+  const eye = leftEye(probe, head, headSize);
+  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip }, rings, faceTris, torso, eye };
+}
+
+/**
+ * The left eyeball at rest: the smallest of the body's skinned meshes (the
+ * eyeballs; the brows and lashes are larger), its part left of the middle.
+ */
+function leftEye(probe: BodyProbe, head: Vector3, size: number): FitInput['eye'] {
+  const count = (m: SkinnedMesh) => m.geometry.getAttribute('position').count;
+  const eyes = probe.meshes.filter((m) => m !== probe.body).sort((a, b) => count(a) - count(b))[0];
+  if (!eyes) return null;
+  const toFigure = probe.figureToWorld().invert().multiply(eyes.matrixWorld);
+  const lo = new Vector3(Infinity, Infinity, Infinity);
+  const hi = new Vector3(-Infinity, -Infinity, -Infinity);
+  const v = new Vector3();
+  for (let i = 0; i < count(eyes); i++) {
+    eyes.getVertexPosition(i, v).applyMatrix4(toFigure);
+    if (v.x <= 0) continue;
+    lo.min(v);
+    hi.max(v);
+  }
+  if (!Number.isFinite(lo.x)) return null;
+  const centre = lo.clone().add(hi).multiplyScalar(0.5).sub(head).divideScalar(size);
+  return { centre: v3(centre), radius: (hi.y - lo.y) / 2 / size };
 }
 

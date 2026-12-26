@@ -1,5 +1,7 @@
 import { HAIR_RANGES, HAIR_STYLES, hairSettings } from '../../data/assets/hairStyles';
 import { FACIAL_HAIR_LENGTH, facialHairSettings } from '../../data/assets/facialHair';
+import { TAIL_COLOUR } from '../../engine/drape/softParts';
+import { MASK_COLOUR } from '../../engine/attachments/maskBuilders';
 import { resetAttachmentHair, setAttachmentHair } from '../../features/accessories/attachmentActions';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type HairQualityPref } from '../../store/workspaceStore';
@@ -24,6 +26,7 @@ export function SoftItemControls({ item }: { item: Attachment }) {
   return (
     <div className="mt-4 space-y-4 border-t border-line pt-3">
       {style && <HairControls item={item} />}
+      {TAILS.has(item.assetId) && <TailControls item={item} />}
       <WindControls />
       <QualityControl />
     </div>
@@ -79,6 +82,72 @@ export function HairControls({ item }: { item: Attachment }) {
           />
         ))}
         <input type="color" aria-label="Custom hair colour" data-testid="hair-colour-custom" value={h.colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
+      </div>
+    </section>
+  );
+}
+
+const TAILS = new Set(['vanara-tail', 'tail-ornament']);
+/** Fur colours for a tail: tawny, golden, brown, grey, black, white. */
+const FUR_SWATCHES = ['#8a5a2b', '#b98a52', '#d6a95a', '#5a3a22', '#7d7670', '#1b1410', '#e8e4dc'];
+
+/** A tail's colour, length and the curl of its tip (Phase 13.5). */
+export function TailControls({ item }: { item: Attachment }) {
+  const colour = item.hair?.colour ?? TAIL_COLOUR;
+  const set = (patch: HairParams) => setAttachmentHair(item.id, patch);
+  return (
+    <section aria-label="Tail" data-testid="tail-controls" className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-semibold text-fg">Tail</h4>
+        <button type="button" data-testid="tail-reset" onClick={() => resetAttachmentHair(item.id)} className={small}>
+          Reset tail
+        </button>
+      </div>
+      <AxisSlider testId="tail-length" label="Length" unit="%" min={50} max={150} value={pct(item.hair?.length ?? 1)} onChange={(v) => set({ length: v / 100 })} />
+      <AxisSlider testId="tail-curl" label="Tip curl" unit="%" min={0} max={100} value={pct(item.hair?.curl ?? 0.6)} onChange={(v) => set({ curl: v / 100 })} />
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Tail colour">
+        {FUR_SWATCHES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Tail colour ${c}`}
+            aria-pressed={colour === c}
+            data-testid={`tail-colour-${c.slice(1)}`}
+            onClick={() => set({ colour: c })}
+            className={`h-6 w-6 rounded-full border ${colour === c ? 'border-accent ring-2 ring-accent' : 'border-line'}`}
+            style={{ background: c }}
+          />
+        ))}
+        <input type="color" aria-label="Custom tail colour" data-testid="tail-colour-custom" value={colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
+      </div>
+    </section>
+  );
+}
+
+/** Mask colours: Hanuman's twilight red, gold, a tawny brown, green, a dark grey, white. */
+const MASK_SWATCHES = ['#b5452f', '#d6a23c', '#8a5a2b', '#3f6b3a', '#4a4440', '#e8e4dc'];
+
+/** A monkey mask's face colour (Phase 13.5). */
+export function MaskControls({ item }: { item: Attachment }) {
+  const colour = item.hair?.colour ?? MASK_COLOUR;
+  const set = (patch: HairParams) => setAttachmentHair(item.id, patch);
+  return (
+    <section aria-label="Mask" data-testid="mask-controls" className="mt-4 space-y-2 border-t border-line pt-3">
+      <h4 className="text-sm font-semibold text-fg">Mask colour</h4>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Mask colour">
+        {MASK_SWATCHES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Mask colour ${c}`}
+            aria-pressed={colour === c}
+            data-testid={`mask-colour-${c.slice(1)}`}
+            onClick={() => set({ colour: c })}
+            className={`h-6 w-6 rounded-full border ${colour === c ? 'border-accent ring-2 ring-accent' : 'border-line'}`}
+            style={{ background: c }}
+          />
+        ))}
+        <input type="color" aria-label="Custom mask colour" data-testid="mask-colour-custom" value={colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
       </div>
     </section>
   );

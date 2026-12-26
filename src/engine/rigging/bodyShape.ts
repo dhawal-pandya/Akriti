@@ -4,6 +4,7 @@ import type { ShapeValues } from '../../types/bodyShape';
 import type { CanonicalJointId } from './canonicalRig';
 import { lowestSkinnedPoint } from './grounding';
 import { applyPose, type RigBinding } from './rigBinding';
+import { FACE_FEATURES, FEATURE_MORPHS, featureMorph, type FeatureMorph } from './faceFeatures';
 
 /**
  * The shape engine (Phase 5.5, ADR 0012). A body shape never touches the rig
@@ -58,8 +59,8 @@ export interface ShapeRig {
   thighLinear: Map<string, Matrix3>;
   /** The shape last applied: each joint's own uniform size factor (1 when unscaled). */
   sizes: Map<CanonicalJointId, number>;
-  /** Morph influences last applied, by morph. */
-  influences: Record<ShapeMorph, number>;
+  /** Morph influences last applied, by morph (the face features' too). */
+  influences: Record<ShapeMorph | FeatureMorph, number>;
 }
 
 /** Records the loaded skeleton and adds the generated mass morphs to the body meshes. Call once, at rest. */
@@ -86,14 +87,16 @@ export function prepareShapeRig(root: Object3D, binding: RigBinding, meshes: Ski
     lowestAtRest: lowestSkinnedPoint(root, meshes),
     thighLinear,
     sizes: new Map(),
-    influences: Object.fromEntries(SHAPE_MORPHS.map((m) => [m, 0])) as Record<ShapeMorph, number>,
+    influences: Object.fromEntries([...SHAPE_MORPHS, ...FEATURE_MORPHS].map((m) => [m, 0])) as Record<ShapeMorph | FeatureMorph, number>,
   };
 }
 
 /** How each slider drives the morphs. */
-export function morphInfluences(values: ShapeValues): Record<ShapeMorph, number> {
+export function morphInfluences(values: ShapeValues): Record<ShapeMorph | FeatureMorph, number> {
   const v = (id: Parameters<typeof shapeValue>[1]) => shapeValue(values, id);
   return {
+    // The face features (faceFeatures.ts), straight from their sliders.
+    ...(Object.fromEntries(FACE_FEATURES.map((f) => [featureMorph(f), v(f)])) as Record<FeatureMorph, number>),
     muscleArms: v('muscleArms'),
     muscleTorso: v('muscleTorso'),
     muscleLegs: v('muscleLegs'),
@@ -197,11 +200,11 @@ export function cumulativeSize(rig: ShapeRig | null, jointId: string): number {
 }
 
 /** Sets the generated morphs' influences on a mesh (a body or an extra arm cut from it). */
-export function setShapeMorphs(mesh: SkinnedMesh, influences: Record<ShapeMorph, number>): void {
+export function setShapeMorphs(mesh: SkinnedMesh, influences: Record<ShapeMorph | FeatureMorph, number>): void {
   const dict = mesh.morphTargetDictionary;
   const inf = mesh.morphTargetInfluences;
   if (!dict || !inf) return;
-  for (const m of SHAPE_MORPHS) {
+  for (const m of [...SHAPE_MORPHS, ...FEATURE_MORPHS]) {
     const i = dict[MORPH_PREFIX + m];
     if (i !== undefined) inf[i] = influences[m];
   }
@@ -539,4 +542,5 @@ export const SHAPE_OPERATIONS = {
   sizes: ['height', 'headSize', 'handSize', 'footSize'],
   lengths: ['neckLength', 'shoulderWidth', 'armLength', 'legLength', 'hipWidth'],
   mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'],
+  features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks'],
 } as const;

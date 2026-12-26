@@ -5,7 +5,7 @@ import type { BodyShape, ShapeParamId, ShapeValues } from '../../types/bodyShape
  * move a joint along its parent bone; mass values blend shapes generated from
  * the mesh's skin weights. Ranges keep the mesh clean (tested at both ends).
  */
-export type ShapeGroup = 'proportions' | 'mass' | 'areas' | 'curves';
+export type ShapeGroup = 'proportions' | 'mass' | 'areas' | 'curves' | 'face';
 
 export interface ShapeParam {
   id: ShapeParamId;
@@ -46,6 +46,12 @@ export const SHAPE_PARAMS: readonly ShapeParam[] = [
   // Curves.
   { id: 'bust', label: 'Bust', group: 'curves', min: -0.6, max: 1.5, default: 0, unit: 'amount', hint: 'Smaller ← → fuller' },
   { id: 'glutes', label: 'Glutes', group: 'curves', min: -0.6, max: 1.2, default: 0, unit: 'amount', hint: 'Flatter ← → fuller' },
+  // Face features (Roadmap 2, Phase 13.5), shown under Body → Face.
+  { id: 'muzzle', label: 'Muzzle', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'Human ← → a vanara’s muzzle' },
+  { id: 'brow', label: 'Brow ridge', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Smoother ← → heavier' },
+  { id: 'jaw', label: 'Jaw', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Finer ← → broader and heavier' },
+  { id: 'nose', label: 'Nose', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader' },
+  { id: 'cheeks', label: 'Cheeks', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Hollower ← → fuller' },
 ];
 
 export const SHAPE_PARAM_MAP = new Map(SHAPE_PARAMS.map((p) => [p.id, p]));

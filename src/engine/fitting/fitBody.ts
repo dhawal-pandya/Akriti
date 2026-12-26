@@ -76,7 +76,7 @@ export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: rea
     return [st, measureRing(r.points, r.centre, r.axis, r.ref)];
   })) as Record<RingStation, RingFit>;
   const ears = measureEars(input.headVerts);
-  const face = measureFaceFit(input.faceTris, skull);
+  const face = measureFaceFit(input.faceTris, skull, input.eye);
   const torso = measureTorso(input.torso.tris, input.torso.from, input.torso.to);
   lap('rings');
   return { skull, garlands, hairFall, hand, rings, ears, face, torso, timings };

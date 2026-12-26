@@ -53,6 +53,14 @@ export const BODY_TYPES: readonly BodyType[] = [
     feminine: { muscleTorso: 0.8, chest: 0.3, shoulderWidth: 1.06, neckLength: 0.95, muscleLegs: 0.9 },
   },
   {
+    id: 'mighty',
+    name: 'Mighty',
+    description: 'More muscle than Muscular, a bull neck and a deep chest: the vanaras, Bhima',
+    // Every muscle slider near its top, the shoulders and neck thickened: past what the Muscular wrestler carries.
+    common: { muscleArms: 1, muscleTorso: 1, muscleLegs: 1, weight: 0.3, chest: 0.85, shoulderWidth: 1.16, neckLength: 0.85, neckThickness: 0.8, muscleShoulders: 0.8, muscleUpperArms: 0.7, muscleForearms: 0.6, muscleThighs: 0.7, muscleCalves: 0.5 },
+    feminine: { chest: 0.4, shoulderWidth: 1.09, neckLength: 0.92, neckThickness: 0.5, muscleTorso: 0.85 },
+  },
+  {
     id: 'heavy',
     name: 'Heavy',
     description: 'A large, heavy body with a belly',

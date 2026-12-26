@@ -90,13 +90,18 @@ export function tube(points: P3[], radius: number, material: Material, closed = 
 
 /** A tube narrowing from `radius` at the start to `radius × end` at the tip (locks, tails). */
 export function taperedTube(points: P3[], radius: number, end: number, material: Material, segments = 32, radial = 7) {
+  return profiledTube(points, radius, (u) => 1 + (end - 1) * u, material, segments, radial);
+}
+
+/** A tube whose radius is `radius × profile(u)` along it (u from 0 at the start to 1 at the tip). */
+export function profiledTube(points: P3[], radius: number, profile: (u: number) => number, material: Material, segments = 32, radial = 7) {
   const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, 'centripetal');
   const geometry = new TubeGeometry(curve, segments, radius, radial, false);
   const pos = geometry.getAttribute('position');
   const c = new Vector3();
   for (let i = 0; i <= segments; i++) {
     curve.getPointAt(i / segments, c);
-    const k = 1 + (end - 1) * (i / segments);
+    const k = profile(i / segments);
     for (let j = 0; j <= radial; j++) {
       const v = i * (radial + 1) + j;
       pos.setXYZ(v, c.x + (pos.getX(v) - c.x) * k, c.y + (pos.getY(v) - c.y) * k, c.z + (pos.getZ(v) - c.z) * k);

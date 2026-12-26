@@ -67,6 +67,14 @@ export async function buildShapedLab(bodyId: string): Promise<{
   const meshes = findSkinnedMeshes(root);
   const body = [...meshes].sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0] ?? null;
   const rig = prepareShapeRig(root, binding, meshes, body);
+  // The face morphs, as the app adds them: the face feature sliders reshape the head through them.
+  const { addFaceMorphs } = await import('../engine/rigging/faceExpressions');
+  const { Matrix4 } = await import('three');
+  // The node loader keeps mesh names, not materials: the brows by name, the eyes the smallest mesh left.
+  const count = (m: { geometry: { getAttribute(n: string): { count: number } } }) => m.geometry.getAttribute('position').count;
+  const brows = meshes.find((m) => m !== body && /brow/i.test(m.name)) ?? null;
+  const eyes = meshes.filter((m) => m !== body && m !== brows).sort((a, b) => count(a) - count(b))[0] ?? null;
+  if (body) addFaceMorphs(body, brows, eyes, binding, new Matrix4());
   return {
     rig,
     reshape(values) {

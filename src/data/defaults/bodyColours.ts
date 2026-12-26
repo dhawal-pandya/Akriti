@@ -7,7 +7,7 @@ import type { BodyColours } from '../../types/figure';
  */
 export type BodyColourPart = keyof BodyColours;
 
-export const DEFAULT_COLOURS: BodyColours = { eyes: null, lips: null, lids: null, hands: null, feet: null };
+export const DEFAULT_COLOURS: BodyColours = { eyes: null, face: null, lips: null, lids: null, hands: null, feet: null };
 
 export const BODY_COLOUR_PARTS: readonly { id: BodyColourPart; name: string; note: string; swatches: readonly { name: string; hex: string }[] }[] = [
   {
@@ -21,6 +21,18 @@ export const BODY_COLOUR_PARTS: readonly { id: BodyColourPart; name: string; not
       { name: 'Grey', hex: '#6d7680' },
       { name: 'Blue', hex: '#3f6a9c' },
       { name: 'Green', hex: '#4c7448' },
+    ],
+  },
+  {
+    id: 'face',
+    name: 'Face',
+    note: 'The bare face round the eyes, nose and mouth, apart from the skin: a vanara’s face (Hanuman’s is reddish, like the sun at twilight).',
+    swatches: [
+      { name: 'Twilight red', hex: '#a9473a' },
+      { name: 'Tawny', hex: '#a8743f' },
+      { name: 'Pale', hex: '#d9b494' },
+      { name: 'Grey', hex: '#7d7670' },
+      { name: 'Dark', hex: '#3d2b26' },
     ],
   },
   {

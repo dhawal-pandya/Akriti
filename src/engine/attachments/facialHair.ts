@@ -162,6 +162,8 @@ function beardAt(fit: FaceFit, b: BeardSpec, e: number, a: number): (Omit<Root, 
   const high = P.noseBase + 6 + 36 * s ** 1.6;
   let line = A <= corner + 2 ? P.lowerLip - 2.2 : low + (high - low) * b.cheek;
   if (b.sideburns && A >= 64) line = Math.max(line, 48 * smooth(62, 72, A));
+  // A ruff frames the whole face: beside the bare front, up to the temples.
+  if (b.bare != null) line = Math.max(line, 50 * smooth(b.bare + 2, b.bare + 10, A));
   if (b.chinOnly != null) {
     if (A > b.chinOnly) return null;
     line = Math.min(line, P.lowerLip - 2.2);
@@ -169,15 +171,20 @@ function beardAt(fit: FaceFit, b: BeardSpec, e: number, a: number): (Omit<Root, 
   if (e > line) return null;
   const neckLine = P.underChin - 4 - 26 * b.neck + 14 * (A / 82) ** 2;
   if (e < Math.max(neckLine, FACE_BOTTOM + 1)) return null;
+  // A ruff leaves the muzzle and chin bare: hair only beside them and under the jaw.
+  const bareLine = P.underChin + 2;
+  if (b.bare != null && A < b.bare && e > bareLine) return null;
   const k = lowness(fit, e);
   // Longest at the chin, shorter round the jaw: the beard's bottom is rounded, not cut straight.
   const w = k * (1 - 0.75 * clamp01(A / (b.chinOnly ?? 80)) ** 1.3);
   const side: 1 | -1 = a >= 0 ? 1 : -1;
-  const edge = Math.min(line - e, e - Math.max(neckLine, FACE_BOTTOM + 1), back - A, b.chinOnly != null ? b.chinOnly - A : Infinity);
+  const bareEdge = b.bare != null && e > bareLine ? A - b.bare : b.bare != null ? Math.max(A - b.bare, bareLine - e) : Infinity;
+  const edge = Math.min(line - e, e - Math.max(neckLine, FACE_BOTTOM + 1), back - A, b.chinOnly != null ? b.chinOnly - A : Infinity, bareEdge);
+  const flare = b.flare ?? 0;
   return {
     edge,
     length: b.length * (b.cheekLength + (1 - b.cheekLength) * w),
-    flow: [side * 0.08, -1, 0.3],
+    flow: [side * (0.08 + 0.9 * flare), -1 + 0.6 * flare, 0.3 - 0.2 * flare],
     lift: 20,
     shell: b.shell * (0.35 + 0.65 * w),
     twirl: 0,

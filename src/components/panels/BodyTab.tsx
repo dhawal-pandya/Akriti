@@ -294,6 +294,13 @@ function FaceSection() {
         <AxisSlider testId="face-amount" label="Strength" value={Math.round(face.amount * 100)} min={5} max={100} step={1} unit="%" onChange={(v) => setFaceAmount(v / 100)} />
       )}
       <p className="text-xs text-fg-subtle">About 50% is the usual look; 100% is the extreme. Expressions move the skin, brows, lashes and eyelids, on every body shape; the eyeballs stay put.</p>
+      <section className="space-y-3 pt-2" data-testid="face-features">
+        <h3 className={heading}>Features</h3>
+        <p className="text-xs text-fg-subtle">Reshape the face itself; beards, marks and masks follow. The muzzle at full is a vanara’s face.</p>
+        {SHAPE_PARAMS.filter((p) => p.group === 'face').map((p) => (
+          <ShapeSlider key={p.id} param={p} />
+        ))}
+      </section>
       <FacialHairSection />
       <FaceMarksSection />
       <BodyColoursSection />

@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3, type SkinnedMesh } from 'three';
 import type { RigBinding } from './rigBinding';
+import { addFeatureMorphs } from './faceFeatures';
 
 /**
  * Face expressions (Roadmap 2, Phase 9). The bundled bodies have no face
@@ -328,11 +329,14 @@ export function addFaceMorphs(body: SkinnedMesh, brows: SkinnedMesh | null, eyes
   geo.userData.akritiFace = face;
   if (!face) return null;
   addMorphs(body, toFigure, (e, a) => expressionDisplacements(e, face, bodyPos, head, true, a));
+  // Face features (Phase 13.5): the muzzle, brow, jaw, nose and cheek sliders.
+  addFeatureMorphs(body, toFigure, face, bodyPos, head);
   if (brows) {
     const bp = figurePositions(brows, toFigure);
     const bh = headWeights(brows, binding);
     // The brow mesh (which carries the lashes too) rides on the skin: the same pushes and lids.
     addMorphs(brows, toFigure, (e, a) => expressionDisplacements(e, face, bp, bh, true, a));
+    addFeatureMorphs(brows, toFigure, face, bp, bh);
   }
   return face;
 }
