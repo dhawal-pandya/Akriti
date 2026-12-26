@@ -17,9 +17,9 @@ and the live site stay as they are until then. The deploy runs only from
 | 9 | Look development: lifelike skin, gold, light; reference boards | ✅ complete ([report](phase-reports/phase-9.md)) |
 | 9.5 | Canon pass: the gallery pieces checked against their texts (and face and body colours first) | ✅ complete ([report](phase-reports/phase-9.5.md)) |
 | 10 | Clothing engine I: fitted garments and hanging cloth | ✅ complete ([report](phase-reports/phase-10.md)) |
-| 11 | Character kit: many heads, many arms, giants, jewellery sets | 🟡 built, waiting for your approval at the gate ([report](phase-reports/phase-11.md)) |
-| 12 | First piece: Rama and Ravana | 🟡 published on the branch, waiting for your review |
-| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ⏸ not started |
+| 11 | Character kit: many heads, many arms, giants, jewellery sets | ✅ complete ([report](phase-reports/phase-11.md)) |
+| 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
+| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 in progress |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -283,7 +283,7 @@ draped as one cloth (Phase 13) spans the legs by itself. Until then, wide
 stances (Rama's archer stance in Phase 12) show the cloth wrapped round each
 leg, as on many bronzes.
 
-## Phase 11 — Character kit 🟡
+## Phase 11 — Character kit ✅
 
 **Goal:** what Ravana needs, built to be reused.
 
@@ -303,9 +303,9 @@ leg, as on many bronzes.
 
 **Win condition:** Ravana can be put together in the studio from parts anyone can reuse: ten heads, twenty arms, his jewellery, weapons, facial hair and marks. Every part fits every body type and sculpt, and the studio stays responsive on a laptop. Apasmara lies under Nataraja's foot in both pieces.
 
-**Report:** [phase-reports/phase-11.md](phase-reports/phase-11.md). Waiting for your approval at the gate.
+**Report:** [phase-reports/phase-11.md](phase-reports/phase-11.md). Approved on 27 Dec 2026.
 
-## Phase 12 — First piece: Rama and Ravana 🟡
+## Phase 12 — First piece: Rama and Ravana ✅
 
 **Goal:** the first new gallery piece, published.
 
@@ -339,7 +339,7 @@ leg, as on many bronzes.
 | **The Chandrahas** (your second review): Ravana held it like a scythe | ✅ The edged blades (Chandrahas, talwar, parashu) are turned in the hand so the edge faces outward and down, and a curved blade's tip sweeps back toward the heads: a scimitar. In a right hand the studio mirrors the left hand's grip, which puts a one-edged blade's edge to the palm, so turning it outward took an impossible twist of the wrist (the Chandrahas was 21° off, the parashu 33°). Ravana's right hands now hold their blades turned half round the handle, edge to the knuckles (`spin`, `spunInHand`); every blade is within 15° of its direction and its face. The studio's own right-hand grips are unchanged, so the approved pieces stay as they are. |
 | **Beards** (your second review): Lakshmana's chin showed through his beard; thicker beards; the philtrum still bare | ✅ Fixed facial hair now follows the skin of the jaw and throat, which moves up to 2 cm against the head as the neck and head turn. Each strand takes the skin weights of the three body vertices nearest its root (`followSkin`). Both brothers wear the full beard at 60% length (new: hair settings per worn item in a scene, `wornHair`); the trimmed beard is denser (40 roots per cm², was 18). The moustache now starts at the nose's underside, found column by column: under the nostrils it lies some 5° higher than the philtrum's hollow the old line used, and the columella's dip is bridged. Its hair always reaches 1.5° past the lip's edge, whatever the length setting. The result is a full Indian moustache over the whole upper lip. |
 | **Piece:** published at `/gallery/rama-ravana/`, first in the gallery | ✅ Model 7.0 MB (under the 8 MB limit; republished after your second review, packed with meshopt's filters for normals and rotations), cover, card, share image and view; the story, note and sources from Valmiki, with the tellings not followed named. Opens in the studio with all three figures. |
-| **Review:** compared side by side with the references; reads well on a phone | 🟡 Waiting for your review. |
+| **Review:** compared side by side with the references; reads well on a phone | ✅ Reviewed twice; your comments are the rows above. Approved on 27 Dec 2026. |
 
 **Sources:**
 
@@ -359,7 +359,9 @@ leg, as on many bronzes.
 **Win condition:** published at `/gallery/rama-ravana/`; compared side by
 side with the references; reads well on a phone.
 
-## Phase 13 — Clothing engine II: full drape ⏸
+**Report:** [phase-reports/phase-12.md](phase-reports/phase-12.md). Approved on 27 Dec 2026.
+
+## Phase 13 — Clothing engine II: full drape 🟡
 
 | Task | Status |
 |------|--------|
