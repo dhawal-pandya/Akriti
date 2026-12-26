@@ -209,7 +209,7 @@ describe('project format v7 (Phase 6)', () => {
   it('saves every figure (in order, whichever is being edited) and the scene look; loading restores them', () => {
     const doc = build();
     expect(doc.version).toBe(PROJECT_VERSION);
-    expect(PROJECT_VERSION).toBe(7);
+    expect(PROJECT_VERSION).toBe(8);
     expect(doc.figures.map((f) => f.name)).toEqual(['Figure 1', 'Figure 2', 'Attendant']);
     expect(doc.figures[1]!.transform).toEqual({ position: [1.1, 0, 0], rotation: [0, 45, 0], scale: 1.3 });
     expect(doc.figures[1]!.pose.joints['shin.R']).toEqual({ x: 50, y: 0, z: 0 });
@@ -242,7 +242,7 @@ describe('project format v7 (Phase 6)', () => {
     delete v6.scene.background;
     delete v6.scene.floor;
     const doc = parseProjectDocument(v6);
-    expect(doc.version).toBe(7);
+    expect(doc.version).toBe(PROJECT_VERSION);
     expect(doc.figures[0]!.name).toBe('Figure 1');
     expect(doc.scene.lighting).toEqual({ preset: 'studio', intensity: 1 });
     expect(doc.scene.background).toBeNull();

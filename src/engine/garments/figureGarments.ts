@@ -233,12 +233,8 @@ export class FigureGarments {
   }
 
   private sheetMesh(id: string, anchor: Object3D, cloth: { spec: ClothSpec; place: Float32Array }, material: MeshPhysicalMaterial): Mesh {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(cloth.spec.rest.slice(), 3));
-    geometry.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(cloth.place, 2));
-    geometry.setAttribute(PUSH_ATTRIBUTE, new Float32BufferAttribute(new Float32Array(cloth.spec.cols * cloth.spec.rows * 3), 3));
-    geometry.setIndex(gridIndex(cloth.spec.cols, cloth.spec.rows));
-    geometry.computeVertexNormals();
+    const geometry = thickSheet(cloth.spec.cols, cloth.spec.rows, cloth.place);
+    layOut(geometry, cloth.spec.cols, cloth.spec.rows, cloth.spec.rest);
     const mesh = new Mesh(geometry, material);
     mesh.name = id;
     mesh.castShadow = true;
@@ -351,11 +347,7 @@ export class FigureGarments {
     for (const b of this.built.values())
       for (const s of b.sheets) {
         if (s.id !== id || s.stamp !== stamp) continue;
-        const attr = s.mesh.geometry.getAttribute('position') as BufferAttribute;
-        (attr.array as Float32Array).set(points);
-        attr.needsUpdate = true;
-        s.mesh.geometry.computeVertexNormals();
-        s.mesh.geometry.computeBoundingSphere();
+        layOut(s.mesh.geometry, s.spec.cols, s.spec.rows, points);
       }
   }
 
@@ -536,6 +528,72 @@ export function stripSheet(spec: StripSpec, from: P3, to: P3 | null): ClothSheet
   const pinned = new Float32Array(pins.length * 3);
   pins.forEach((p, k) => pinned.set(rest.subarray(p * 3, p * 3 + 3), k * 3));
   return { spec: { cols, rows, rest, pins, radius: 0.004, bend: spec.bend }, pinned, place };
+}
+
+/** Hanging cloth's thickness (m): its two faces this far apart, joined round the edge. */
+const SHEET_THICKNESS = 0.0025;
+
+/**
+ * A hanging sheet's mesh, with thickness: the cloth grid twice (front, then
+ * back, facing the other way) and a strip joining them round the edge, so an
+ * edge seen up close or edge-on is not paper-thin. Positions by `layOut`.
+ */
+function thickSheet(cols: number, rows: number, place: Float32Array): BufferGeometry {
+  const n = cols * rows;
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(new Float32Array(n * 6), 3));
+  const both = new Float32Array(n * 4);
+  both.set(place);
+  both.set(place, n * 2);
+  g.setAttribute(GARMENT_ATTRIBUTE, new Float32BufferAttribute(both, 2));
+  g.setAttribute(PUSH_ATTRIBUTE, new Float32BufferAttribute(new Float32Array(n * 6), 3));
+  const front = gridIndex(cols, rows);
+  const index = [...front];
+  for (let t = 0; t < front.length; t += 3) index.push(front[t]! + n, front[t + 2]! + n, front[t + 1]! + n);
+  // Round the edge, one way round (so each joining quad faces out): top row, right side, bottom row, left side.
+  const loop: number[] = [];
+  for (let c = 0; c < cols; c++) loop.push(c);
+  for (let r = 1; r < rows; r++) loop.push(r * cols + cols - 1);
+  for (let c = cols - 2; c >= 0; c--) loop.push((rows - 1) * cols + c);
+  for (let r = rows - 2; r > 0; r--) loop.push(r * cols);
+  for (let k = 0; k < loop.length; k++) {
+    const a = loop[k]!, b = loop[(k + 1) % loop.length]!;
+    index.push(a, b, b + n, a, b + n, a + n);
+  }
+  g.setIndex(index);
+  return g;
+}
+
+/** Puts a thick sheet where its cloth `points` (cols × rows) are: each face half the thickness off them. */
+function layOut(g: BufferGeometry, cols: number, rows: number, points: ArrayLike<number>): void {
+  const n = cols * rows;
+  const nrm = new Float32Array(n * 3);
+  const tri = gridIndex(cols, rows);
+  for (let t = 0; t < tri.length; t += 3) {
+    const [a, b, c] = [tri[t]!, tri[t + 1]!, tri[t + 2]!];
+    const ux = points[b * 3]! - points[a * 3]!, uy = points[b * 3 + 1]! - points[a * 3 + 1]!, uz = points[b * 3 + 2]! - points[a * 3 + 2]!;
+    const vx = points[c * 3]! - points[a * 3]!, vy = points[c * 3 + 1]! - points[a * 3 + 1]!, vz = points[c * 3 + 2]! - points[a * 3 + 2]!;
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+    for (const v of [a, b, c]) {
+      nrm[v * 3] = nrm[v * 3]! + fx;
+      nrm[v * 3 + 1] = nrm[v * 3 + 1]! + fy;
+      nrm[v * 3 + 2] = nrm[v * 3 + 2]! + fz;
+    }
+  }
+  const attr = g.getAttribute('position') as BufferAttribute;
+  const out = attr.array as Float32Array;
+  const half = SHEET_THICKNESS / 2;
+  for (let v = 0; v < n; v++) {
+    const l = Math.hypot(nrm[v * 3]!, nrm[v * 3 + 1]!, nrm[v * 3 + 2]!) || 1;
+    for (let k = 0; k < 3; k++) {
+      const d = (nrm[v * 3 + k]! / l) * half;
+      out[v * 3 + k] = points[v * 3 + k]! + d;
+      out[(v + n) * 3 + k] = points[v * 3 + k]! - d;
+    }
+  }
+  attr.needsUpdate = true;
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
 }
 
 function gridIndex(cols: number, rows: number): number[] {

@@ -21,6 +21,9 @@ export interface DrapeSnapshot {
 /** Drapes shown so far (read by the tests and the performance report). */
 export const drapeStats = { coarse: 0, full: 0, failed: 0, lastFullMs: 0 };
 
+/** Opened to publish a piece (`?publish`): each full drape is settled finely. */
+const PUBLISHING = typeof location !== 'undefined' && new URLSearchParams(location.search).has('publish');
+
 const COARSE_MS = 100;
 const IDLE_MS = 250;
 
@@ -81,7 +84,7 @@ export class DrapeScheduler {
     const seq = ++this.seq;
     const t0 = performance.now();
     if (!full) this.inFlight = true;
-    void requestDrape({ ...snap.request, seq, full }).then((results) => {
+    void requestDrape({ ...snap.request, seq, full, fine: full && PUBLISHING }).then((results) => {
       if (!full) {
         this.inFlight = false;
         if (this.pending) {

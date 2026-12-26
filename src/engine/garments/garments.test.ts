@@ -13,7 +13,7 @@ import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import { fitCollisionModel, placeCapsules } from '../posing/bodyCollision';
 import { buildColliders, extractColliders, gapPosed, poseColliders, pushOutPosed, skinMatrices, type Colliders } from '../drape/bodyColliders';
 import { anchorMatrix, capsuleData } from '../drape/drapeFrames';
-import { FULL } from '../drape/softChain';
+import { FINE, FULL } from '../drape/softChain';
 import { solveCloth } from './clothSolve';
 import { buildFitted, cutLines, landmarks, type FittedBuild, type GarmentBody, type Landmarks } from './fitted';
 import { boundaryLoops, clip, subdivide, surfaceOf, weldKeys, type Surface } from './garmentSurface';
@@ -162,7 +162,7 @@ describe.each(['ubc-male', 'ubc-female'])('the pleat fan on %s', (body) => {
     colliders = buildColliders(extractColliders(lab, `${body}#dhoti`, fit.cover));
   });
 
-  const settle = (pose: string) => {
+  const settle = (pose: string, settings?: Parameters<typeof solveCloth>[2]) => {
     const preset = POSE_PRESET_MAP.get(pose)!;
     const data = presetPoseData(preset, body);
     lab.set(data.joints, 'ground');
@@ -178,7 +178,7 @@ describe.each(['ubc-male', 'ubc-female'])('the pleat fan on %s', (body) => {
     const capsules = capsuleData(placeCapsules(model, (_g, id) => (lab.binding.bones.has(id) ? lab.boneMatrix(id) : null)));
     const world = { colliders, skin: skinMatrices(lab), capsules, floor: [0, 0, 0] as [number, number, number] };
     const req = { id: 'fan', toFigure, bone, spec: cloth.spec, pinned: cloth.pinned };
-    const opts = { gravity: [0, -1, 0] as [number, number, number], wind: [0, 0, 0] as [number, number, number], ...FULL, full: true };
+    const opts = settings ?? { gravity: [0, -1, 0] as [number, number, number], wind: [0, 0, 0] as [number, number, number], ...FULL, full: true };
     return { points: solveCloth(req, world, opts), again: () => solveCloth(req, world, opts), posed: poseColliders(colliders, skinMatrices(lab), capsules) };
   };
 
@@ -191,6 +191,19 @@ describe.each(['ubc-male', 'ubc-female'])('the pleat fan on %s', (body) => {
       if (gapPosed(posed, points[i]!, points[i + 1]!, points[i + 2]!) < 0) inside++;
     }
     expect(inside / (points.length / 3)).toBeLessThan(0.02);
+    lab.set({}, [0, 0, 0]);
+  });
+
+  it('settles more finely to publish: outside the body and above the floor, the same every time', () => {
+    const fine = { gravity: [0, -1, 0] as [number, number, number], wind: [0, 0, 0] as [number, number, number], ...FINE, full: true, fine: true };
+    const { points, posed } = settle('yoga.easy-seat', fine);
+    let inside = 0;
+    for (let i = 0; i < points.length; i += 3) {
+      expect(points[i + 1]!).toBeGreaterThan(-0.001);
+      if (gapPosed(posed, points[i]!, points[i + 1]!, points[i + 2]!) < 0) inside++;
+    }
+    expect(inside / (points.length / 3)).toBeLessThan(0.02);
+    expect(Array.from(settle('yoga.easy-seat', fine).points)).toEqual(Array.from(points));
     lab.set({}, [0, 0, 0]);
   });
 

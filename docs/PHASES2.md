@@ -241,13 +241,12 @@ Three tiers:
 | *From the spike:* the fitted part built in the background worker, so changing a garment or body type never freezes the screen. Built in layers and cached; about 0.3 s a garment. | ✅ |
 | *From the spike:* the waist roll (the cloth folded over at the waistband) and the kaccha tuck at the back (the end passed between the legs and tucked in at the spine). Built: a rolled waistband with its border on top, rolled hems, and the tuck as gathered folds at the back. | ✅ |
 | *From the spike:* pleats with depth: the fan reads as layered folds from every side, not a flat slab when seen edge-on. The pleats are now thinner, uneven and offset; from the side the fan still reads thin. | 🟡 |
-| *From the spike:* no V at the crotch: the cloth spans between the legs as a wrapped cloth does | ⏸ |
-| *From the spike:* cloth with thickness: hems and edges turned over, so they are not paper-thin up close. Fitted cloth has rolled hems; the hanging pieces are still a single layer. | 🟡 |
+| *From the spike:* cloth with thickness: hems and edges turned over, so they are not paper-thin up close. Fitted cloth has rolled hems; the hanging pieces are drawn with two faces 2.5 mm apart, joined round the edge. | ✅ |
 | *From the spike:* hands and arms stay outside the cloth: the fitted cloth gives way where a hand or another part of the body presses on it (after it, at most 0.35% of a garment lies inside the body on the stress bench, from up to 13% before). Where the body touches itself (a hand on the hip, heavy thighs together) the cloth goes under that part, as cloth does. | ✅ |
 | *From the spike:* the model export keeps the borders and lines (baked into textures on the exported cloth), and the cloth's give | ✅ |
-| Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). | ⏸ |
+| Garment data: body regions, cut (hems, flare, slits), layers, material, editable colours. Part of the project format, with a version step (old projects keep opening). Project format version 8; version 7 files open with bare figures. Colours are per garment in the project file; picking them in the studio comes with clothes as a studio feature (later). | ✅ |
 | Fitted garments on every body type and sculpt (checked on both bodies, stock and heavy, on the stress bench) | ✅ |
-| Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish. Pinned edges now follow the garment's curve instead of cutting into the hip. Not yet: the finer settle at publish. | 🟡 |
+| Hanging cloth: front pleats, scarf ends, sash ends; settled after each pose change, and more finely at publish (about five times the work, when the publish script opens a piece). Pinned edges follow the garment's curve instead of cutting into the hip. | ✅ |
 | Textiles drawn in code: zari borders, buti motifs, silk and cotton. Borders and silk sheen are built; buti motifs are not. | 🟡 |
 | Stress bench: each garment × each body × hard poses (cross-legged, lunge, leap, kneel), rendered to a contact sheet, with an automatic clipping score. `node scripts/garment-bench.mjs` (needs the dev server); the give is also checked in the unit tests. | ✅ |
 | First garments: Rama's orange dhoti (kaccha-style, pleated fan in front), uttariya; Ravana's dhoti and sash; a girdle (kati-bandha). All built, each in its own study scene. | ✅ |
@@ -270,9 +269,17 @@ and read correctly beside the references.
 - The rough parts it showed are the *From the spike* tasks above.
 
 **Resumed 26 Dec 2026.** Done since: the cloth gives way under hands and
-limbs; the model export keeps borders and the give; the stress bench. Left:
-no crotch V, sheets with thickness, buti motifs, the finer settle at
-publish, the version step, docs and the phase report.
+limbs; the model export keeps borders and the give; the stress bench;
+hanging cloth with thickness; the finer settle at publish; project format
+version 8. Left: buti motifs, docs and the phase report.
+
+**Moved to Phase 13: no V at the crotch.** Two ways were tried and dropped.
+Blending the cloth's skin weights across the crotch let the body come
+through the cloth where it now lagged behind the thighs. A cloth web pinned
+down the inside of each leg sat as a taut shelf in wide stances. A dhoti
+draped as one cloth (Phase 13) spans the legs by itself. Until then, wide
+stances (Rama's archer stance in Phase 12) show the cloth wrapped round each
+leg, as on many bronzes.
 
 ## Phase 11 — Character kit ⏸
 
@@ -328,6 +335,7 @@ side with the references; reads well on a phone.
 | Task | Status |
 |------|--------|
 | Full cloth simulation for skirts and long drapes: the nivi saree (pleats and pallu), lehenga, ankle-length dhoti, uttariya in the wind | ⏸ |
+| *From Phase 10:* no V at the crotch: the dhoti draped as one cloth spans between the legs in wide stances (see Phase 10 for what was tried) | ⏸ |
 | Women's garments for the pieces: Sita, Draupadi, Kunti, Mandodari | ⏸ |
 | Animal skins worn: tiger skin (Shiva), deer skin (ascetics), elephant hide (Gajasurasamhara) | ⏸ |
 | Bark cloth (valkala) for the years of exile | ⏸ |

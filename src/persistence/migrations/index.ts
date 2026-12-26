@@ -82,6 +82,12 @@ const PROJECT_MIGRATIONS: Record<number, (doc: Record<string, unknown>) => Recor
       ? { ...doc.scene, lighting: doc.scene.lighting ?? { preset: 'studio', intensity: 1 }, background: doc.scene.background ?? null, floor: doc.scene.floor ?? 'shadow' }
       : doc.scene,
   }),
+  // v7 → v8 (Roadmap 2, Phase 10): figures gain garments (none in v7 files).
+  7: (doc) => ({
+    ...doc,
+    version: 8,
+    figures: Array.isArray(doc.figures) ? doc.figures.map((f) => (isObject(f) ? { ...f, garments: f.garments ?? [] } : f)) : doc.figures,
+  }),
 };
 
 /** v1 pose files are v2 files without additional-arm poses. */

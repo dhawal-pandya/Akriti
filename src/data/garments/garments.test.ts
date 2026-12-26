@@ -86,6 +86,17 @@ describe('garments on a figure', () => {
     expect(parseProjectDocument(parseJsonText(JSON.stringify(bad))).figures[0]!.garments).toEqual([]);
   });
 
+  it('is a version step in the project format: version 8 saves garments; a version 7 file opens, its figures bare', () => {
+    const doc = captureProject();
+    expect(doc.version).toBe(8);
+    const v7 = JSON.parse(JSON.stringify(doc)) as { version: number; figures: Record<string, unknown>[] };
+    v7.version = 7;
+    delete v7.figures[0]!.garments;
+    const opened = parseProjectDocument(v7);
+    expect(opened.version).toBe(8);
+    expect(opened.figures[0]!.garments).toEqual([]);
+  });
+
   it('scenes dress their figures; an unknown garment is refused', () => {
     const study = SCENE_TEMPLATES.find((t) => t.id === 'study.rama-dhoti')!;
     const doc = sceneDocument(study);

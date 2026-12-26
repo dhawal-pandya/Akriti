@@ -46,11 +46,13 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
   mkdirSync(out, { recursive: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(id, 'PAGEERROR', e.message));
-  await page.goto(`${base}?e2e&scene=${scene}`);
+  // `publish`: hanging cloth and hair are settled finely.
+  await page.goto(`${base}?e2e&publish&scene=${scene}`);
   await page.waitForSelector('[data-model-status="ready"]');
   await page.waitForFunction(() => !document.body.textContent?.includes('Loading figure'), null, { timeout: 60_000 });
-  // Contacts are made, then hair and flowing items settle.
+  // Contacts are made, then hair, flowing items and cloth settle (finely: a full drape has come back).
   await page.waitForTimeout(6000);
+  await page.waitForFunction(() => (window.__akritiE2E?.drapeStats().full ?? 1) > 0, null, { timeout: 60_000 });
 
   // The view, read from the running app's own store (the same module instance it loaded).
   const view = await page.evaluate(async () => {

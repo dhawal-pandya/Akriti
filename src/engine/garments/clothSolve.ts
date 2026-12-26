@@ -53,7 +53,7 @@ export interface ClothBody {
 
 /** Share of the steps spent moving from rest into the pose, and in how many stages. */
 const MOVE = 0.6;
-const STAGES = { full: 10, coarse: 4 };
+const STAGES = { fine: 24, full: 10, coarse: 4 };
 
 /** Pull per step at gravity 1, as for chains. */
 const G = 0.0006;
@@ -90,7 +90,7 @@ function links(spec: ClothSpec): Link[] {
 }
 
 /** Settles one sheet; returns its points in figure space. */
-export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: SolveOptions & { full: boolean }): Float64Array {
+export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: SolveOptions & { full: boolean; fine?: boolean }): Float64Array {
   const { spec } = req;
   const n = spec.cols * spec.rows;
   // The item frame relative to its bone, so it can ride the bone from rest into the pose.
@@ -144,7 +144,7 @@ export function solveCloth(req: ClothRequest, world: ClothBody | null, opts: Sol
   };
 
   // Stages: the body blended from rest into the pose, then the pose held while the sheet settles.
-  const stages = world ? (opts.full ? STAGES.full : STAGES.coarse) : 0;
+  const stages = world ? (opts.fine ? STAGES.fine : opts.full ? STAGES.full : STAGES.coarse) : 0;
   const moving = stages ? Math.floor(opts.steps * MOVE) : 0;
   const stageOf = (step: number) => (step < moving ? Math.floor((step / moving) * stages) + 1 : stages + 1);
   let stage = -1;

@@ -1,5 +1,5 @@
 import { poseColliders, type Colliders } from './bodyColliders';
-import { COARSE, FULL, solveChain, toItemFrame, type SolveOptions } from './softChain';
+import { COARSE, FINE, FULL, solveChain, toItemFrame, type SolveOptions } from './softChain';
 import type { SoftPlan } from './softParts';
 import { growStrands } from './strands';
 import { solveCloth, type ClothRequest } from '../garments/clothSolve';
@@ -29,6 +29,8 @@ export interface DrapeRequest {
   gravity: [number, number, number];
   wind: [number, number, number];
   full: boolean;
+  /** Settled more finely (publishing a piece): with `full`. */
+  fine?: boolean;
   items: DrapeItemRequest[];
   /** Hanging cloth of the figure's garments (Phase 10). */
   cloths?: ClothRequest[];
@@ -52,14 +54,14 @@ export interface DrapeItemResult {
 
 export function solveDrape(req: DrapeRequest, colliders: Colliders | null, shapes: ReadonlyMap<string, FittedShape> = new Map()): DrapeItemResult[] {
   const body = colliders ? poseColliders(colliders, req.skin, req.capsules) : null;
-  const opts: SolveOptions = { gravity: req.gravity, wind: req.wind, ...(req.full ? FULL : COARSE) };
+  const opts: SolveOptions = { gravity: req.gravity, wind: req.wind, ...(req.fine && req.full ? FINE : req.full ? FULL : COARSE) };
   const items = req.items.map(({ id, toFigure, plan }): DrapeItemResult => {
     const settled = plan.chains.map((c) => solveChain(c, toFigure, req.frames, body, opts));
     const strands = plan.strands ? toItemFrame(growStrands(plan.strands, settled, toFigure, req.full ? body : null), toFigure) : null;
     return { id, chains: settled.map((p) => toItemFrame(p, toFigure)), strands };
   });
   const world = colliders ? { colliders, skin: req.skin, capsules: req.capsules, floor: req.floor ?? null } : null;
-  const cloths = (req.cloths ?? []).map((c): DrapeItemResult => ({ id: c.id, chains: [], strands: null, cloth: toItemFrame(solveCloth(c, world, { ...opts, full: req.full }), c.toFigure) }));
+  const cloths = (req.cloths ?? []).map((c): DrapeItemResult => ({ id: c.id, chains: [], strands: null, cloth: toItemFrame(solveCloth(c, world, { ...opts, full: req.full, fine: req.fine && req.full }), c.toFigure) }));
   // The give is measured from the bare skin: by the cloth's cover, every garment would lie inside itself.
   const skinOnly = body && (req.fitted?.length ?? 0) > 0 ? { ...body, clear: null } : null;
   const fitted = (req.fitted ?? []).flatMap((f): DrapeItemResult[] => {

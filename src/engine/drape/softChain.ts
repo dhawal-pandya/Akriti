@@ -75,6 +75,8 @@ export interface SolveOptions {
 
 export const FULL: Pick<SolveOptions, 'steps' | 'iterations'> = { steps: 220, iterations: 8 };
 export const COARSE: Pick<SolveOptions, 'steps' | 'iterations'> = { steps: 60, iterations: 4 };
+/** For publishing (Roadmap 2, Phase 10): settled more finely, about five times the work of FULL. */
+export const FINE: Pick<SolveOptions, 'steps' | 'iterations'> = { steps: 600, iterations: 16 };
 
 /** Pull per step at gravity 1 (the fitters' value: settles a chain in a few hundred steps). */
 const G = 0.0006;

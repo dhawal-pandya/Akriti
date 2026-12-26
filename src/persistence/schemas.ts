@@ -13,7 +13,7 @@ import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
-export const PROJECT_VERSION = 7;
+export const PROJECT_VERSION = 8;
 /** Figures in one project file (Phase 6: three on a laptop; files are checked against this). */
 export const MAX_FIGURES_IN_FILE = 3;
 export const POSE_VERSION = 3;
