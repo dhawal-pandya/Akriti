@@ -109,6 +109,55 @@ export const GRIP_SHAPES: Partial<Record<string, HandShape>> = {
 
 export const gripShapeFor = (bodyModelId?: string): HandShape => (bodyModelId && GRIP_SHAPES[bodyModelId]) || GRIP_SHAPE;
 
+/**
+ * The bow hand (Phase 11): the grip, with the thumb wrapped low round the bow
+ * over the middle finger, so the top of the index finger is free for the
+ * arrow to rest on. Solved per body within the thumb's limits: the thumb
+ * touches the bow's grip, its tip over the middle finger, and nothing of it
+ * rises above the index finger beside the bow, where the arrow lies.
+ */
+export const BOW_GRIP_SHAPES: Record<string, HandShape> = {
+  'ubc-male': { ...GRIP_SHAPE, thumb1: r({ x: -22, y: -60, z: -2 }), thumb2: r({ z: 41 }), thumb3: r({ z: -11 }) },
+  'ubc-female': { ...GRIP_SHAPES['ubc-female']!, thumb1: r({ x: 45, y: -28, z: 12 }), thumb2: r({ z: -30 }), thumb3: r({ z: -30 }) },
+};
+export const bowGripFor = (bodyModelId?: string): HandShape => (bodyModelId && BOW_GRIP_SHAPES[bodyModelId]) || BOW_GRIP_SHAPES['ubc-male']!;
+
+/** Where the arrow lies on the bow hand, in the bow's frame (from the grip point): beside the bow, on the index finger. */
+export const ARROW_REST: [number, number] = [0.022, 0.05];
+
+/**
+ * The drawing hand (Phase 11): the string hooked in the first joints of the
+ * index, middle and ring fingers, the little finger curled, the thumb tucked
+ * across the palm, clear of the cheek and neck the hand comes back to.
+ */
+export const DRAW_SHAPE: HandShape = {
+  index1: r({ z: 15 }),
+  index2: r({ z: 80 }),
+  index3: r({ z: 40 }),
+  middle1: r({ z: 18 }),
+  middle2: r({ z: 85 }),
+  middle3: r({ z: 40 }),
+  ring1: r({ z: 22 }),
+  ring2: r({ z: 85 }),
+  ring3: r({ z: 40 }),
+  pinky1: r({ z: 55 }),
+  pinky2: r({ z: 80 }),
+  pinky3: r({ z: 45 }),
+  thumb1: r({ x: -35, y: -45, z: 30 }),
+  thumb2: r({ z: 35 }),
+  thumb3: r({ z: 25 }),
+};
+/**
+ * Where the string lies in the drawing hand: the crease of the hooked
+ * fingers, 2 mm from the middle and end phalanges (left hand frame, metres;
+ * mirrored for the right). Measured in the pose lab.
+ */
+export const DRAW_POINTS: Record<string, [number, number, number]> = {
+  'ubc-male': [0.1313, -0.0418, 0.0155],
+  'ubc-female': [0.1091, -0.0389, 0.0098],
+};
+export const drawHand = (side: Side): Pose => shapeOnSide(DRAW_SHAPE, side);
+
 /** Open hand, palm slightly hollowed and fingers gently raised: cradles a bowl or pot on the palm. */
 export const CUP_SHAPE: HandShape = (() => {
   const out: HandShape = {};
@@ -127,6 +176,12 @@ export const relaxedHand = (side: Side): Pose => shapeOnSide(RELAXED_SHAPE, side
 export const fist = (side: Side): Pose => shapeOnSide(FIST_SHAPE, side);
 export const flatHand = (side: Side): Pose => shapeOnSide(FLAT_SHAPE, side);
 export const holdingHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(gripShapeFor(bodyModelId), side);
+export const bowHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(bowGripFor(bodyModelId), side);
+
+/** How a hand takes an item (see `HoldStyle` in the asset catalogue). */
+export type HandHold = 'grip' | 'bow' | 'open' | 'point' | 'none';
+/** Holds whose fingers close round the item (placed at the grip point). */
+export const closesRound = (hold: HandHold | undefined): boolean => (hold ?? 'grip') === 'grip' || hold === 'bow';
 
 /** The index finger raised from a closed hand (as Suchi), for an item that sits on the fingertip. */
 export const POINTING_SHAPE: HandShape = (() => {

@@ -3,6 +3,7 @@ import type { AttachmentTransform } from '../../types/figure';
 import type { Vec3 } from '../../types/pose';
 import { baseBodyId, measuredFits } from './measuredFits';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
+import { ARROW_REST, closesRound, type HandHold } from '../presets/handShapes';
 
 /**
  * The attachable asset catalogue (Claude.md §7.2). Data only: adding an asset
@@ -36,11 +37,12 @@ export const MOUNT_JOINT: Record<MountPoint, string> = {
 
 /**
  * How a hand takes an item attached to it: fingers closed round it (`grip`),
- * a relaxed open palm it rests on (`open`), the index finger raised for it to
+ * closed round a bow with the thumb low, leaving the index finger free for
+ * the arrow (`bow`), a relaxed open palm it rests on (`open`), the index finger raised for it to
  * sit on (`point`: a spinning chakra), or fingers left as they are.
  * Applied only when the hand's fingers are not already posed.
  */
-export type HoldStyle = 'grip' | 'open' | 'point' | 'none';
+export type HoldStyle = HandHold;
 
 export interface AssetDef {
   id: string;
@@ -506,9 +508,10 @@ export const ASSETS: AssetDef[] = [
     mounts: ['hand'],
     defaults: { hand: GRIP_TURNED },
     licence: ORIGINAL,
-    description: 'The bow at full draw, an arrow nocked: for archers. The other hand meets the string at the nock.',
+    description: 'The bow at full draw, an arrow nocked and resting on the index finger: for archers. The other hand meets the string at the nock.',
     tags: ['dhanus', 'archery', 'draw', 'arjuna', 'rama', 'kodanda'],
-    points: { nock: { at: [0.012, 0, -0.62] }, tip: { at: [0.012, 0, 0.18] } },
+    hold: 'bow',
+    points: { nock: { at: [ARROW_REST[0], ARROW_REST[1], -0.62] }, tip: { at: [ARROW_REST[0], ARROW_REST[1], 0.18] } },
   },
   {
     id: 'arrow',
@@ -846,6 +849,17 @@ ASSETS.push(
     tags: ['hara', 'necklace', 'pearls', 'mala', 'chain', 'gold'],
   },
   {
+    id: 'yajnopavita',
+    name: 'Yajnopavita (sacred thread)',
+    category: 'jewellery',
+    source: 'procedural:yajnopavita',
+    mounts: ['chest'],
+    defaults: { chest: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'The sacred thread of three cotton strands, worn over the left shoulder and under the right arm, knotted on the chest — Rama wears it, and so does Ravana, a Brahmin’s son.',
+    tags: ['janeu', 'upavita', 'poonal', 'sacred thread', 'brahmin', 'rama', 'ravana'],
+  },
+  {
     ...JEWEL,
     id: 'kirita-mukuta',
     name: 'Kirita-mukuta (tall crown)',
@@ -855,6 +869,106 @@ ASSETS.push(
     defaults: { head: t([0, 0, 0]) },
     description: 'The tall cylindrical crown of Vishnu, Rama and of kings — tiers of bands, a jewelled front plate, fans behind the ears, pearl strings and a lotus finial.',
     tags: ['crown', 'kiritam', 'mukut', 'vishnu', 'rama', 'ravana', 'king', 'gold'],
+  },
+);
+
+/** Ravana's arms and Rama's kit (Roadmap 2, Phase 11). */
+ASSETS.push(
+  {
+    id: 'kodanda',
+    name: 'Kodanda (Rama’s bow)',
+    category: 'weapon',
+    source: 'procedural:kodanda',
+    mounts: ['hand'],
+    defaults: { hand: GRIP_TURNED },
+    licence: ORIGINAL,
+    description: 'Rama’s great bow of bamboo bound with gold, about as tall as he is to the shoulder.',
+    tags: ['dhanus', 'bow', 'rama', 'kodandarama', 'archery', 'bamboo'],
+    points: { string: { at: [0, 0, -0.115] }, grip: { at: [0, 0, 0] } },
+  },
+  {
+    id: 'kodanda-drawn',
+    name: 'Kodanda, drawn to the ear',
+    category: 'weapon',
+    source: 'procedural:kodandaDrawn',
+    mounts: ['hand'],
+    defaults: { hand: GRIP_TURNED },
+    licence: ORIGINAL,
+    description: 'The Kodanda at full draw, an arrow on the string drawn back to the ear (akarna) — the other hand meets the string at the nock.',
+    tags: ['dhanus', 'bow', 'rama', 'draw', 'akarna', 'archery'],
+    hold: 'bow',
+    points: { nock: { at: [ARROW_REST[0], ARROW_REST[1], -0.7] }, tip: { at: [ARROW_REST[0], ARROW_REST[1], 0.265] } },
+  },
+  {
+    id: 'tunira',
+    name: 'Tunira (quiver)',
+    category: 'weapon',
+    source: 'procedural:tunira',
+    mounts: ['chest'],
+    defaults: { chest: t([0, 0, 0]) },
+    licence: ORIGINAL,
+    description: 'A quiver of arrows worn on the back, its mouth behind the right shoulder, slung from a strap across the chest — fitted to the wearer.',
+    tags: ['quiver', 'tuna', 'nishanga', 'arrows', 'rama', 'arjuna', 'archer'],
+  },
+  {
+    id: 'chandrahas',
+    name: 'Chandrahas (Ravana’s sword)',
+    category: 'weapon',
+    source: 'procedural:chandrahas',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'The sword Shiva gave Ravana — “the moon’s laughter” — its broad blade curved like the crescent moon.',
+    tags: ['sword', 'ravana', 'crescent', 'scimitar', 'shiva', 'khadga'],
+    points: { tip: { at: [-0.415, 0.646, 0] }, strike: { at: [-0.09, 0.43, 0], radius: 0.01 } },
+  },
+  {
+    id: 'mudgara',
+    name: 'Mudgara (club)',
+    category: 'weapon',
+    source: 'procedural:mudgara',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'A heavy club swelling to a bulbous head bound with iron and studded — a rakshasa’s weapon, and the wrestler’s training club.',
+    tags: ['club', 'mugdar', 'gada', 'rakshasa', 'ravana', 'iron'],
+    points: { head: { at: [0, 0.72, 0], radius: 0.075 }, strike: { at: [0, 0.72, 0], radius: 0.075 } },
+  },
+  {
+    id: 'parigha',
+    name: 'Parigha (iron bar)',
+    category: 'weapon',
+    source: 'procedural:parigha',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'An iron bar banded with gold and set with spikes — wielded by rakshasas in the battle for Lanka.',
+    tags: ['iron club', 'bar', 'spiked', 'rakshasa', 'ravana', 'lanka'],
+    points: { tip: { at: [0, 0.95, 0] }, strike: { at: [0, 0.8, 0], radius: 0.035 } },
+  },
+  {
+    id: 'tomara',
+    name: 'Tomara (lance)',
+    category: 'weapon',
+    source: 'procedural:tomara',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'A light lance with a slender iron head and a red tassel — thrown or thrust.',
+    tags: ['lance', 'javelin', 'spear', 'ravana', 'lanka'],
+    points: { tip: { at: [0, 1.2, 0] }, strike: { at: [0, 1.2, 0] } },
+  },
+  {
+    id: 'shakti-bells',
+    name: 'Shakti hung with bells',
+    category: 'weapon',
+    source: 'procedural:shaktiBells',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'A golden javelin with a flame-shaped blade, hung with eight bells — the shakti Ravana hurls at Lakshmana in the Ramayana.',
+    tags: ['shakti', 'javelin', 'spear', 'bells', 'ravana', 'lakshmana', 'maya'],
+    points: { tip: { at: [0, 1.32, 0] }, strike: { at: [0, 1.32, 0] } },
   },
 );
 
@@ -895,7 +1009,7 @@ export function defaultTransform(asset: AssetDef, jointId: CanonicalJointId, bod
   const base = structuredClone((mount && asset.defaults[mount]) ?? t([0, 0, 0]));
   if (mount === 'hand') {
     const points = handPoints(bodyModelId);
-    const ref = points[asset.handPoint ?? ((asset.hold ?? 'grip') === 'grip' ? 'grip' : 'palm')];
+    const ref = points[asset.handPoint ?? (closesRound(asset.hold) ? 'grip' : 'palm')];
     base.position = base.position.map((v, i) => Math.round((v + ref[i]!) * 1e4) / 1e4) as Vec3;
   }
   if (!jointId.endsWith('.R')) return base;

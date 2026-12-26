@@ -5,7 +5,7 @@ import { BODY_TYPE_MAP, bodyTypeValues, genderOf, type BodyType } from '../../da
 import { normaliseShape } from '../../data/bodies/shapeParams';
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { normaliseColours } from '../../data/defaults/bodyColours';
-import { flatHand, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
+import { bowHand, flatHand, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import type { SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
 import type { CanonicalJointId } from '../../engine/rigging/canonicalRig';
@@ -33,6 +33,7 @@ const other = (s: Side): Side => (s === 'L' ? 'R' : 'L');
 function handFor(assetId: string, side: Side, body: string): Pose {
   const hold = ASSET_MAP.get(assetId)?.hold ?? 'grip';
   if (hold === 'grip') return holdingHand(side, body);
+  if (hold === 'bow') return bowHand(side, body);
   if (hold === 'open') return flatHand(side);
   if (hold === 'point') return pointingHand(side);
   return relaxedHand(side);

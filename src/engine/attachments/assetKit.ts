@@ -15,6 +15,12 @@ export const ASSET_MATERIALS = {
   gold: Object.assign(mat('#dcae55', 0.3, 1, DoubleSide), { name: 'gold' }),
   steel: Object.assign(mat('#c2c7cc', 0.26, 1), { name: 'steel' }),
   wood: mat('#6b4a2b', 0.7),
+  /** Seasoned bamboo (bows, arrow shafts). */
+  bamboo: mat('#8a6a3c', 0.6),
+  /** Dark forged iron (clubs, bars). */
+  iron: Object.assign(mat('#4a4a4e', 0.45, 0.9), { name: 'iron' }),
+  /** Unbleached cotton thread (the sacred thread). */
+  thread: mat('#efe4c8', 0.9),
   ivory: mat('#ece4cf', 0.5),
   bone: mat('#ddd2b8', 0.6, 0, DoubleSide),
   skin: mat('#b98a62', 0.6),

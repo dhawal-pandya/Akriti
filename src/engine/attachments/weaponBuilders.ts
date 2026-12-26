@@ -12,6 +12,7 @@ import {
   type Group as GroupT,
 } from 'three';
 import { ASSET_MATERIALS as M, DEG, group, part, tube } from './assetKit';
+import { ARROW_REST } from '../../data/presets/handShapes';
 
 /**
  * Weapons and held objects (Phase 5). Frame convention for everything held in
@@ -69,10 +70,12 @@ export const WEAPON_BUILDERS: Record<string, () => GroupT> = {
       limb.push([0, y, z]);
     }
     const tip = limb.at(-1)!;
-    const nock: [number, number, number] = [0.012, 0, -0.62];
+    // The arrow lies beside the bow on the index finger of the bow hand (ARROW_REST), not through the fist.
+    const [ax, ay] = ARROW_REST;
+    const nock: [number, number, number] = [ax, ay, -0.62];
     const strand = (y: number) => tube([[0, y, tip[2] - 0.004], nock], 0.0016, M.ivory, false, 2, 5);
-    const arrowShaft = part(new CylinderGeometry(0.005, 0.005, 0.74, 8), M.wood, [0.012, 0, -0.25], [90 * DEG, 0, 0]);
-    const head = part(new ConeGeometry(0.014, 0.06, 4), M.steel, [0.012, 0, 0.15], [90 * DEG, 0, 0], [1, 1, 0.35]);
+    const arrowShaft = part(new CylinderGeometry(0.005, 0.005, 0.74, 8), M.wood, [ax, ay, -0.25], [90 * DEG, 0, 0]);
+    const head = part(new ConeGeometry(0.014, 0.06, 4), M.steel, [ax, ay, 0.15], [90 * DEG, 0, 0], [1, 1, 0.35]);
     const g = group(
       tube(limb, 0.011, M.wood, false, 64),
       part(new CylinderGeometry(0.016, 0.016, 0.11, 12), M.leather, [0, 0, 0.02]),
@@ -84,7 +87,7 @@ export const WEAPON_BUILDERS: Record<string, () => GroupT> = {
       head,
     );
     for (let i = 0; i < 3; i++) {
-      const f = part(new BoxGeometry(0.022, 0.0015, 0.08), M.cloth, [0.012, 0, -0.56], [0, 0, (i * 120) * DEG]);
+      const f = part(new BoxGeometry(0.022, 0.0015, 0.08), M.cloth, [ax, ay, -0.56], [0, 0, (i * 120) * DEG]);
       f.geometry.translate(0, 0.011, 0);
       g.add(f);
     }
@@ -419,3 +422,181 @@ export const WEAPON_BUILDERS: Record<string, () => GroupT> = {
     return g;
   },
 };
+
+/**
+ * A long bow gripped at its middle, the string behind (−Z): `half` its half
+ * height, `bend` how far the tips come back. Drawn, the string meets a nock
+ * `draw` metres behind the grip with an arrow on it. Gold bands bind the
+ * bamboo.
+ */
+function longBow(half: number, bend: number, draw: number | null) {
+  const limb: [number, number, number][] = [];
+  for (let i = 0; i <= 16; i++) {
+    const y = -half + (i / 16) * 2 * half;
+    const u = Math.abs(y) / half;
+    limb.push([0, y, 0.015 - bend * u * u + 0.035 * Math.max(0, u - 0.88) / 0.12]);
+  }
+  const tip = limb.at(-1)!;
+  const g = group(tube(limb, 0.012, M.bamboo, false, 80, 8), part(new CylinderGeometry(0.017, 0.017, 0.13, 12), M.leather, [0, 0, 0.015]));
+  // Gold bands along each limb, and finials at the tips.
+  for (const i of [1, 4, 6, 10, 12, 15]) g.add(part(new CylinderGeometry(0.0145, 0.0145, 0.018, 12), M.gold, limb[i]!));
+  for (const sgn of [1, -1]) g.add(part(new ConeGeometry(0.012, 0.045, 10), M.gold, [0, sgn * (tip[1] + 0.012), tip[2]], sgn < 0 ? [Math.PI, 0, 0] : [0, 0, 0]));
+  if (draw === null) {
+    g.add(tube([[0, -tip[1], tip[2] - 0.004], [0, 0, tip[2] - 0.004], [0, tip[1], tip[2] - 0.004]], 0.0016, M.ivory, false, 4, 5));
+    return g;
+  }
+  const [ax, ay] = ARROW_REST;
+  const nock: [number, number, number] = [ax, ay, -draw];
+  for (const y of [tip[1], -tip[1]]) g.add(tube([[0, y, tip[2] - 0.004], nock], 0.0016, M.ivory, false, 2, 5));
+  const length = draw + 0.2;
+  g.add(part(new CylinderGeometry(0.005, 0.005, length, 8), M.bamboo, [ax, ay, -draw + length / 2], [90 * DEG, 0, 0]));
+  g.add(part(new ConeGeometry(0.014, 0.07, 4), M.steel, [ax, ay, 0.23], [90 * DEG, 0, 0], [1, 1, 0.35]));
+  for (let i = 0; i < 3; i++) {
+    const f = part(new BoxGeometry(0.024, 0.0015, 0.09), M.cloth, [ax, ay, -draw + 0.07], [0, 0, i * 120 * DEG]);
+    f.geometry.translate(0, 0.012, 0);
+    g.add(f);
+  }
+  return g;
+}
+
+/** A blade swept along a circular arc: `radius` of the curve, `sweep` degrees, `width(t)` across it (0 hilt … 1 tip). */
+function curvedBlade(radius: number, sweep: number, width: (t: number) => number, from = 0.075) {
+  const front: [number, number][] = [];
+  const back: [number, number][] = [];
+  const N = 24;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const a = (t * sweep * Math.PI) / 180;
+    // The centre line leaves the hilt straight up and curves towards −X.
+    const cx = -radius + radius * Math.cos(a);
+    const cy = from + radius * Math.sin(a);
+    const w = width(t);
+    front.push([cx + Math.cos(a) * w * 0.65, cy + Math.sin(a) * w * 0.65]);
+    back.push([cx - Math.cos(a) * w * 0.35, cy - Math.sin(a) * w * 0.35]);
+  }
+  return blade([...front, ...back.reverse()], 0.005);
+}
+
+Object.assign(WEAPON_BUILDERS, {
+  /** Kodanda: Rama's great bow, taller than a man's shoulder, bamboo bound with gold. */
+  kodanda: () => longBow(0.78, 0.13, null),
+  /** Kodanda drawn to the ear: the string 0.7 m behind the grip, an arrow on it. */
+  kodandaDrawn: () => longBow(0.74, 0.26, 0.7),
+
+  /**
+   * Chandrahas: the sword Shiva gave Ravana, its name "the moon's laughter" —
+   * a broad blade curved like the crescent, widest past its middle, on a gold
+   * hilt with a ruby in the pommel.
+   */
+  chandrahas: () =>
+    group(
+      shaft(-0.055, 0.055, 0.015, M.dark),
+      part(new CylinderGeometry(0.036, 0.036, 0.008, 20), M.gold, [0, -0.064, 0]),
+      part(new SphereGeometry(0.011, 10, 8), M.ruby, [0, -0.072, 0]),
+      part(new BoxGeometry(0.13, 0.016, 0.03), M.gold, [0, 0.064, 0]),
+      part(new SphereGeometry(0.012, 10, 8), M.gold, [0.065, 0.064, 0]),
+      part(new SphereGeometry(0.012, 10, 8), M.gold, [-0.065, 0.064, 0]),
+      curvedBlade(0.6, 72, (t) => Math.max(0.002, 0.034 + 0.085 * Math.sin(Math.PI * Math.min(1, t * 1.1)) - (t > 0.85 ? ((t - 0.85) / 0.15) * 0.034 : 0))),
+    ),
+
+  /** Mudgara: a heavy club, its handle swelling to a bulbous head bound with iron and studded. */
+  mudgara: () => {
+    const profile = [
+      [0, -0.12],
+      [0.02, -0.12],
+      [0.022, -0.1],
+      [0.017, -0.08],
+      [0.018, 0.12],
+      [0.03, 0.35],
+      [0.05, 0.55],
+      [0.07, 0.68],
+      [0.075, 0.76],
+      [0.06, 0.84],
+      [0.03, 0.88],
+      [0, 0.89],
+    ].map(([x, y]) => new Vector2(x, y));
+    const g = group(part(new LatheGeometry(profile, 20), M.wood), part(new CylinderGeometry(0.02, 0.02, 0.15, 12), M.leather, [0, 0, 0]));
+    for (const [y, r] of [
+      [0.45, 0.041],
+      [0.62, 0.063],
+      [0.8, 0.07],
+    ] as [number, number][])
+      g.add(part(new TorusGeometry(r, 0.006, 6, 24), M.steel, [0, y, 0], [90 * DEG, 0, 0]));
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      for (const [y, r] of [
+        [0.7, 0.073],
+        [0.56, 0.049],
+      ] as [number, number][])
+        g.add(part(new ConeGeometry(0.009, 0.03, 6), M.steel, [Math.cos(a) * r, y, Math.sin(a) * r], [0, -a, -90 * DEG]));
+    }
+    return g;
+  },
+
+  /** Parigha: an iron bar banded with gold and set with spikes along its upper half. */
+  parigha: () => {
+    const g = group(part(new CylinderGeometry(0.026, 0.02, 1.15, 12), M.iron, [0, 0.38, 0]), part(new CylinderGeometry(0.022, 0.022, 0.14, 12), M.leather, [0, 0, 0]));
+    for (const y of [-0.12, 0.1, 0.4, 0.7, 0.95]) g.add(part(new CylinderGeometry(0.03, 0.03, 0.02, 12), M.gold, [0, y, 0]));
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4;
+      const y = 0.45 + (i / 18) * 0.48;
+      g.add(part(new ConeGeometry(0.008, 0.035, 6), M.iron, [Math.cos(a) * 0.035, y, Math.sin(a) * 0.035], [0, -a, -90 * DEG]));
+    }
+    return g;
+  },
+
+  /** Tomara: a light lance, a long shaft with a slender iron head and a red tassel below it. */
+  tomara: () =>
+    group(
+      shaft(-0.7, 0.95, 0.01),
+      part(new ConeGeometry(0.012, 0.04, 8), M.steel, [0, -0.72, 0], [Math.PI, 0, 0]),
+      part(new CylinderGeometry(0.013, 0.013, 0.03, 10), M.gold, [0, 0.95, 0]),
+      blade(
+        [
+          [-0.007, 0.96],
+          [0.007, 0.96],
+          [0.018, 1.06],
+          [0, 1.2],
+          [-0.018, 1.06],
+        ],
+        0.006,
+      ),
+      part(new ConeGeometry(0.03, 0.09, 10, 1, true), M.cloth, [0, 0.9, 0], [0, 0, 0]),
+    ),
+
+  /**
+   * Shakti with bells: the javelin Ravana hurled at Lakshmana, hung with eight
+   * bells, its broad blade like a flame.
+   */
+  shaktiBells: () => {
+    const g = group(
+      shaft(-0.55, 0.9, 0.012, M.gold),
+      part(new ConeGeometry(0.014, 0.05, 10), M.gold, [0, -0.57, 0], [Math.PI, 0, 0]),
+      part(new SphereGeometry(0.024, 14, 10), M.gold, [0, 0.9, 0], [0, 0, 0], [1, 0.7, 1]),
+      blade(
+        [
+          [-0.01, 0.91],
+          [0.01, 0.91],
+          [0.05, 0.98],
+          [0.04, 1.06],
+          [0.055, 1.12],
+          [0.02, 1.2],
+          [0, 1.32],
+          [-0.02, 1.2],
+          [-0.055, 1.12],
+          [-0.04, 1.06],
+          [-0.05, 0.98],
+        ],
+        0.007,
+      ),
+    );
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const x = Math.cos(a) * 0.03;
+      const z = Math.sin(a) * 0.03;
+      g.add(tube([[x * 0.6, 0.89, z * 0.6], [x, 0.86, z]], 0.0012, M.gold, false, 2, 4));
+      g.add(part(new SphereGeometry(0.009, 10, 8), M.gold, [x, 0.85, z], [0, 0, 0], [1, 1.15, 1]));
+    }
+    return g;
+  },
+});

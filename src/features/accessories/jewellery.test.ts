@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Mesh, type Material } from 'three';
+import { Mesh, Vector3, type Material } from 'three';
 import { ASSET_MAP, ASSETS, mountOfJoint } from '../../data/assets/catalogue';
 import { SCENE_TEMPLATES } from '../../data/scenes/sceneTemplates';
 import { ASSET_MATERIALS, instantiateAsset, setItemMetal as paintMetal } from '../../engine/attachments/proceduralAssets';
@@ -121,5 +121,31 @@ describe('jewellery (Phase 11)', () => {
     // The extra arm wears the natural left arm's armlet.
     expect(snake.attachments.filter((a) => a.assetId === 'keyura' && a.target.limbId)).toHaveLength(1);
     expect(() => one({ ...study.figures[0]!, worn: ['keyura@shin.L'] })).toThrow(/not worn on/);
+  });
+
+  it('Ravana’s weapons and Rama’s kit: in the catalogue, built on both bodies', () => {
+    for (const id of ['chandrahas', 'mudgara', 'parigha', 'tomara', 'shakti-bells', 'pasha', 'ankusha', 'kodanda', 'kodanda-drawn', 'tunira', 'arrow', 'yajnopavita'])
+      for (const body of ['ubc-male', 'ubc-female']) expect(instantiateAsset(ASSET_MAP.get(id)?.source, body).missing, `${id} on ${body}`).toBe(false);
+  });
+
+  it('the quiver hangs behind the right shoulder; the sacred thread crosses the left', () => {
+    const top = (id: string) => {
+      const o = instantiateAsset(ASSET_MAP.get(id)!.source, 'ubc-male').object;
+      o.updateMatrixWorld(true);
+      let best = new Vector3(0, -Infinity, 0);
+      o.traverse((m) => {
+        if (!(m instanceof Mesh)) return;
+        const p = m.geometry.getAttribute('position');
+        for (let i = 0; i < p.count; i++) {
+          const v = new Vector3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          if (v.y > best.y) best = v;
+        }
+      });
+      return best;
+    };
+    const quiver = top('tunira');
+    expect(quiver.x, 'over the right shoulder').toBeLessThan(-0.05);
+    expect(quiver.z, 'behind').toBeLessThan(-0.03);
+    expect(top('yajnopavita').x, 'over the left shoulder').toBeGreaterThan(0.05);
   });
 });

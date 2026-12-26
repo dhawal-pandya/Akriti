@@ -1,6 +1,7 @@
 import type { Contact } from '../../types/contact';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { JointRotation, Pose, Vec3 } from '../../types/pose';
+import { ARROW_REST } from './handShapes';
 
 /**
  * Action poses (Phase 6.5): fights, leaps, archery, falls. Each is written as
@@ -47,6 +48,8 @@ export interface SecondHand {
   side: Side;
   /** The holding hand and the point of its item, in the item's frame (metres). */
   on: { side: Side; at: Vec3 };
+  /** `draw`: the string hooked in the fingers (the drawing hand), not a fist round a shaft. */
+  hold?: 'draw';
   elbow?: Vec3;
 }
 
@@ -176,7 +179,7 @@ export const ACTION_SPECS: ActionSpec[] = [
     },
     arms: [{ side: 'L', toward: [-0.12, 0.19, 1], reach: 0.84, item: [0, 1, 0.08], itemFace: [0, 0, 1] }],
     anchors: [NOCK_AT_CHEEK],
-    second: [{ side: 'R', on: { side: 'L', at: [0.012, 0, -0.62] }, elbow: [-0.25, 0.15, -1] }],
+    second: [{ side: 'R', on: { side: 'L', at: [ARROW_REST[0], ARROW_REST[1], -0.62] }, hold: 'draw', elbow: [-0.25, 0.15, -1] }],
     contacts: flat('L', 'R'),
   },
   {
@@ -453,7 +456,7 @@ export const ACTION_SPECS: ActionSpec[] = [
     },
     arms: [{ side: 'L', toward: [0, 0.04, 1], reach: 0.97, item: [0, 1, 0.08], itemFace: [0, 0, 1] }],
     anchors: [NOCK_AT_CHEEK],
-    second: [{ side: 'R', on: { side: 'L', at: [0.012, 0, -0.62] }, elbow: [-0.25, 0.15, -1] }],
+    second: [{ side: 'R', on: { side: 'L', at: [ARROW_REST[0], ARROW_REST[1], -0.62] }, hold: 'draw', elbow: [-0.25, 0.15, -1] }],
     contacts: [...flat('L'), { kind: 'knee-down', side: 'R' }],
   },
   {

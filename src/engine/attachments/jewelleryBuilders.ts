@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
@@ -259,7 +260,63 @@ function haarLayered(body: string | undefined): Group {
   return g;
 }
 
+/**
+ * Yajnopavita: the sacred thread of three cotton strands, over the left
+ * shoulder and under the right arm to the right hip, knotted on the chest.
+ */
+function yajnopavita(body: string | undefined): Group {
+  const fit = ringFit(body, 'sash');
+  const g = group();
+  for (const along of [-0.0028, 0, 0.0028]) g.add(wire(fit, 0.0011, 0.0016, along, M.thread, 144));
+  // The knot (brahma-granthi) on the chest, below the left collarbone.
+  g.add(part(new SphereGeometry(0.0042, 10, 8), M.thread, ringPoint(fit, 32, 0.004, 0), [0, 0, 0], [1.3, 1, 1]));
+  return g;
+}
+
+/**
+ * Tunira: a quiver on the back, from behind the right shoulder to the left
+ * hip, full of arrows whose fletchings stand over the shoulder; its strap
+ * runs from the right shoulder across the chest to the left hip.
+ */
+function tunira(body: string | undefined): Group {
+  const fit = ringFit(body, 'sash');
+  // Built on the left-shoulder ring, then mirrored: the right shoulder's.
+  const g = group(part(flatBand(fit, 0.026, 0.0028, 0.0035), M.leather), wire(fit, 0.0012, 0.004, -0.0125, M.gold), wire(fit, 0.0012, 0.004, 0.0125, M.gold));
+  const back = ringPoint(fit, 180, 0.058, 0);
+  const n = ringNormal(fit, 180);
+  // Up the quiver: towards the shoulder the ring rises to (its 90° side).
+  const side = new Vector3(...fit.axis).cross(new Vector3(...fit.ref));
+  const up: P3 = [side.x, side.y, side.z];
+  const L = 0.6;
+  const quiver = group(
+    part(new CylinderGeometry(0.046, 0.038, L, 20, 1, true), M.leather, [0, 0, 0]),
+    part(new CylinderGeometry(0.039, 0.039, 0.01, 20), M.leather, [0, -L / 2, 0]),
+  );
+  for (const y of [-L / 2 + 0.02, -0.12, 0.12, L / 2 - 0.012]) quiver.add(part(new CylinderGeometry(y > 0 ? 0.0475 : 0.042, y > 0 ? 0.0475 : 0.042, 0.016, 20, 1, true), M.gold, [0, y, 0]));
+  // Arrows standing out of the mouth, fletchings uppermost.
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + 0.3;
+    const r = k === 0 ? 0 : 0.024;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const top = L / 2 + 0.1 + (k % 3) * 0.012;
+    quiver.add(part(new CylinderGeometry(0.0045, 0.0045, 0.3, 6), M.bamboo, [x, top - 0.15, z]));
+    for (let f = 0; f < 3; f++) {
+      const fl = part(new BoxGeometry(0.018, 0.075, 0.0012), M.cloth, [x, top - 0.045, z], [0, a + (f * 120 * Math.PI) / 180, 0]);
+      fl.geometry.translate(0.009, 0, 0);
+      quiver.add(fl);
+    }
+  }
+  g.add(seat(quiver, [back[0] + up[0] * 0.07, back[1] + up[1] * 0.07, back[2] + up[2] * 0.07], n, up));
+  // Mirror to the right shoulder.
+  const mirrored = group(g);
+  mirrored.scale.x = -1;
+  return group(mirrored);
+}
+
 export const JEWELLERY_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
+  yajnopavita,
+  tunira,
   keyura,
   kankana,
   nupura,

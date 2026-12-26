@@ -27,7 +27,24 @@ export const RING_STATIONS = {
   waist: { joint: 'spine1', child: 'spine2', t: 0.55, parts: ['pelvis', 'spine1', 'spine2'] },
   /** Round the neck below the jaw (a choker, a collar's band), square to the neck. */
   neck: { joint: 'neck', child: 'head', t: 0.4, parts: ['neck', 'head'] },
-} as const satisfies Record<string, { joint: string; child: string; t: number; parts: readonly string[]; level?: boolean }>;
+  /**
+   * Across the torso from the left shoulder to the right hip, as the sacred
+   * thread lies (a quiver's strap is its mirror image): the plane through the
+   * middle of the chest, tilted `tilt` degrees from level.
+   */
+  sash: { joint: 'spine3', child: 'spine2', t: 0.5, parts: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'], tilt: 59 },
+} as const satisfies Record<string, RingStationSpec>;
+
+export interface RingStationSpec {
+  joint: string;
+  child: string;
+  t: number;
+  parts: readonly string[];
+  /** Square to the figure's up instead of the bone. */
+  level?: boolean;
+  /** Tilted from level by this many degrees, high on the figure's left. */
+  tilt?: number;
+}
 export type RingStation = keyof typeof RING_STATIONS;
 export const RING_STATION_IDS = Object.keys(RING_STATIONS) as RingStation[];
 

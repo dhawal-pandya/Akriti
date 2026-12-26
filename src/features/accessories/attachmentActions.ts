@@ -1,6 +1,6 @@
 import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
-import { cuppedHand, fingerJointIds, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
+import { bowHand, cuppedHand, fingerJointIds, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { asHistoryStep } from '../../store/historyStore';
@@ -151,7 +151,8 @@ function shapeHandFor(asset: AssetDef, target: JointRef, force = false): void {
   const store = useFigureStore.getState();
   const current: Pose = target.limbId ? (store.limbs.find((l) => l.id === target.limbId)?.pose ?? {}) : store.pose;
   if (!force && (hold === 'none' || fingerJointIds(side).some((id) => current[id]))) return;
-  const grip = hold === 'grip' ? holdingHand(side, store.bodyModelId) : hold === 'open' ? cuppedHand(side) : hold === 'point' ? pointingHand(side) : relaxedHand(side);
+  const grip =
+    hold === 'grip' ? holdingHand(side, store.bodyModelId) : hold === 'bow' ? bowHand(side, store.bodyModelId) : hold === 'open' ? cuppedHand(side) : hold === 'point' ? pointingHand(side) : relaxedHand(side);
   if (target.limbId) {
     for (const [id, r] of Object.entries(grip)) store.setLimbJointRotation(target.limbId, id, r!);
   } else {
@@ -328,7 +329,8 @@ export function switchBodyModel(bodyModelId: string): void {
       if (!asset || mountOfJoint(a.target.jointId) !== 'hand') return a;
       return sameTransform(a.transform, defaultTransform(asset, a.target.jointId, from)) ? { ...a, transform: defaultTransform(asset, a.target.jointId, bodyModelId) } : a;
     });
-    const regrip = (pose: Pose, side: 'L' | 'R'): Pose => (isShape(pose, holdingHand(side, from)) ? { ...pose, ...holdingHand(side, bodyModelId) } : pose);
+    const regrip = (pose: Pose, side: 'L' | 'R'): Pose =>
+      isShape(pose, holdingHand(side, from)) ? { ...pose, ...holdingHand(side, bodyModelId) } : isShape(pose, bowHand(side, from)) ? { ...pose, ...bowHand(side, bodyModelId) } : pose;
     s.setBodyModel(bodyModelId);
     useFigureStore.setState({
       attachments,

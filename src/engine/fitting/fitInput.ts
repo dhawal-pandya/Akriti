@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BodyProbe } from '../rigging/bodyProbe';
 import type { Pose } from '../../types/pose';
-import { RING_STATIONS, RING_STATION_IDS, type RingStation } from '../../data/assets/ringFits';
+import { RING_STATIONS, RING_STATION_IDS, type RingStation, type RingStationSpec } from '../../data/assets/ringFits';
 
 /** Joints whose skin the garlands and hair drape against (torso, neck, head, shoulders, hips). */
 export const DRAPE_JOINTS = ['pelvis', 'spine1', 'spine2', 'spine3', 'neck', 'head', 'clavicle.L', 'clavicle.R', 'upperArm.L', 'upperArm.R', 'thigh.L', 'thigh.R'];
@@ -64,11 +64,12 @@ export function drapeSurface(probe: BodyProbe, chestSize = 1): Float64Array {
  * the joint), divided by the joint's shape size. The probe must be at rest.
  */
 export function ringSection(probe: BodyProbe, station: RingStation, size = 1): FitInput['rings'][RingStation] {
-  const spec: { joint: string; child: string; t: number; parts: readonly string[]; level?: boolean } = RING_STATIONS[station];
-  // A level ring (the neck bone leans; a level one would not) is square to the figure's up.
+  const spec: RingStationSpec = RING_STATIONS[station];
   const j = probe.pos(spec.joint);
   const c = probe.pos(spec.child);
-  const axis = spec.level ? new Vector3(0, 1, 0) : c.clone().sub(j).normalize();
+  // Square to the bone, or to the figure's up (level), or tilted from level, high on the left.
+  const tilt = ((spec.tilt ?? 0) * Math.PI) / 180;
+  const axis = spec.tilt != null ? new Vector3(-Math.sin(tilt), Math.cos(tilt), 0) : spec.level ? new Vector3(0, 1, 0) : c.clone().sub(j).normalize();
   const centre = j.clone().lerp(c, spec.t);
   const ref = new Vector3(0, 0, 1).addScaledVector(axis, -axis.z);
   if (ref.lengthSq() < 1e-6) ref.set(0, 1, 0).addScaledVector(axis, -axis.y);

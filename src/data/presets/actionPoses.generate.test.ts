@@ -22,7 +22,7 @@ import { BODY_MODELS } from '../models/bodyModels';
 import { ASSET_MAP } from '../assets/catalogue';
 import { ACTION_SPECS, type ActionSpec } from './actionPoses';
 import { ACTION_POSE_DATA } from './actionPoses.data';
-import { fist, flatHand, holdingHand, relaxedHand, shapeOnSide } from './handShapes';
+import { bowHand, closesRound, drawHand, fist, flatHand, holdingHand, relaxedHand, shapeOnSide } from './handShapes';
 import { hastaShape } from '../mudras/hastas';
 
 const WRITE = process.env.AKRITI_WRITE_POSES === '1';
@@ -31,12 +31,16 @@ const DATA_FILE = new URL('./actionPoses.data.ts', import.meta.url);
 
 /** The hands: holding hands grip, second hands grip, the others as the spec says. */
 export function handsOf(spec: ActionSpec, body: string): Pose {
-  const gripped = spec.holds.filter((h) => (ASSET_MAP.get(h.assetId)?.hold ?? 'grip') === 'grip');
+  const gripped = spec.holds.filter((h) => closesRound(ASSET_MAP.get(h.assetId)?.hold));
+  const bows = new Set(spec.holds.filter((h) => ASSET_MAP.get(h.assetId)?.hold === 'bow').map((h) => h.side));
+  const drawing = new Set((spec.second ?? []).filter((h) => h.hold === 'draw').map((h) => h.side));
   const holding = new Set([...gripped.map((h) => h.side), ...(spec.second ?? []).map((h) => h.side)]);
   const empty = { fist, relaxed: relaxedHand, flat: flatHand }[spec.emptyHands ?? 'fist'];
   return Object.assign(
     {},
     ...(['L', 'R'] as const).map((s) => {
+      if (bows.has(s)) return bowHand(s, body);
+      if (drawing.has(s)) return drawHand(s);
       if (holding.has(s)) return holdingHand(s, body);
       const hasta = spec.hastas?.[s];
       if (!hasta) return empty(s);

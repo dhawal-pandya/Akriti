@@ -9,6 +9,7 @@
 import { fitCollisionModel, overlaps, placeCapsules, type CollisionModel } from '../engine/posing/bodyCollision';
 import { Vector3 } from 'three';
 import { ASSET_MAP, defaultTransform } from '../data/assets/catalogue';
+import { DRAW_POINTS } from '../data/presets/handShapes';
 import { itemMatrix } from '../engine/posing/figureLinks';
 import { minimise } from '../engine/posing/minimise';
 import type { BodyProbe } from '../engine/rigging/bodyProbe';
@@ -72,8 +73,14 @@ function elbowDirection(probe: BodyProbe, side: Side): Vector3 {
 }
 
 /** The grip axis and point of a hand: where an item held in it would sit, and its +Y. */
-function gripFrame(probe: BodyProbe, side: Side, body: string): { at: Vector3; axis: Vector3 } {
-  const m = itemMatrix(probe, held(side, 'sword', body))!;
+function gripFrame(probe: BodyProbe, side: Side, body: string, hold?: 'draw'): { at: Vector3; axis: Vector3 } {
+  const fist = held(side, 'sword', body);
+  if (hold === 'draw') {
+    // The string in the hooked fingers' crease, running across them as a shaft runs through a fist.
+    const [x, y, z] = DRAW_POINTS[body] ?? DRAW_POINTS['ubc-male']!;
+    fist.transform = { ...fist.transform, position: [side === 'R' ? -x : x, y, z] };
+  }
+  const m = itemMatrix(probe, fist)!;
   return { at: new Vector3().setFromMatrixPosition(m), axis: new Vector3(0, 1, 0).transformDirection(m) };
 }
 
@@ -144,7 +151,7 @@ function secondProblem(probe: BodyProbe, pose: Pose, hips: Vec3, t: SecondHand, 
   const target = new Vector3(...t.on.at).applyMatrix4(m);
   const axis = new Vector3(0, 1, 0).transformDirection(m);
   return () => {
-    const g = gripFrame(probe, t.side, body);
+    const g = gripFrame(probe, t.side, body, t.hold);
     const elbow = t.elbow ? elbowDirection(probe, t.side).angleTo(v3(t.elbow)) : 0;
     // The shaft (or string) runs through the fist either way.
     return { position: g.at.distanceTo(target), angle: Math.acos(Math.min(1, Math.abs(g.axis.dot(axis)))), elbow };
