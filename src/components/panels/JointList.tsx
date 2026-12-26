@@ -4,6 +4,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { limbLabel } from '../../features/figures/limbActions';
 
 const ARM_JOINTS = ['upperArm', 'forearm', 'hand'] as const;
+const HEAD_JOINTS = ['neck', 'head'] as const;
 
 /** Body regions for the joint list (anatomical order, not file order). */
 const REGIONS: { label: string; joints: string[] }[] = [
@@ -71,8 +72,8 @@ export function JointList() {
         <div key={limb.id} data-testid={`limb-joints-${i}`}>
           <h4 className="mb-1 px-2 text-xs font-medium uppercase tracking-wider text-fg-subtle">{limbLabel(limb, limbs)}</h4>
           <ul className="grid grid-cols-2 gap-0.5">
-            {ARM_JOINTS.map((base) => {
-              const id = `${base}.${limb.side}`;
+            {(limb.template === 'head' ? HEAD_JOINTS : ARM_JOINTS).map((base) => {
+              const id = limb.template === 'head' ? base : `${base}.${limb.side}`;
               const active = selectedLimbJoint === `${limb.id}/${id}`;
               return (
                 <li key={id}>

@@ -1,5 +1,5 @@
 import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../../data/models/bodyModels';
-import { armChainIds, isCanonicalJointId } from '../../engine/rigging/canonicalRig';
+import { isCanonicalJointId, limbChainIds } from '../../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../../engine/rigging/jointFrames';
 
 /**
@@ -22,7 +22,12 @@ import { hasJointFrame } from '../../engine/rigging/jointFrames';
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
-const ARM = { L: new Set(armChainIds('L')), R: new Set(armChainIds('R')) };
+/** The joints a limb owns, by its kind ('arm' or 'head') and side. */
+const CHAIN = {
+  arm: { L: new Set(limbChainIds('arm', 'L')), R: new Set(limbChainIds('arm', 'R')) },
+  head: { L: new Set(limbChainIds('head', 'L')), R: new Set(limbChainIds('head', 'R')) },
+};
+const chainOf = (template: unknown, side: 'L' | 'R') => CHAIN[template === 'head' ? 'head' : 'arm'][side];
 const knownJoint = (id: string) => isCanonicalJointId(id) && hasJointFrame(id);
 
 let counter = 0;
@@ -72,7 +77,7 @@ export function repairProject(doc: Raw): string[] {
     if (isObject(f.pose)) joints += prunePose(f.pose.joints, knownJoint);
 
     const limbIds = new Set<string>();
-    const limbSide = new Map<string, 'L' | 'R'>();
+    const limbChain = new Map<string, Set<string>>();
     if (Array.isArray(f.limbs))
       f.limbs = f.limbs.filter((l) => {
         if (!isObject(l)) return true;
@@ -83,8 +88,8 @@ export function repairProject(doc: Raw): string[] {
         }
         if (typeof l.id === 'string') limbIds.add(l.id);
         const side = l.side === 'L' || l.side === 'R' ? l.side : null;
-        if (side && typeof l.id === 'string') limbSide.set(l.id, side);
-        if (side) joints += prunePose(l.pose, (id) => ARM[side].has(id) && knownJoint(id));
+        if (side && typeof l.id === 'string') limbChain.set(l.id, chainOf(l.template, side));
+        if (side) joints += prunePose(l.pose, (id) => chainOf(l.template, side).has(id) && knownJoint(id));
         return true;
       });
 
@@ -96,8 +101,8 @@ export function repairProject(doc: Raw): string[] {
         if (target) {
           const joint = typeof target.jointId === 'string' ? target.jointId : '';
           const limbId = typeof target.limbId === 'string' ? target.limbId : null;
-          const side = limbId ? limbSide.get(limbId) : undefined;
-          if (!isCanonicalJointId(joint) || (limbId && (!side || !ARM[side].has(joint)))) {
+          const chain = limbId ? limbChain.get(limbId) : undefined;
+          if (!isCanonicalJointId(joint) || (limbId && (!chain || !chain.has(joint)))) {
             lostItems++;
             return false;
           }

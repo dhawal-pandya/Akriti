@@ -121,3 +121,11 @@ export function jointAndDescendants(id: CanonicalJointId): CanonicalJointId[] {
 export function armChainIds(side: 'L' | 'R'): CanonicalJointId[] {
   return jointAndDescendants(`upperArm.${side}`);
 }
+
+/** Joints an additional head owns: its neck and head. */
+export const HEAD_CHAIN_IDS: readonly CanonicalJointId[] = ['neck', 'head'];
+
+/** Joints an additional limb owns, by its template. */
+export function limbChainIds(template: 'arm' | 'head', side: 'L' | 'R'): CanonicalJointId[] {
+  return template === 'head' ? [...HEAD_CHAIN_IDS] : armChainIds(side);
+}

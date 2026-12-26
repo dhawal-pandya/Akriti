@@ -16,6 +16,7 @@ import { Segmented } from '../controls/Segmented';
 import { SkinColourControl } from '../controls/SkinColourControl';
 import { SubTabs } from '../controls/SubTabs';
 import { ArmsTab } from './ArmsTab';
+import { HeadsTab } from './HeadsTab';
 import { MudrasTab } from './MudrasTab';
 import { HairControls, WindControls } from './SoftItemControls';
 import { FACE_EXPRESSION_INFO } from '../../data/defaults/faceExpressions';
@@ -48,7 +49,7 @@ function ShapeSlider({ param }: { param: ShapeParam }) {
 
 /**
  * The body: Type (base body, body types, iconographic proportions), Shape
- * (sliders, My bodies), Face (expression), Hair, Arms, Hands (mudras, hastas, fingers) and Skin. Sculpting never changes the pose.
+ * (sliders, My bodies), Face (expression), Hair, Arms, Heads, Hands (mudras, hastas, fingers) and Skin. Sculpting never changes the pose.
  */
 export function BodyTab() {
   const section = useWorkspaceStore((s) => s.bodySection);
@@ -58,6 +59,8 @@ export function BodyTab() {
       <SubTabs label="Body sections" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="body-section" />
       {section === 'arms' ? (
         <ArmsTab />
+      ) : section === 'heads' ? (
+        <HeadsTab />
       ) : section === 'hands' ? (
         <MudrasTab />
       ) : (
@@ -79,6 +82,7 @@ const SECTIONS: { id: BodySection; label: string }[] = [
   { id: 'face', label: 'Face' },
   { id: 'hair', label: 'Hair' },
   { id: 'arms', label: 'Arms' },
+  { id: 'heads', label: 'Heads' },
   { id: 'hands', label: 'Hands' },
   { id: 'skin', label: 'Skin' },
 ];

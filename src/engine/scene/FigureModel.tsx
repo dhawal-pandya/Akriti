@@ -143,12 +143,14 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     for (const m of faceMeshes) setFaceMorphs(m, data.face?.expression ?? null, data.face?.amount ?? 0);
     invalidate();
   }, [faceMeshes, data.face, invalidate]);
-  // Additional arms and attachments: built against this figure's rest rig.
+  // Additional arms and heads, and attachments: built against this figure's rest rig. A head carries
+  // the eyes and brows with it.
   const parts = useMemo(() => {
     void shapeRig;
     void faceMeshes;
-    return new FigureParts(binding, bodyMesh, model.id);
-  }, [binding, bodyMesh, model.id, shapeRig, faceMeshes]);
+    const headPieces = skinnedMeshes.filter((m) => m !== bodyMesh && ['eyes', 'brows'].includes(model.materialRoles[originals.get(m)?.name ?? ''] ?? ''));
+    return new FigureParts(binding, bodyMesh, model.id, headPieces);
+  }, [binding, bodyMesh, model.id, shapeRig, faceMeshes, skinnedMeshes, originals, model.materialRoles]);
   useEffect(() => () => parts.dispose(), [parts]);
   const [partsVersion, bumpParts] = useReducer((n: number) => n + 1, 0);
   // Garments (Roadmap 2, Phase 10): fitted parts on the body's skeleton, hanging parts draped.
@@ -218,11 +220,17 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     // The body's own material, even while a finish shows in its place (the finish covers the arms by itself).
     const material = (bodyMesh ? (naturalMaterial(bodyMesh) as Material) : undefined) ?? clayMaterial('skin');
     if (parts.syncLimbs(limbs, material)) bumpParts();
-    // Extra arms follow the arm sculpt (each keeps its own length scale).
+    // Extra arms and heads follow the sculpt (each keeps its own size).
     const values = read().shape?.values ?? {};
-    for (const rig of parts.rigs.values()) rig.setShape(shapeValue(values, 'armLength'), shapeValue(values, 'handSize'), { ...shapeRig.influences, lenShoulder: 0, lenNeck: 0, lenLeg: 0, hipSpread: 0 });
+    const sizes = { armLength: shapeValue(values, 'armLength'), handSize: shapeValue(values, 'handSize'), headSize: shapeValue(values, 'headSize'), neckLength: shapeValue(values, 'neckLength') };
+    for (const rig of parts.rigs.values()) rig.setShape(sizes, { ...shapeRig.influences, lenShoulder: 0, lenNeck: 0, lenLeg: 0, hipSpread: 0 });
     invalidate();
   }, [parts, limbs, bodyMesh, materialMode, skinColour, colours, invalidate, shapeRig, appliedShape, read]);
+  // Every extra head takes the figure's expression.
+  useLayoutEffect(() => {
+    parts.setFace(data.face?.expression ?? null, data.face?.amount ?? 0);
+    invalidate();
+  }, [parts, partsVersion, limbs, data.face, invalidate]);
 
   // Items are built for this body key; a held item keeps its real size in a resized hand.
   useLayoutEffect(() => {
@@ -277,7 +285,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     const limbRigs = () =>
       read()
         .limbs.filter((l) => l.visible && parts.rigs.has(l.id))
-        .map((l) => ({ id: l.id, side: l.side }));
+        .map((l) => ({ id: l.id, side: l.side, kind: l.template }));
     const capsules = () => {
       root.updateMatrixWorld(true);
       return placeCapsules(
@@ -422,7 +430,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
         root.updateMatrixWorld(true);
         const figInv = root.parent ? root.parent.matrixWorld.clone().invert() : new Matrix4();
         const s = { ...read(), wind: useFigureStore.getState().wind };
-        const limbRigs = s.limbs.filter((l) => l.visible && parts.rigs.has(l.id)).map((l) => ({ id: l.id, side: l.side }));
+        const limbRigs = s.limbs.filter((l) => l.visible && parts.rigs.has(l.id)).map((l) => ({ id: l.id, side: l.side, kind: l.template }));
         const capsules = placeCapsules(
           collision,
           (group, id) => {
@@ -521,7 +529,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       if (hasStoredFits(bodyKey) || measuredFits(bodyKey)) return;
       tools
         .measureFits()
-        .then((fits) => setMeasuredFits(bodyKey, { skull: fits.skull, garlands: fits.garlands, hairFall: fits.hairFall, hand: fits.hand }))
+        .then((fits) => setMeasuredFits(bodyKey, { skull: fits.skull, garlands: fits.garlands, hairFall: fits.hairFall, hand: fits.hand, rings: fits.rings, ears: fits.ears }))
         .catch(() => {
           /* fits stay those of the base body; items still show */
         });

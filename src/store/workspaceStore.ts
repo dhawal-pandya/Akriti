@@ -20,7 +20,7 @@ export type FigureGizmoMode = 'translate' | 'rotate';
 export type ItemGizmoMode = 'translate' | 'rotate' | 'scale';
 export type LibraryTab = 'body' | 'poses' | 'items' | 'scene';
 /** Sub-sections of the Body tab. */
-export type BodySection = 'type' | 'shape' | 'face' | 'hair' | 'arms' | 'hands' | 'skin';
+export type BodySection = 'type' | 'shape' | 'face' | 'hair' | 'arms' | 'heads' | 'hands' | 'skin';
 /** Scene tab: the scene being built, or ready-made scenes to start from (6.5). */
 export type SettingsTab = 'project' | 'export' | 'view' | 'defaults';
 export type SceneSection = 'new' | 'presets';

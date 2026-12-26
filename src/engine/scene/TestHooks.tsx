@@ -31,7 +31,8 @@ export interface AkritiE2EHooks {
   /** Client coordinates of an attachment's object. */
   projectAttachment: (id: string) => { x: number; y: number } | null;
   /** Ids of the extra-arm rigs currently in the scene, and whether each is shown. */
-  limbRigs: () => { id: string; visible: boolean }[];
+  /** Extra limb rigs in the scene: an arm or a head, shown or not; a head's expression (sum of its face morphs). */
+  limbRigs: () => { id: string; visible: boolean; kind: 'arm' | 'head'; face: number }[];
   /** The body's skin material (colour as #rrggbb, sRGB) and whether every extra arm shows that same material. */
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
   /** Face and body colours as shown: each skin part's colour (#rrggbb, or null as modelled), the eye material's name, and whether the body and every extra arm carry the part weights. */
@@ -132,7 +133,13 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         const p = itemPos(id);
         return p ? toClient(p) : null;
       },
-      limbRigs: () => [...parts.rigs].map(([id, rig]) => ({ id, visible: rig.socket.visible })),
+      limbRigs: () =>
+        [...parts.rigs].map(([id, rig]) => {
+          const dict = rig.mesh.morphTargetDictionary ?? {};
+          const inf = rig.mesh.morphTargetInfluences ?? [];
+          const face = Object.entries(dict).reduce((sum, [name, i]) => sum + (name.startsWith('akriti:face-') ? (inf[i] ?? 0) : 0), 0);
+          return { id, visible: rig.socket.visible, kind: rig.template.kind, face };
+        }),
       skin: () => {
         const m = bodyMesh?.material as (Material & { color?: { getHexString: () => string } }) | undefined;
         if (!m?.color) return null;

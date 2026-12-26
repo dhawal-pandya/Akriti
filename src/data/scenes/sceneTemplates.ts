@@ -2,7 +2,7 @@ import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
-import type { BodyColours, FaceExpression, HairParams, LimbAttach, SkinColour, Wind } from '../../types/figure';
+import type { BodyColours, FaceExpression, HairParams, HeadLayout, LimbAttach, SkinColour, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { Pose, Vec3 } from '../../types/pose';
 
@@ -61,6 +61,11 @@ export interface SceneFigure {
   /** Worn items (crowns, malas, the crescent moon): placed at their default mount. */
   worn?: string[];
   arms?: SceneArm[];
+  /**
+   * Extra heads (Roadmap 2, Phase 11): `count` heads in all (the body's own
+   * included), in a layout; each wears what the body's own head wears.
+   */
+  heads?: { layout: HeadLayout; count: number };
 }
 
 /** A contact between two figures of the scene (indices into `figures`). */
@@ -154,6 +159,35 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       sources: [
         'Valmiki, Ramayana, Sundara Kanda 10.7: jīmūtasaṃkāśaṃ, like a dark rain cloud',
         'Valmiki, Ramayana, Sundara Kanda 10.26–27 and 49.4: gold-coloured and yellow garments, white silk',
+      ],
+    },
+  },
+  {
+    // Phase 11: the character kit's many heads, tried against effigies and Pahari pages.
+    id: 'study.ten-heads',
+    name: 'Ten heads in a row (character study)',
+    description: 'Ravana as Dashagriva: ten crowned heads in one row on the shoulders, each on its own neck, the outer ones a little lower and turned outward.',
+    kind: 'deity',
+    figures: [
+      {
+        name: 'Ravana',
+        body: 'ubc-male',
+        type: 'muscular',
+        pose: 'basic.neutral-standing',
+        hair: null,
+        worn: ['crown-mukut'],
+        skin: { mode: 'custom', rgb: '#2e2c3a' },
+        face: { expression: 'fierce', amount: 0.35 },
+        heads: { layout: 'row', count: 10 },
+        garments: ['dhoti-silk', 'sash-hips'],
+      },
+    ],
+    camera: { position: [0, 1.55, 2.6], target: [0, 1.45, 0] },
+    inspiredBy: {
+      note: 'Valmiki calls him daśagrīva, ten-necked: one row of ten equal heads, none larger than the rest. The row follows Dussehra effigies and Pahari paintings.',
+      sources: [
+        'Valmiki, Ramayana, Aranya Kanda 32.8: viṃśadbhujaṃ daśagrīvaṃ, twenty arms and ten necks',
+        'Valmiki, Ramayana, Sundara Kanda 49.2: a great gold crown hung with pearls',
       ],
     },
   },

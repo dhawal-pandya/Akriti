@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BodyProbe } from '../rigging/bodyProbe';
 import type { Pose } from '../../types/pose';
+import { RING_STATIONS, RING_STATION_IDS, type RingStation } from '../../data/assets/ringFits';
 
 /** Joints whose skin the garlands and hair drape against (torso, neck, head, shoulders, hips). */
 export const DRAPE_JOINTS = ['pelvis', 'spine1', 'spine2', 'spine3', 'neck', 'head', 'clavicle.L', 'clavicle.R', 'upperArm.L', 'upperArm.R', 'thigh.L', 'thigh.R'];
@@ -28,6 +29,8 @@ export interface FitInput {
   headCore: Float64Array;
   /** Left hand, in the hand frame: the palm centre and index tip at rest, and the closed Grip's skin per joint. */
   hand: { palm: V3; tip: V3; grip: Record<string, Float64Array> };
+  /** The skin's cross-section at each ring station (Phase 11), in the station joint's frame and units. */
+  rings: Record<RingStation, { points: Float64Array; centre: V3; axis: V3; ref: V3 }>;
 }
 
 const flat = (vs: readonly Vector3[], origin: Vector3) => {
@@ -52,6 +55,48 @@ export function drapeSurface(probe: BodyProbe, chestSize = 1): Float64Array {
     surface.set([(s.p.x - spine3.x) * k, (s.p.y - spine3.y) * k, (s.p.z - spine3.z) * k, s.n.x, s.n.y, s.n.z], i * 6);
   });
   return surface;
+}
+
+/**
+ * The skin's cross-section across a bone at a ring station: where the body's
+ * triangles (those skinned to the station's parts) cut the plane through the
+ * station, square to the bone. In the joint's frame (figure axes, origin at
+ * the joint), divided by the joint's shape size. The probe must be at rest.
+ */
+export function ringSection(probe: BodyProbe, station: RingStation, size = 1): FitInput['rings'][RingStation] {
+  const spec: { joint: string; child: string; t: number; parts: readonly string[]; level?: boolean } = RING_STATIONS[station];
+  const j = probe.pos(spec.joint);
+  const c = probe.pos(spec.child);
+  const axis = spec.level ? new Vector3(0, 1, 0) : c.clone().sub(j).normalize();
+  const centre = j.clone().lerp(c, spec.t);
+  const ref = new Vector3(0, 0, 1).addScaledVector(axis, -axis.z);
+  if (ref.lengthSq() < 1e-6) ref.set(0, 1, 0).addScaledVector(axis, -axis.y);
+  ref.normalize();
+  const indices = [...new Set(spec.parts.flatMap((part) => probe.vertexIndices(part, 0.05)))];
+  const at = new Map<number, Vector3>();
+  probe.vertices(indices).forEach((v, i) => at.set(indices[i]!, v));
+  const index = probe.body.geometry.getIndex();
+  const pts: Vector3[] = [];
+  const side = (v: Vector3) => v.clone().sub(centre).dot(axis);
+  if (index)
+    for (let t = 0; t < index.count; t += 3) {
+      const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)].map((v) => at.get(v));
+      if (tri.some((v) => !v)) continue;
+      const d = tri.map((v) => side(v!));
+      for (let e = 0; e < 3; e++) {
+        const a = d[e]!;
+        const b = d[(e + 1) % 3]!;
+        if ((a < 0) === (b < 0)) continue;
+        pts.push(tri[e]!.clone().lerp(tri[(e + 1) % 3]!, a / (a - b)));
+      }
+    }
+  const k = 1 / size;
+  return {
+    points: flat(pts.map((p) => p.clone().sub(j).multiplyScalar(k)), new Vector3()),
+    centre: v3(centre.clone().sub(j).multiplyScalar(k)),
+    axis: v3(axis),
+    ref: v3(ref),
+  };
 }
 
 /**
@@ -102,7 +147,8 @@ export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
   const grip: Record<string, Float64Array> = {};
   for (const g of GRIP_GROUPS) grip[g] = flat(probe.vertsOf(`${g}.L`, 0.5).map((v) => inHand(v, o, q)), new Vector3());
   probe.set({}, [0, 0, 0]);
+  const rings = Object.fromEntries(RING_STATION_IDS.map((st) => [st, ringSection(probe, st, sizeOf(RING_STATIONS[st].joint))])) as FitInput['rings'];
   const inChest = (v: Vector3) => v3(v.clone().divideScalar(chestSize));
-  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip } };
+  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip }, rings };
 }
 

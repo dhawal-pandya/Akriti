@@ -19,6 +19,8 @@ import { GARLAND_FITS } from './garlandFits.data';
 import { HAIR_FALLS } from './hairFalls.data';
 import { SKULL_FITS } from './skullFits.data';
 import type { SkullFit } from './skullFits';
+import { EAR_FITS, RING_FITS } from './ringFits.data';
+import type { EarFit, RingFit } from './ringFits';
 
 const WRITE = process.env.AKRITI_WRITE_FITS === '1';
 const worst = (a: readonly number[], b: readonly number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));
@@ -28,6 +30,8 @@ describe('stored fits', () => {
     const garlands: Record<string, Record<string, number[]>> = {};
     const skulls: Record<string, SkullFit> = {};
     const falls: Record<string, number[][]> = {};
+    const rings: Record<string, Record<string, RingFit>> = {};
+    const ears: Record<string, EarFit> = {};
     for (const { id: body } of BODY_MODELS) {
       const lab = await loadLab(body);
       // Drape hair on the stored skull when checking (so a 0.1 mm skull difference cannot cascade).
@@ -35,7 +39,16 @@ describe('stored fits', () => {
       garlands[body] = fits.garlands;
       skulls[body] = fits.skull;
       falls[body] = fits.hairFall;
+      rings[body] = fits.rings;
+      ears[body] = fits.ears;
       if (WRITE) continue;
+      for (const [station, ring] of Object.entries(fits.rings)) {
+        const stored = RING_FITS[body]?.[station];
+        expect(stored, `${body} ring ${station} stored`).toBeDefined();
+        expect.soft(Math.max(worst(ring.radii, stored!.radii), worst(ring.centre, stored!.centre)), `${body} ring ${station}`).toBeLessThan(0.001);
+      }
+      expect(EAR_FITS[body], `${body} ears stored`).toBeDefined();
+      expect.soft(Math.max(worst(fits.ears.L, EAR_FITS[body]!.L), worst(fits.ears.R, EAR_FITS[body]!.R)), `${body} ears`).toBeLessThan(0.001);
       for (const [kind, path] of Object.entries(fits.garlands)) {
         const stored = GARLAND_FITS[body]?.[kind];
         expect(stored, `${body} ${kind} stored`).toBeDefined();
@@ -60,6 +73,14 @@ describe('stored fits', () => {
       new URL('./skullFits.data.ts', import.meta.url),
       `${header('Skin distance from a centre in the head, per direction (see skullFits.ts). Metres, head frame.')}import type { SkullFit } from './skullFits';\n\nexport const SKULL_FITS: Record<string, SkullFit> = {\n${Object.entries(skulls)
         .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    radii: [${f.radii.join(', ')}],\n  },`)
+        .join('\n')}\n};\n`,
+    );
+    writeFileSync(
+      new URL('./ringFits.data.ts', import.meta.url),
+      `${header("Rings round the limbs, waist and neck, and the ear lobes (see ringFits.ts). Metres, each joint's frame.")}import type { EarFit, RingFit } from './ringFits';\n\nexport const RING_FITS: Record<string, Record<string, RingFit>> = {\n${Object.entries(rings)
+        .map(([b, rs]) => `  '${b}': {\n${Object.entries(rs).map(([k, r]) => `    ${k}: { centre: [${r.centre.join(', ')}], axis: [${r.axis.join(', ')}], ref: [${r.ref.join(', ')}], radii: [${r.radii.join(', ')}] },`).join('\n')}\n  },`)
+        .join('\n')}\n};\n\nexport const EAR_FITS: Record<string, EarFit> = {\n${Object.entries(ears)
+        .map(([b, e]) => `  '${b}': { L: [${e.L.join(', ')}], R: [${e.R.join(', ')}] },`)
         .join('\n')}\n};\n`,
     );
     writeFileSync(

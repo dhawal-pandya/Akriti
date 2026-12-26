@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { SHAPE_PARAM_MAP } from '../data/bodies/shapeParams';
 import type { ShapeParamId } from '../types/bodyShape';
 import { HAIR_RANGES } from '../data/assets/hairStyles';
-import { armChainIds, isCanonicalJointId } from '../engine/rigging/canonicalRig';
+import { isCanonicalJointId, limbChainIds } from '../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../engine/rigging/jointFrames';
 
 /**
@@ -80,12 +80,18 @@ export const limbAttachSchema = z.strictObject({
   scale: finite(0.25, 3, 'Arm scale'),
 });
 
-const ARM_CHAIN = { L: new Set(armChainIds('L')), R: new Set(armChainIds('R')) };
+/** The joints each kind of limb owns, per side. */
+const CHAIN = {
+  arm: { L: new Set(limbChainIds('arm', 'L')), R: new Set(limbChainIds('arm', 'R')) },
+  head: { L: new Set(limbChainIds('head', 'L')), R: new Set(limbChainIds('head', 'R')) },
+};
+const limbWord = (l: { template: 'arm' | 'head'; side: 'L' | 'R' }) => (l.template === 'head' ? 'an extra head' : `a ${l.side === 'L' ? 'left' : 'right'} arm`);
 
 export const limbInstanceSchema = z
   .strictObject({
     id,
-    template: z.literal('arm'),
+    /** Since Roadmap 2, Phase 11: 'head' (no version step: older files have arms only). */
+    template: z.enum(['arm', 'head']),
     side,
     attach: limbAttachSchema,
     visible: z.boolean(),
@@ -93,8 +99,8 @@ export const limbInstanceSchema = z
   })
   .superRefine((limb, ctx) => {
     for (const key of Object.keys(limb.pose)) {
-      if (!ARM_CHAIN[limb.side].has(key)) {
-        ctx.addIssue({ code: 'custom', path: ['pose', key], message: `"${key}" is not a joint of a ${limb.side === 'L' ? 'left' : 'right'} arm` });
+      if (!CHAIN[limb.template][limb.side].has(key)) {
+        ctx.addIssue({ code: 'custom', path: ['pose', key], message: `"${key}" is not a joint of ${limbWord(limb)}` });
       }
     }
   });
@@ -193,9 +199,9 @@ export const figureDocumentSchema = z
       attachmentIds.add(a.id);
       const limb = a.target.limbId ? figure.limbs.find((l) => l.id === a.target.limbId) : undefined;
       if (a.target.limbId && !limb) {
-        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: 'Attached to an arm that does not exist' });
-      } else if (limb && !ARM_CHAIN[limb.side].has(a.target.jointId)) {
-        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: `"${a.target.jointId}" is not a joint of that arm` });
+        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: 'Attached to an arm or head that does not exist' });
+      } else if (limb && !CHAIN[limb.template][limb.side].has(a.target.jointId)) {
+        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: `"${a.target.jointId}" is not a joint of ${limbWord(limb)}` });
       }
     });
   });

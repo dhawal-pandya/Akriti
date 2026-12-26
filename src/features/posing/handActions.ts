@@ -47,7 +47,7 @@ export function sameHand(a: HandRef, b: HandRef): boolean {
 
 /** Every hand of the figure: the two natural hands, then each additional arm's. */
 export function allHands(limbs: readonly LimbInstance[]): HandRef[] {
-  return [{ side: 'L' }, { side: 'R' }, ...limbs.map((l) => ({ side: l.side, limbId: l.id }))];
+  return [{ side: 'L' }, { side: 'R' }, ...limbs.filter((l) => l.template === 'arm').map((l) => ({ side: l.side, limbId: l.id }))];
 }
 
 function poseOf(hand: HandRef): Pose | undefined {

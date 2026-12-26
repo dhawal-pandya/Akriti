@@ -3,7 +3,7 @@ interface AkritiE2EHooks {
   jointWorld: (id: string) => [number, number, number] | null;
   attachmentWorld: (id: string) => [number, number, number] | null;
   projectAttachment: (id: string) => { x: number; y: number } | null;
-  limbRigs: () => { id: string; visible: boolean }[];
+  limbRigs: () => { id: string; visible: boolean; kind: 'arm' | 'head'; face: number }[];
   skin: () => { hex: string; material: string; armsMatch: boolean } | null;
   face: () => { body: Record<string, number>; brows: Record<string, number> } | null;
   bodyColours: () => { parts: Record<string, string | null>; eyes: string | null; regions: boolean } | null;

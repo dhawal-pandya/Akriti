@@ -7,7 +7,8 @@ const ARRANGEMENTS = [2, 4, 6, 8];
 
 /** Additional arms: count, quick arrangements and the list of extra arms. */
 export function ArmsTab() {
-  const limbs = useFigureStore((s) => s.limbs);
+  const all = useFigureStore((s) => s.limbs);
+  const limbs = all.filter((l) => l.template === 'arm');
   const selection = useWorkspaceStore((s) => s.selection);
   const select = useWorkspaceStore((s) => s.select);
   const total = 2 + limbs.length;
@@ -67,7 +68,7 @@ export function ArmsTab() {
                   onClick={() => select({ kind: 'joint', jointId: `upperArm.${l.side}`, limbId: l.id })}
                   className={`h-9 flex-1 truncate rounded-md px-2 text-left text-sm hover:bg-surface-hover ${l.visible ? 'text-fg' : 'text-fg-subtle line-through'}`}
                 >
-                  {limbLabel(l, limbs)}
+                  {limbLabel(l, all)}
                 </button>
                 <button
                   type="button"
@@ -81,7 +82,7 @@ export function ArmsTab() {
                 <button
                   type="button"
                   data-testid={`arm-delete-${i}`}
-                  aria-label={`Remove ${limbLabel(l, limbs)}`}
+                  aria-label={`Remove ${limbLabel(l, all)}`}
                   onClick={() => removeArm(l.id)}
                   className="h-9 rounded-md px-2 text-xs text-danger hover:bg-surface-hover"
                 >

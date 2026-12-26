@@ -8,6 +8,8 @@ import { drapeHair } from './hairDrape';
 import { measureHandPoints, type HandPoints } from './handPoints';
 import { buildSkinField } from './skinField';
 import { measureSkull } from './skullMeasure';
+import { measureEars, measureRing } from './ringMeasure';
+import { RING_STATION_IDS, type EarFit, type RingFit, type RingStation } from '../../data/assets/ringFits';
 
 /** Every fit an item needs on one body: plain data, the same shape as the stored fits. */
 export interface BodyFits {
@@ -17,8 +19,12 @@ export interface BodyFits {
   /** Long-hair strands, flat [x, y, z, …] per strand, metres, head frame. */
   hairFall: number[][];
   hand: HandPoints;
+  /** Rings round the limbs, waist and neck (Phase 11 jewellery). */
+  rings: Record<RingStation, RingFit>;
+  /** The ear lobes (earrings). */
+  ears: EarFit;
   /** Milliseconds each part took. */
-  timings: Record<'skin' | 'skull' | 'garlands' | 'hair' | 'hand', number>;
+  timings: Record<'skin' | 'skull' | 'garlands' | 'hair' | 'hand' | 'rings', number>;
 }
 
 const mm = (v: number) => Math.round(v * 1000) / 1000 + 0;
@@ -32,7 +38,7 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
  */
 export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: readonly (keyof BodyFits['timings'])[] } = {}): BodyFits {
   const want = (k: keyof BodyFits['timings']) => !options.only || options.only.includes(k);
-  const timings = { skin: 0, skull: 0, garlands: 0, hair: 0, hand: 0 };
+  const timings = { skin: 0, skull: 0, garlands: 0, hair: 0, hand: 0, rings: 0 };
   let t = now();
   const lap = (k: keyof typeof timings) => {
     const n = now();
@@ -57,5 +63,11 @@ export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: rea
   lap('hair');
   const hand = measureHandPoints(input.hand);
   lap('hand');
-  return { skull, garlands, hairFall, hand, timings };
+  const rings = Object.fromEntries(RING_STATION_IDS.map((st) => {
+    const r = input.rings[st];
+    return [st, measureRing(r.points, r.centre, r.axis, r.ref)];
+  })) as Record<RingStation, RingFit>;
+  const ears = measureEars(input.headVerts);
+  lap('rings');
+  return { skull, garlands, hairFall, hand, rings, ears, timings };
 }

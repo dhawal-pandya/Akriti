@@ -129,8 +129,8 @@ export function applyPoseData(data: PoseData, options: { ground?: boolean; lift?
       const limbs = store.limbs.map((l) => {
         const p = options.limbPoses![l.id];
         if (!p) return l;
-        // A pose saved on an arm of the other side is mirrored onto this one.
-        const sideOk = Object.keys(p).every((k) => k.endsWith(`.${l.side}`));
+        // A pose saved on an arm of the other side is mirrored onto this one (a head's joints have no side).
+        const sideOk = l.template === 'head' || Object.keys(p).every((k) => k.endsWith(`.${l.side}`));
         return { ...l, pose: structuredClone(sideOk ? p : mirrorPose(p)) };
       });
       skipped = Object.keys(options.limbPoses).filter((id) => !byId.has(id)).length;

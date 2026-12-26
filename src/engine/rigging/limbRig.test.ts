@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { MeshBasicMaterial, Vector3, type SkinnedMesh } from 'three';
+import { Matrix4, MeshBasicMaterial, Quaternion, Vector3, type SkinnedMesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { findSkinnedMeshes, loadSkeletonFromGlb, worldPos } from '../../test/glbSkeleton';
 import type { LimbAttach } from '../../types/figure';
 import type { Pose } from '../../types/pose';
 import { armChainIds } from './canonicalRig';
-import { ARM_WEIGHT_THRESHOLD, buildArmTemplate, LimbRig, type ArmTemplate } from './limbRig';
+import { ARM_WEIGHT_THRESHOLD, buildArmTemplate, buildHeadTemplate, LimbRig, type ArmTemplate } from './limbRig';
+import { addFaceMorphs } from './faceExpressions';
 import { applyPose, bindRig, type RigBinding } from './rigBinding';
 import { UE_MANNEQUIN_MAPPING } from './rigMappings';
 
@@ -126,6 +127,103 @@ describe('LimbRig', () => {
     applyPose(binding, { spine3: { x: 30, y: 0, z: 0 } });
     binding.root.updateMatrixWorld(true);
     expect(worldPos(limb.byId.get('hand.L')!).distanceTo(before)).toBeGreaterThan(0.05);
+    limb.dispose();
+  });
+});
+
+describe('head template and extra heads (Roadmap 2, Phase 11)', () => {
+  let hb: RigBinding;
+  let hbody: SkinnedMesh;
+  let head: ArmTemplate;
+  const HEAD_DEFAULT: LimbAttach = { parentJoint: 'spine3', offset: [0, 0, 0], rotation: [0, 0, 0], scale: 1 };
+
+  beforeAll(async () => {
+    const root = await loadSkeletonFromGlb('models/ubc-male.glb', { meshes: true });
+    hb = bindRig(root, UE_MANNEQUIN_MAPPING);
+    const meshes = findSkinnedMeshes(root).sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count);
+    hbody = meshes[0]!;
+    const toFigure = new Matrix4();
+    const eyes = meshes.find((m) => /eye/i.test(m.name) && !/brow/i.test(m.name)) ?? null;
+    const brows = meshes.find((m) => /brow/i.test(m.name)) ?? null;
+    addFaceMorphs(hbody, brows, eyes, hb, toFigure);
+    head = buildHeadTemplate(hb, hbody, meshes.slice(1))!;
+  });
+
+  function makeHead(side: 'L' | 'R', attach: LimbAttach = HEAD_DEFAULT, pose: Pose = {}) {
+    const limb = new LimbRig(head, material, `h-${side}`, side);
+    limb.mount(hb.bones.get(attach.parentJoint)!, hb.restInRoot.get(attach.parentJoint)!);
+    limb.setAttach(attach);
+    limb.applyPose(pose);
+    hb.root.updateMatrixWorld(true);
+    return limb;
+  }
+
+  it('is the head and the whole neck, with the eyes and brows, and the face morphs', () => {
+    expect(head.kind).toBe('head');
+    expect(head.bones.map((b) => b.id)).toEqual(['neck', 'head']);
+    expect(head.pieces).toHaveLength(2);
+    const names = Object.keys(head.geometry.morphAttributes.position ?? []).length;
+    expect(names).toBeGreaterThan(0);
+    expect((head.geometry.morphAttributes.position ?? []).some((a) => a.name.startsWith('akriti:face-'))).toBe(true);
+    // A whole neck is grown down from the cut under the jaw, closed at the bottom, and skinned to the neck.
+    const neckY = new Vector3().setFromMatrixPosition(hb.restInRoot.get('neck')!).y;
+    const pos = head.geometry.getAttribute('position');
+    let minY = Infinity;
+    for (let i = 0; i < pos.count; i++) minY = Math.min(minY, pos.getY(i));
+    expect(neckY - minY).toBeGreaterThan(0.04);
+    expect(neckY - minY).toBeLessThan(0.15);
+    expect(head.cap).toBeNull();
+    const w = head.geometry.getAttribute('skinWeight');
+    const idx = head.geometry.getAttribute('skinIndex');
+    expect(idx.getX(pos.count - 1)).toBe(0);
+    expect(w.getX(pos.count - 1)).toBe(1);
+    expect(head.sourceIndex.length).toBe(pos.count);
+  });
+
+  it('with the default placement, coincides with the body’s own head and follows the chest', () => {
+    applyPose(hb, { spine3: { x: 20, y: 10, z: -5 }, pelvis: { x: 0, y: 30, z: 0 } });
+    const limb = makeHead('L');
+    close(worldPos(limb.byId.get('head')!), worldPos(hb.bones.get('head')!));
+    for (const i of [0, 101, 500, 900]) close(skinnedWorld(limb.mesh, i), skinnedWorld(hbody, head.sourceIndex[i]!), 1e-3);
+    limb.dispose();
+  });
+
+  it('a right head with the same placement is the mirror image of the left one; turn and tilt go outward', () => {
+    applyPose(hb, {});
+    const attach: LimbAttach = { ...HEAD_DEFAULT, offset: [0.12, -0.02, -0.03], rotation: [5, 20, 8] };
+    const l = makeHead('L', attach);
+    const r = makeHead('R', attach);
+    const pl = worldPos(l.byId.get('head')!);
+    const pr = worldPos(r.byId.get('head')!);
+    close(pr, new Vector3(-pl.x, pl.y, pl.z), 2e-3);
+    // Turned out: the left head's face points to the figure's left (+X), the right one's to −X.
+    const facing = (limb: LimbRig) => new Vector3(0, 0, 1).applyQuaternion(limb.byId.get('head')!.getWorldQuaternion(new Quaternion()).multiply(hb.bones.get('head')!.getWorldQuaternion(new Quaternion()).invert()));
+    expect(facing(l).x).toBeGreaterThan(0.2);
+    expect(facing(r).x).toBeLessThan(-0.2);
+    // Tilted out: the top of the left head leans to +X.
+    const up = (limb: LimbRig) => new Vector3(0, 1, 0).applyQuaternion(limb.byId.get('neck')!.getWorldQuaternion(new Quaternion()).multiply(hb.bones.get('neck')!.getWorldQuaternion(new Quaternion()).invert()));
+    expect(up(l).x).toBeGreaterThan(0.05);
+    expect(up(r).x).toBeLessThan(-0.05);
+    l.dispose();
+    r.dispose();
+  });
+
+  it('takes the expression, the head size and the neck length', () => {
+    applyPose(hb, {});
+    const limb = makeHead('L');
+    limb.setFace('fierce', 0.6);
+    const inf = (m: SkinnedMesh) => (m.morphTargetInfluences ?? []).reduce((s, v) => s + v, 0);
+    expect(inf(limb.mesh)).toBeGreaterThan(1);
+    const brows = limb.pieces.find((p) => Object.keys(p.morphTargetDictionary ?? {}).length);
+    if (brows) expect(inf(brows)).toBeGreaterThan(0.5);
+    const before = worldPos(limb.byId.get('head')!);
+    limb.setShape({ armLength: 1, handSize: 1, headSize: 1.2, neckLength: 1.3 }, {});
+    hb.root.updateMatrixWorld(true);
+    expect(limb.byId.get('head')!.scale.x).toBeCloseTo(1.2, 5);
+    expect(worldPos(limb.byId.get('head')!).y).toBeGreaterThan(before.y + 0.01);
+    // Mass morphs never wipe the expression.
+    limb.setShape({ armLength: 1, handSize: 1, headSize: 1, neckLength: 1 }, { weight: 0.5 });
+    expect(inf(limb.mesh)).toBeGreaterThan(1);
     limb.dispose();
   });
 });

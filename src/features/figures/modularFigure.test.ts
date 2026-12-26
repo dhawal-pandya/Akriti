@@ -208,8 +208,8 @@ describe('project format v2', () => {
   };
 
   it('rejects dangling or inconsistent references with readable messages', () => {
-    expect(rejects((f) => (f.attachments[0]!.target.limbId = 'ghost'))).toMatch(/arm that does not exist/);
-    expect(rejects((f) => (f.attachments[0]!.target.jointId = 'thigh.L'))).toMatch(/not a joint of that arm/);
+    expect(rejects((f) => (f.attachments[0]!.target.limbId = 'ghost'))).toMatch(/arm or head that does not exist/);
+    expect(rejects((f) => (f.attachments[0]!.target.jointId = 'thigh.L'))).toMatch(/not a joint of a left arm/);
     expect(rejects((f) => (f.limbs[0]!.pose = { 'forearm.R': { x: 0, y: 1, z: 0 } }))).toMatch(/not a joint of a left arm/);
     expect(rejects((f) => f.limbs.push(structuredClone(f.limbs[0]!)))).toMatch(/Duplicate limb id/);
     expect(rejects((f) => (f.limbs[0]!.attach.scale = 0))).toMatch(/scale/i);

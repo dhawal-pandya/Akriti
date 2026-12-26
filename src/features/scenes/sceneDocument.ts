@@ -12,7 +12,7 @@ import type { CanonicalJointId } from '../../engine/rigging/canonicalRig';
 import type { ProjectDocument } from '../../persistence/schemas';
 import { STILL_AIR, type Attachment, type LimbInstance } from '../../types/figure';
 import type { Pose } from '../../types/pose';
-import { fanAttach } from '../figures/limbActions';
+import { fanAttach, headLayout } from '../figures/limbActions';
 import { mirrorPoseData, plainPose } from '../posing/poseOps';
 import { blankProject, createId } from '../projects/projectDocument';
 
@@ -94,6 +94,16 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
       pose: { ...structuredClone(a.pose), ...(a.item ? handFor(a.item, a.side, f.body) : relaxedHand(a.side)) },
     };
   });
+
+  // Extra heads, each wearing what the body's own head wears.
+  if (f.heads) {
+    const own = attachments.filter((a) => !a.target.limbId && (a.target.jointId === 'head' || a.target.jointId === 'neck'));
+    for (const { side, attach } of headLayout(f.heads.layout, f.heads.count)) {
+      const limbId = createId();
+      limbs.push({ id: limbId, template: 'head', side, attach: structuredClone(attach), visible: true, pose: {} });
+      for (const a of own) attachments.push({ ...structuredClone(a), id: createId(), target: { jointId: a.target.jointId, limbId } });
+    }
+  }
 
   const type = f.type ? BODY_TYPE_MAP.get(f.type) : undefined;
   if (f.type && !type) throw new Error(`Scene body type “${f.type}” does not exist.`);

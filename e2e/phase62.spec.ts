@@ -198,7 +198,7 @@ test.describe('Phase 6.2 — simpler workspace (mobile)', () => {
     await swipe(row('Hand gestures'), 1);
     await selected('hands-section-mudra');
     await swipe(row('Hand gestures'), 1);
-    await selected('body-section-arms');
+    await selected('body-section-heads');
     // Taps still work everywhere.
     await page.getByTestId('body-section-hands').tap();
     await selected('body-section-hands');

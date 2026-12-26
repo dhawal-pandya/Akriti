@@ -21,9 +21,18 @@ import type { JointRotation, Pose } from '../../types/pose';
 import type { CanonicalJointId } from './canonicalRig';
 import { hasJointFrame, jointRotationToQuaternion } from './jointFrames';
 import type { RigBinding } from './rigBinding';
+import { setFaceMorphs, type FaceExpressionId } from './faceExpressions';
+
+/** The body's sizes an extra limb follows (Phase 5.5 sculpt). */
+export interface LimbSizes {
+  armLength: number;
+  handSize: number;
+  headSize: number;
+  neckLength: number;
+}
 
 /**
- * Additional arms (ADR 0004).
+ * Additional arms and heads (ADR 0004).
  *
  * An ARM TEMPLATE is the body mesh's own arm, cut out once per side: the
  * triangles skinned (mostly) to the upper-arm chain, with that chain's bind
@@ -41,7 +50,16 @@ import type { RigBinding } from './rigBinding';
  * measured in the arm's MOUNTED frame (the figure axes turned by the shoulder
  * attachment rotation). So "raise 30°" lifts the arm 30° from where it is
  * mounted, and an elbow still bends like a hinge however the arm is mounted.
+ *
+ * A HEAD TEMPLATE (Roadmap 2, Phase 11) is cut the same way from the neck
+ * chain: the head and the whole neck down to its base, with the eyes and
+ * brows (their own meshes) as extra pieces. It keeps the face's expression
+ * morphs, so every head takes the figure's expression. A head is mounted at
+ * the base of the neck: offset [out, up, forward] from it, turned by
+ * [nod, turn out, tilt out] in the neck's axes (mirrored for the right side).
  */
+
+export type LimbKind = 'arm' | 'head';
 
 /** Minimum share of a vertex's skin weight on the arm chain for it to belong to the arm. */
 export const ARM_WEIGHT_THRESHOLD = 0.5;
@@ -60,7 +78,18 @@ export interface ArmTemplateBone {
   P: Quaternion;
 }
 
+/** A further mesh of a template, on the same bones (a head's eyes and brows). */
+export interface LimbPiece {
+  geometry: BufferGeometry;
+  boneInverses: Matrix4[];
+  bindMatrix: Matrix4;
+  /** The figure's own mesh it was cut from: the piece takes that mesh's material. */
+  source: SkinnedMesh;
+}
+
 export interface ArmTemplate {
+  kind: LimbKind;
+  /** The side it was cut from (a head: 'L', mounted on either side). */
   side: 'L' | 'R';
   geometry: BufferGeometry;
   /** For each template vertex, the source mesh vertex it came from (tests, diagnostics). */
@@ -68,8 +97,10 @@ export interface ArmTemplate {
   bones: ArmTemplateBone[];
   boneInverses: Matrix4[];
   bindMatrix: Matrix4;
-  /** Rest position of the base upper arm (shoulder joint) in figure space. */
+  /** Rest position of the chain's root joint (the shoulder; for a head, the base of the neck) in figure space. */
   shoulder: Vector3;
+  /** Further meshes on the same bones. */
+  pieces: LimbPiece[];
   /**
    * Closes the cut at the shoulder, in the upper-arm bone's local space: a
    * sphere over the cut's edge loop, flattened along `axis` (from the cut into
@@ -80,29 +111,49 @@ export interface ArmTemplate {
   cap: { center: Vector3; radius: number; axis: Vector3; uv: [number, number] | null } | null;
 }
 
+/** The template's own name for a limb template (arms per side, one head). */
+export type LimbTemplate = ArmTemplate;
+
 /** Cuts a side's arm out of a skinned body mesh. Call with the rig binding of the same figure. */
 export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: 'L' | 'R'): ArmTemplate | null {
-  const upperId = `upperArm.${side}`;
-  const upper = binding.bones.get(upperId);
-  const restU = binding.restInRoot.get(upperId);
-  const parentRestU = binding.parentRestInRoot.get(upperId);
-  const restLocalU = binding.rest.get(upperId);
-  if (!upper || !restU || !parentRestU || !restLocalU) return null;
-  const skeleton = mesh.skeleton;
-  if (!skeleton.bones.includes(upper)) return null;
+  return buildTemplate(binding, mesh, 'arm', `upperArm.${side}`, side, []);
+}
 
-  // Chain bones in parent-before-child order.
-  const inSkeleton = new Set(skeleton.bones);
-  const chain: Bone[] = [];
-  upper.traverse((o) => {
-    if ((o as Bone).isBone && inSkeleton.has(o as Bone)) chain.push(o as Bone);
-  });
+/**
+ * A head's own neck: the body's neck below the jaw is skinned to the chest,
+ * so a head is cut where its skin is mostly neck and head, and a neck is
+ * grown down from that cut, along the neck's axis, widening a little like
+ * a neck does towards the shoulders. Metres on the stock body.
+ */
+export const HEAD_NECK_LENGTH = 0.11;
+const NECK_RINGS = 6;
+const NECK_FLARE = 0.16;
+
+/** Cuts the head and neck (and the eyes and brows, `pieces`) out of a skinned body. */
+export function buildHeadTemplate(binding: RigBinding, mesh: SkinnedMesh, pieces: readonly SkinnedMesh[]): ArmTemplate | null {
+  return buildTemplate(binding, mesh, 'head', 'neck', 'L', pieces);
+}
+
+interface Cut {
+  geometry: BufferGeometry;
+  sourceIndex: number[];
+  boneInverses: Matrix4[];
+}
+
+/**
+ * The triangles of `mesh` on the chain (share of skin weight ≥ the
+ * threshold), re-skinned onto the chain. Off-chain influence follows the
+ * chain's root. Null when no triangle is kept.
+ */
+function cutMesh(mesh: SkinnedMesh, chain: Bone[], keepFace: boolean): Cut | null {
+  const skeleton = mesh.skeleton;
   const chainIndexOfBone = new Map(chain.map((b, i) => [b, i]));
   const chainIndexOfSkel = new Map<number, number>();
   skeleton.bones.forEach((b, i) => {
     const ci = chainIndexOfBone.get(b);
     if (ci !== undefined) chainIndexOfSkel.set(i, ci);
   });
+  if (!chainIndexOfSkel.size) return null;
 
   const geo = mesh.geometry;
   const skinIndex = geo.getAttribute('skinIndex');
@@ -111,8 +162,8 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
   if (!skinIndex || !skinWeight || !position) return null;
   const vertexCount = position.count;
 
-  // Share of each vertex's weight that is on the chain.
-  const chainShare = new Float32Array(vertexCount);
+  // Whether each vertex belongs: its share of weight on the chain.
+  const keep = new Uint8Array(vertexCount);
   for (let v = 0; v < vertexCount; v++) {
     let on = 0;
     let all = 0;
@@ -121,7 +172,8 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
       all += w;
       if (chainIndexOfSkel.has(skinIndex.getComponent(v, k))) on += w;
     }
-    chainShare[v] = all > 0 ? on / all : 0;
+    const share = all > 0 ? on / all : 0;
+    keep[v] = share >= ARM_WEIGHT_THRESHOLD ? 1 : 0;
   }
 
   const index = geo.getIndex();
@@ -134,7 +186,7 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
     const a = corner(t, 0);
     const b = corner(t, 1);
     const c = corner(t, 2);
-    if (chainShare[a]! < ARM_WEIGHT_THRESHOLD || chainShare[b]! < ARM_WEIGHT_THRESHOLD || chainShare[c]! < ARM_WEIGHT_THRESHOLD) continue;
+    if (!keep[a] || !keep[b] || !keep[c]) continue;
     for (const v of [a, b, c]) {
       if (newIndexOf[v] === -1) {
         newIndexOf[v] = sourceIndex.length;
@@ -159,7 +211,7 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
     out.setAttribute(name, new BufferAttribute(arr, size, a.normalized));
   }
 
-  // Re-skin onto the chain: off-chain influence (shoulder blend) follows the upper arm.
+  // Re-skin onto the chain: off-chain influence (shoulder blend, the chest under a neck) follows the root.
   const outIdx = new Uint16Array(sourceIndex.length * 4);
   const outW = new Float32Array(sourceIndex.length * 4);
   sourceIndex.forEach((src, i) => {
@@ -178,10 +230,10 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
     });
     if (top.length === 0) outW[i * 4] = 1;
   });
-  // Generated shape morphs (Phase 5.5) come along, so an extra arm takes the body's muscle and weight
-  // (not the face's expressions: they never reach an arm).
+  // Generated shape morphs (Phase 5.5) come along, so an extra arm takes the body's muscle and weight;
+  // a head also keeps the face's expressions (they never reach an arm).
   for (const [name, list] of Object.entries(geo.morphAttributes) as [keyof BufferGeometry['morphAttributes'], (BufferAttribute | InterleavedBufferAttribute)[]][]) {
-    out.morphAttributes[name] = list.filter((a) => !a.name.startsWith('akriti:face-')).map((a) => {
+    out.morphAttributes[name] = list.filter((a) => keepFace || !a.name.startsWith('akriti:face-')).map((a) => {
       const size = a.itemSize;
       const arr = new Float32Array(sourceIndex.length * size);
       sourceIndex.forEach((src, i) => {
@@ -197,6 +249,38 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
   out.setAttribute('skinWeight', new Float32BufferAttribute(outW, 4));
   out.setIndex(triangles);
   out.computeBoundingSphere();
+  const boneInverses = chain.map((b) => {
+    const i = skeleton.bones.indexOf(b);
+    return i >= 0 ? skeleton.boneInverses[i]!.clone() : b.matrixWorld.clone().invert();
+  });
+  return { geometry: out, sourceIndex, boneInverses };
+}
+
+function buildTemplate(binding: RigBinding, mesh: SkinnedMesh, kind: LimbKind, rootId: CanonicalJointId, side: 'L' | 'R', pieceMeshes: readonly SkinnedMesh[]): ArmTemplate | null {
+  const root = binding.bones.get(rootId);
+  const restU = binding.restInRoot.get(rootId);
+  const parentRestU = binding.parentRestInRoot.get(rootId);
+  const restLocalU = binding.rest.get(rootId);
+  if (!root || !restU || !parentRestU || !restLocalU) return null;
+  const skeleton = mesh.skeleton;
+  if (!skeleton.bones.includes(root)) return null;
+
+  // Chain bones in parent-before-child order.
+  const inSkeleton = new Set(skeleton.bones);
+  const chain: Bone[] = [];
+  root.traverse((o) => {
+    if ((o as Bone).isBone && inSkeleton.has(o as Bone)) chain.push(o as Bone);
+  });
+  const chainIndexOfBone = new Map(chain.map((b, i) => [b, i]));
+
+  const cut = cutMesh(mesh, chain, kind === 'head');
+  if (!cut) return null;
+  // A head grows its own neck down from the cut, along the neck's axis.
+  if (kind === 'head') {
+    const at = (b: Bone) => new Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.indexOf(b)]!.clone().invert());
+    const down = chain.length > 1 ? at(chain[0]!).sub(at(chain[1]!)).normalize() : new Vector3(0, -1, 0);
+    growNeck(cut, openEdges(cut.geometry, mesh, cut.sourceIndex), down);
+  }
 
   const restFigU = new Quaternion().copy(parentRestU).multiply(restLocalU);
   const shoulder = new Vector3().setFromMatrixPosition(restU);
@@ -214,25 +298,31 @@ export function buildArmTemplate(binding: RigBinding, mesh: SkinnedMesh, side: '
       P: isRoot ? new Quaternion() : ((id ? binding.parentRestInRoot.get(id)?.clone() : undefined) ?? new Quaternion()),
     };
   });
-  const boneInverses = chain.map((b) => skeleton.boneInverses[skeleton.bones.indexOf(b)]!.clone());
+
+  const pieces: LimbPiece[] = [];
+  for (const m of pieceMeshes) {
+    if (m === mesh) continue;
+    const c = cutMesh(m, chain, true);
+    if (c) pieces.push({ geometry: c.geometry, boneInverses: c.boneInverses, bindMatrix: m.bindMatrix.clone(), source: m });
+  }
 
   return {
+    kind,
     side,
-    geometry: out,
-    sourceIndex: Uint32Array.from(sourceIndex),
+    geometry: cut.geometry,
+    sourceIndex: Uint32Array.from(cut.sourceIndex),
     bones,
-    boneInverses,
+    boneInverses: cut.boneInverses,
     bindMatrix: mesh.bindMatrix.clone(),
     shoulder,
-    cap: shoulderCap(out, boneInverses[0]!, mesh.bindMatrix),
+    pieces,
+    cap: kind === 'head' ? null : shoulderCap(cut.geometry, cut.boneInverses[0]!, mesh.bindMatrix, mesh, cut.sourceIndex),
   };
 }
 
-/** Finds the open edge loop(s) of the cut and fits a sphere over them (upper-arm local space). */
-function shoulderCap(geo: BufferGeometry, upperInverse: Matrix4, bindMatrix: Matrix4): ArmTemplate['cap'] {
+/** Welds a geometry's vertices by position (UV seams are not open edges). */
+function weldByPosition(geo: BufferGeometry): Int32Array {
   const pos = geo.getAttribute('position');
-  const index = geo.getIndex()!;
-  // Weld by position so UV seams are not mistaken for open edges.
   const keyOf = new Map<string, number>();
   const weld = new Int32Array(pos.count);
   for (let v = 0; v < pos.count; v++) {
@@ -241,21 +331,172 @@ function shoulderCap(geo: BufferGeometry, upperInverse: Matrix4, bindMatrix: Mat
     if (w === undefined) keyOf.set(k, (w = v));
     weld[v] = w;
   }
-  const edges = new Map<string, number>();
+  return weld;
+}
+
+/**
+ * The edges the cut opened (closed in the source mesh: a head's eyelid
+ * openings are left out), each as [from, to] in the order its triangle
+ * runs, in the cut's vertex indices.
+ */
+function openEdges(geo: BufferGeometry, source: SkinnedMesh, sourceIndex: readonly number[]): [number, number][] {
+  const index = geo.getIndex()!;
+  const weld = weldByPosition(geo);
+  const pos = geo.getAttribute('position');
+  const key = (x: number, y: number, z: number) => `${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
+  const edgeKey = (a: number, b: number) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+  const edges = new Map<string, { n: number; from: number; to: number }>();
   for (let t = 0; t < index.count; t += 3) {
     for (let e = 0; e < 3; e++) {
-      const a = weld[index.getX(t + e)]!;
-      const b = weld[index.getX(t + ((e + 1) % 3))]!;
-      const k = a < b ? `${a}_${b}` : `${b}_${a}`;
-      edges.set(k, (edges.get(k) ?? 0) + 1);
+      const from = index.getX(t + e);
+      const to = index.getX(t + ((e + 1) % 3));
+      const k = edgeKey(weld[from]!, weld[to]!);
+      const seen = edges.get(k);
+      if (seen) seen.n++;
+      else edges.set(k, { n: 1, from, to });
     }
   }
+  // The same edges counted on the whole source mesh: an edge open there was open before the cut.
+  const sPos = source.geometry.getAttribute('position');
+  const sIndex = source.geometry.getIndex();
+  const sWeld = new Map<number, number>();
+  sourceIndex.forEach((src, i) => sWeld.set(src, weld[i]!));
+  const keptAt = new Map<string, number>();
+  for (let i = 0; i < pos.count; i++) keptAt.set(key(pos.getX(i), pos.getY(i), pos.getZ(i)), weld[i]!);
+  const welded = (src: number) => sWeld.get(src) ?? keptAt.get(key(sPos.getX(src), sPos.getY(src), sPos.getZ(src)));
+  const sourceEdges = new Map<string, number>();
+  const sTris = sIndex ? sIndex.count / 3 : sPos.count / 3;
+  for (let t = 0; t < sTris; t++) {
+    const c = [0, 1, 2].map((k) => welded(sIndex ? sIndex.getX(t * 3 + k) : t * 3 + k));
+    for (let e = 0; e < 3; e++) {
+      const a = c[e];
+      const b = c[(e + 1) % 3];
+      if (a === undefined || b === undefined) continue;
+      const k = edgeKey(a, b);
+      if (edges.has(k)) sourceEdges.set(k, (sourceEdges.get(k) ?? 0) + 1);
+    }
+  }
+  const out: [number, number][] = [];
+  for (const [k, e] of edges) if (e.n === 1 && (sourceEdges.get(k) ?? 0) >= 2) out.push([e.from, e.to]);
+  return out;
+}
+
+/**
+ * Grows a neck from a head's cut: the longest open loop is carried down
+ * `HEAD_NECK_LENGTH` along `down` in rings, widening by `NECK_FLARE`, and
+ * closed at the bottom. Each new vertex copies the loop vertex above it
+ * (texture, morphs: the neck's thickness), skinned to the neck bone.
+ */
+function growNeck(cut: Cut, open: readonly [number, number][], down: Vector3): void {
+  const geo = cut.geometry;
+  const weld = weldByPosition(geo);
+  // Chain the open edges into loops (by welded vertex) and keep the longest.
+  const next = new Map<number, [number, number]>();
+  for (const e of open) next.set(weld[e[0]]!, e);
+  const used = new Set<number>();
+  let loop: [number, number][] = [];
+  for (const start of next.keys()) {
+    if (used.has(start)) continue;
+    const l: [number, number][] = [];
+    for (let w: number | undefined = start; w !== undefined && !used.has(w); ) {
+      used.add(w);
+      const e = next.get(w);
+      if (!e) break;
+      l.push(e);
+      w = weld[e[1]]!;
+    }
+    if (l.length > loop.length) loop = l;
+  }
+  const n = loop.length;
+  if (n < 3) return;
+  const pos = geo.getAttribute('position');
+  const ring0 = loop.map(([a]) => new Vector3().fromBufferAttribute(pos, a));
+  const c = ring0.reduce((s, p) => s.add(p), new Vector3()).divideScalar(n);
+  const oldCount = pos.count;
+  const added = n * NECK_RINGS + 1;
+  const rep = (i: number) => loop[i]![0]; // the loop vertex a new vertex copies
+  // Positions of the new rings and the bottom's middle.
+  const ringAt = (t: number, i: number) => ring0[i]!.clone().sub(c).multiplyScalar(1 + NECK_FLARE * t).add(c).addScaledVector(down, HEAD_NECK_LENGTH * t);
+  const bottom = c.clone().addScaledVector(down, HEAD_NECK_LENGTH + 0.012);
+  const grown = (attr: BufferAttribute | InterleavedBufferAttribute) => {
+    const size = attr.itemSize;
+    const arr = new Float32Array((oldCount + added) * size);
+    for (let v = 0; v < oldCount; v++) for (let k = 0; k < size; k++) arr[v * size + k] = attr.getComponent(v, k);
+    let v = oldCount;
+    for (let j = 1; j <= NECK_RINGS; j++) for (let i = 0; i < n; i++, v++) for (let k = 0; k < size; k++) arr[v * size + k] = attr.getComponent(rep(i), k);
+    for (let k = 0; k < size; k++) arr[v * size + k] = attr.getComponent(rep(0), k);
+    return arr;
+  };
+  for (const [name, attr] of Object.entries(geo.attributes)) {
+    const a = attr as BufferAttribute;
+    const arr = grown(a);
+    const size = a.itemSize;
+    let v = oldCount;
+    const setVec = (target: Vector3) => {
+      arr[v * size] = target.x;
+      arr[v * size + 1] = target.y;
+      arr[v * size + 2] = target.z;
+    };
+    if (name === 'position') {
+      for (let j = 1; j <= NECK_RINGS; j++) for (let i = 0; i < n; i++, v++) setVec(ringAt(j / NECK_RINGS, i));
+      setVec(bottom);
+    } else if (name === 'normal') {
+      const nrm = new Vector3();
+      const radial = new Vector3();
+      for (let j = 1; j <= NECK_RINGS; j++)
+        for (let i = 0; i < n; i++, v++) {
+          const t = j / NECK_RINGS;
+          radial.copy(ring0[i]!).sub(c);
+          radial.addScaledVector(down, -radial.dot(down)).normalize();
+          nrm.fromBufferAttribute(a, loop[i]![0]).lerp(radial, Math.min(1, t * 2)).normalize();
+          setVec(nrm);
+        }
+      setVec(down);
+    } else if (name === 'skinIndex' || name === 'skinWeight') {
+      for (; v < oldCount + added; v++) for (let k = 0; k < size; k++) arr[v * size + k] = name === 'skinWeight' && k === 0 ? 1 : 0;
+    }
+    const Ctor = (a.array as TypedArray).constructor as new (x: ArrayLike<number>) => TypedArray;
+    geo.setAttribute(name, new BufferAttribute(name === 'skinIndex' ? new Uint16Array(arr) : a.array instanceof Float32Array ? arr : new Ctor(arr), size, a.normalized));
+  }
+  for (const [name, list] of Object.entries(geo.morphAttributes) as [keyof BufferGeometry['morphAttributes'], (BufferAttribute | InterleavedBufferAttribute)[]][]) {
+    geo.morphAttributes[name] = list.map((m) => {
+      const copy = new Float32BufferAttribute(grown(m), m.itemSize);
+      copy.name = m.name;
+      return copy;
+    });
+  }
+  // Rings of quads, in the winding of the triangles above the cut (an open edge a→b is crossed b→a).
+  const tris: number[] = Array.from(geo.getIndex()!.array as ArrayLike<number>);
+  const ringIndex = (j: number, i: number) => (j === 0 ? loop[i]![0] : oldCount + (j - 1) * n + i);
+  const ringIndexTo = (j: number, i: number) => (j === 0 ? loop[i]![1] : oldCount + (j - 1) * n + ((i + 1) % n));
+  for (let j = 1; j <= NECK_RINGS; j++)
+    for (let i = 0; i < n; i++) {
+      const a = ringIndex(j - 1, i);
+      const b = ringIndexTo(j - 1, i);
+      const a2 = ringIndex(j, i);
+      const b2 = ringIndexTo(j, i);
+      tris.push(b, a, a2, b, a2, b2);
+    }
+  const centre = oldCount + added - 1;
+  for (let i = 0; i < n; i++) tris.push(ringIndexTo(NECK_RINGS, i), ringIndex(NECK_RINGS, i), centre);
+  geo.setIndex(tris);
+  geo.computeBoundingSphere();
+  // The new vertices come from the loop's vertices (for diagnostics, as the source vertex above them).
+  for (let j = 1; j <= NECK_RINGS; j++) for (let i = 0; i < n; i++) cut.sourceIndex.push(cut.sourceIndex[loop[i]![0]]!);
+  cut.sourceIndex.push(cut.sourceIndex[loop[0]![0]]!);
+}
+
+/**
+ * Fits a sphere over the open edge loop(s) the cut made (an arm's shoulder),
+ * in root-bone local space.
+ */
+function shoulderCap(geo: BufferGeometry, upperInverse: Matrix4, bindMatrix: Matrix4, source: SkinnedMesh, sourceIndex: readonly number[]): ArmTemplate['cap'] {
+  const pos = geo.getAttribute('position');
   const boundary = new Set<number>();
-  for (const [k, n] of edges) {
-    if (n !== 1) continue;
-    const [a, b] = k.split('_').map(Number);
-    boundary.add(a!);
-    boundary.add(b!);
+  const weld = weldByPosition(geo);
+  for (const [a, b] of openEdges(geo, source, sourceIndex)) {
+    boundary.add(weld[a]!);
+    boundary.add(weld[b]!);
   }
   if (boundary.size < 3) return null;
   const toLocal = new Matrix4().multiplyMatrices(upperInverse, bindMatrix);
@@ -296,17 +537,25 @@ const _q = new Quaternion();
 const _p = new Vector3();
 const _s = new Vector3();
 
-/** Rotation of the arm's mounted frame relative to the figure (side-symmetric attach angles). */
-export function mountRotation(side: 'L' | 'R', rotation: readonly [number, number, number], target = new Quaternion()): Quaternion {
+/**
+ * Rotation of a limb's mounted frame relative to the figure (side-symmetric
+ * attach angles): an arm's in the shoulder's axes; a head's in the neck's
+ * ([nod, turn out, tilt out], mirrored on the right).
+ */
+export function mountRotation(side: 'L' | 'R', rotation: readonly [number, number, number], target = new Quaternion(), kind: LimbKind = 'arm'): Quaternion {
+  if (kind === 'head') {
+    const m = side === 'L' ? 1 : -1;
+    return jointRotationToQuaternion('neck', { x: rotation[0], y: m * rotation[1], z: m * rotation[2] }, target);
+  }
   const r: JointRotation = { x: rotation[0], y: rotation[1], z: rotation[2] };
   return jointRotationToQuaternion(`upperArm.${side}`, r, target);
 }
 
-/** Rest matrix (figure space) of the socket an arm hangs from: shoulder + offset, mount rotation, length scale. */
-export function socketMatrixInFigure(template: Pick<ArmTemplate, 'side' | 'shoulder'>, attach: LimbAttach, target = new Matrix4()): Matrix4 {
+/** Rest matrix (figure space) of the socket a limb hangs from: root joint + offset, mount rotation, size. */
+export function socketMatrixInFigure(template: Pick<ArmTemplate, 'side' | 'shoulder'> & { kind?: LimbKind }, attach: LimbAttach, target = new Matrix4()): Matrix4 {
   const sx = template.side === 'L' ? 1 : -1;
   _p.set(template.shoulder.x + sx * attach.offset[0], template.shoulder.y + attach.offset[1], template.shoulder.z + attach.offset[2]);
-  mountRotation(template.side, attach.rotation, _q);
+  mountRotation(template.side, attach.rotation, _q, template.kind);
   _s.setScalar(attach.scale);
   return target.compose(_p, _q, _s);
 }
@@ -321,21 +570,26 @@ export interface JointHandle {
   anchor: Quaternion;
 }
 
-/** One additional arm in the scene: socket, cloned chain and skinned mesh. */
+/** One additional arm or head in the scene: socket, cloned chain and skinned mesh(es). */
 export class LimbRig {
   readonly socket = new Object3D();
   readonly bones: Bone[];
   readonly byId = new Map<CanonicalJointId, Bone>();
   readonly jointOfBone = new Map<Bone, CanonicalJointId>();
   readonly mesh: SkinnedMesh;
+  /** The template's further meshes (a head's eyes and brows), on the same bones. */
+  readonly pieces: SkinnedMesh[];
   /** Closes the cut at the shoulder (rigid with the upper arm). */
   readonly cap: Mesh | null;
   readonly template: ArmTemplate;
+  /** The side it is mounted on (an arm's is its template's). */
+  readonly side: 'L' | 'R';
   private parentRest = new Matrix4();
   private readonly anchors = new Map<CanonicalJointId, Quaternion>();
 
-  constructor(template: ArmTemplate, material: Material, limbId: string) {
+  constructor(template: ArmTemplate, material: Material, limbId: string, side: 'L' | 'R' = template.side) {
     this.template = template;
+    this.side = side;
     this.socket.name = `limb-socket:${limbId}`;
     this.bones = template.bones.map((b) => {
       const bone = new Bone();
@@ -364,6 +618,18 @@ export class LimbRig {
     this.mesh.receiveShadow = true;
     this.socket.add(this.mesh);
     this.mesh.bind(new Skeleton(this.bones, template.boneInverses.map((m) => m.clone())), template.bindMatrix);
+    this.pieces = template.pieces.map((piece, i) => {
+      const m = new SkinnedMesh(piece.geometry, piece.source.material);
+      m.name = `limb-piece:${limbId}:${i}`;
+      m.userData.limbId = limbId;
+      m.bindMode = 'attached';
+      m.frustumCulled = false;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      this.socket.add(m);
+      m.bind(new Skeleton(this.bones, piece.boneInverses.map((b) => b.clone())), piece.bindMatrix);
+      return m;
+    });
     if (template.cap) {
       const { center, radius, axis, uv } = template.cap;
       const geo = new SphereGeometry(radius * 1.04, 20, 14);
@@ -388,16 +654,25 @@ export class LimbRig {
     }
   }
 
+  /** The skin material; each piece takes its own mesh's current material (the eyes', the brows'). */
   setMaterial(material: Material): void {
     this.mesh.material = material;
     if (this.cap) this.cap.material = material;
+    this.template.pieces.forEach((p, i) => (this.pieces[i]!.material = p.source.material));
+  }
+
+  /** Every skinned mesh of the limb. */
+  get meshes(): SkinnedMesh[] {
+    return [this.mesh, ...this.pieces];
   }
 
   /** Invalidate skinned bounds after a change so picking recomputes them lazily. */
   markBoundsDirty(): void {
-    const m = this.mesh as unknown as { boundingSphere: unknown; boundingBox: unknown };
-    m.boundingSphere = null;
-    m.boundingBox = null;
+    for (const mesh of this.meshes) {
+      const m = mesh as unknown as { boundingSphere: unknown; boundingBox: unknown };
+      m.boundingSphere = null;
+      m.boundingBox = null;
+    }
   }
 
   /** Hangs the socket from a torso bone whose rest matrix (figure space) is `parentRestInFigure`. */
@@ -407,7 +682,7 @@ export class LimbRig {
   }
 
   setAttach(attach: LimbAttach): void {
-    socketMatrixInFigure(this.template, attach, _m);
+    socketMatrixInFigure({ kind: this.template.kind, side: this.side, shoulder: this.template.shoulder }, attach, _m);
     _m.premultiply(_inv.copy(this.parentRest).invert());
     _m.decompose(this.socket.position, this.socket.quaternion, this.socket.scale);
   }
@@ -433,22 +708,36 @@ export class LimbRig {
   }
 
   /**
-   * Follows the body's arm sculpt (Phase 5.5): arm length moves the elbow and
-   * wrist along their bones, hand size scales the hand, and the mass morphs
-   * match the body. The arm's own length scale (attach.scale) stays separate.
+   * Follows the body's sculpt (Phase 5.5): arm length moves the elbow and
+   * wrist along their bones, hand size scales the hand; a head follows the
+   * head size and neck length; the mass morphs match the body. The limb's
+   * own size (attach.scale) stays separate.
    */
-  setShape(armLength: number, handSize: number, influences: Record<string, number> | null): void {
+  setShape(sizes: LimbSizes, influences: Record<string, number> | null): void {
     this.template.bones.forEach((b, i) => {
       const bone = this.bones[i]!;
       const base = b.id?.replace(/\.(L|R)$/, '');
       bone.position.copy(b.position);
       bone.scale.copy(b.scale);
-      if (base === 'forearm' || base === 'hand') bone.position.multiplyScalar(armLength);
-      if (base === 'hand') bone.scale.multiplyScalar(handSize);
+      if (base === 'forearm' || base === 'hand') bone.position.multiplyScalar(sizes.armLength);
+      if (base === 'hand') bone.scale.multiplyScalar(sizes.handSize);
+      // A head follows the head size and neck length.
+      if (base === 'head') {
+        bone.position.multiplyScalar(sizes.neckLength);
+        bone.scale.multiplyScalar(sizes.headSize);
+      }
     });
-    const dict = this.mesh.morphTargetDictionary;
-    const inf = this.mesh.morphTargetInfluences;
-    if (dict && inf && influences) for (const [name, i] of Object.entries(dict)) if (name.startsWith('akriti:')) inf[i] = influences[name.slice(7)] ?? 0;
+    // The mass morphs match the body's (a head's expression is set apart, by `setFace`).
+    for (const mesh of this.meshes) {
+      const dict = mesh.morphTargetDictionary;
+      const inf = mesh.morphTargetInfluences;
+      if (dict && inf && influences) for (const [name, i] of Object.entries(dict)) if (name.startsWith('akriti:') && !name.startsWith('akriti:face-')) inf[i] = influences[name.slice(7)] ?? 0;
+    }
+  }
+
+  /** Shows the figure's expression on a head (and its brows). */
+  setFace(expression: FaceExpressionId | null, amount: number): void {
+    for (const mesh of this.meshes) setFaceMorphs(mesh, expression, amount);
   }
 
   setVisible(visible: boolean): void {

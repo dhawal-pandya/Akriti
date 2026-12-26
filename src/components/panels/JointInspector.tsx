@@ -7,6 +7,7 @@ import { ZERO_ROTATION } from '../../types/pose';
 import { AxisSlider } from '../controls/AxisSlider';
 import { jointRefLabel } from '../../features/figures/labels';
 import { ArmMountControls } from './ArmMountControls';
+import { limbRootJoint } from '../../features/figures/limbActions';
 import { handOfJoint } from '../../features/posing/handActions';
 import { HandEditor } from './HandEditor';
 
@@ -21,7 +22,8 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
   const otherSide = !limbId && mirrorJointId(jointId) !== jointId ? CANONICAL_JOINT_MAP.get(mirrorJointId(jointId)) : undefined;
   if (limbId && !limb) return null;
   const label = jointRefLabel({ jointId, limbId }, limbs);
-  const isArmRoot = Boolean(limb) && jointId === `upperArm.${limb!.side}`;
+  const rootJoint = limb ? limbRootJoint(limb) : null;
+  const isArmRoot = Boolean(limb) && jointId === rootJoint;
   const hand = handOfJoint({ jointId, limbId });
 
   return (
@@ -83,10 +85,10 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
         <button
           type="button"
           data-testid="select-arm-mount"
-          onClick={() => select({ kind: 'joint', jointId: `upperArm.${limb.side}`, limbId: limb.id })}
+          onClick={() => select({ kind: 'joint', jointId: rootJoint!, limbId: limb.id })}
           className="mt-3 h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover"
         >
-          Shoulder placement…
+          {limb.template === 'head' ? 'Neck placement…' : 'Shoulder placement…'}
         </button>
       )}
     </section>

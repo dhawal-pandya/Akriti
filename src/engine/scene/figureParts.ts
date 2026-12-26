@@ -17,17 +17,20 @@ export interface SoftInstance {
 
 /** Headwear that sits on the hair (the hair grows below it). */
 const CROWNS = new Set(['crown-mukut', 'karanda-mukuta', 'headband']);
-import { buildArmTemplate, LimbRig, type ArmTemplate, type JointHandle } from '../rigging/limbRig';
+import { buildArmTemplate, buildHeadTemplate, LimbRig, type ArmTemplate, type JointHandle } from '../rigging/limbRig';
+import type { FaceExpressionId } from '../rigging/faceExpressions';
 import type { RigBinding } from '../rigging/rigBinding';
 
 /**
- * Scene-side state of one figure's modular parts: additional-arm rigs and
- * attachment anchors. Plain three.js objects, rebuilt from store data by
+ * Scene-side state of one figure's modular parts: additional arms and heads,
+ * and attachment anchors. Plain three.js objects, rebuilt from store data by
  * `syncLimbs` / `syncAttachments` — never the source of truth.
  */
 export class FigureParts {
   readonly binding: RigBinding;
   readonly templates: Record<'L' | 'R', ArmTemplate | null>;
+  /** The head template (with the eyes and brows), for additional heads. */
+  readonly headTemplate: ArmTemplate | null;
   readonly rigs = new Map<string, LimbRig>();
   readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean; soft?: SoftInstance }>();
   /** How soft items are drawn ('solid': the static shapes, no drape). */
@@ -39,13 +42,15 @@ export class FigureParts {
   /** The shape size of an item's joint (held items divide by it to keep their real size). */
   itemSize: (target: JointRef) => number = () => 1;
 
-  constructor(binding: RigBinding, body: SkinnedMesh | null, bodyModelId?: string) {
+  /** `headPieces`: the figure's other meshes a head carries (the eyes, the brows). */
+  constructor(binding: RigBinding, body: SkinnedMesh | null, bodyModelId?: string, headPieces: readonly SkinnedMesh[] = []) {
     this.binding = binding;
     this.bodyModelId = bodyModelId;
     this.templates = {
       L: body ? buildArmTemplate(binding, body, 'L') : null,
       R: body ? buildArmTemplate(binding, body, 'R') : null,
     };
+    this.headTemplate = body ? buildHeadTemplate(binding, body, headPieces) : null;
     const p = new Vector3();
     const s = new Vector3();
     for (const [id, m] of binding.restInRoot) {
@@ -64,13 +69,13 @@ export class FigureParts {
     return bone && P && anchor ? { bone, P, anchor } : null;
   }
 
-  /** Creates, updates and removes arm rigs to match the store. Returns true if the set of rigs changed. */
+  /** Creates, updates and removes limb rigs to match the store. Returns true if the set of rigs changed. */
   syncLimbs(limbs: readonly LimbInstance[], material: Material): boolean {
     let changed = false;
     const byId = new Map(limbs.map((l) => [l.id, l]));
     for (const [id, rig] of this.rigs) {
       const limb = byId.get(id);
-      if (!limb || rig.template.side !== limb.side) {
+      if (!limb || rig.side !== limb.side || rig.template.kind !== limb.template) {
         rig.dispose();
         this.rigs.delete(id);
         changed = true;
@@ -79,9 +84,9 @@ export class FigureParts {
     for (const limb of limbs) {
       let rig = this.rigs.get(limb.id);
       if (!rig) {
-        const template = this.templates[limb.side];
+        const template = limb.template === 'head' ? this.headTemplate : this.templates[limb.side];
         if (!template) continue;
-        rig = new LimbRig(template, material, limb.id);
+        rig = new LimbRig(template, material, limb.id, limb.side);
         this.rigs.set(limb.id, rig);
         changed = true;
       }
@@ -102,6 +107,11 @@ export class FigureParts {
     for (const rig of this.rigs.values()) rig.markBoundsDirty();
   }
 
+  /** Every additional head takes the figure's expression. */
+  setFace(expression: FaceExpressionId | null, amount: number): void {
+    for (const rig of this.rigs.values()) if (rig.template.kind === 'head') rig.setFace(expression, amount);
+  }
+
   /** Anchors each attachment to its joint (frame = figure axes carried by the joint) and applies its transform. */
   syncAttachments(attachments: readonly Attachment[], limbs: readonly LimbInstance[]): void {
     const live = new Set(attachments.map((a) => a.id));
@@ -111,7 +121,8 @@ export class FigureParts {
         this.items.delete(id);
       }
     }
-    const crowned = attachments.some((a) => a.visible && !a.target.limbId && a.target.jointId === 'head' && CROWNS.has(a.assetId));
+    // Which heads wear a crown (the body's: ''; an extra head's: its id): the hair grows below it.
+    const crowned = new Set(attachments.filter((a) => a.visible && a.target.jointId === 'head' && CROWNS.has(a.assetId)).map((a) => a.target.limbId ?? ''));
     for (const a of attachments) {
       let item = this.items.get(a.id);
       const source = ASSET_MAP.get(a.assetId)?.source;
@@ -120,7 +131,7 @@ export class FigureParts {
       const ctx: SoftContext = {
         bodyKey: this.bodyModelId ?? '',
         hair: a.hair,
-        underCrown: crowned && a.target.jointId === 'head',
+        underCrown: crowned.has(a.target.limbId ?? '') && a.target.jointId === 'head',
         quality: this.hairQuality,
         side: limb ? limb.side : a.target.jointId.endsWith('.R') ? 'R' : 'L',
       };
@@ -167,8 +178,8 @@ export class FigureParts {
       }
       if (item.anchor.parent !== handle.bone) handle.bone.add(item.anchor);
       item.anchor.quaternion.copy(handle.anchor).invert();
-      // Held objects keep their real size on a lengthened/shortened arm.
-      item.anchor.scale.setScalar(limb ? 1 / limb.attach.scale : 1);
+      // Held objects keep their real size on a lengthened/shortened arm; a head's crown grows with the head.
+      item.anchor.scale.setScalar(limb && limb.template === 'arm' ? 1 / limb.attach.scale : 1);
       const { position, rotation, scale } = a.transform;
       item.object.position.set(...position);
       item.object.rotation.set(rotation[0] * DEG, rotation[1] * DEG, rotation[2] * DEG, 'XYZ');
@@ -216,8 +227,10 @@ export class FigureParts {
     this.rigs.clear();
     for (const item of this.items.values()) this.drop(item);
     this.items.clear();
-    this.templates.L?.geometry.dispose();
-    this.templates.R?.geometry.dispose();
+    for (const t of [this.templates.L, this.templates.R, this.headTemplate]) {
+      t?.geometry.dispose();
+      for (const p of t?.pieces ?? []) p.geometry.dispose();
+    }
   }
 }
 

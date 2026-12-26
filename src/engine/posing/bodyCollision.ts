@@ -38,11 +38,13 @@ export interface CollisionModel {
   body: CapsuleDef[];
   /** Arm capsules (segments) by side-less part ('upperArm', 'forearm', 'hand'): reused for extra arms. */
   arm: Record<'L' | 'R', CapsuleDef[]>;
+  /** The neck and head: reused for extra heads. */
+  head: CapsuleDef[];
 }
 
 /** A capsule placed in figure space. */
 export interface Capsule {
-  /** 'body' or an extra arm's id. */
+  /** 'body' or an extra limb's id. */
   group: string;
   part: string;
   a: Vector3;
@@ -134,14 +136,15 @@ export function fitCollisionModel(probe: BodyProbe): CollisionModel {
     }
   }
   // Neck and head.
-  body.push(seg('neck', 'head', 0, 1, 0.4));
+  const head: CapsuleDef[] = [seg('neck', 'head', 0, 1, 0.4)];
   {
     const ps = probe.vertsOf('head', 0.5);
     const c = ps.reduce((s, p) => s.add(p), new Vector3()).divideScalar(Math.max(1, ps.length));
     const r = CORE * pct(ps.map((p) => p.distanceTo(c)), 0.5);
     const local = toBoneLocal('head', c);
-    body.push({ part: 'head', a: local, b: local.clone(), r });
+    head.push({ part: 'head', a: local, b: local.clone(), r });
   }
+  body.push(...head);
   for (const s of ['L', 'R'] as const) {
     // Arms: the upper arm's first third sits in the shoulder and is left out.
     arm[s] = [seg(`upperArm.${s}`, `forearm.${s}`, 0.35, 1), seg(`forearm.${s}`, `hand.${s}`), seg(`hand.${s}`, `middle3.${s}`, 0, 1.1, 0.5)];
@@ -149,7 +152,7 @@ export function fitCollisionModel(probe: BodyProbe): CollisionModel {
     // Legs: the thigh's top sits in the pelvis.
     body.push(seg(`thigh.${s}`, `shin.${s}`, 0.3, 1), seg(`shin.${s}`, `foot.${s}`), seg(`foot.${s}`, `toes.${s}`, 0, 1.2, 0.4));
   }
-  return { body, arm };
+  return { body, arm, head };
 }
 
 /** Figure-space matrix of a bone of a group ('body' or an extra arm), or null. */
@@ -157,8 +160,8 @@ export type BoneLookup = (group: string, jointId: string) => Matrix4 | null;
 
 const _p = new Vector3();
 
-/** Places capsules for the current skeleton. `limbs` lists the extra arms (id and side). */
-export function placeCapsules(model: CollisionModel, bone: BoneLookup, limbs: readonly { id: string; side: 'L' | 'R' }[] = []): Capsule[] {
+/** Places capsules for the current skeleton. `limbs` lists the extra limbs (id, side, and whether a head). */
+export function placeCapsules(model: CollisionModel, bone: BoneLookup, limbs: readonly { id: string; side: 'L' | 'R'; kind?: 'arm' | 'head' }[] = []): Capsule[] {
   const out: Capsule[] = [];
   const place = (group: string, d: CapsuleDef) => {
     const m = bone(group, d.part);
@@ -175,7 +178,7 @@ export function placeCapsules(model: CollisionModel, bone: BoneLookup, limbs: re
     }
   };
   for (const d of model.body) place('body', d);
-  for (const l of limbs) for (const d of model.arm[l.side]) place(l.id, d);
+  for (const l of limbs) for (const d of l.kind === 'head' ? (model.head ?? []) : model.arm[l.side]) place(l.id, d);
   return out;
 }
 
@@ -192,9 +195,10 @@ function exempt(x: Capsule, y: Capsule): boolean {
     if (thigh && (thigh.part === 'pelvis' || thigh.part === 'spine1')) return true;
     return false;
   }
-  // Extra arms grow out of the torso.
+  // Extra arms grow out of the torso; extra necks out of the shoulders, beside the body's neck.
   const limb = x.group === 'body' ? y : x;
   const other = limb === x ? y : x;
+  if (limb.part === 'neck') return other.group !== limb.group && (TORSO.has(other.part) || other.part === 'head' || other.part.startsWith('clavicle') || other.part.startsWith('upperArm'));
   return limb.part.startsWith('upperArm') && other.group === 'body' && (TORSO.has(other.part) || other.part.startsWith('clavicle') || other.part.startsWith('upperArm'));
 }
 

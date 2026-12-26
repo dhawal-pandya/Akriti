@@ -16,15 +16,15 @@ import { createId } from '../projects/projectDocument';
  * about a particular crown or trident (Claude.md §7.1).
  */
 
-/** Joints (base and extra arms) offering a mount point, in display order. */
+/** Joints (base and extra arms and heads) offering a mount point, in display order. */
 export function mountTargets(mount: MountPoint): JointRef[] {
-  if (mount === 'head') return [{ jointId: 'head' }];
-  if (mount === 'chest') return [{ jointId: 'spine3' }];
   const { limbs } = useFigureStore.getState();
+  if (mount === 'head') return [{ jointId: 'head' }, ...limbs.filter((l) => l.template === 'head').map((l) => ({ jointId: 'head', limbId: l.id }))];
+  if (mount === 'chest') return [{ jointId: 'spine3' }];
   return [
     { jointId: 'hand.R' },
     { jointId: 'hand.L' },
-    ...limbs.map((l) => ({ jointId: `hand.${l.side}`, limbId: l.id })),
+    ...limbs.filter((l) => l.template === 'arm').map((l) => ({ jointId: `hand.${l.side}`, limbId: l.id })),
   ];
 }
 
@@ -35,8 +35,9 @@ export function compatibleTargets(asset: AssetDef): JointRef[] {
 const sameTarget = (a: JointRef, b: JointRef) => a.jointId === b.jointId && (a.limbId ?? null) === (b.limbId ?? null);
 
 /**
- * Where a new item goes: the selected hand/arm if compatible, else the first
- * compatible hand that holds nothing yet, else the first compatible joint.
+ * Where a new item goes: the selected hand/arm (or head) if compatible, else
+ * the first compatible hand that holds nothing yet, else the first
+ * compatible joint (the body's own head, chest or right hand).
  */
 export function chooseTarget(asset: AssetDef): JointRef | null {
   const targets = compatibleTargets(asset);
@@ -44,9 +45,12 @@ export function chooseTarget(asset: AssetDef): JointRef | null {
   const sel = useWorkspaceStore.getState().selection;
   if (sel?.kind === 'joint') {
     const side = sel.jointId.match(/\.(L|R)$/)?.[1];
-    const preferred = targets.find((t) => (t.limbId ?? null) === (sel.limbId ?? null) && (t.jointId === sel.jointId || (side && t.jointId.endsWith(`.${side}`))));
+    // The selected joint, a joint on its side, or (an extra head's neck selected) that head.
+    const preferred = targets.find((t) => (t.limbId ?? null) === (sel.limbId ?? null) && (t.jointId === sel.jointId || (side && t.jointId.endsWith(`.${side}`)) || Boolean(t.limbId)));
     if (preferred) return preferred;
   }
+  // A free hand; anything else goes on the body's own joint (a crown on the first head, over its hair).
+  if (!targets[0]!.jointId.startsWith('hand.')) return targets[0]!;
   const { attachments } = useFigureStore.getState();
   return targets.find((t) => !attachments.some((a) => sameTarget(a.target, t))) ?? targets[0]!;
 }
@@ -67,7 +71,8 @@ export function addAttachment(assetId: string, target?: JointRef, options: { sel
   asHistoryStep(() => {
     const store = useFigureStore.getState();
     if (asset.category === 'hair') {
-      const old = store.attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'hair');
+      // One head of hair per head.
+      const old = store.attachments.filter((a) => ASSET_MAP.get(a.assetId)?.category === 'hair' && (a.target.limbId ?? null) === (to.limbId ?? null));
       for (const a of old) store.removeAttachment(a.id);
     }
     store.addAttachment(item);
@@ -305,7 +310,7 @@ export function switchBodyModel(bodyModelId: string): void {
     useFigureStore.setState({
       attachments,
       pose: regrip(regrip(s.pose, 'L'), 'R'),
-      limbs: s.limbs.map((l) => ({ ...l, pose: regrip(l.pose, l.side) })),
+      limbs: s.limbs.map((l) => (l.template === 'arm' ? { ...l, pose: regrip(l.pose, l.side) } : l)),
     });
   });
 }
@@ -324,4 +329,45 @@ export function resetAttachmentHair(id: string): void {
   const plain = structuredClone(a);
   delete plain.hair;
   asHistoryStep(() => useFigureStore.getState().setAttachments(useFigureStore.getState().attachments.map((x) => (x.id === id ? plain : x))));
+}
+
+// ---- jewellery and dress on every limb (Roadmap 2, Phase 11) -------------------
+
+const HEAD_JOINTS = new Set(['neck', 'head']);
+const ARM_JEWEL_JOINT = /^(upperArm|forearm)\.(L|R)$/;
+
+/**
+ * Gives every extra head the items of the body's own head (hair, crown,
+ * earrings, in the same places), in place of what those heads wore. One
+ * undo step; each copy can then be changed on its own.
+ */
+export function dressEveryHead(): number {
+  const { limbs, attachments } = useFigureStore.getState();
+  const heads = limbs.filter((l) => l.template === 'head');
+  const own = attachments.filter((a) => !a.target.limbId && HEAD_JOINTS.has(a.target.jointId));
+  if (!heads.length) return 0;
+  const ids = new Set(heads.map((l) => l.id));
+  const kept = attachments.filter((a) => !(a.target.limbId && ids.has(a.target.limbId)));
+  const copies = heads.flatMap((l) => own.map((a) => ({ ...structuredClone(a), id: createId(), target: { jointId: a.target.jointId, limbId: l.id } })));
+  asHistoryStep(() => useFigureStore.getState().setAttachments([...kept, ...copies]));
+  return copies.length;
+}
+
+/**
+ * Gives every extra arm the armlets and bracelets of the natural arm on its
+ * side (items on the upper arm and forearm; what a hand holds stays), in
+ * place of those it wore. One undo step.
+ */
+export function dressEveryArm(): number {
+  const { limbs, attachments } = useFigureStore.getState();
+  const arms = limbs.filter((l) => l.template === 'arm');
+  if (!arms.length) return 0;
+  const ids = new Set(arms.map((l) => l.id));
+  const kept = attachments.filter((a) => !(a.target.limbId && ids.has(a.target.limbId) && ARM_JEWEL_JOINT.test(a.target.jointId)));
+  const own = attachments.filter((a) => !a.target.limbId && ARM_JEWEL_JOINT.test(a.target.jointId));
+  const copies = arms.flatMap((l) =>
+    own.filter((a) => a.target.jointId.endsWith(`.${l.side}`)).map((a) => ({ ...structuredClone(a), id: createId(), target: { jointId: a.target.jointId, limbId: l.id } })),
+  );
+  asHistoryStep(() => useFigureStore.getState().setAttachments([...kept, ...copies]));
+  return copies.length;
 }

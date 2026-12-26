@@ -28,7 +28,7 @@ export const IDENTITY_TRANSFORM: Readonly<FigureTransform> = Object.freeze({
  *  - scale: uniform arm length/proportion (1 = same as the body's arms).
  * Mirroring an arm only flips its side.
  */
-/** Torso joints an additional arm may hang from. */
+/** Torso joints an additional limb may hang from. */
 export type LimbParentJoint = 'spine1' | 'spine2' | 'spine3';
 
 export interface LimbAttach {
@@ -39,17 +39,35 @@ export interface LimbAttach {
   scale: number;
 }
 
-/** An additional limb instance. Only arms exist so far. */
+/** What an additional limb is: an arm, or a head on its own neck (Roadmap 2, Phase 11). */
+export type LimbTemplateId = 'arm' | 'head';
+
+/**
+ * An additional limb instance: an arm, or a head. A head is placed like an
+ * arm, from the base of the body's neck: `offset` [out, up, forward] and
+ * `rotation` [nod, turn out, tilt out] in degrees (mirrored on the right),
+ * `scale` its size.
+ */
 export interface LimbInstance {
   /** Stable id — never an array index. */
   id: string;
-  template: 'arm';
+  template: LimbTemplateId;
   side: 'L' | 'R';
   attach: LimbAttach;
   visible: boolean;
-  /** Rotations of this arm's own joints, keyed by canonical ids of its side (`upperArm.L`, `index2.L`, …). */
+  /**
+   * Rotations of this limb's own joints: an arm's keyed by canonical ids of
+   * its side (`upperArm.L`, `index2.L`, …); a head's by `neck` and `head`.
+   */
   pose: Pose;
 }
+
+/** How a figure's extra heads are arranged (see `headLayout`). */
+export const HEAD_LAYOUTS = ['row', 'tiers', 'around'] as const;
+export type HeadLayout = (typeof HEAD_LAYOUTS)[number];
+
+export const isArm = (l: LimbInstance) => l.template === 'arm';
+export const isHead = (l: LimbInstance) => l.template === 'head';
 
 /** A joint of the base rig (`limbId` absent) or of an additional limb. */
 export interface JointRef {
