@@ -19,5 +19,5 @@ export const RAVANA_ARM_POSES: { side: 'L' | 'R'; item: string; pose: Pose }[] =
   { side: 'L', item: 'ankusha', pose: { 'upperArm.L': { x: -56.5, y: -17.7, z: -23 }, 'forearm.L': { x: 8.4, y: 23.7, z: 0 }, 'hand.L': { x: -29.3, y: -30, z: 47.5 } } },
   { side: 'L', item: 'parigha', pose: { 'upperArm.L': { x: -53.1, y: 1, z: -35.4 }, 'forearm.L': { x: -8.9, y: 23.9, z: 0 }, 'hand.L': { x: -24, y: -30, z: 37.4 } } },
   { side: 'L', item: 'talwar', pose: { 'upperArm.L': { x: -50.7, y: -24.4, z: -40.8 }, 'forearm.L': { x: 22.2, y: 22.3, z: 0 }, 'hand.L': { x: -34.7, y: -28.8, z: 27.5 } } },
-  { side: 'L', item: 'staff', pose: { 'upperArm.L': { x: -40.8, y: -4.6, z: -54.1 }, 'forearm.L': { x: -25.8, y: 24.2, z: 0 }, 'hand.L': { x: -12.3, y: -29, z: 17 } } },
+  { side: 'L', item: 'staff', pose: { 'upperArm.L': { x: -44.7, y: -5, z: -54.2 }, 'forearm.L': { x: 39.8, y: 24.9, z: 0 }, 'hand.L': { x: 5.1, y: -9.1, z: -2.2 } } },
 ];

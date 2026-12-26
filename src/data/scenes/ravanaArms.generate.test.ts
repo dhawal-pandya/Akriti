@@ -7,8 +7,12 @@
  *   AKRITI_WRITE_ARMS=1 npx vitest run src/data/scenes/ravanaArms.generate.test.ts
  */
 import { writeFileSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { fitCollisionModel, placeCapsules, type Capsule } from '../../engine/posing/bodyCollision';
+import { itemMatrix } from '../../engine/posing/figureLinks';
 import { checkArm, heldItems, solveArm } from '../../test/poseAuthoring';
+import { ASSET_MAP } from '../assets/catalogue';
 import { buildShapedLab, type Lab } from '../../test/rigLab';
 import { BODY_TYPE_MAP, bodyTypeValues } from '../bodies/bodyTypes';
 import { ACTION_POSE_DATA } from '../presets/actionPoses.data';
@@ -26,6 +30,13 @@ async function lab(): Promise<Lab> {
 
 const stance = () => ACTION_POSE_DATA['deity.ravana-defiant']![BODY]!;
 const armJoints = (s: string) => [`upperArm.${s}`, `forearm.${s}`, `hand.${s}`];
+
+/** How far a point stands outside a (tapered) capsule; negative inside. */
+function clearance(p: Vector3, c: Capsule): number {
+  const ab = c.b.clone().sub(c.a);
+  const t = Math.max(0, Math.min(1, ab.lengthSq() ? p.clone().sub(c.a).dot(ab) / ab.lengthSq() : 0));
+  return p.distanceTo(c.a.clone().addScaledVector(ab, t)) - (c.r + (c.rb - c.r) * t);
+}
 
 describe('Ravana’s fan of arms', () => {
   it.runIf(WRITE)('are solved', { timeout: 600_000 }, async () => {
@@ -57,6 +68,28 @@ describe('Ravana’s fan of arms', () => {
       const r = checkArm(probe, pose, hips, t, heldItems([{ side: t.side, assetId: t.assetId, spin: t.spin }], BODY));
       expect(r.position, `${t.side} ${t.assetId} wrist`).toBeLessThan(0.04);
       expect(r.angle, `${t.side} ${t.assetId} weapon`).toBeLessThan(15);
+    });
+  });
+
+  it('hold every weapon clear of the body and legs', { timeout: 300_000 }, async () => {
+    const probe = await lab();
+    probe.set({}, [0, 0, 0]);
+    const model = fitCollisionModel(probe);
+    const { joints, hips } = stance();
+    RAVANA_FAN.forEach((t, i) => {
+      probe.set({ ...joints, ...RAVANA_ARM_POSES[i]!.pose }, hips);
+      // The trunk, head and legs (the arms reach past one another).
+      const body = placeCapsules(model, (_g, id) => probe.boneMatrix(id)).filter((c) => !/^(upperArm|forearm|hand|thumb|index|middle|ring|pinky)/.test(c.part));
+      const m = itemMatrix(probe, heldItems([{ side: t.side, assetId: t.assetId, spin: t.spin }], BODY)[0]!)!;
+      // The weapon as straight lines from its far end below the hand (or the hand) to each of its points.
+      const points = ASSET_MAP.get(t.assetId)!.points ?? {};
+      const from = new Vector3(...(points.end?.at ?? [0, 0, 0])).applyMatrix4(m);
+      let worst = Infinity;
+      for (const { at } of Object.values(points)) {
+        const to = new Vector3(...at).applyMatrix4(m);
+        for (let k = 0; k <= 20; k++) for (const c of body) worst = Math.min(worst, clearance(from.clone().lerp(to, k / 20), c));
+      }
+      expect(worst, `${t.side} ${t.assetId} clear of the body (m)`).toBeGreaterThan(0.02);
     });
   });
 });

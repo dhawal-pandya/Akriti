@@ -71,14 +71,14 @@ describe('garments on a figure', () => {
   });
 
   it('is saved with the project and restored; an older file without garments opens bare', () => {
-    fig().setGarments([{ ...DHOTI, colours: { base: '#d4a017', border: null } }]);
+    fig().setGarments([{ ...DHOTI, colours: { base: '#d4a017', border: null, motif: '#f0c45a' } }]);
     const t = '2026-01-01T00:00:00.000Z';
     useProjectStore.setState({ id: 'p1', name: 'Dhoti', createdAt: t, updatedAt: t });
     const doc = captureProject();
     const parsed = parseProjectDocument(parseJsonText(JSON.stringify(doc)));
     useFigureStore.setState(initialFigure, true);
     loadIntoStores(parsed, { persisted: true, restoreCamera: false });
-    expect(fig().garments).toEqual([{ ...DHOTI, colours: { base: '#d4a017', border: null } }]);
+    expect(fig().garments).toEqual([{ ...DHOTI, colours: { base: '#d4a017', border: null, motif: '#f0c45a' } }]);
 
     const bad = captureProject() as unknown as { figures: Record<string, unknown>[] };
     bad.figures[0]!.garments = [{ id: 'g1', garmentId: 'dhoti-kaccha', colours: { base: 'orange', border: null } }];

@@ -158,7 +158,7 @@ const bodyColoursSchema = z.strictObject({ eyes: bodyColour, lips: bodyColour, l
 const garmentSchema = z.strictObject({
   id,
   garmentId: z.string().min(1).max(100),
-  colours: z.strictObject({ base: bodyColour, border: bodyColour }).nullable().default(null),
+  colours: z.strictObject({ base: bodyColour, border: bodyColour, motif: bodyColour }).nullable().default(null),
 });
 
 /** Body shape (since version 5): slider values on top of the base body; null = the stock body. */

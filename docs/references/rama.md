@@ -42,8 +42,9 @@ edition; other editions can be off by a verse or a sarga.
 - In exile Rama wears bark cloth and matted hair, as an ascetic. The verse
   for the bark garments (Ayodhya Kanda, the leaving for the forest) is still
   to be checked before the piece's note cites it.
-- The orange dhoti and *uttariya* in the composition follow popular
-  painting, not Valmiki's bark cloth. The piece's note says so.
+- The orange dhoti and *uttariya* (both the same orange, on Rama and on
+  Lakshmana) follow popular painting, not Valmiki's bark cloth. The piece's
+  note says so.
 - Hair: the *jata* style in the studio, as a forest dweller.
 - Facial hair: Valmiki does not describe Rama's beard, and temple images
   show him clean-shaven. One passage points to a grown one: when the exile

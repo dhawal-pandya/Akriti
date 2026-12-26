@@ -7,18 +7,32 @@ IMPLEMENTED:
   Ravana's heart (108.17–18). The story, the note and the sources name the
   tellings not followed (Tulsidas's arrow at the navel).
   - **Rama:** the Kodanda drawn to the ear, Shyama skin with pink lids,
-    lips, palms and soles, jata, a full beard, an orange dhoti and
-    uttariya, the quiver and the sacred thread.
+    lips, palms and soles, jata, a full beard, an orange dhoti and an
+    uttariya of the same orange, the quiver and the sacred thread.
   - **Lakshmana** at his side: a bow in his left hand, an arrow in his
     right, his head turned to watch Ravana. He has a full beard and natural
     skin (Honey).
   - **Ravana:** 1.35 × a man, facing Rama with two hands on his hips and
     eighteen arms fanned out with weapons. He has ten crowned heads in a
-    row, a twirled moustache, fangs, battle scars and a gold silk dhoti.
+    row, a twirled moustache, fangs, battle scars, and a dhoti of red silk
+    with gold flowers and a darker red sash (after approval, below).
   - Rama and Ravana stand about 8.5 m apart, on the bare studio floor
     (chariots come in Phase 15).
-  - The model is 7.0 MB, with a cover, card, share image and view. It opens
+  - The model is 7.1 MB, with a cover, card, share image and view. It opens
     in the studio with all three figures.
+- **After approval** (your third review):
+  - The danda went through Ravana's right thigh: held near its middle and
+    pointed out like the other weapons, its lower half crossed the body. It
+    is now held at right angles to the arm, along his side. A new check
+    keeps every weapon of the fan 2 cm clear of the trunk, head and legs.
+  - His fists stopped short of the waist. Each palm is now anchored to the
+    flank, just above the hip bone, so the curled fingers rest on it.
+  - Ravana in red, as Trijata sees him in her dream of his end
+    (*raktavāsāḥ*, Sundara Kanda 27.22). The yellow dress stays in the
+    dress study. Scenes can now colour each garment, its flowers included.
+  - Both brothers wear uttariyas in their dhoti's orange.
+  - Shared necks for Brahma, Kartikeya and Vishnu's many faces are on the
+    roadmap (Phase 17). Ravana's heads keep a neck each.
 - **Poses**, written as targets and solved: `deity.rama-akarna`,
   `deity.lakshmana-ready`, `deity.ravana-defiant` (solved on the muscular
   build). Ravana's eighteen arms are solved as a fan and stored as data

@@ -132,9 +132,10 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
     shape: shapeOf(f, type),
     face: f.face ? { ...f.face } : null,
     colours: normaliseColours(f.colours),
-    garments: (f.garments ?? []).map((garmentId) => {
+    garments: (f.garments ?? []).map((g) => {
+      const { id: garmentId, colours } = typeof g === 'string' ? { id: g, colours: null } : g;
       if (!GARMENT_MAP.has(garmentId)) throw new Error(`Scene garment “${garmentId}” is not in the catalogue.`);
-      return { id: createId(), garmentId, colours: null };
+      return { id: createId(), garmentId, colours: colours ? { base: colours.base ?? null, border: colours.border ?? null, motif: colours.motif ?? null } : null };
     }),
     transform: {
       position: [...(f.at ?? [0, 0, 0])],

@@ -136,6 +136,17 @@ const NOCK_AT_EAR: Anchor = {
   along: true,
 };
 
+/**
+ * A fist on the waist (hands on hips): the palm's centre, inside the curled fingers, held 4 cm out
+ * from the flank just above the hip bone and a little behind the side, so the fingers rest on it.
+ */
+const FIST_ON_WAIST = (side: Side): Anchor => ({
+  reach: { kind: 'palm', side },
+  goal: { kind: 'skin', joint: 'spine1', dir: [side === 'L' ? 1 : -1, -0.1, -0.25] },
+  gap: 0.04,
+  along: true,
+});
+
 /** Standing on the left leg, the right foot raised in front to rest on something low (a fallen foe). */
 const FOOT_RAISED: Pose = {
   'thigh.R': r({ x: 48, z: 6 }),
@@ -1159,6 +1170,8 @@ export const ACTION_SPECS: ActionSpec[] = [
       { side: 'R', toward: [-0.45, -0.8, -0.1], reach: 0.62, elbow: [-1, 0.5, -0.4] },
       { side: 'L', toward: [0.45, -0.8, -0.1], reach: 0.62, elbow: [1, 0.5, -0.4] },
     ],
+    // The fists on the waist itself, a little behind the side, the curled fingers against it.
+    anchors: [FIST_ON_WAIST('R'), FIST_ON_WAIST('L')],
     contacts: flat('L', 'R'),
   },
 ];

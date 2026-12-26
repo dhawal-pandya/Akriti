@@ -338,7 +338,8 @@ leg, as on many bronzes.
 | **The draw** (your second review): the string, the arrow and the drawing hand pressed into Rama's face and chest | ✅ After the Agni Purana's Dhanurveda (ch. 249–250): drawn full to the ear, the head erect, the arrow under the eye. The ear anchor was a distance from the skin in any direction, so the nock could rest anywhere on a sphere round it, and it had settled by the mouth. It is now a point 11 cm straight out from the skin over the ear (`along`). A new aim step bends the chest until the arrow rises at the angle the heart needs (1.1°), and Rama's turn sets the direction. The bow is canted 9°, its top out over the bow hand. Measured: both halves of the string about 6 cm off the head and chest, the fletching about 6.5 cm off the face, the drawing hand 3 cm off the ear. The heart test still passes. |
 | **The Chandrahas** (your second review): Ravana held it like a scythe | ✅ The edged blades (Chandrahas, talwar, parashu) are turned in the hand so the edge faces outward and down, and a curved blade's tip sweeps back toward the heads: a scimitar. In a right hand the studio mirrors the left hand's grip, which puts a one-edged blade's edge to the palm, so turning it outward took an impossible twist of the wrist (the Chandrahas was 21° off, the parashu 33°). Ravana's right hands now hold their blades turned half round the handle, edge to the knuckles (`spin`, `spunInHand`); every blade is within 15° of its direction and its face. The studio's own right-hand grips are unchanged, so the approved pieces stay as they are. |
 | **Beards** (your second review): Lakshmana's chin showed through his beard; thicker beards; the philtrum still bare | ✅ Fixed facial hair now follows the skin of the jaw and throat, which moves up to 2 cm against the head as the neck and head turn. Each strand takes the skin weights of the three body vertices nearest its root (`followSkin`). Both brothers wear the full beard at 60% length (new: hair settings per worn item in a scene, `wornHair`); the trimmed beard is denser (40 roots per cm², was 18). The moustache now starts at the nose's underside, found column by column: under the nostrils it lies some 5° higher than the philtrum's hollow the old line used, and the columella's dip is bridged. Its hair always reaches 1.5° past the lip's edge, whatever the length setting. The result is a full Indian moustache over the whole upper lip. |
-| **Piece:** published at `/gallery/rama-ravana/`, first in the gallery | ✅ Model 7.0 MB (under the 8 MB limit; republished after your second review, packed with meshopt's filters for normals and rotations), cover, card, share image and view; the story, note and sources from Valmiki, with the tellings not followed named. Opens in the studio with all three figures. |
+| **After approval** (your third review): the danda through Ravana's leg; his fists short of the waist; Ravana in red, after Valmiki; the brothers' uttariya orange | ✅ The danda is held near its middle, so pointed out like the other weapons its lower half crossed into the right thigh (4.8 cm inside). It is now held at right angles to the arm, along his side, its front end towards Rama. A new check holds every weapon of the fan at least 2 cm clear of the trunk, head and legs. The fists were aimed by a direction only and stopped short of the waist; now each palm is anchored 4 cm out from the flank, just above the hip bone and a little behind the side, so the curled fingers rest on it. Ravana's dhoti is red silk with the gold border and gold flowers, his sash a darker red: Trijata's dream of his end sees him in red clothes (*raktavāsāḥ*, Sundara Kanda 27.22). The yellow dress stays in the dress study. Rama and Lakshmana wear uttariyas in their dhoti's orange (Lakshmana had none). Scenes can now colour each garment, its woven flowers included. |
+| **Piece:** published at `/gallery/rama-ravana/`, first in the gallery | ✅ Model 7.1 MB (under the 8 MB limit; republished after your second and third reviews, packed with meshopt's filters for normals and rotations), cover, card, share image and view; the story, note and sources from Valmiki, with the tellings not followed named. Opens in the studio with all three figures. |
 | **Review:** compared side by side with the references; reads well on a phone | ✅ Reviewed twice; your comments are the rows above. Approved on 27 Dec 2026. |
 
 **Sources:**
@@ -363,8 +364,21 @@ side with the references; reads well on a phone.
 
 ## Phase 13 — Clothing engine II: full drape 🟡
 
+**Goal:** cloth that hangs free over a large area: skirts, the saree, the
+ankle-length dhoti, skins and bark cloth.
+
+**Approach.** Phase 10's hanging cloth is a grid of points settled in the
+drape worker, pinned to the garment. The full drape closes that grid into a
+tube and hangs it from the bottom edge of a short fitted piece at the waist.
+It settles against the legs and the floor as the bones move from rest into
+the pose. Being one cloth round both legs, it spans them in a wide stance,
+with no V. The saree, the lehenga and the long dhoti are built from that
+tube, Phase 10's pleats and strips, and fitted parts. Spike first; you decide
+go or no-go before the rest.
+
 | Task | Status |
 |------|--------|
+| **Spike:** the cloth tube, pinned round the hips, flared and gathered, settled against the legs and the floor; two garments on it: an ankle-length veshti (white cotton, gold border) and a gathered lehenga. On both bodies: standing, walking, a wide stance, seated, kneeling, cross-legged. You decide go or no-go. | 🟡 |
 | Full cloth simulation for skirts and long drapes: the nivi saree (pleats and pallu), lehenga, ankle-length dhoti, uttariya in the wind | ⏸ |
 | *From Phase 10:* no V at the crotch: the dhoti draped as one cloth spans between the legs in wide stances (see Phase 10 for what was tried) | ⏸ |
 | Women's garments for the pieces: Sita, Draupadi, Kunti, Mandodari | ⏸ |
@@ -428,6 +442,12 @@ Each piece gets a reference board, sources, and a side-by-side check.
   - Ekalavya;
   - Karna gives away his armour;
   - Arjuna's aim at Draupadi's swayamvara.
+
+**Before the first piece with Brahma, Kartikeya or Vishnu in his many-faced forms:**
+
+| Task | Status |
+|------|--------|
+| **Shared necks:** heads round one neck. Every extra head grows its own neck, which suits Ravana (*Dashagriva*, "ten-necked") but not Brahma's four faces, Kartikeya's six, or Vaikuntha Vishnu's lion and boar faces, where the heads rise from one neck. A head cut at the jaw sitting on the body's own neck, thickened to carry them, for the Around layout and side faces. | ⏸ |
 
 ## Later
 

@@ -90,6 +90,17 @@ describe('starter scenes', () => {
     for (const limb of goddess.limbs) expect(goddess.attachments.some((a) => a.target.limbId === limb.id)).toBe(true);
   });
 
+  it('dresses figures in the colours the scene gives their garments, the rest as the garment comes', () => {
+    const piece = sceneDocument(SCENE_TEMPLATES.find((t) => t.id === 'deity.rama-ravana')!);
+    const worn = (name: string) => piece.figures.find((f) => f.name === name)!.garments.map((g) => [g.garmentId, g.colours]);
+    // Ravana in red silk, gold flowers (Trijata's dream); the brothers' uttariya the orange of their dhoti.
+    expect(worn('Ravana')).toEqual([
+      ['dhoti-silk', { base: '#a8191f', border: null, motif: '#f0c45a' }],
+      ['sash-hips', { base: '#7f0f15', border: null, motif: null }],
+    ]);
+    for (const brother of ['Rama', 'Lakshmana']) expect(worn(brother)).toEqual([['dhoti-kaccha', null], ['uttariya', { base: '#e06a17', border: null, motif: null }]]);
+  });
+
   it('a phone is offered only single-figure scenes', () => {
     const phone = scenesFor(1, SCENE_TEMPLATES);
     expect(phone.length).toBeGreaterThanOrEqual(5);

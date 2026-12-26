@@ -1,6 +1,7 @@
 import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import { ICONIC_SKINS } from '../defaults/skinTones';
+import { GARMENT_MAP } from '../garments/garments';
 import { RAVANA_FAN } from './ravanaArms';
 import { RAVANA_ARM_POSES } from './ravanaArms.data';
 import type { LightingPresetId } from '../../store/workspaceStore';
@@ -35,6 +36,15 @@ export interface SceneArm {
   spin?: boolean;
 }
 
+/** A garment in a scene with colours of its own (fields left out: the garment's). */
+export interface SceneGarment {
+  id: string;
+  colours: { base?: string; border?: string; motif?: string };
+}
+
+/** The brothers' orange, the kaccha dhoti's, for an uttariya to match it. */
+const DHOTI_ORANGE = GARMENT_MAP.get('dhoti-kaccha')!.look.base;
+
 export interface SceneFigure {
   name: string;
   /** Body model (`ubc-male`, `ubc-female`). */
@@ -59,8 +69,8 @@ export interface SceneFigure {
   face?: FaceExpression;
   /** Face and body colours (fields left out: as modelled). */
   colours?: Partial<BodyColours>;
-  /** Garments worn, by catalogue id, innermost first (Roadmap 2, Phase 10). */
-  garments?: string[];
+  /** Garments worn, by catalogue id, innermost first (Roadmap 2, Phase 10); with colours of its own where given. */
+  garments?: (string | SceneGarment)[];
   /** Items in the base hands, replacing what the pose holds; `null` empties the hand. */
   hands?: Partial<Record<Side, string | null>>;
   /**
@@ -481,7 +491,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         face: { expression: 'fierce', amount: 0.25 },
         worn: ['beard-full', 'tunira', 'yajnopavita'],
         wornHair: { 'beard-full': { length: 0.6 } },
-        garments: ['dhoti-kaccha', 'uttariya'],
+        garments: ['dhoti-kaccha', { id: 'uttariya', colours: { base: DHOTI_ORANGE } }],
       },
       {
         name: 'Lakshmana',
@@ -496,7 +506,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         face: { expression: 'fierce', amount: 0.15 },
         worn: ['beard-full', 'tunira', 'yajnopavita'],
         wornHair: { 'beard-full': { length: 0.6 } },
-        garments: ['dhoti-kaccha'],
+        garments: ['dhoti-kaccha', { id: 'uttariya', colours: { base: DHOTI_ORANGE } }],
       },
       {
         name: 'Ravana',
@@ -512,7 +522,11 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         face: { expression: 'fierce', amount: 0.5 },
         worn: ['kirita-mukuta', 'makara-kundala', 'moustache-twirled', 'fangs', 'kantha', 'haar-layered', 'battle-scars', 'keyura', 'kankana', 'udarabandha', 'nupura'],
         heads: { layout: 'row', count: 10 },
-        garments: ['dhoti-silk', 'sash-hips'],
+        // Red silk, as Trijata sees him in her dream of his end (raktavāsāḥ), the gold border and flowers kept.
+        garments: [
+          { id: 'dhoti-silk', colours: { base: '#a8191f', motif: '#f0c45a' } },
+          { id: 'sash-hips', colours: { base: '#7f0f15' } },
+        ],
         arms: RAVANA_ARMS,
       },
     ],

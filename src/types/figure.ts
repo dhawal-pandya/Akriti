@@ -183,7 +183,8 @@ export interface BodyColours {
 export interface GarmentInstance {
   id: string;
   garmentId: string;
-  colours: { base: string | null; border: string | null } | null;
+  /** The cloth, its border, and its woven flowers (buti, where it has them). */
+  colours: { base: string | null; border: string | null; motif: string | null } | null;
 }
 
 export interface FigureData {

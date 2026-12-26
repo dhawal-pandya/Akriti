@@ -55,7 +55,8 @@ should not make him one.
 | 5.49.3 | gold ornaments set with diamonds and other stones | Rubies exist; more stones come with Phase 11 |
 | 3.32.9 | earrings of refined gold | Gold earrings (Phase 11) |
 | 5.49.7, 5.10.26 | a pearl necklace on the chest | Phase 11 |
-| 5.10.7, 5.10.26–27, 5.49.4 | gold-coloured and yellow garments, white silk | The dhoti in yellow or gold silk, not black (Phase 10) |
+| 5.10.7, 5.10.26–27, 5.49.4 | gold-coloured and yellow garments, white silk | The dhoti in yellow or gold silk, not black (Phase 10): the dress study |
+| 5.27.22 | in Trijata's dream of his end: on the ground, sprinkled with oil, in red clothes (*raktavāsāḥ*), drinking, with garlands of oleander (*karavīra*); 5.27.24, red garlands and unguents | The Rama and Ravana piece: the dhoti in red silk with gold border and flowers, a darker red sash. Before the battle he is in yellow and white; the red follows the omen of his death. ([5.27](https://www.valmikiramayan.net/utf8/sundara/sarga27/sundararoman27.htm)) |
 | 5.49.9 | seated on a great crystal throne | Not for this piece (he stands) |
 
 ## The death blow (Yuddha Kanda 108)

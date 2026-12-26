@@ -39,6 +39,19 @@ const r2 = (v: Vec3): Vec3 => v.map((n) => Math.round(n * 100) / 100) as Vec3;
  */
 const EDGED = new Set(['chandrahas', 'talwar', 'parashu']);
 
+/**
+ * Poles held near the middle (the danda): pointed out like the rest, the half below the hand would
+ * cross the body. Held at right angles to the arm instead, along the side (in the body's side
+ * plane), the near end forward and up, so the whole pole runs beside the body.
+ */
+const POLES = new Set(['staff']);
+
+/** At right angles to the arm, in the body's side plane, its end forward. */
+const alongSide = (toward: Vec3): Vec3 => {
+  const d = unit([0, toward[2], -toward[1]]);
+  return d[2] < 0 ? [0, -d[1], -d[2]] : d;
+};
+
 /** The fan on one side, from the top spoke down; alternate spokes lean forward and back. */
 function fan(side: Side, weapons: string[]): FanArm[] {
   const out = side === 'L' ? 1 : -1;
@@ -54,7 +67,7 @@ function fan(side: Side, weapons: string[]): FanArm[] {
       // Nearly straight (0.92 would bend the elbow about 45°).
       reach: 0.97,
       elbow: r2([0, -1, -0.4]),
-      item: r2(unit([toward[0], toward[1] + 1, toward[2] * 0.5])),
+      item: r2(POLES.has(assetId) ? alongSide(toward) : unit([toward[0], toward[1] + 1, toward[2] * 0.5])),
       // The weapon's +Z, so that its +X (= +Y × +Z) points outward and down, across the blade.
       // In a right hand the blade is turned in the grip, so the edge faces the knuckles as in the left.
       ...(EDGED.has(assetId) ? { itemFace: [0, 0, out] as Vec3, ...(side === 'R' ? { spin: true } : {}) } : {}),

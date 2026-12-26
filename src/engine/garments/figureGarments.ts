@@ -48,6 +48,7 @@ const lookOf = (g: GarmentInstance, def: GarmentDef): TextileLook => ({
   ...def.look,
   ...(g.colours?.base ? { base: g.colours.base } : {}),
   ...(g.colours?.border ? { border: g.colours.border } : {}),
+  ...(g.colours?.motif && def.look.buti ? { buti: { ...def.look.buti, colour: g.colours.motif } } : {}),
 });
 
 export class FigureGarments {
