@@ -1,5 +1,5 @@
 PHASE: 13.9 (Roadmap 2) — Second piece: Rama shoots Vali
-STATUS: COMPLETE, waiting for your approval. On the `gallery` branch.
+STATUS: COMPLETE. Approved on 27 Dec. On the `gallery` branch.
 
 IMPLEMENTED:
 - **A reference board** ([references/vali.md](../references/vali.md)), from

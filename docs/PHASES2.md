@@ -21,9 +21,9 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ✅ approved 27 Dec, with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ✅ approved 27 Dec, with 13, after the mask and Shurpanakha follow-ups ([report](phase-reports/phase-13.5.md)) |
-| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress, set aside while 13.8 and 13.9 run: the softer default woman (row 0); the first face sliders and the Soft build (rows 2 and 6, in part) |
+| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress, resumed 27 Dec: the softer default woman (row 0); the first face sliders and the Soft build (rows 2 and 6, in part) |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ✅ approved 27 Dec, "good enough for now"; the rest moved to Phase 18 ([report](phase-reports/phase-13.8.md)) |
-| 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | 🟡 built and published, waiting for your approval: the kushti lock with lashing tails, Rama on one knee aiming at Vali's heart, Lakshmana beside him, bushes as a new Scenery item, the drawing hand fixed in every bow pose |
+| 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | ✅ approved 27 Dec ([report](phase-reports/phase-13.9.md)) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -46,7 +46,7 @@ and the live site stay as they are until then. The deploy runs only from
     the fighter's loincloth;
   - **Vali and Sugriva are one look,** masks and all; only Sugriva's garland
     tells them apart. **Hanuman stands taller** than both, in every form.
-- **Phase 13.7, faces and builds** (set aside while 13.9 runs). Row 0 is
+- **Phase 13.7, faces and builds** (resumed 27 Dec, now the current phase). Row 0 is
   done: **the default woman is soft** (your note: she was too muscular).
   Her drawn abs, shoulder and arm
   lines fade, and her face keeps its detail. A new slider, Body → Shape →
@@ -80,8 +80,8 @@ and the live site stay as they are until then. The deploy runs only from
   options, the regional drapes, fabrics, the saree in the studio, the
   goddesses redressed) is now **Phase 18**. It can come sooner whenever you
   like.
-- **Now: Phase 13.9, Rama shoots Vali,** built and published; waiting for
-  your approval ([report](phase-reports/phase-13.9.md)).
+- **Phase 13.9, Rama shoots Vali, is approved** (27 Dec,
+  [report](phase-reports/phase-13.9.md)):
   - **The reference board** ([references/vali.md](references/vali.md)),
     from Valmiki's Kishkindha Kanda 12, 14 and 16. Vali is gaining, Sugriva
     gives way and looks about for Rama, and Rama draws to the ear at Vali's
@@ -101,9 +101,14 @@ and the live site stay as they are until then. The deploy runs only from
     Ravana* is published again with it.
   - **Bushes:** a new *Scenery* item category (*Bush*, *Bush, low*), stood
     on the ground in front of the figure.
-- **Then:** back to 13.7 (references, more face sliders, face types for women
-  and men, more builds), then Phase 14, the vahanas (horse, lion, bull,
-  elephant).
+- **Now: finishing every earlier phase first** (your call, 27 Dec), before
+  any new one:
+  1. **Phase 13.7, faces and builds** (below): the references, the rest of
+     the face sliders, age, face types for women and men and their picker,
+     *Vary*, more builds, the characters' own faces, the vanaras' polish.
+  2. **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)): the 16
+     usability items from the first-time-user walk-through.
+- **Then:** Phase 14, the vahanas (horse, lion, bull, elephant).
 
 ---
 
@@ -602,7 +607,7 @@ moved to [Phase 18](#phase-18--the-saree-further-). See the
 | **14. Tests, docs, ADR and the phase report** | ✅ [Report](phase-reports/phase-13.8.md), [ADR 0022](decisions/0022-the-saree.md); tests in `wrapped`, `saree`, `weaves`, `skirts` and the Phase 13 browser spec |
 | **Review:** you approve Phase 13.8 | ✅ 27 Dec: "good enough for now", the rest later |
 
-## Phase 13.9 — Second piece: Rama shoots Vali 🟡
+## Phase 13.9 — Second piece: Rama shoots Vali ✅
 
 **Goal (your request):** the gallery's second piece. Vali and Sugriva are
 locked in a wrestling fight; Rama and Lakshmana, hidden behind bushes, aim
@@ -614,12 +619,12 @@ come later (Phase 15).
 | Task | Status |
 |------|--------|
 | **1. Reference:** Valmiki, Kishkindha Kanda (the brothers' second fight, Sugriva's garland, where Rama stands and when he looses), with the moment chosen for the piece and what the text says of the light | ✅ [references/vali.md](references/vali.md), from Sargas 12, 14 and 16. **The moment:** Vali gaining, Sugriva giving way and looking about for Rama (16.26–27, 16.31); Rama at full draw, aiming at Vali's chest (16.33, 16.35). They fight with fists, nails, knees, feet and arms (16.28–29); no hold is described, so the grapple is our staging. Rama's stance is not given. Lakshmana is not named at the shot. Sugriva's flowering creeper (14.8) is the only difference between the brothers, as you decided in 13.5 (Valmiki's golden garland for Vali, 16.18, not shown). No time of day: daylight under trees is our choice |
-| **2. The wrestling:** a two-figure pose for Vali and Sugriva, gripping each other (hands on shoulders and arms, heads close, the legs braced), solved with contacts as the *Together* poses are; identical ape-faced brothers in the Kalari *kacha*, only the garland telling them apart | ✅ Built, waiting for your look. It is the head-to-head lock of Indian wrestling (kushti), from your photo: the two lean their weight into each other, brow to brow, back legs straight and up on the balls of the feet, front knees deep. Their arms over each other's necks cross behind the heads, away from Rama, and their hands are low on his side, so both faces show in profile. Vali is higher, pressing down (*deity.vali-gaining*); Sugriva is lower, giving way, his face turned towards Rama (*deity.sugriva-giving-way*). Four scene links place the hands, in an order where no grip moves once made: all land within 4 mm and the bodies overlap by at most 33 mm (60 allowed). **Their tails lash** (a tail's new *Swing* and *Lash*: bent joint by joint into a whip's wave, growing towards the tip), and **a breeze** swings Sugriva's garland out from his chest |
+| **2. The wrestling:** a two-figure pose for Vali and Sugriva, gripping each other (hands on shoulders and arms, heads close, the legs braced), solved with contacts as the *Together* poses are; identical ape-faced brothers in the Kalari *kacha*, only the garland telling them apart | ✅ It is the head-to-head lock of Indian wrestling (kushti), from your photo: the two lean their weight into each other, brow to brow, back legs straight and up on the balls of the feet, front knees deep. Their arms over each other's necks cross behind the heads, away from Rama, and their hands are low on his side, so both faces show in profile. Vali is higher, pressing down (*deity.vali-gaining*); Sugriva is lower, giving way, his face turned towards Rama (*deity.sugriva-giving-way*). Four scene links place the hands, in an order where no grip moves once made: all land within 4 mm and the bodies overlap by at most 33 mm (60 allowed). **Their tails lash** (a tail's new *Swing* and *Lash*: bent joint by joint into a whip's wave, growing towards the tip), and **a breeze** swings Sugriva's garland out from his chest |
 | **3. Rama and Lakshmana in hiding:** Rama crouched or on one knee, the bow drawn at Vali; Lakshmana beside him, low, watching with his bow ready; in their bark or orange dress, facial hair as in the Rama and Ravana piece | ✅ Rama on one knee, drawing to the ear (*deity.rama-akarna-kneeling*), his arrow aimed down 3.6° and the scene turning him to 122.1°. A test checks that the arrow's line passes within 5 cm of Vali's heart and stays clear of Sugriva up to it. **The drawing hand fixed** in every bow pose: the solver let a string roll in the fingers, so the hand had settled palm out, the wrist bent back. Now the palm is turned to the face and the back of the hand out, which a test holds (the Rama and Ravana piece is published again with it). Lakshmana crouches beside him, the bow in his left hand and an arrow held ready at his side in his right, the wrist straight (*deity.lakshmana-crouched*) |
 | **4. Bushes:** a simple procedural bush (low leafy clumps) to hide them, as an item; a forest backdrop waits for Phase 15 | ✅ A new item category, **Scenery**, for things that stand in the scene on their own. It has a *Bush* (1.15 m) and a *Bush, low* (0.7 m): leafy clumps over dark cores, vertex-coloured, three draws each, the same bush on every load (seeded). The library puts one on the ground 1.5 m in front of the figure, facing it, as one undo step |
 | **5. The piece:** the scene as a preset, its view and light, published to the gallery (cover, card, model) | ✅ *Rama shoots Vali* in the gallery, in sunlight on the studio grey, seen from Rama's right with the brothers beyond; its model packs to 4.9 MB. Its story, note and sources are in `pieces.ts` |
 | **6. Tests, docs and the report** | ✅ [Report](phase-reports/phase-13.9.md). Unit 1001 passed (the one failure was the piece before publishing); the scenery and character browser tests pass |
-| **Review:** you approve Phase 13.9 | 🟡 Waiting for you |
+| **Review:** you approve Phase 13.9 | ✅ Approved 27 Dec |
 
 ## Phase 14 — Creature kit I: the main vahanas ⏸
 
