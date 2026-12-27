@@ -456,6 +456,15 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
   the hem, the panel's spreading and the plain cloth either side making
   room, less and less round to the back.
 
+  A band can **narrow** from one end to the other and carry **knife pleats
+  along its length**: the pallu is pleated from the waist and gathered in to
+  the shoulder pin. The pleats are laid on where the cloth lies (not where
+  the skin under it is, which a wrap carries up onto the cloth bridging from
+  the breast), pressed shallower where the band narrows, and the borders
+  narrow with it: distances across a gathered band are measured in the
+  cloth's full width. A band's ends have no border or roll, since its cloth
+  goes on there (into the pallu's fall, into the tuck at the waist).
+
   The borders are measured on the finished cloth. The result is a
   `SkinnedMesh` on the body's skeleton, with the skin weights of the skin it
   grew from, so it follows every pose, body type and sculpt like the skin.
@@ -520,6 +529,15 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
     shader from a per-vertex distance to the hem and to the top edge.
   - The buti (small five-petalled flowers) are drawn from where each point is
     on the cloth at rest, so they stay put as the cloth moves.
+  - **Weaves** (Phase 13.8, `data/garments/weaves.ts`) are data laid over a
+    garment's own look: a weave sets the ground, the body's figure (flowers,
+    mangoes, dots, checks, stripes, a *jaal* net, ikat), the border's figure
+    (gold zari, a temple border, stripes) and the woven end, and scales the
+    garment's own border widths. A wearer's colours go over the weave's
+    (`wovenLook`). The woven end is drawn only on hanging cloth marked as the
+    cloth's end (the pallu's fall), in a material of its own. A changed
+    weave or colour restyles the materials in place (`restyle`), without a
+    rebuild.
   - Hides and bark (Phase 13): a tiger's stripes, a deer's spots, a
     blackbuck's patches or bark's fibres, from value noise on the rest
     position (read round the body and up it), in the shader and again in
