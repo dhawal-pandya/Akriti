@@ -53,6 +53,9 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
   // Contacts are made, then hair, flowing items and cloth settle (finely: a full drape has come back).
   await page.waitForTimeout(6000);
   await page.waitForFunction(() => (window.__akritiE2E?.drapeStats().full ?? 1) > 0, null, { timeout: 60_000 });
+  // The ape heads and masks are built in a worker (Phase 13.7): wait for them to arrive, then a frame or two.
+  await page.waitForFunction(() => (window.__akritiE2E?.itemBuilds() ?? 0) === 0, null, { timeout: 60_000 });
+  await page.waitForTimeout(1500);
 
   // The view, read from the running app's own store (the same module instance it loaded).
   const view = await page.evaluate(async () => {

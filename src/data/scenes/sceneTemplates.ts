@@ -685,6 +685,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       {
         name: 'Rama',
         body: 'ubc-male',
+        // His character's face (Phase 13.7), as in the Rama shoots Vali piece.
+        faceType: 'noble',
         pose: 'deity.rama-akarna',
         at: [-3.8, 0, 1.7],
         // Turned so the arrow's line meets Ravana's heart (checked in sceneTemplates.test.ts).
@@ -700,6 +702,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       {
         name: 'Lakshmana',
         body: 'ubc-male',
+        faceType: 'noble',
+        vary: 21,
         pose: 'deity.lakshmana-ready',
         at: [-4.63, 0, 1.16],
         // Turned towards the viewer; his head turns to watch Ravana.
@@ -716,6 +720,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         name: 'Ravana',
         body: 'ubc-male',
         type: 'muscular',
+        faceType: 'rugged',
         pose: 'deity.ravana-defiant',
         // About 8.5 m from Rama: a few long strides, as on a battlefield, not within a sword's reach.
         at: [3.8, 0, -2.1],

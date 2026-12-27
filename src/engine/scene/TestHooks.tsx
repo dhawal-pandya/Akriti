@@ -1,4 +1,5 @@
 import { useThree } from '@react-three/fiber';
+import { assetsBuilding } from '../attachments/proceduralAssets';
 import { useEffect } from 'react';
 import { BufferAttribute, Color, Matrix4, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { buildColliders, extractColliders, gapPosed, poseColliders, skinMatrices } from '../drape/bodyColliders';
@@ -43,6 +44,8 @@ export interface AkritiE2EHooks {
   fitInBrowser: () => Promise<{ skull: number; garlands: number; hair: number; grip: number; palm: number; tip: number; timings: Record<string, number>; ms: number }>;
   /** Milliseconds the last contact solve took on the main thread. */
   lastSolveMs: () => number;
+  /** Items being built off the main thread (Phase 13.7: the ape head, the mask). */
+  itemBuilds: () => number;
   drapeStats: () => { coarse: number; full: number; failed: number; lastFullMs: number };
   /** The active figure's garment meshes: fitted (skinned) or hanging sheets, their vertex counts, world bounds and material. */
   /**
@@ -217,6 +220,7 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
         return { body: weights(bodyMesh as Mesh), brows: weights(brows) };
       },
       lastSolveMs: () => solveTiming.lastMs,
+      itemBuilds: () => assetsBuilding(),
       drapeStats: () => ({ ...drapeStats }),
       garments: (sample = []) => {
         if (!bodyMesh) return [];

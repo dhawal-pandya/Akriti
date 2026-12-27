@@ -191,10 +191,41 @@ export function maskSurface(body: string | undefined) {
   return { pos, paint, rim, face, layout: L, fit: f };
 }
 
-export function monkeyMask(body: string | undefined): Group {
+/**
+ * The mask's built arrays (Phase 13.7): the shell's points, paint and
+ * triangles (the face's and the gold rim's) and the cord's path. Computing
+ * them is the long part (about 0.9 s), so the studio does it in a worker
+ * (`itemBuild.ts`); `maskFromData` makes the meshes from them.
+ */
+export interface MaskData {
+  pos: Float32Array;
+  paint: Float32Array;
+  face: Uint32Array;
+  rim: Uint32Array;
+  cord: Float32Array;
+}
+
+export function maskData(body: string | undefined): MaskData {
   const { pos, paint, rim, face, layout: L, fit: f } = maskSurface(body);
+  // The cord: from the mask's sides at the eyes' height, round the back of the head.
+  const sk = skullFit(body);
+  const eyeE = L.eye.e;
+  const ends = [-1, 1].map((side) => facePoint(f, eyeE, side * (L.edgeA(eyeE) - 3), LIFT_RIM));
+  const y = (ends[0]![1] + ends[1]![1]) / 2;
+  const cord: P3[] = [ends[1]!];
+  for (let phi = 80; phi <= 280; phi += 10) cord.push(skullAtHeight(sk, y, phi, 0.004));
+  cord.push(ends[0]!);
+  return { pos, paint, face: Uint32Array.from(face), rim: Uint32Array.from(rim), cord: Float32Array.from(cord.flat()) };
+}
+
+export function monkeyMask(body: string | undefined): Group {
+  return maskFromData(maskData(body));
+}
+
+/** The mask's meshes from its arrays (made on the main thread; quick). */
+export function maskFromData({ pos, paint, face, rim, cord }: MaskData): Group {
   const g = new Group();
-  const parts: [number[], Material, string][] = [
+  const parts: [Uint32Array, Material, string][] = [
     // Named 'hair', so the item's colour takes its place (figureParts), the paint kept.
     [face, hairMaterial(MASK_COLOUR, true), 'mask-face'],
     [rim, M.gold, 'mask-rim'],
@@ -203,7 +234,7 @@ export function monkeyMask(body: string | undefined): Group {
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(pos, 3));
     if (name === 'mask-face') geo.setAttribute('color', new BufferAttribute(paint, 3));
-    geo.setIndex(index);
+    geo.setIndex(new BufferAttribute(index, 1));
     geo.computeVertexNormals();
     const mesh = new Mesh(geo, material);
     mesh.castShadow = true;
@@ -213,15 +244,8 @@ export function monkeyMask(body: string | undefined): Group {
     mesh.userData.akritiKeepAttributes = true;
     g.add(mesh);
   }
-  // The cord: from the mask's sides at the eyes' height, round the back of the head.
-  const sk = skullFit(body);
-  const eyeE = L.eye.e;
-  const ends = [-1, 1].map((side) => facePoint(f, eyeE, side * (L.edgeA(eyeE) - 3), LIFT_RIM));
-  const y = (ends[0]![1] + ends[1]![1]) / 2;
-  const cord: P3[] = [ends[1]!];
-  for (let phi = 80; phi <= 280; phi += 10) cord.push(skullAtHeight(sk, y, phi, 0.004));
-  cord.push(ends[0]!);
-  g.add(tube(cord, 0.0025, M.rope, false, 64, 6));
+  const path = Array.from({ length: cord.length / 3 }, (_, i): P3 => [cord[i * 3]!, cord[i * 3 + 1]!, cord[i * 3 + 2]!]);
+  g.add(tube(path, 0.0025, M.rope, false, 64, 6));
   return g;
 }
 

@@ -165,6 +165,33 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 - `src/features/scenes/sceneTemplates.test.ts`: a laptop lists a preset
   however many figures it has; a phone only one-figure presets.
 - `src/persistence/documents.test.ts`: files hold up to 24 figures.
+- The vanaras' polish:
+  - `src/engine/attachments/apeHead.test.ts`: the head form marks its skin
+    furred where the fur grows: the crown fully, the bare face not at all,
+    the bottom of the collar almost not (`furCover` fades down the collar
+    and never rises);
+  - `src/engine/materials/bodyColourShading.test.ts`: the furred-skin patch
+    is added once, mixes the diffuse toward the fur and lifts it, and
+    changes nothing until a fur colour is set; a figure's head skin takes
+    its fur colour, or none;
+  - `src/engine/drape/tail.test.ts`: the tail's fur is spread from root to
+    tip, rooted on the tube (never off it), lying towards the tip; over the
+    tuft longer (by more than 1.8×) and brushing round the tip; it follows
+    a swung, lashing tail; laid out the same each time. The plain tail
+    draws 1,400 strands (half at Low, none Solid) and grows them again when
+    it moves; the jewelled tail has none;
+  - `src/engine/attachments/itemBuild.test.ts`: only the ape head and the
+    mask are built off the main thread. Their arrays, moved as a worker
+    sends them (each buffer once), make the same meshes as a build on the
+    main thread: every attribute, the triangles, the fur;
+  - `src/engine/attachments/proceduralAssets.offThread.test.ts` (with a
+    stand-in worker): an item built off the main thread is not ready until
+    its build arrives, and is built once; then it is ready, its listeners
+    hear, and it is made from the build. A failed build is built on the main
+    thread instead, and without workers everything is ready;
+  - `e2e/phase137.spec.ts` (desktop): Hanuman's head is built in the item
+    worker, then worn, with no builds left in flight; his tail draws its
+    fur.
 
 ## Phase 13.5 coverage (Roadmap 2: character classes)
 

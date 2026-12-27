@@ -57,4 +57,24 @@ test.describe('Phase 13.7 — faces', () => {
     await expect.poll(async () => (await shape(page))?.values.eyeSize).toBe(0.8);
     expect(errors).toEqual([]);
   });
+
+  test('the vanaras’ polish: the ape head built in a worker, then worn; the tail furred', async ({ page, isMobile }) => {
+    test.skip(!!isMobile, 'desktop flow');
+    test.setTimeout(120000);
+    const workers: string[] = [];
+    page.on('worker', (w) => workers.push(w.url()));
+    const errors = await open(page);
+    await bodySection(page, 'type');
+    await page.getByTestId('character-class-vanara').click();
+    await page.getByTestId('character-hanuman').click();
+    await expect(page.getByTestId('character-hanuman')).toHaveAttribute('aria-pressed', 'true');
+    const cost = () => page.evaluate(() => window.__akritiE2E!.sceneCost());
+    await expect.poll(async () => Object.keys(await cost()), { timeout: 30000 }).toEqual(expect.arrayContaining(['item:vanara-head', 'item:vanara-tail']));
+    await expect.poll(() => page.evaluate(() => window.__akritiE2E!.itemBuilds()), { timeout: 30000 }).toBe(0);
+    // Built off the main thread.
+    expect(workers.some((u) => u.includes('item.worker'))).toBe(true);
+    // The tail: its tube and a strand of fur for each of its 1400 (three segments, two triangles each).
+    expect((await cost())['item:vanara-tail']!.triangles).toBeGreaterThan(1400 * 6);
+    expect(errors).toEqual([]);
+  });
 });

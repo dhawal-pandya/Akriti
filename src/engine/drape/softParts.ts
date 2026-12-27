@@ -8,6 +8,8 @@ import { ASSET_MATERIALS as M, hairMaterial, part, profiledTube, spaced, tapered
 import { jataTopknot, scalp } from '../attachments/hairBuilders';
 import { GARLAND_OBJECTS } from '../attachments/ornamentBuilders';
 import { strandMesh } from '../attachments/strandHair';
+import { FUR_GLOSS, FUR_ROOT, FUR_WIDTH } from '../attachments/apeHead';
+import { TAIL_FUR_COUNT, TAIL_FUR_POINTS, growTailFur, tailFurLayout } from './tailFur';
 import { faceZone, hairGuides, strandLayout, type HairQuality } from './hairGuides';
 import { FACIAL_HAIR_SOFT } from '../attachments/facialHair';
 import type { StrandInput } from './strands';
@@ -420,17 +422,41 @@ function tail(jewelled: boolean): SoftDef {
       const hold = Array.from({ length: TAIL_POINTS - 2 }, (_, i) => ({ index: i + 2, weight: 0.22 }));
       return { chains: [{ rest, closed: false, radius: 0.02, bend: 0.85, pins: [pin(rest, 0), pin(rest, 1)], hold, pinsOutside: true }], strands: null };
     },
-    render: ({ hair }, plan) => {
-      const fur = hairMaterial(hair?.colour ?? TAIL_COLOUR);
+    render: ({ hair, quality }, plan) => {
+      const colour = hair?.colour ?? TAIL_COLOUR;
+      const fur = hairMaterial(colour);
+      if (!jewelled && quality !== 'solid') {
+        // A living tail: the tube under fur grown along it, the fur following it as it moves (half as many strands at low quality).
+        const layout = tailFurLayout(TUFT, Math.round(TAIL_FUR_COUNT * (quality === 'low' ? 0.5 : 1)));
+        const strands = strandMesh(layout.count, TAIL_FUR_POINTS, FUR_WIDTH * 1.15, layout.widths, colour, FUR_GLOSS, FUR_ROOT);
+        strands.mesh.name = 'tail-fur';
+        const grown = new Float32Array(layout.count * TAIL_FUR_POINTS * 3);
+        const drawn = rebuilt(
+          ([c]) => {
+            strands.update(growTailFur(layout, c!, TAIL_RADIUS, tailProfile, grown));
+            // The root closed against the skin.
+            return [profiledTube(c!, TAIL_RADIUS, tailProfile, fur, 72, 10), part(new SphereGeometry(TAIL_RADIUS, 12, 8), fur, c![0]!)];
+          },
+          plan,
+          [strands.mesh],
+        );
+        return {
+          ...drawn,
+          dispose: () => {
+            drawn.dispose();
+            strands.mesh.geometry.dispose();
+            (strands.mesh.material as { dispose: () => void }).dispose();
+          },
+        };
+      }
       const band = new TorusGeometry(1, 0.16, 6, 18);
       const up = new Vector3(0, 0, 1);
       const q = new Quaternion();
       return rebuilt(([c]) => {
         const g = new Group();
         g.add(profiledTube(c!, TAIL_RADIUS, tailProfile, fur, 72, 10));
-        const tip = c!.at(-1)!;
         if (!jewelled) {
-          // The root closed against the skin.
+          // Drawn solid: the root closed against the skin.
           g.add(part(new SphereGeometry(TAIL_RADIUS, 12, 8), fur, c![0]!));
           return [g];
         }
@@ -455,7 +481,6 @@ function tail(jewelled: boolean): SoftDef {
         g.add(collar);
         const side = new Vector3(0, 1, 0).cross(tuft.tangent).normalize().multiplyScalar(TAIL_RADIUS * 0.62);
         g.add(part(new SphereGeometry(TAIL_RADIUS * 0.22, 10, 8), M.ruby, [tuft.at.x + side.x, tuft.at.y + side.y, tuft.at.z + side.z]));
-        void tip;
         return [g];
       }, plan);
     },

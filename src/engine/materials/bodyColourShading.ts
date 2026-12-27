@@ -136,6 +136,45 @@ export function withBodyColours<M extends Material>(m: M, u: BodyColourUniforms,
   return m;
 }
 
+const furred = new WeakSet<Material>();
+/** The furred-skin weight per vertex of a head worn in place of the body's (see `FUR_SKIN_ATTRIBUTE` in apeHead.ts). */
+const FUR_SKIN = 'akritiFurSkin';
+
+/**
+ * The skin under a vanara's fur in the fur's colour (Phase 13.7), so the gaps
+ * between strands read as more fur rather than as the skin: on a head form,
+ * weighted by its furred-skin attribute, keeping the skin's shading (its
+ * creases and the shade under the fur). `fur.value.w` turns it on.
+ */
+export function withFurSkin<M extends Material>(m: M, fur: { value: Vector4 }, skinLuma: { value: number }): M {
+  if (furred.has(m) || !(m instanceof MeshStandardMaterial)) return m;
+  furred.add(m);
+  const before = m.onBeforeCompile;
+  const beforeKey = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    before.call(m, shader, renderer);
+    shader.uniforms.akritiFur = fur;
+    shader.uniforms.akritiFurSkinLuma = skinLuma;
+    shader.vertexShader = `attribute float ${FUR_SKIN};\nvarying float vAkritiFurSkin;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvAkritiFurSkin = ${FUR_SKIN};`)}`;
+    shader.fragmentShader = `uniform vec4 akritiFur;\nuniform float akritiFurSkinLuma;\nvarying float vAkritiFurSkin;\n${shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+	{
+		float akritiFurShade = clamp( 1.25 * dot( diffuseColor.rgb, ${LUMA} ) / max( akritiFurSkinLuma, 1e-3 ), 0.7, 1.3 );
+		diffuseColor.rgb = mix( diffuseColor.rgb, akritiFur.rgb * akritiFurShade, clamp( vAkritiFurSkin, 0.0, 1.0 ) * akritiFur.w );
+	}`,
+    ).replace(
+      '#include <emissivemap_fragment>',
+      // The strands keep a floor of light on their dark side (their own shading); the skin between them is lifted to match.
+      `#include <emissivemap_fragment>
+	totalEmissiveRadiance += akritiFur.rgb * 0.22 * clamp( vAkritiFurSkin, 0.0, 1.0 ) * akritiFur.w;`,
+    )}`;
+  };
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-fur-skin`;
+  m.needsUpdate = true;
+  return m;
+}
+
 /** Whether a material has the part colours (for tests). */
 export const hasBodyColours = (m: Material) => coloured.has(m);
 

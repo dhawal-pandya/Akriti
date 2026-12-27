@@ -1,7 +1,7 @@
 import { Color, Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type MeshStandardMaterial, type ShaderMaterial, type SkinnedMesh } from 'three';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import type { Attachment, JointRef, LimbInstance } from '../../types/figure';
-import { instantiateAsset, setItemMetal } from '../attachments/proceduralAssets';
+import { assetReady, instantiateAsset, setItemMetal } from '../attachments/proceduralAssets';
 import { hairMaterial } from '../attachments/assetKit';
 import { HAIR_STYLES, hairSettings } from '../../data/assets/hairStyles';
 import { drapeAvailable } from '../drape/drapeClient';
@@ -32,7 +32,7 @@ export class FigureParts {
   /** The head template (with the eyes and brows), for additional heads. */
   readonly headTemplate: ArmTemplate | null;
   readonly rigs = new Map<string, LimbRig>();
-  readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean; soft?: SoftInstance }>();
+  readonly items = new Map<string, { anchor: Object3D; object: Object3D; assetId: string; missing: boolean; soft?: SoftInstance; stale?: boolean }>();
   /** How soft items are drawn ('solid': the static shapes, no drape). */
   hairQuality: HairQuality = 'medium';
   private readonly baseAnchors = new Map<string, Quaternion>();
@@ -138,10 +138,14 @@ export class FigureParts {
       };
       // A soft item is built for its settings; a change of settings builds it again.
       const buildKey = JSON.stringify([a.assetId, soft ? ctx : null, a.hair?.colour ?? null, a.metal ?? null]);
-      if (item && item.object.userData.buildKey !== buildKey) {
+      // An item built off the main thread (the ape head, the mask) is made when its build arrives; until then
+      // the one it replaces is kept (none: nothing drawn yet).
+      const ready = !!soft || assetReady(source, this.bodyModelId);
+      if (item && (item.object.userData.buildKey !== buildKey || item.stale) && ready) {
         this.drop(item);
         item = undefined;
       }
+      if (!item && !ready) continue;
       if (!item) {
         let object: Object3D;
         let missing = false;
@@ -213,10 +217,24 @@ export class FigureParts {
     return true;
   }
 
-  /** Drops every built item, so the next sync builds them again (new fits for the body arrived). */
-  rebuildItems(): void {
+  /**
+   * Drops every built item, so the next sync builds them again. With `keep`
+   * (new fits for the same body arrived), each is kept until its new build is
+   * ready, so an item built off the main thread does not vanish meanwhile.
+   */
+  rebuildItems(keep = false): void {
+    if (keep) {
+      for (const item of this.items.values()) item.stale = true;
+      return;
+    }
     for (const item of this.items.values()) this.drop(item);
     this.items.clear();
+  }
+
+  /** Whether an item of this asset is built. */
+  wears(assetId: string): boolean {
+    for (const item of this.items.values()) if (item.assetId === assetId) return true;
+    return false;
   }
 
   /** Sets how soft items are drawn; they are built again on the next sync. */

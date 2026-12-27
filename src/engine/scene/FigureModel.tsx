@@ -24,7 +24,10 @@ import { createBodyProbe } from '../rigging/bodyProbe';
 import { softInfluence, applyBodyShape, cumulativeSize, prepareShapeRig } from '../rigging/bodyShape';
 import { bodyKeyOf, shapeKey, shapeValue } from '../../data/bodies/shapeParams';
 import { bodySoftness } from '../../data/bodies/bodyTypes';
+import { FUR_COLOUR } from '../attachments/apeHead';
 import { furOnSkin, headFormMeshes, skinHeadForm } from '../attachments/apeHeadSkin';
+import { assetBuilt, onAssetBuilt } from '../attachments/proceduralAssets';
+import { ASSET_MAP } from '../../data/assets/catalogue';
 import { measuredFits, setMeasuredFits } from '../../data/assets/measuredFits';
 import { hasStoredFits } from '../../data/assets/storedFits';
 import { extractFitInput } from '../fitting/fitInput';
@@ -179,10 +182,21 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const skinMaterials = useMemo(() => new SkinMaterials(), []);
   useEffect(() => () => skinMaterials.dispose(), [skinMaterials]);
 
-  // A vanara's head worn in place of the body's (Phase 13.5): the body's head and brows hidden.
-  const headForm = attachments.some((a) => a.visible && a.assetId === 'vanara-head' && !a.target.limbId);
+  // Items built off the main thread (Phase 13.7: the ape head, the mask) arrive later: the figure is drawn again then.
+  const [builtVersion, setBuiltVersion] = useState(0);
+  const itemsBodyKey = bodyKeyOf(model.id, shape);
+  const itemsBodyKeyNow = useRef(itemsBodyKey);
+  itemsBodyKeyNow.current = itemsBodyKey;
+  useEffect(() => onAssetBuilt((key) => key === itemsBodyKeyNow.current && setBuiltVersion((v) => v + 1)), []);
+  // Worn, and built (or one built before still drawn while it is built again).
+  const wearing = (assetId: string) => {
+    void builtVersion;
+    return attachments.some((a) => a.visible && a.assetId === assetId && !a.target.limbId) && (assetBuilt(ASSET_MAP.get(assetId)?.source, itemsBodyKey) || parts.wears(assetId));
+  };
+  // A vanara's head worn in place of the body's (Phase 13.5): the body's head and brows hidden (shown until it arrives).
+  const headForm = wearing('vanara-head');
   // A monkey mask covers the brows: hidden too, so they don't show in its eye holes.
-  const masked = attachments.some((a) => a.visible && a.assetId === 'mask-vanara' && !a.target.limbId);
+  const masked = wearing('mask-vanara');
   // How soft the body is (Phase 13.7): its skin's drawn muscle lines fade with the soft morph.
   const softness = softInfluence(shapeValue(shape?.values, 'definition'), bodySoftness(model.id));
   useLayoutEffect(() => {
@@ -264,7 +278,8 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     () =>
       onMeasuredFits((key) => {
         if (key !== bodyKeyRef.current) return;
-        parts.rebuildItems();
+        // Each item kept until it is built again on them.
+        parts.rebuildItems(true);
         setFitsVersion((v) => v + 1);
       }),
     [parts],
@@ -284,10 +299,12 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
         skinHeadForm(item.object, bodyMesh, head, headRest);
         furOnSkin(item.object);
         const skin = skinMaterials.headFor(materialMode, original, bodyMesh.geometry.getAttribute('uv') as BufferAttribute | undefined);
+        // The skin under the fur in the fur's colour (Phase 13.7).
+        skinMaterials.setHeadFur(attachments.find((a) => a.assetId === 'vanara-head' && !a.target.limbId)?.hair?.colour ?? FUR_COLOUR);
         for (const m of headFormMeshes(item.object)) m.material = skin;
       }
     invalidate();
-  }, [parts, partsVersion, fitsVersion, attachments, limbs, hairQuality, invalidate, bodyMesh, originals, skinMaterials, materialMode, skinColour, colours, binding]);
+  }, [parts, partsVersion, fitsVersion, builtVersion, attachments, limbs, hairQuality, invalidate, bodyMesh, originals, skinMaterials, materialMode, skinColour, colours, binding]);
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
   const probe = useMemo(() => {

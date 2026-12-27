@@ -1,7 +1,9 @@
 import { Mesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ASSET_MAP, MOUNT_JOINT } from '../../data/assets/catalogue';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { SOFT_DEFS, TAIL_POINTS, tailProfile, tailRest, type SoftContext } from './softParts';
+import { TAIL_FUR_COUNT, TAIL_FUR_POINTS, growTailFur, tailFurLayout } from './tailFur';
 
 /**
  * The vanara tail (Roadmap 2, Phase 13.5): from the base of the spine, not
@@ -9,7 +11,7 @@ import { SOFT_DEFS, TAIL_POINTS, tailProfile, tailRest, type SoftContext } from 
  * closes to a point rather than a ball. Plain fur or jewelled.
  */
 
-const ctx = (hair?: SoftContext['hair']): SoftContext => ({ bodyKey: 'ubc-male', hair, underCrown: false, quality: 'medium', side: 'R' });
+const ctx = (hair?: SoftContext['hair'], quality: SoftContext['quality'] = 'medium'): SoftContext => ({ bodyKey: 'ubc-male', hair, underCrown: false, quality, side: 'R' });
 const meshes = (o: Object3D) => {
   const out: Mesh[] = [];
   o.traverse((x) => x instanceof Mesh && out.push(x));
@@ -93,6 +95,74 @@ describe('the vanara tail', () => {
     expect(gold(b.object)).toBeGreaterThan(3);
     expect(meshes(b.object).length).toBeGreaterThan(meshes(a.object).length);
     a.dispose();
+    b.dispose();
+  });
+
+  it('is furred all along (Phase 13.7), the fur rooted on it and lying towards the tip, a brush over the tuft; following it as it lashes', () => {
+    const TUFT = 0.84;
+    const RADIUS = 0.024;
+    const layout = tailFurLayout(TUFT);
+    expect(layout.count).toBe(TAIL_FUR_COUNT);
+    // Spread from the root to the tip.
+    expect(Math.min(...layout.u)).toBeLessThan(0.01);
+    expect(Math.max(...layout.u)).toBeGreaterThan(0.97);
+    for (const chain of [tailRest(1, 0.6), tailRest(1.2, 0.3, 0.7, 1)]) {
+      const fur = growTailFur(layout, chain, RADIUS, tailProfile);
+      expect(fur.length).toBe(layout.count * TAIL_FUR_POINTS * 3);
+      expect(fur.every(Number.isFinite)).toBe(true);
+      const curve = new CatmullRomCurve3(chain.map((p) => new Vector3(...p)), false, 'centripetal');
+      const tip = curve.getPointAt(1);
+      let rootsOff = 0;
+      let towardsTip = 0;
+      let pastTip = 0;
+      for (let s = 0; s < layout.count; s++) {
+        const o = s * TAIL_FUR_POINTS * 3;
+        const root = new Vector3(fur[o]!, fur[o + 1]!, fur[o + 2]!);
+        const end = new Vector3(fur[o + (TAIL_FUR_POINTS - 1) * 3]!, fur[o + (TAIL_FUR_POINTS - 1) * 3 + 1]!, fur[o + (TAIL_FUR_POINTS - 1) * 3 + 2]!);
+        const u = layout.u[s]!;
+        const at = curve.getPointAt(u);
+        // Rooted on the tube: at most its radius there from the tail's line.
+        if (root.distanceTo(at) > RADIUS * tailProfile(u) + 1e-4) rootsOff++;
+        if (end.clone().sub(root).dot(curve.getTangentAt(u)) > 0) towardsTip++;
+        if (u > TUFT && end.distanceTo(tip) < 0.03) pastTip++;
+      }
+      expect(rootsOff).toBe(0);
+      expect(towardsTip / layout.count).toBeGreaterThan(0.95);
+      // The tuft's fur brushes out round the tip.
+      expect(pastTip).toBeGreaterThan(10);
+    }
+    // Longer over the tuft than along the body.
+    const mean = (pick: (u: number) => boolean) => {
+      const ls = [...layout.length].filter((_, i) => pick(layout.u[i]!));
+      return ls.reduce((a, b) => a + b, 0) / ls.length;
+    };
+    expect(mean((u) => u > TUFT)).toBeGreaterThan(1.8 * mean((u) => u < TUFT));
+    // Laid out the same each time.
+    expect(tailFurLayout(TUFT).u).toEqual(layout.u);
+  });
+
+  it('the living tail draws its fur (half at low quality, none drawn solid); the jewelled one, an ornament, has none', () => {
+    const plain = SOFT_DEFS['vanara-tail']!;
+    const fur = (quality: SoftContext['quality']) => {
+      const r = plain.render(ctx(undefined, quality), plain.plan(ctx(undefined, quality)));
+      const m = meshes(r.object).find((x) => x.name === 'tail-fur');
+      const n = m ? (m.geometry.getIndex()!.count / 6 / (TAIL_FUR_POINTS - 1)) : 0;
+      // Moving the tail grows the fur again on it, in place.
+      if (m) {
+        const before = Float32Array.from(m.geometry.getAttribute('position').array as Float32Array);
+        r.update([new Float32Array(tailRest(1, 0.6, 1, 1).flat())], null);
+        expect(m.geometry.getAttribute('position').array).not.toEqual(before);
+      }
+      r.dispose();
+      return n;
+    };
+    expect(fur('medium')).toBe(TAIL_FUR_COUNT);
+    expect(fur('high')).toBe(TAIL_FUR_COUNT);
+    expect(fur('low')).toBe(TAIL_FUR_COUNT / 2);
+    expect(fur('solid')).toBe(0);
+    const jewelled = SOFT_DEFS['tail-ornament']!;
+    const b = jewelled.render(ctx(), jewelled.plan(ctx()));
+    expect(meshes(b.object).some((x) => x.name === 'tail-fur')).toBe(false);
     b.dispose();
   });
 });

@@ -603,7 +603,40 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   worker for sculpted bodies.
 - **Fur** (`growFur`): about 12,000 strands rooted by area over the furred
   skin, combed along a flow field. They are drawn as one strand mesh per
-  figure.
+  figure. Since Phase 13.7:
+  - the fur stands up off the crown and thins out down the collar
+    (`furCover`), so the collar crosses into the body's neck gradually;
+  - the head form carries a furred-skin weight per vertex
+    (`FUR_SKIN_ATTRIBUTE`). `withFurSkin` (`materials/bodyColourShading.ts`)
+    tints the skin there to the fur's colour, keeping its shading, and lifts
+    it a little, as the strands are lifted. So the gaps between strands read
+    as more fur, not as skin, even under dark fur on pale skin.
+    `SkinMaterials.setHeadFur` takes the head item's hair colour;
+  - strands may set their root shade (`strandMesh`'s `root`, the shader's
+    `uRoot`). Hair keeps dark roots (0.45); fur over skin of its own colour
+    uses 0.75 (`FUR_ROOT`);
+  - the muzzle is softer (the nose pad and the lower lip blended in more
+    smoothly), with a crease below each cheekbone (`cheekCrease`).
+- **Built off the main thread** (Phase 13.7; `attachments/itemBuild.ts`,
+  `item.worker.ts`). The ape head (about 1.7 s a body) and the monkey mask
+  (about 0.9 s) are computed in a worker:
+  - the builders are split into a data step (`apeHeadData`, `maskData`:
+    plain arrays) and a quick assembly step (`apeHeadFromData`,
+    `maskFromData`);
+  - each request carries the body's measured fits, as the worker has none
+    of its own; the arrays are transferred back, not copied;
+  - `assetReady` (`proceduralAssets.ts`) starts a build on the first ask and
+    answers false until it arrives. `onAssetBuilt` then makes the figure
+    sync again, and the item is made from the cache;
+  - meanwhile `FigureParts` keeps what the item replaces. A first build
+    draws nothing, and the body keeps its own head (and brows) until the ape
+    head arrives. When new fits arrive for the same body
+    (`rebuildItems(true)`), the old head stays until its new build is ready,
+    so it never flashes away;
+  - without workers, or if the worker fails, the item is built on the main
+    thread as before.
+  The longest main-thread stall while a vanara loads fell from 931 ms to
+  about 200 ms.
 - **Tails** are soft items (`drape/softParts.ts`, `tail`): a chain from the
   base of the spine, pinned at its root. The tube's profile ends in a
   teardrop tuft; the jewelled tail adds gold bands, a cap and a ruby.
@@ -611,7 +644,14 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   `swing` and `wave`): bent joint by joint, so it never stretches, a wave
   runs down it from side to side and up and down, its bends growing and
   tightening towards the tip, as a whip's; swung, the whole arc is tipped
-  over to a side about the line back from its root. The
+  over to a side about the line back from its root. Since Phase 13.7 the
+  plain tail is **furred** (`drape/tailFur.ts`): 1,400 short strands
+  (`tailFurLayout`, half at Low detail, none drawn Solid), rooted on the
+  tube and lying towards the tip; over the tuft they are longer and stand
+  out, so the tail ends in a brush. `growTailFur` grows them again each
+  time the tail's chain moves, on a frame carried along it, so they follow
+  a lashing tail without twisting. The jewelled tail is an ornament and has
+  none. The
   **monkey mask** (`attachments/maskBuilders.ts`) takes its shape from the
   ape head's distance field. Rays from the face's centre are traced in to
   the ape's surface and held clear of the man's face (the face fit), from
@@ -720,10 +760,10 @@ src/
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
 │   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig, bodyProbe, bodyShape (pure three.js)
-│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader)
+│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader), apeHead + apeHeadSkin, maskBuilders, itemBuild + item.worker (long builds off the main thread)
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
-│   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
+│   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), tailFur, drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
 │   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), garmentBuild + garment.worker (layered builds), clothSolve (hanging cloth, PBD), clothYield (the give), textiles (cloth material), figureGarments (meshes on a figure)
 │   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
 ├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard

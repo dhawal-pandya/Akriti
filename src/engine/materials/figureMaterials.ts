@@ -1,6 +1,6 @@
-import { Color, FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
+import { Color, FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, Vector4, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
 import type { BodyColours } from '../../types/figure';
-import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours, withBodyDetail, withHiddenHead } from './bodyColourShading';
+import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours, withBodyDetail, withFurSkin, withHiddenHead } from './bodyColourShading';
 
 export type MaterialRole = 'skin' | 'eyes' | 'brows';
 
@@ -187,6 +187,8 @@ export class SkinMaterials {
   private readonly detail = { value: 1 };
   private head: MeshStandardMaterial | null = null;
   private readonly headLuma = { value: 0.5 };
+  /** The fur's colour on the furred skin of a worn head (w: on). */
+  private readonly headFur = { value: new Vector4(0, 0, 0, 0) };
 
   /**
    * How soft the body is (the soft morph's influence, 0 … 1): its skin's
@@ -211,6 +213,7 @@ export class SkinMaterials {
       this.head = new MeshStandardMaterial({ name: 'akriti-head-skin', roughness: 0.62, metalness: 0, vertexColors: true });
       withSkinShading(this.head);
       withBodyColours(this.head, this.parts, this.headLuma);
+      withFurSkin(this.head, this.headFur, this.headLuma);
       this.head.userData.akritiParts = this.parts;
     }
     const mean = mode === 'textured' && original instanceof MeshStandardMaterial && original.map && uv ? textureMeanAtUvs(original.map, uv) : null;
@@ -219,6 +222,15 @@ export class SkinMaterials {
     this.head.roughness = mode === 'clay' ? CLAY.skin.roughness : 0.62;
     this.headLuma.value = lumaOf(colour);
     return this.head;
+  }
+
+  /** The fur's colour, for the skin under a worn head's fur (null: the skin's own). */
+  setHeadFur(hex: string | null): void {
+    if (!hex) this.headFur.value.w = 0;
+    else {
+      const c = new Color(hex);
+      this.headFur.value.set(c.r, c.g, c.b, 1);
+    }
   }
 
   /** The face and body colours (the skin parts and the irises). */

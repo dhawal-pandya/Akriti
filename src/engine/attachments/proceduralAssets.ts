@@ -29,6 +29,7 @@ import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
 import { WEAPON_BUILDERS } from './weaponBuilders';
 import { SCENERY_BUILDERS } from './sceneryBuilders';
 import { APE_HEAD_BUILDERS } from './apeHead';
+import { buildOffThread, builtOffThread } from './itemBuild';
 import { MASK_BUILDERS } from './maskBuilders';
 import { SOFT_DEFS } from '../drape/softParts';
 import { measuredFits } from '../../data/assets/measuredFits';
@@ -185,16 +186,72 @@ const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group
 
 const cache = new Map<string, Group>();
 
+const builderKey = (source: string | undefined) => (source?.startsWith('procedural:') ? source.slice('procedural:'.length) : '');
+/** An item's place in the cache: a fitted item built before the body's measured fits arrived must not be reused once they have. */
+const cacheKeyOf = (key: string, bodyModelId: string | undefined) =>
+  FITTED_BUILDERS[key] ? `${key}@${bodyModelId ?? ''}@${measuredFits(bodyModelId) ? 'measured' : 'stored'}` : BUILDERS[key] ? key : '__missing__';
+
+const building = new Map<string, Promise<void>>();
+const failed = new Set<string>();
+const builtListeners = new Set<(bodyKey: string) => void>();
+
+/**
+ * Whether an item can be made now without a long build on the main thread
+ * (Phase 13.7). The ape head and the mask are built in a worker: the first
+ * ask starts their build and answers false, and `onAssetBuilt` says when it
+ * has arrived. Every other item, and every item where there are no workers
+ * (or the worker failed), is ready: built here when it is asked for.
+ */
+export function assetReady(source: string | undefined, bodyModelId: string | undefined): boolean {
+  const key = builderKey(source);
+  if (!builtOffThread(key)) return true;
+  const cacheKey = cacheKeyOf(key, bodyModelId);
+  if (cache.has(cacheKey) || failed.has(cacheKey)) return true;
+  if (building.has(cacheKey)) return false;
+  const job = buildOffThread(key, bodyModelId);
+  if (!job) return true;
+  building.set(
+    cacheKey,
+    job
+      .then(
+        (g) => void cache.set(cacheKey, mergeByMaterial(g) as Group),
+        // Built on the main thread instead, when next asked for.
+        () => void failed.add(cacheKey),
+      )
+      .finally(() => {
+        building.delete(cacheKey);
+        for (const l of builtListeners) l(bodyModelId ?? '');
+      }),
+  );
+  return false;
+}
+
+/** Whether an item is ready without starting its build (for drawing what it replaces until then). */
+export function assetBuilt(source: string | undefined, bodyModelId: string | undefined): boolean {
+  const key = builderKey(source);
+  if (!builtOffThread(key) || typeof Worker === 'undefined') return true;
+  const cacheKey = cacheKeyOf(key, bodyModelId);
+  return cache.has(cacheKey) || failed.has(cacheKey);
+}
+
+/** Items being built off the main thread now. */
+export const assetsBuilding = () => building.size;
+
+/** Called with the body key when an item built off the main thread has arrived (or failed, to be built here). */
+export function onAssetBuilt(listener: (bodyKey: string) => void): () => void {
+  builtListeners.add(listener);
+  return () => void builtListeners.delete(listener);
+}
+
 /**
  * A new instance of an asset (geometry shared with other instances). Fitted
  * assets are built for `bodyModelId`. Unknown sources give a visible placeholder.
  */
 export function instantiateAsset(source: string | undefined, bodyModelId?: string): { object: Group; missing: boolean } {
-  const key = source?.startsWith('procedural:') ? source.slice('procedural:'.length) : '';
+  const key = builderKey(source);
   const plain = BUILDERS[key];
   const fitted = FITTED_BUILDERS[key];
-  // A fitted item built before the body's measured fits arrived must not be reused once they have.
-  const cacheKey = fitted ? `${key}@${bodyModelId ?? ''}@${measuredFits(bodyModelId) ? 'measured' : 'stored'}` : plain ? key : '__missing__';
+  const cacheKey = cacheKeyOf(key, bodyModelId);
   let proto = cache.get(cacheKey);
   if (!proto) {
     proto = mergeByMaterial(fitted ? fitted(bodyModelId) : (plain ?? MISSING)()) as Group;

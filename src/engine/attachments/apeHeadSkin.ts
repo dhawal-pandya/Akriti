@@ -1,5 +1,5 @@
 import { BufferAttribute, Matrix3, Matrix4, Quaternion, SkinnedMesh, Vector3, type Bone, type Mesh, type Object3D, type ShaderMaterial } from 'three';
-import { FUR_GLOSS, FUR_POINTS, FUR_WIDTH, NECK_SHARE_ATTRIBUTE, furOf } from './apeHead';
+import { FUR_GLOSS, FUR_POINTS, FUR_ROOT, FUR_WIDTH, NECK_SHARE_ATTRIBUTE, furOf } from './apeHead';
 import { followSkin } from './followSkin';
 import { strandMesh } from './strandHair';
 
@@ -122,7 +122,7 @@ export function furOnSkin(item: Object3D): void {
   const fur = shared ? furOf(shared) : undefined;
   if (!shared || !fur) return;
   const colour = `#${(shared.material as ShaderMaterial).uniforms.uColor!.value.getHexString()}`;
-  const own = strandMesh(fur.count, FUR_POINTS, FUR_WIDTH, fur.widths, colour, FUR_GLOSS);
+  const own = strandMesh(fur.count, FUR_POINTS, FUR_WIDTH, fur.widths, colour, FUR_GLOSS, FUR_ROOT);
   own.update(fur.points);
   own.mesh.name = OWN_FUR;
   followSkin(own.mesh, fur.points, fur.count, FUR_POINTS, own.update);

@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, Quater
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NECK_BINS, NECK_ROW, NECK_ROWS, NECK_TOP, skullFit } from '../../data/assets/skullFits';
 import { measureNeck } from '../fitting/skullMeasure';
-import { FUR_POINTS, NECK_SHARE_ATTRIBUTE, buildApeHead, furOf } from './apeHead';
+import { FUR_POINTS, FUR_SKIN_ATTRIBUTE, NECK_SHARE_ATTRIBUTE, buildApeHead, furCover, furOf } from './apeHead';
 import { skinHeadForm } from './apeHeadSkin';
 
 /** Edges used by one triangle only (corners matched by position): holes in a surface that should be closed. */
@@ -70,6 +70,34 @@ describe('the vanara head (Phase 13.5)', () => {
     }
     expect(finite).toBe(true);
     expect(onFace).toBe(0);
+  });
+
+  it('marks its skin furred where the fur grows (Phase 13.7): the crown under full fur, the bare face none, the collar fading into the body', () => {
+    // Full cover on furred skin high on the head; none on bare skin or the bottom of the collar.
+    expect(furCover(0, 0)).toBe(1);
+    expect(furCover(1, 0)).toBe(0);
+    expect(furCover(0, 1)).toBe(0);
+    // Fading down the collar, never rising.
+    for (let n = 0; n < 1; n += 0.05) expect(furCover(0, n + 0.05)).toBeLessThanOrEqual(furCover(0, n));
+    const pos = head.geometry.getAttribute('position');
+    const furred = head.geometry.getAttribute(FUR_SKIN_ATTRIBUTE);
+    expect(furred.count).toBe(pos.count);
+    const skull = skullFit('ubc-male');
+    let crown = 1;
+    let face = 0;
+    let bottom = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      const f = furred.getX(i);
+      expect(f).toBeGreaterThanOrEqual(0);
+      expect(f).toBeLessThanOrEqual(1);
+      if (y > 0.15) crown = Math.min(crown, f);
+      if (Math.abs(x) < 0.02 && y > 0.02 && y < 0.09 && z > skull.centre[2] + 0.08) face = Math.max(face, f);
+      if (y < -0.05) bottom = Math.max(bottom, f);
+    }
+    expect(crown).toBeGreaterThan(0.9);
+    expect(face).toBe(0);
+    expect(bottom).toBeLessThan(0.05);
   });
 });
 
