@@ -6,6 +6,7 @@ const PATHS = {
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z',
   bones: 'M12 3v5m0 0-5 3m5-3 5 3m-5-3v7m0 0-3 6m3-6 3 6M10.5 3h3',
   reset: 'M4 4v6h6M4.5 15a8 8 0 1 0 1.9-8.3L4 10',
+  frame: 'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m8-6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-3 2.5h6m-3 0v3m-2 3 2-3 2 3',
   grid: 'M3 9h18M3 15h18M9 3v18M15 3v18M3 3h18v18H3z',
   inspect: 'M4 6h16M4 12h10M4 18h7m9-3-3 3-3-3m3 3v-7',
   close: 'M6 6l12 12M18 6 6 18',
@@ -20,6 +21,7 @@ const PATHS = {
   chevronDown: 'm6 9 6 6 6-6',
   settings: 'M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4',
   gallery: 'M3 5h18v14H3V5Zm0 10 5-5 4 4 3-3 6 6M17 9.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9L20 20',
 } as const;
 
 export type IconName = keyof typeof PATHS;

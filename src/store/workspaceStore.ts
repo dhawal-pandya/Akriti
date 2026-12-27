@@ -68,6 +68,7 @@ export const CAMERA_FOV_DEG = 35;
 const THEME_KEY = 'akriti.theme';
 const GIZMO_PLACEMENT_KEY = 'akriti.gizmoPlacement';
 const HAIR_QUALITY_KEY = 'akriti.hairQuality';
+const LIGHT_DRAWING_KEY = 'akriti.lightDrawing';
 
 /** How hair and flowing items are drawn (Phase 5.8): strand counts, or solid shapes without drape. */
 export type HairQualityPref = 'low' | 'medium' | 'high' | 'solid';
@@ -89,6 +90,15 @@ function readHairQuality(): HairQualityPref {
     return window.matchMedia?.('(pointer: coarse)').matches ? 'low' : 'medium';
   } catch {
     return 'medium';
+  }
+}
+
+/** Light drawing (post-roadmap review #13): saved on the device, off unless chosen. */
+function readLightDrawing(): boolean {
+  try {
+    return localStorage.getItem(LIGHT_DRAWING_KEY) === 'on';
+  } catch {
+    return false;
   }
 }
 
@@ -144,6 +154,9 @@ interface WorkspaceState {
   limitsEnabled: boolean;
   hairQuality: HairQualityPref;
   setHairQuality: (q: HairQualityPref) => void;
+  /** For older phones: one pixel per screen pixel, no shadows or item reflections, the least hair. */
+  lightDrawing: boolean;
+  setLightDrawing: (on: boolean) => void;
   /** Last settled camera state (updated once camera motion stops). */
   camera: CameraState;
   /** Incremented to ask the viewport to frame the figure from the default angle. */
@@ -239,6 +252,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   itemGizmoMode: 'translate',
   limitsEnabled: true,
   hairQuality: readHairQuality(),
+  lightDrawing: readLightDrawing(),
   camera: DEFAULT_CAMERA,
   cameraResetToken: 0,
   viewRequest: null,
@@ -330,6 +344,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
       /* storage unavailable — applies for this session */
     }
     set({ hairQuality });
+  },
+  setLightDrawing: (lightDrawing) => {
+    try {
+      localStorage.setItem(LIGHT_DRAWING_KEY, lightDrawing ? 'on' : 'off');
+    } catch {
+      /* storage unavailable — applies for this session */
+    }
+    set({ lightDrawing });
   },
   setCamera: (camera) =>
     set((s) => (sameCamera(s.camera, camera) ? s : { camera })),

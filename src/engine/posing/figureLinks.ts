@@ -186,6 +186,90 @@ export function solveLink(
   goal: GoalPoint,
   options: LinkSolveOptions & { gap?: number },
 ): { joints: Pose; error: number; changed: boolean } {
+  // A two-handed hold (post-roadmap review #11): where the other hand grips what this one holds, before the move.
+  const grip = reach.kind === 'sole' ? null : secondGrip(probe, joints, hips, attachments, reach.side);
+  const solved = solveReach(probe, joints, hips, attachments, reach, goal, options);
+  if (!grip || !solved.changed) return solved;
+  const joints2 = regrip(probe, solved.joints, hips, attachments, grip, options);
+  probe.set(joints2, hips);
+  const r = reachPoint(probe, attachments, reach);
+  const error = r ? Math.abs(r.at.distanceTo(goal.point.clone().applyMatrix4(probe.figureToWorld().invert())) - ((options.gap ?? 0) + r.radius + goal.radius)) : solved.error;
+  return { joints: joints2, error, changed: true };
+}
+
+/** The other hand's grip on an item a hand holds: the item, and the palm's place and facing in the item's own frame. */
+interface SecondGrip {
+  side: 'L' | 'R';
+  item: Attachment;
+  at: Vector3;
+  normal: Vector3;
+}
+
+/** How near the item's long axis (its own Y) a palm must be to count as gripping it, in the item's units. */
+const GRIP_RADIUS = 0.09;
+
+/**
+ * Whether the other hand grips the item this hand holds (a trishul, a mace or
+ * a staff held in both hands): its palm on the item's shaft (within 9 cm of
+ * its long axis, between its ends), and holding nothing of its own.
+ */
+function secondGrip(probe: BodyProbe, joints: Pose, hips: Vec3, attachments: readonly Attachment[], side: 'L' | 'R'): SecondGrip | null {
+  const other = side === 'L' ? 'R' : 'L';
+  const held = (s: 'L' | 'R') => attachments.filter((a) => a.visible && !a.target.limbId && a.target.jointId === `hand.${s}` && ASSET_MAP.get(a.assetId)?.mounts[0] === 'hand');
+  const item = held(side).find((a) => (ASSET_MAP.get(a.assetId)?.hold ?? 'grip') === 'grip');
+  if (!item || held(other).length) return null;
+  probe.set(joints, hips);
+  const m = itemMatrix(probe, item);
+  if (!m) return null;
+  const toItem = m.clone().invert();
+  const palm = probe.palm(other);
+  const at = palm.surface.clone().applyMatrix4(toItem);
+  const points = Object.values(ASSET_MAP.get(item.assetId)?.points ?? {});
+  const top = points.length ? Math.max(...points.map((p) => p.at[1])) : 1.5;
+  if (Math.hypot(at.x, at.z) > GRIP_RADIUS || at.y < -0.6 || at.y > top + 0.05) return null;
+  return { side: other, item, at, normal: palm.normal.clone().transformDirection(toItem) };
+}
+
+/** Where along the shaft the other hand may slide to, from where it gripped (item units), nearest first. */
+const GRIP_SLIDES = [0, -0.08, 0.08, -0.16, 0.16, -0.24, 0.24];
+/** Close enough to count as gripping again (m): the fingers close round the rest. */
+const REGRIP_REACH = 0.03;
+
+/**
+ * Brings the other hand back onto the item, facing as it did: where it
+ * gripped it, or, if the arm can't reach there now, a little along the shaft
+ * (as a second hand slides). Left as it was if no place is in reach.
+ */
+function regrip(probe: BodyProbe, joints: Pose, hips: Vec3, attachments: readonly Attachment[], grip: SecondGrip, options: LinkSolveOptions): Pose {
+  probe.set(joints, hips);
+  const m = itemMatrix(probe, grip.item);
+  if (!m) return joints;
+  const toWorld = probe.figureToWorld();
+  // The palm faces the way it did on the shaft: the solver turns a palm to face against the goal's normal.
+  const normal = grip.normal.clone().transformDirection(m).transformDirection(toWorld).negate();
+  const points = Object.values(ASSET_MAP.get(grip.item.assetId)?.points ?? {});
+  const top = points.length ? Math.max(...points.map((p) => p.at[1])) : 1.5;
+  let best: { joints: Pose; error: number } | null = null;
+  for (const slide of GRIP_SLIDES) {
+    const y = grip.at.y + slide;
+    if (y < -0.6 || y > top) continue;
+    const point = new Vector3(grip.at.x, y, grip.at.z).applyMatrix4(m).applyMatrix4(toWorld);
+    const r = solveReach(probe, joints, hips, attachments, { kind: 'palm', side: grip.side }, { point, normal, radius: 0 }, { ...options, maxDeviation: Math.max(options.maxDeviation ?? 70, 90) });
+    if (!best || r.error < best.error) best = r;
+    if (r.error <= LINK_TOLERANCE) break;
+  }
+  return best && best.error <= REGRIP_REACH ? best.joints : joints;
+}
+
+function solveReach(
+  probe: BodyProbe,
+  joints: Pose,
+  hips: Vec3,
+  attachments: readonly Attachment[],
+  reach: LinkReach,
+  goal: GoalPoint,
+  options: LinkSolveOptions & { gap?: number },
+): { joints: Pose; error: number; changed: boolean } {
   const gap = options.gap ?? 0;
   probe.set(joints, hips);
   if (!reachPoint(probe, attachments, reach)) return { joints, error: Infinity, changed: false };

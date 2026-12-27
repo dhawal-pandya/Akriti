@@ -34,6 +34,18 @@ export async function waitForCameraChange(page: Page, before: CameraState): Prom
   return readCamera(page);
 }
 
+/** The camera once it has stopped moving (the first framing, after the model loads, lands a moment later). */
+export async function settledCamera(page: Page): Promise<CameraState> {
+  let last = JSON.stringify(await readCamera(page));
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(150);
+    const now = JSON.stringify(await readCamera(page));
+    if (now === last) return JSON.parse(now) as CameraState;
+    last = now;
+  }
+  return JSON.parse(last) as CameraState;
+}
+
 export async function viewportCentre(page: Page) {
   const box = await page.getByTestId('viewport').boundingBox();
   if (!box) throw new Error('viewport not visible');
@@ -46,6 +58,18 @@ export async function canvasSnapshot(page: Page): Promise<Buffer> {
 }
 
 /** Opens a library tab (opening the library first if needed). */
+/**
+ * Puts the figure in its rest pose (the T-pose) with Reset pose, for tests of
+ * posing from rest: a new figure stands relaxed (post-roadmap review #3).
+ */
+export async function startFromRest(page: Page) {
+  await libraryTab(page, 'poses');
+  await page.getByTestId('reset-pose').click();
+  await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-pose')) ?? '{}')).toEqual({});
+  await page.getByTestId('library-toggle').click();
+  await expect(page.getByTestId('library-tab-poses')).toBeHidden();
+}
+
 export async function libraryTab(page: Page, tab: 'body' | 'poses' | 'items' | 'scene') {
   if (!(await page.getByTestId(`library-tab-${tab}`).isVisible())) await page.getByTestId('library-toggle').click();
   await page.getByTestId(`library-tab-${tab}`).click();

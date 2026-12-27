@@ -1,3 +1,4 @@
+import { startingPose } from '../../data/presets/startingPose';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { compositionBounds, distanceForZoom, frameSubject, orthoZoomFor } from '../../engine/camera/framing';
@@ -45,7 +46,7 @@ const comp = () => useCompositionStore.getState();
 const fig = () => useFigureStore.getState();
 
 describe('figures of a composition (Phase 6)', () => {
-  it('adds figures beside each other up to the limit, each starting at rest with its default hair', () => {
+  it('adds figures beside each other up to the limit, each standing relaxed with its default hair', () => {
     const first = comp().activeId;
     setJointAxis('forearm.L', 'y', 40);
     const b = addFigure('ubc-female')!;
@@ -53,7 +54,10 @@ describe('figures of a composition (Phase 6)', () => {
     expect(comp().figures.map((f) => f.id)).toEqual([first, b, c]);
     expect(comp().figures.map((f) => f.name)).toEqual(['Figure 1', 'Figure 2', 'Figure 3']);
     expect(comp().activeId).toBe(c);
-    expect(fig().pose).toEqual({});
+    // A new figure stands relaxed, not in the T-pose (post-roadmap review #3).
+    expect(fig().pose).toEqual(startingPose('ubc-male').joints);
+    expect(fig().hips).toEqual(startingPose('ubc-male').hips);
+    expect(figureData(b)!.pose).toEqual(startingPose('ubc-female').joints);
     expect(fig().attachments.map((a) => a.assetId)).toEqual(['hair-short']);
     expect(figureData(b)!.attachments.map((a) => a.assetId)).toEqual(['hair-long']);
     // The first figure's work is kept, parked.
@@ -62,10 +66,14 @@ describe('figures of a composition (Phase 6)', () => {
     const xs = allFigures().map((f) => f.data.transform.position[0]);
     expect(new Set(xs).size).toBe(3);
     for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) expect(Math.abs(xs[i]! - xs[j]!)).toBeGreaterThan(0.9);
-    // The limit is enforced (with a notice), never a silent failure.
-    expect(MAX_FIGURES).toBe(3);
+    // Five on a laptop (post-roadmap review #16); the limit is enforced (with a notice), never a silent failure.
+    expect(MAX_FIGURES).toBe(5);
+    expect(addFigure()).not.toBeNull();
+    expect(addFigure()).not.toBeNull();
+    expect(comp().figures).toHaveLength(5);
+    expect(new Set(allFigures().map((f) => f.data.transform.position[0])).size).toBe(5);
     expect(addFigure()).toBeNull();
-    expect(useProjectStore.getState().notice?.message).toMatch(/up to 3 figures/);
+    expect(useProjectStore.getState().notice?.message).toMatch(/up to 5 figures/);
   });
 
   it('switching figures swaps their data without changing either, and is not an undo step', () => {
@@ -76,10 +84,11 @@ describe('figures of a composition (Phase 6)', () => {
     const steps = useHistoryStore.getState().past.length;
     expect(activateFigure(a)).toBe(true);
     expect(fig().pose).toEqual({ 'shin.L': { x: 30, y: 0, z: 0 } });
-    expect(figureData(b)!.pose).toEqual({ 'upperArm.R': { x: 0, y: 0, z: -50 } });
+    const bPose = { ...startingPose('ubc-male').joints, 'upperArm.R': { ...startingPose('ubc-male').joints['upperArm.R']!, z: -50 } };
+    expect(figureData(b)!.pose).toEqual(bPose);
     expect(useHistoryStore.getState().past.length).toBe(steps);
     expect(activateFigure(b)).toBe(true);
-    expect(fig().pose).toEqual({ 'upperArm.R': { x: 0, y: 0, z: -50 } });
+    expect(fig().pose).toEqual(bPose);
     expect(activateFigure('missing')).toBe(false);
   });
 
@@ -95,7 +104,7 @@ describe('figures of a composition (Phase 6)', () => {
     expect(comp().activeId).toBe(a);
     undo();
     expect(comp().activeId).toBe(b);
-    expect(fig().pose).toEqual({});
+    expect(fig().pose).toEqual(startingPose('ubc-male').joints);
     undo();
     expect(comp().figures.map((f) => f.id)).toEqual([a]);
     expect(comp().activeId).toBe(a);
@@ -104,7 +113,8 @@ describe('figures of a composition (Phase 6)', () => {
     redo();
     expect(comp().figures.length).toBe(2);
     expect(figureData(a)!.pose).toEqual({ head: { x: 0, y: 20, z: 0 } });
-    expect(figureData(b)!.pose).toEqual({ 'forearm.R': { x: 0, y: 60, z: 0 } });
+    const start = startingPose('ubc-male').joints;
+    expect(figureData(b)!.pose).toEqual({ ...start, 'forearm.R': { ...start['forearm.R']!, y: 60 } });
   });
 
   it('duplicates a figure with fresh ids (arms and items remapped), not shared state', () => {

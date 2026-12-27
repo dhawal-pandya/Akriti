@@ -1,3 +1,4 @@
+import { SHORTCUTS } from '../../app/shortcuts';
 import { useEffect, useRef } from 'react';
 import { LIGHTING_PRESETS } from '../../data/defaults/lighting';
 import { enforceLimits } from '../../features/posing/poseActions';
@@ -144,11 +145,29 @@ function ViewSection() {
         <span>Show grid</span>
         <Check testId="grid-toggle" checked={w.showGrid} onChange={(on) => w.setShowGrid(on)} />
       </label>
-      <div className="border-t border-line pt-4">
+      <div className="space-y-3 border-t border-line pt-4">
+        <label className={ROW}>
+          <span>
+            Light drawing
+            <span className={HINT}>For older or slower phones: fewer pixels, no shadows or reflections on items, the least hair. Saved on this device.</span>
+          </span>
+          <Check testId="light-drawing-toggle" checked={w.lightDrawing} onChange={(on) => w.setLightDrawing(on)} />
+        </label>
         <QualityControl />
       </div>
       <div className="border-t border-line pt-4">
         <RigInfo />
+      </div>
+      <div className="hidden border-t border-line pt-4 sm:block" data-testid="shortcuts-list">
+        <h3 className="mb-2 text-sm font-semibold text-fg">Keyboard shortcuts</h3>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+          {SHORTCUTS.map((k) => (
+            <div key={k.keys} className="contents">
+              <dt className="font-mono whitespace-pre text-fg">{k.keys}</dt>
+              <dd className="text-fg-muted">{k.does}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   );

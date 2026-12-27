@@ -14,6 +14,7 @@ import { SceneObjects } from './SceneObjects';
 import { gizmoPress } from './Manipulators';
 import { ExportBridge } from './ExportBridge';
 import { Reflections } from './Reflections';
+import { getFigureRuntime } from './figureRuntime';
 import { ASSET_MATERIALS } from '../attachments/assetKit';
 import { applyFinish, finishMaterials, isCompositionRoot } from '../materials/finishes';
 
@@ -154,7 +155,7 @@ function Floor({ colour, shadowOpacity }: { colour: string; shadowOpacity: numbe
       w.addMeasurePoint([r(e.point.x), 0, r(e.point.z)]);
       return;
     }
-    deselect();
+    missedTap(e.nativeEvent.clientX, e.nativeEvent.clientY);
   };
   return (
     <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={onClick} name="akriti-floor">
@@ -168,10 +169,23 @@ function Floor({ colour, shadowOpacity }: { colour: string; shadowOpacity: numbe
   );
 }
 
-/** A tap on empty space deselects and re-centres the view on the figures — unless it was a press on a gizmo handle. */
-function deselect() {
+/** How near (pixels) a tap must come to a bone to pick it when it misses the skin: a fingertip on touch screens. */
+const NEAR_PX = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 24 : 12;
+
+/**
+ * A tap that missed every figure: it picks the joint whose bone runs within a
+ * finger's width of it (post-roadmap review #2: thin parts on a phone), or else
+ * deselects and re-centres the view on the figures — unless it was a press on a gizmo handle.
+ */
+function missedTap(clientX?: number, clientY?: number) {
   if (performance.now() - gizmoPress.at <= 400) return;
   const w = useWorkspaceStore.getState();
+  const near = clientX !== undefined && clientY !== undefined ? getFigureRuntime()?.nearestJoint?.(clientX, clientY, NEAR_PX) : null;
+  if (near) {
+    w.pick({ kind: 'joint', jointId: near.jointId, ...(near.limbId ? { limbId: near.limbId } : {}) });
+    w.requestFocus(near.world);
+    return;
+  }
   w.select(null);
   w.requestFocus(null);
 }
@@ -197,11 +211,13 @@ export function Viewport() {
   const bg = background ?? colors.background;
   // A phone showing several figures (a project made on a laptop): lighter rendering of the others.
   const reduced = figures.length > 1 && isPhone();
+  // Light drawing (Settings → View, for older phones): every figure drawn light, fewer pixels, no shadows or reflections.
+  const light = useWorkspaceStore((s) => s.lightDrawing);
 
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, reduced ? 1.5 : 2]}
+      dpr={light ? 1 : [1, reduced ? 1.5 : 2]}
       frameloop="demand"
       camera={{ position: DEFAULT_CAMERA.position, fov: CAMERA_FOV_DEG, near: 0.05, far: 100 }}
       gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
@@ -213,15 +229,15 @@ export function Viewport() {
         gl.domElement.addEventListener('webglcontextrestored', () => setRendererStatus('ok'));
       }}
       style={{ touchAction: 'none' }}
-      onPointerMissed={() => {
+      onPointerMissed={(e) => {
         // Measuring keeps the selection: a missed tap does nothing.
-        if (!useWorkspaceStore.getState().guides.measure) deselect();
+        if (!useWorkspaceStore.getState().guides.measure) missedTap(e.clientX, e.clientY);
       }}
       data-testid="viewport-canvas"
     >
       <color attach="background" args={[bg]} />
-      <SceneLights shadowsOn />
-      <ItemReflections />
+      <SceneLights shadowsOn={!light} />
+      {!light && <ItemReflections />}
       <FinishPass />
       <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} />
       {showGrid && !capturing && (
@@ -240,7 +256,7 @@ export function Viewport() {
       )}
 
       {figures.map((f) => (
-        <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={reduced && f.id !== activeId} />
+        <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={light || (reduced && f.id !== activeId)} />
       ))}
       <SceneObjects />
       {!capturing && <MeasureGuide />}

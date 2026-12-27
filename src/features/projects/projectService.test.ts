@@ -9,6 +9,9 @@ import { useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { applyPoseData, setJointAxis } from '../posing/poseActions';
 import { capturePose, captureProject } from './projectDocument';
+import { startingPose } from '../../data/presets/startingPose';
+
+const START = startingPose('ubc-male').joints;
 import {
   __resetProjectServiceForTests,
   AUTOSAVE_MS,
@@ -124,7 +127,8 @@ describe('project lifecycle', () => {
 
     await openProject(firstId);
     expect(useProjectStore.getState().name).toBe('Nataraja study');
-    expect(useFigureStore.getState().pose).toEqual({});
+    // A new project's figure stands relaxed (post-roadmap review #3).
+    expect(useFigureStore.getState().pose).toEqual(START);
   });
 
   it('duplicates without sharing mutable state', async () => {
@@ -151,7 +155,7 @@ describe('project lifecycle', () => {
     expect(useProjectStore.getState().persisted).toBe(false);
     expect(await projectRepository.get(id)).toBeNull();
     await reload();
-    expect(useFigureStore.getState().pose).toEqual({});
+    expect(useFigureStore.getState().pose).toEqual(START);
   });
 });
 
@@ -170,7 +174,7 @@ describe('import / export', () => {
     globalThis.indexedDB = new IDBFactory();
     localStorage.clear();
     await boot();
-    expect(useFigureStore.getState().pose).toEqual({});
+    expect(useFigureStore.getState().pose).toEqual(START);
 
     expect(await importProjectText(exported)).toBe(true);
     const f = useFigureStore.getState();

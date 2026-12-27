@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvasSnapshot, dragCornerRing, readCamera, viewportCentre, waitForCameraChange, openInspector, setMode, openSettings, closeSettings } from './helpers';
+import { canvasSnapshot, dragCornerRing, readCamera, viewportCentre, waitForCameraChange, openInspector, setMode, openSettings, closeSettings, startFromRest } from './helpers';
 
 /**
  * Phase 1 acceptance tests: the core posing engine on the real figure.
@@ -27,6 +27,7 @@ test.describe('Phase 1 — posing (desktop)', () => {
 
   test('happy path: select shoulder on the figure, rotate it, bend the elbow and torso, view from another angle', async ({ page }) => {
     const errors = await open(page);
+    await startFromRest(page);
 
     // Select by clicking the actual mesh (skin-weight picking). The view then centres on it.
     const upperArm = await between(page, 'upperArm.L', 'forearm.L', 0.5);
@@ -82,8 +83,9 @@ test.describe('Phase 1 — posing (desktop)', () => {
     await page.getByTestId('views-toggle').click();
     await page.getByTestId('view-left').click();
     const left = await waitForCameraChange(page, cam);
-    expect(left.position[0]).toBeGreaterThan(2); // looking at the figure's left side (+X)
-    expect(Math.abs(left.position[2])).toBeLessThan(0.05);
+    // Looking at the figure's left side (+X), straight along X (framed on what is shown, so the target need not be the origin).
+    expect(left.position[0] - left.target[0]).toBeGreaterThan(2);
+    expect(Math.abs(left.position[2] - left.target[2])).toBeLessThan(0.05);
     expect(await pose(page)).toEqual(posed);
 
     expect(errors).toEqual([]);
@@ -109,6 +111,7 @@ test.describe('Phase 1 — posing (desktop)', () => {
 
   test('reset joint and reset limb', async ({ page }) => {
     await open(page);
+    await startFromRest(page);
     await openInspector(page);
     await page.getByTestId('joint-upperArm.R').click();
     await page.getByTestId('axis-z').getByRole('spinbutton').fill('40');
@@ -155,7 +158,8 @@ test.describe('Phase 1 — posing (desktop)', () => {
     await page.getByTestId('view-front').click();
     const front = await waitForCameraChange(page, cam);
     expect(front.position[0] - front.target[0]).toBeGreaterThan(2);
-    expect(front.target[0]).toBeCloseTo(1, 2);
+    // Framed on the moved figure (its shown extent: within a few centimetres of where it stands).
+    expect(Math.abs(front.target[0] - 1)).toBeLessThan(0.05);
   });
 
   test('clicking empty space deselects', async ({ page }) => {

@@ -1,17 +1,18 @@
 import { StorageUnavailableError } from '../../persistence/database';
 import { DocumentError, parseJsonText, parsePoseDocument, readProjectFile } from '../../persistence/migrations';
 import { projectRepository } from '../../persistence/repositories/projectRepository';
-import type { ProjectDocument } from '../../persistence/schemas';
+import { MAX_FIGURES_IN_FILE, type ProjectDocument } from '../../persistence/schemas';
 import { useFigureStore } from '../../store/figureStore';
-import { figureSwap, useCompositionStore } from '../../store/compositionStore';
-import { asHistoryStep, clearHistory, withoutHistory } from '../../store/historyStore';
+import { figureLimit, figureSwap, useCompositionStore } from '../../store/compositionStore';
+import { asHistoryStep, clearHistory, undo, useHistoryStore, withoutHistory } from '../../store/historyStore';
 import { showNotice, useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { downloadJson, fileStem } from '../../export/download';
 import { warnAboutMissingAssets } from '../accessories/attachmentActions';
 import { solveOnFigure } from '../posing/contactActions';
 import { applyPoseData } from '../posing/poseActions';
-import { blankProject, capturePose, captureProject, createId, loadComposition, loadIntoStores, nowIso } from './projectDocument';
+import { blankProject, capturePose, captureProject, createId, figureOfDocument, loadComposition, loadIntoStores, nowIso } from './projectDocument';
+import { allFigures } from '../figures/compositionActions';
 import { SCENE_TEMPLATE_MAP } from '../../data/scenes/sceneTemplates';
 import { sceneDocument } from '../scenes/sceneDocument';
 
@@ -255,13 +256,94 @@ export function loadScene(sceneId: string): boolean {
     showNotice('error', `Couldn't load the scene. ${errorMessage(e)}`);
     return false;
   }
+  const before = useHistoryStore.getState().past.at(-1);
   asHistoryStep(() => loadComposition(doc, { restoreCamera: !!template.camera }));
+  // The scene's own undo step (the contacts, solved later, amend it rather than add one).
+  const step = useHistoryStore.getState().past.at(-1);
   // A scene without its own view is framed afresh, never left where the last one was.
   if (!template.camera) useWorkspaceStore.getState().requestCameraReset();
-  if (useProjectStore.getState().name === blankProject().name) renameProject(template.name);
+  const renamedFrom = useProjectStore.getState().name === blankProject().name ? blankProject().name : null;
+  if (renamedFrom) renameProject(template.name);
   markDirty(true);
   warnAboutMissingAssets();
-  showNotice('info', `Loaded “${template.name}” into this project. Undo brings back what was there.`);
+  // Undo offered right in the notice (post-roadmap review #7), while the scene is still the last step.
+  const live = () => step !== before && useHistoryStore.getState().past.at(-1) === step;
+  showNotice('info', `Loaded “${template.name}” into this project.`, {
+    label: 'Undo',
+    live,
+    run: () => {
+      if (!live()) return;
+      undo();
+      if (renamedFrom && useProjectStore.getState().name === template.name) renameProject(renamedFrom);
+    },
+  });
+  return true;
+}
+
+/**
+ * Adds a starter scene's figures to the ones already here (post-roadmap review
+ * #8), as one undo step, instead of replacing them: they stand together to the
+ * right of the figures here, keep their poses, items and contacts between
+ * them, and the scene's free-standing items come too. The project's own
+ * lighting, floor and background stay. Not on a phone (one figure at a time).
+ */
+export function addScene(sceneId: string): boolean {
+  const template = SCENE_TEMPLATE_MAP.get(sceneId);
+  if (!template) {
+    showNotice('error', 'That starter scene does not exist.');
+    return false;
+  }
+  const c = useCompositionStore.getState();
+  if (figureLimit() === 1) {
+    showNotice('info', 'Phones edit one figure at a time. Open this project on a laptop to add a scene’s figures to it.');
+    return false;
+  }
+  if (c.figures.length + template.figures.length > MAX_FIGURES_IN_FILE) {
+    showNotice('info', `A project holds up to ${MAX_FIGURES_IN_FILE} figures; “${template.name}” has ${template.figures.length} and this one ${c.figures.length}.`);
+    return false;
+  }
+  let doc: ProjectDocument;
+  try {
+    doc = sceneDocument(template);
+  } catch (e) {
+    showNotice('error', `Couldn't add the scene. ${errorMessage(e)}`);
+    return false;
+  }
+  // Beside the figures here: the scene's leftmost figure a step right of the rightmost one here.
+  const here = allFigures().map((f) => f.data.transform.position);
+  const xs = doc.figures.map((f) => f.transform.position[0]);
+  const shift = Math.round((Math.max(...here.map((p) => p[0])) + 1.2 - Math.min(...xs)) * 1000) / 1000;
+  const ids = new Map(doc.figures.map((f) => [f.id, createId()]));
+  const added = doc.figures.map((f) => {
+    const data = figureOfDocument(f);
+    const [x, y, z] = data.transform.position;
+    data.transform = { ...data.transform, position: [Math.round((x + shift) * 1000) / 1000, y, z] };
+    return { id: ids.get(f.id)!, name: f.name, data };
+  });
+  const links = (doc.scene.links ?? []).map((l) => ({ ...structuredClone(l), id: createId(), from: ids.get(l.from) ?? l.from, to: ids.get(l.to) ?? l.to }));
+  const objects = doc.scene.objects.map((o) => {
+    const copy = structuredClone(o);
+    copy.id = createId();
+    copy.transform.position = [Math.round((copy.transform.position[0] + shift) * 1000) / 1000, copy.transform.position[1], copy.transform.position[2]];
+    return copy;
+  });
+  const before = useHistoryStore.getState().past.at(-1);
+  asHistoryStep(() => {
+    useCompositionStore.setState({
+      figures: [...c.figures, ...added.map((a) => ({ id: a.id, name: a.name }))],
+      parked: { ...c.parked, ...Object.fromEntries(added.map((a) => [a.id, a.data])) },
+      links: [...c.links, ...links],
+    });
+    if (objects.length) useFigureStore.setState({ sceneObjects: [...useFigureStore.getState().sceneObjects, ...objects] });
+  });
+  const step = useHistoryStore.getState().past.at(-1);
+  // Frame everything: the figures here and the ones added.
+  useWorkspaceStore.getState().requestCameraReset();
+  markDirty(true);
+  warnAboutMissingAssets();
+  const live = () => step !== before && useHistoryStore.getState().past.at(-1) === step;
+  const count = added.length === 1 ? '1 figure' : `${added.length} figures`;
+  showNotice('info', `Added “${template.name}” (${count}) beside the figures here.`, { label: 'Undo', live, run: () => live() && undo() });
   return true;
 }
 

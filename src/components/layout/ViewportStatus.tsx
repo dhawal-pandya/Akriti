@@ -40,7 +40,7 @@ export function ViewportStatus() {
 function Overlay({ children }: { children: ReactNode }) {
   return (
     <div role="alert" className="absolute inset-0 z-10 flex items-center justify-center p-6">
-      <div className="max-w-sm space-y-1 rounded-lg border border-line bg-surface p-4 text-center shadow-lg">{children}</div>
+      <div className="pointer-events-auto max-w-sm space-y-1 rounded-lg border border-line bg-surface p-4 text-center shadow-lg">{children}</div>
     </div>
   );
 }

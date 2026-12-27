@@ -1,7 +1,8 @@
 import { useGLTF } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Euler, MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type BufferAttribute, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { Euler, MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type Bone, type BufferAttribute, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { nearestBone, type PickBone } from '../picking/nearPick';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
@@ -79,6 +80,7 @@ function useFigureData(figureId: string, active: boolean): FigureData | null {
 export function FigureModel({ figureId, active, reduced, model, materialMode, showSkeleton }: FigureModelProps) {
   const gltf = useGLTF(bodyModelUrl(model));
   const invalidate = useThree((s) => s.invalidate);
+  const getThree = useThree((s) => s.get);
   const capturing = useWorkspaceStore((s) => s.capturing);
   const data = useFigureData(figureId, active)!;
   const { pose, hips, transform, limbs, attachments, shape } = data;
@@ -460,6 +462,31 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
           rotation: [r1(MathUtils.radToDeg(e.x)), r1(MathUtils.radToDeg(e.y)), r1(MathUtils.radToDeg(e.z))],
           scale: r4(sc.x),
         };
+      },
+      nearestJoint: (clientX, clientY, maxPx) => {
+        const { camera, gl } = getThree();
+        const rect = gl.domElement.getBoundingClientRect();
+        const bones: PickBone[] = [];
+        const add = (map: ReadonlyMap<string, Bone>, jointOf: ReadonlyMap<Bone, string>, limbId?: string) => {
+          for (const [jointId, bone] of map) {
+            if (!isSelectableJoint(jointId)) continue;
+            const ends = bone.children.filter((c): c is Bone => (c as Bone).isBone === true && jointOf.has(c as Bone));
+            bones.push({ jointId, limbId, bone, ends });
+          }
+        };
+        root.updateMatrixWorld(true);
+        add(binding.bones, binding.jointOfBone);
+        for (const [limbId, rig] of parts.rigs) add(rig.byId, rig.jointOfBone, limbId);
+        const near = nearestBone(bones, clientX - rect.left, clientY - rect.top, camera, rect.width, rect.height, maxPx);
+        if (!near) return null;
+        const p = near.bone.getWorldPosition(new Vector3());
+        return { jointId: near.jointId, ...(near.limbId ? { limbId: near.limbId } : {}), world: [p.x, p.y, p.z] };
+      },
+      jointWorld: (jointId, limbId) => {
+        const bone = limbId ? parts.rigs.get(limbId)?.byId.get(jointId) : binding.bones.get(jointId);
+        if (!bone) return null;
+        const p = bone.getWorldPosition(new Vector3());
+        return [p.x, p.y, p.z];
       },
     });
   }, [active, tools, binding, skinnedMeshes, root, parts, probe, model.id, bodyKey, read]);

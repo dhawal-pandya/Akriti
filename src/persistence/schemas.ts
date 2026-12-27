@@ -16,10 +16,10 @@ export const PROJECT_FORMAT = 'akriti.project';
 export const POSE_FORMAT = 'akriti.pose';
 export const PROJECT_VERSION = 9;
 /**
- * Figures in one project file. The studio adds up to three on a laptop (Phase 6), but a gallery
+ * Figures in one project file. The studio adds up to five on a laptop (Phase 6; five since the post-roadmap review), but a gallery
  * piece may hold more (Nataraja with Shivakami, a devotee and Apasmara), and opens whole.
  */
-/** A sanity bound on figures in a file: preset scenes have as many as they need (2026-12-27); a user adds up to three. */
+/** A sanity bound on figures in a file: preset scenes have as many as they need (2026-12-27); a user adds up to five. */
 export const MAX_FIGURES_IN_FILE = 24;
 export const POSE_VERSION = 3;
 /**

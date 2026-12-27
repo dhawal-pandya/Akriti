@@ -1,6 +1,7 @@
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
+import { startingPose } from '../../data/presets/startingPose';
 import { figureLimit, figureSwap, pickFigureData, useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
 import { asHistoryStep, withoutHistory } from '../../store/historyStore';
@@ -127,15 +128,16 @@ function insert(data: FigureData, name: string): string {
   return id;
 }
 
-/** A new figure: the default body (with its default hair) at rest, beside the others. */
+/** A new figure: the default body (with its default hair) standing relaxed, beside the others. */
 export function addFigure(bodyModelId = DEFAULT_BODY_MODEL_ID): string | null {
   if (!canAdd()) return null;
   const all = allFigures();
   const active = figureData(useCompositionStore.getState().activeId);
+  const start = startingPose(bodyModelId);
   const data: FigureData = {
     bodyModelId,
-    pose: {},
-    hips: [0, 0, 0],
+    pose: start.joints,
+    hips: start.hips,
     transform: { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position) } as FigureTransform,
     limbs: [],
     attachments: [defaultHair(bodyModelId)],

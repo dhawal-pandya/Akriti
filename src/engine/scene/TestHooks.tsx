@@ -74,6 +74,8 @@ export interface AkritiE2EHooks {
   cameraInfo: () => { orthographic: boolean; zoom: number };
   /** Frames rendered so far, and the triangles and draw calls of the last frame (performance checks). */
   renderStats: () => { frames: number; triangles: number; calls: number };
+  /** The drawing's cost settings: the renderer's pixel ratio, and how many lights and meshes cast shadows (light drawing, review #13). */
+  renderSettings: () => { pixelRatio: number; shadowLights: number; shadowMeshes: number };
   /** Visible meshes and their triangles, by what they belong to: `body`, `arm`, `head`, `item:<asset>`, `garment`, `other`. */
   sceneCost: () => Record<string, { meshes: number; triangles: number }>;
 }
@@ -127,6 +129,15 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       },
       projectWorld: (p) => toClient(new Vector3(...p)),
       renderStats: () => ({ frames: gl.info.render.frame, triangles: gl.info.render.triangles, calls: gl.info.render.calls }),
+      renderSettings: () => {
+        let shadowLights = 0;
+        let shadowMeshes = 0;
+        scene.traverseVisible((o) => {
+          if ((o as { isLight?: boolean }).isLight && o.castShadow) shadowLights++;
+          else if ((o as Mesh).isMesh && o.castShadow) shadowMeshes++;
+        });
+        return { pixelRatio: gl.getPixelRatio(), shadowLights, shadowMeshes };
+      },
       sceneCost: () => {
         const out: Record<string, { meshes: number; triangles: number }> = {};
         const assets = new Map<string, string>();

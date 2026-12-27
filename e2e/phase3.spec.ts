@@ -75,13 +75,14 @@ test.describe('Phase 3 — multi-arm figures & attachments (desktop)', () => {
 
     // Pose an extra arm independently: the natural arm and the other extra arms do not move.
     const baseHand = await jointWorld(page, 'hand.L');
+    const baseForearm = (await pose(page))['forearm.L'];
     const r2Hand = await jointWorld(page, `${r2.id}/hand.R`);
     const l2Hand = await jointWorld(page, `${l2.id}/hand.L`);
     await page.getByTestId('limb-joint-0-forearm').click();
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-selection', `${l2.id}/forearm.L`);
     await page.getByTestId('axis-y').getByRole('spinbutton').fill('90');
     await expect.poll(async () => (await limbs(page))[0]!.pose['forearm.L']?.y).toBe(90);
-    expect((await pose(page))['forearm.L']).toBeUndefined();
+    expect((await pose(page))['forearm.L']).toEqual(baseForearm);
     expect(dist(await jointWorld(page, `${l2.id}/hand.L`), l2Hand)).toBeGreaterThan(0.1);
     expect(dist(await jointWorld(page, 'hand.L'), baseHand)).toBeLessThan(1e-6);
     expect(dist(await jointWorld(page, `${r2.id}/hand.R`), r2Hand)).toBeLessThan(1e-6);

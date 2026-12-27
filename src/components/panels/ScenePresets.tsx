@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { PRESET_SCENES, type SceneKind, type SceneTemplate } from '../../data/scenes/sceneTemplates';
-import { loadScene } from '../../features/projects/projectService';
+import { addScene, loadScene } from '../../features/projects/projectService';
 import { scenesFor } from '../../features/scenes/sceneDocument';
-import { presetLimit } from '../../store/compositionStore';
+import { figureLimit, presetLimit, useCompositionStore } from '../../store/compositionStore';
 import { isNarrow, useWorkspaceStore } from '../../store/workspaceStore';
 
 const GROUPS: { id: 'single' | SceneKind; label: string }[] = [
@@ -46,11 +46,15 @@ function Thumbnail({ scene }: { scene: SceneTemplate }) {
  */
 export function ScenePresets() {
   const [busy, setBusy] = useState<string | null>(null);
+  /** What tapping a scene does (post-roadmap review #8): replace the figures here, or add the scene's beside them. */
+  const [adding, setAdding] = useState(false);
+  const figureCount = useCompositionStore((s) => s.figures.length);
+  const canAdd = figureLimit() > 1;
   const scenes = scenesFor(presetLimit(), PRESET_SCENES);
   const open = (id: string) => {
     setBusy(id);
     try {
-      if (loadScene(id)) {
+      if (adding && canAdd ? addScene(id) : loadScene(id)) {
         const w = useWorkspaceStore.getState();
         w.setSceneSection('new');
         if (isNarrow()) w.setLibraryOpen(false);
@@ -62,8 +66,35 @@ export function ScenePresets() {
   return (
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="scenes-gallery">
       <p className="text-xs leading-relaxed text-fg-subtle">
-        Load a ready-made scene into this project. Everything in it stays editable: poses, bodies, items and placement. It replaces the figures here; Undo brings them back. For a separate project, start with Blank scene first.
+        Load a ready-made scene into this project. Everything in it stays editable: poses, bodies, items and placement. Undo brings back what was here. For a separate project, start with Blank scene first.
       </p>
+      {canAdd && (
+        <div className="space-y-1">
+          <div className="flex rounded-md border border-line p-0.5" role="radiogroup" aria-label="What a scene does to the figures here">
+            {[
+              { on: false, label: 'Replace the figures', id: 'replace' },
+              { on: true, label: 'Add beside them', id: 'add' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={adding === m.on}
+                data-testid={`scene-mode-${m.id}`}
+                onClick={() => setAdding(m.on)}
+                className={`h-8 flex-1 rounded px-2 text-xs font-medium ${adding === m.on ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'}`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-fg-subtle">
+            {adding
+              ? `The scene’s figures join the ${figureCount === 1 ? 'figure' : `${figureCount} figures`} here, to the right; the lighting and floor stay.`
+              : 'The scene takes the place of the figures here, with its own lighting.'}
+          </p>
+        </div>
+      )}
       <p className="text-xs leading-relaxed text-fg-subtle">
         Finished iconographic pieces, such as Nataraja and Durga, are in the{' '}
         <a href={`${import.meta.env.BASE_URL}gallery/`} className="text-accent underline underline-offset-2" data-testid="presets-gallery-link">

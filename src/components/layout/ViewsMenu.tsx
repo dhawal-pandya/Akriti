@@ -5,7 +5,7 @@ import { Segmented } from '../controls/Segmented';
 import { IconButton } from '../common/IconButton';
 
 /** Named camera views (front, back, sides, top, bottom, three-quarter) and the projection. */
-export function ViewsMenu() {
+export function ViewsMenu({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const requestView = useWorkspaceStore((s) => s.requestView);
   const requestCameraReset = useWorkspaceStore((s) => s.requestCameraReset);
@@ -29,7 +29,7 @@ export function ViewsMenu() {
 
   return (
     <div ref={ref} className="relative">
-      <IconButton icon="views" label="Camera views" active={open} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="views-toggle" />
+      <IconButton icon="views" label="Camera views" caption={compact ? undefined : 'Views'} active={open} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="views-toggle" />
       {open && (
         <div
           role="menu"

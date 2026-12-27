@@ -1,8 +1,8 @@
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
 const MODES = {
-  camera: { emoji: '📷', label: 'Camera mode: drag to look around. Tap for Edit mode.' },
-  edit: { emoji: '✋', label: 'Edit mode: drag to pose. Tap for Camera mode.' },
+  camera: { emoji: '📷', label: 'Camera mode: drag to look around. Tap for Edit mode (E).' },
+  edit: { emoji: '✋', label: 'Edit mode: drag to pose. Tap for Camera mode (C).' },
 } as const;
 
 /**

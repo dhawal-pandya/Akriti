@@ -37,6 +37,10 @@ export interface FigureRuntime {
   measureFits?: () => Promise<BodyFits>;
   /** Where an attached item is in the world right now (for detaching it in place). */
   attachmentWorld?: (id: string) => AttachmentTransform | null;
+  /** Where a joint is in the world right now (a base joint, or an extra limb's with `limbId`): for the F key. */
+  jointWorld?: (jointId: string, limbId?: string) => [number, number, number] | null;
+  /** The joint whose bone runs nearest a point on the page (a tap that missed the body), within `maxPx` on screen. */
+  nearestJoint?: (clientX: number, clientY: number, maxPx: number) => { jointId: string; limbId?: string; world: [number, number, number] } | null;
 }
 
 let current: FigureRuntime | null = null;

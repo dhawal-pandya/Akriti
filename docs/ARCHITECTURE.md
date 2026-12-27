@@ -782,6 +782,50 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   the hand could settle palm out, the wrist bent back. The generate test
   holds every drawing hand within 45° of that.
 
+## Post-roadmap review (Roadmap 1)
+
+- **Framing what is drawn** (`engine/scene/CameraRig.tsx`, `shownBox`): the
+  box of the visible figures and free-standing items, sampled from their
+  posed vertices (at most about 6,000 a mesh; instanced meshes by their
+  bounds; strand hair skipped), stands in for the standing heights. The
+  `framing.ts` fit takes the width across the view and keeps the bottom
+  72 px clear of the floating buttons (`reserveBottom`). An untouched
+  framed view (`framed` ref: its direction) is framed again, before paint,
+  when the model is ready or the viewport changes size; a moved view keeps
+  its scale through `sheetFov` (the field of view scaled to the canvas's
+  share of the full height).
+- **The Inspector on wide screens** floats over the canvas from 1280 px
+  (`InspectorPanel`), and the viewport's overlays sit in a layer kept clear
+  of it (`WorkspaceViewport`, `ClearOfInspector`); the canvas never resizes.
+- **Taps that just miss** (`engine/picking/nearPick.ts`): the figure runtime's
+  `nearestJoint` projects each selectable joint's bone segment (joint to
+  child joints, base rig and extra limbs) and returns the nearest within
+  the reach; `Viewport.missedTap` picks it, else deselects.
+- **Keyboard shortcuts** (`app/shortcuts.ts`): one `keydown` handler; the
+  list in Settings → View is the same `SHORTCUTS` data. F uses the runtime's
+  `jointWorld`.
+- **Notices with an action** (`store/projectStore.ts`, `NoticeAction`): a
+  label, `run`, and `live` (shown only while it still applies: loading or
+  adding a scene offers Undo while it is the last history step).
+- **The starting pose** (`data/presets/startingPose.ts`): *Relaxed standing*
+  for new projects and added figures; Reset pose still gives the rest pose.
+- **One library search** (`features/library/librarySearch.ts`, pure, and
+  `libraryActions.ts`, which applies a result as its own tab would);
+  `components/panels/LibrarySearch.tsx` shows it in the library's header.
+- **Adding a scene** (`addScene`, `features/projects/projectService.ts`):
+  the scene's document with fresh figure, link and item ids, shifted
+  right of the figures there, parked into the composition as one history
+  step; the active figure and the scene settings stay.
+- **Light drawing** (`workspaceStore.lightDrawing`, saved on the device):
+  the canvas at pixel ratio 1, no shadow-casting light, no item reflections,
+  every figure drawn `reduced` (least hair and fur, no shadow casting).
+- **Two-handed holds in contacts** (`engine/posing/figureLinks.ts`):
+  `solveLink` first notes whether the other hand grips the item the moving
+  hand holds (its palm within 9 cm of the item's long axis, between its
+  ends, holding nothing itself), and after the solve brings that palm back
+  to the same place on the item, facing as it did, or slid up to 24 cm along
+  it if the arm can't reach; kept only if it lands within 3 cm.
+
 ## Source layout
 
 ```

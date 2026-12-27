@@ -8,7 +8,9 @@
  * AKRITI_SCENE_REPORT=<file> writes how close each contact came.
  */
 import { writeFileSync } from 'node:fs';
-import { Group, type Vector3 } from 'three';
+import { Group, MeshBasicMaterial, type SkinnedMesh, type Vector3 } from 'three';
+import { buildArmTemplate, buildHeadTemplate, LimbRig, type ArmTemplate } from '../../engine/rigging/limbRig';
+import { findSkinnedMeshes } from '../../test/glbSkeleton';
 import { describe, expect, it } from 'vitest';
 import { PRESET_SCENES, SCENE_TEMPLATES, type SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { fitCollisionModel, placeCapsules, segmentClosest, type Capsule, type CollisionModel } from '../../engine/posing/bodyCollision';
@@ -352,8 +354,20 @@ describe('starter scenes', () => {
       expect(clear, `the arrow’s path passes clear of Sugriva (his ${closest})`).toBeGreaterThan(0.05);
     });
 
-    // Figures do not pass through each other (contacts touch; nothing crosses).
+    // Figures do not pass through each other (contacts touch; nothing crosses), extra arms and heads included
+    // (post-roadmap review #15): each is mounted on the lab as the app mounts it, with the arm's or head's capsules.
     const models = new Map<string, CollisionModel>();
+    const limbTemplates = new Map<Lab, { L: ArmTemplate | null; R: ArmTemplate | null; head: ArmTemplate | null }>();
+    const templatesOf = (lab: Lab) => {
+      let t = limbTemplates.get(lab);
+      if (!t) {
+        const body = findSkinnedMeshes(lab.root).sort((a: SkinnedMesh, b: SkinnedMesh) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0]!;
+        t = { L: buildArmTemplate(lab.binding, body, 'L'), R: buildArmTemplate(lab.binding, body, 'R'), head: buildHeadTemplate(lab.binding, body, []) };
+        limbTemplates.set(lab, t);
+      }
+      return t;
+    };
+    const limbMaterial = new MeshBasicMaterial();
     const overlapReport: string[] = [];
     for (const t of SCENE_TEMPLATES.filter((s: SceneTemplate) => s.figures.length > 1)) {
       it(`${t.id}: no figure passes through another`, { timeout: 300_000 }, async () => {
@@ -367,20 +381,48 @@ describe('starter scenes', () => {
             models.set(key, fitCollisionModel(lab));
           }
           place(lab, f);
+          const rigs = new Map<string, LimbRig>();
           try {
             lab.set(f.pose.joints, f.pose.hips);
+            const templates = templatesOf(lab);
+            for (const l of f.limbs) {
+              const template = l.template === 'head' ? templates.head : templates[l.side];
+              const parent = lab.binding.bones.get(l.attach.parentJoint);
+              const rest = lab.binding.restInRoot.get(l.attach.parentJoint);
+              if (!l.visible || !template || !parent || !rest) continue;
+              const rig = new LimbRig(template, limbMaterial, l.id, l.side);
+              rig.mount(parent, rest);
+              rig.setAttach(l.attach);
+              rig.applyPose(l.pose);
+              rigs.set(l.id, rig);
+            }
+            lab.root.updateMatrixWorld(true);
             const toWorld = lab.figureToWorld();
-            // Base body only: extra arms are not mounted on the lab.
-            const caps = placeCapsules(models.get(key)!, (_g, j) => (lab.binding.bones.has(j) ? lab.boneMatrix(j) : null));
+            const limbs = f.limbs.filter((l) => rigs.has(l.id)).map((l) => ({ id: l.id, side: l.side, kind: l.template }));
+            const caps = placeCapsules(
+              models.get(key)!,
+              (g, j) => {
+                if (g === 'body') return lab.binding.bones.has(j) ? lab.boneMatrix(j) : null;
+                const bone = rigs.get(g)?.byId.get(j);
+                return bone ? lab.figureMatrixOf(bone) : null;
+              },
+              limbs,
+            );
             const s = f.transform.scale ?? 1;
+            const limbScale = new Map(f.limbs.map((l) => [l.id, l.attach.scale ?? 1]));
             for (const c of caps) {
+              const k = s * (limbScale.get(c.group) ?? 1);
               c.a.applyMatrix4(toWorld);
               c.b.applyMatrix4(toWorld);
-              c.r *= s;
-              c.rb *= s;
+              c.r *= k;
+              c.rb *= k;
             }
+            // Every visible extra arm and head is in the test.
+            for (const l of f.limbs.filter((x) => x.visible)) expect(caps.some((c) => c.group === l.id), `${f.name}: ${l.id}`).toBe(true);
             placed.push({ name: f.name, caps });
           } finally {
+            for (const rig of rigs.values()) rig.dispose();
+            lab.root.updateMatrixWorld(true);
             unplace(lab);
           }
         }
@@ -391,7 +433,7 @@ describe('starter scenes', () => {
               for (const y of placed[j]!.caps) {
                 const c = segmentClosest(x.a, x.b, y.a, y.b);
                 const depth = x.r + (x.rb - x.r) * c.s + y.r + (y.rb - y.r) * c.t - c.d;
-                if (depth > worst.depth) worst = { pair: `${placed[i]!.name}/${x.part} × ${placed[j]!.name}/${y.part}`, depth };
+                if (depth > worst.depth) worst = { pair: `${placed[i]!.name}/${x.group === 'body' ? '' : 'extra '}${x.part} × ${placed[j]!.name}/${y.group === 'body' ? '' : 'extra '}${y.part}`, depth };
               }
         overlapReport.push(`${t.id}: ${worst.pair || '—'} ${(worst.depth * 1000).toFixed(0)}mm`);
         if (process.env.AKRITI_OVERLAP_REPORT) writeFileSync(process.env.AKRITI_OVERLAP_REPORT, overlapReport.join('\n') + '\n');

@@ -24,7 +24,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
 | 6.5 | Action poses & starter scenes | ✅ complete | PASS — live | [phase-6.5](phase-reports/phase-6.5.md) |
 | 7 | Export & finishing | ✅ complete | PASS — live | [phase-7](phase-reports/phase-7.md) |
-| — | Post-roadmap review: scenes, first-time use, polish | 🟡 in progress | — | below |
+| — | Post-roadmap review: scenes, first-time use, polish | 🟡 in progress: the 16 improvements, on the `gallery` branch (28 Dec): 15 built and being tested (1–13, 15, 16), 1 to go (14, rigged GLB export) | — | below |
 
 ---
 
@@ -570,26 +570,30 @@ app is used as a first-time user would, to list and fix friction.
 | First-time-user walkthrough on laptop and phone, and the list of improvements | ✅ list below |
 | README brought up to date (all phases, features, live link) | ✅ |
 
-### Proposed improvements (from the walkthrough; not scheduled)
+### Improvements (from the walkthrough)
 
-Ordered by how much they would help a first-time user.
+Ordered by how much they would help a first-time user. **Being built now
+(from 28 Dec, your call: finish every earlier phase before Phase 14 of
+Roadmap 2).** Order of work: the quick ones first (6, 5, 7, 3, 12, 9), then
+framing and taps (1, 4, 2), the library (10, 8), quality and tests (13, 15),
+then 11, 16 and 14 (the largest).
 
 | # | Improvement | Why | Status |
 |---|-------------|-----|--------|
-| 1 | **Phone: frame the figure in the space above an open sheet.** | With the Inspector or Library open, the sheet covers the lower half and the figure shrinks to about a fifth of the screen. | ⏸ |
-| 2 | **Phone: easier taps on thin parts.** Pick the nearest joint within a finger's width, or show joint dots in Edit mode. | In a T-pose an arm is only a few pixels thick on a phone; taps that just miss select nothing. | ⏸ |
-| 3 | **Start in a relaxed standing pose, not a T-pose,** and offer "Start from a scene" in the first-run hint. | A T-posed mannequin is the first thing a new user sees. | ⏸ |
-| 4 | **Frame what is actually on screen.** "Focus figure", the view buttons and scenes without a camera frame by standing height. | Raised swords, a trishul held high and a child on the shoulders are cut off. | ⏸ |
-| 5 | **Label the bottom bar** (Library, Reset view, Views), or show a label on long-press. | The icons have no text, and Reset view (⟲) looks like Undo. | ⏸ |
-| 6 | **Say "Saves automatically on this device"** instead of "Not saved yet" before the first change. | "Not saved yet" reads like a warning. | ⏸ |
-| 7 | **An Undo button in the "scene loaded" notice.** | Loading a scene replaces the figures; the way back is only described, not offered. | ⏸ |
-| 8 | **Add a scene's figures to the current ones** (when there is room), besides replacing them. | Lets a user build a composition from two starters. | ⏸ |
-| 9 | **Laptop: keep the figure centred when the Inspector opens.** | Entering Edit mode opens the Inspector and the figure jumps sideways. | ⏸ |
-| 10 | **One search across the library** (poses, mudras and hastas, items, scenes). | 62 poses, 41 hand gestures, 55 items and 22 scenes sit under four tabs and their sub-tabs. | ⏸ |
-| 11 | **Two-handed weapons in contacts:** the second hand grips again after a contact is solved. | Today a contact moves one arm, so a mace swung in both hands can't be brought down onto a block. | ⏸ |
-| 12 | **Keyboard shortcuts on laptop** (E / C for Edit / Camera, Ctrl+Z / Ctrl+Shift+Z, F to focus, Delete). | Faster editing; better accessibility. | ⏸ |
-| 13 | **A low-quality setting for older phones** (hair and drape updated less often, smaller shadows). | Hair simulation and shadows are the heaviest parts. | ⏸ |
+| 1 | **Phone: frame the figure in the space above an open sheet.** | With the Inspector or Library open, the sheet covers the lower half and the figure shrinks to about a fifth of the screen. | 🟡 built: a framed view nobody has moved is framed again for the space above the sheet (the whole figure fits, about 1.5× bigger than before); a view you have moved or zoomed keeps its scale and is cropped round its centre instead of shrinking |
+| 2 | **Phone: easier taps on thin parts.** Pick the nearest joint within a finger's width, or show joint dots in Edit mode. | In a T-pose an arm is only a few pixels thick on a phone; taps that just miss select nothing. | 🟡 built: a tap that misses the body picks the joint whose bone runs nearest, within a fingertip (24 px) on a touch screen or 12 px with a mouse (the upper arm: the shoulder, as a tap on its skin would); further away it still deselects; extra arms and heads included; unit and browser tests (laptop and phone) |
+| 3 | **Start in a relaxed standing pose, not a T-pose,** and offer "Start from a scene" in the first-run hint. | A T-posed mannequin is the first thing a new user sees. | 🟡 built: new projects and added figures stand in *Relaxed standing* (Reset pose still gives the T-pose); the first-run hint has **Start from a scene**, opening Library → Scene → presets; unit and browser tests; browser suite running |
+| 4 | **Frame what is actually on screen.** "Focus figure", the view buttons and scenes without a camera frame by standing height. | Raised swords, a trishul held high and a child on the shoulders are cut off. | 🟡 built: framing (Reset view, the view buttons, scenes without a camera) fits the box of what is drawn: the posed bodies, what they hold, free-standing items; the width across the view, not a T-pose guess; fitted above the floating buttons. A view framed before the body was drawn is framed again once it is |
+| 5 | **Label the bottom bar** (Library, Reset view, Views), or show a label on long-press. | The icons have no text, and Reset view (⟲) looks like Undo. | 🟡 built: a word under each icon (Library, Reset view, Views; icons only above an open phone sheet, to keep the bar low), and Reset view has a framing icon instead of the curved arrow; unit test; browser tests running |
+| 6 | **Say "Saves automatically on this device"** instead of "Not saved yet" before the first change. | "Not saved yet" reads like a warning. | 🟡 built: "Saves automatically on this device" (on a phone "Auto-saves", the full words on hover); unit test; browser tests running |
+| 7 | **An Undo button in the "scene loaded" notice.** | Loading a scene replaces the figures; the way back is only described, not offered. | 🟡 built: the notice stays 8 s with an **Undo** button, shown only while the scene is still the last change; Undo also gives the project its old name back; unit test; browser tests running |
+| 8 | **Add a scene's figures to the current ones** (when there is room), besides replacing them. | Lets a user build a composition from two starters. | 🟡 built: Scene → Presets has **Replace the figures / Add beside them**; added, a scene's figures stand to the right of the ones here with their poses, items and contacts (remapped to them), its free-standing items too; the project's lighting and floor stay; one undo step, with Undo in the notice; up to 24 figures; not on a phone (one figure); unit and browser tests |
+| 9 | **Laptop: keep the figure centred when the Inspector opens.** | Entering Edit mode opens the Inspector and the figure jumps sideways. | 🟡 built: on wide screens (1280 px and up) the Inspector floats over the viewport, so the canvas keeps its size and the figure stays still; the viewport's buttons move clear of it. Below 1280 px it still narrows the view (no room to float) |
+| 10 | **One search across the library** (poses, mudras and hastas, items, scenes). | 62 poses, 41 hand gestures, 55 items and 22 scenes sit under four tabs and their sub-tabs. | 🟡 built: a search button in the library's header; one field finds poses, hand gestures, items, hair and faces, characters and scenes (names, Sanskrit names, descriptions; accents ignored), in groups; a result does what it does in its own tab (a gesture on the selected hand, else the right; a held item in a free hand); Esc closes it; unit and browser tests |
+| 11 | **Two-handed weapons in contacts:** the second hand grips again after a contact is solved. | Today a contact moves one arm, so a mace swung in both hands can't be brought down onto a block. | 🟡 built: when a contact moves an arm whose item the other hand also grips (its palm on the shaft, holding nothing of its own), that hand grips it again, facing as it did: where it was, or slid a little along the shaft if the arm can't reach there now; a hand that wasn't on the item stays put; in the app and in the scene tests alike; unit tests on the real body. No preset scene changes (none has a two-handed hold in a contact) |
+| 12 | **Keyboard shortcuts on laptop** (E / C for Edit / Camera, Ctrl+Z / Ctrl+Shift+Z, F to focus, Delete). | Faster editing; better accessibility. | 🟡 built: **E** Edit, **C** Camera, **F** focus (the selected joint or item, else the figures), **Delete** removes the selected item, **Esc** clears, **Ctrl Z / Ctrl Shift Z / Ctrl Y / Ctrl S**, **?** lists them (Settings → View); never while typing; key hints in the tooltips; unit test |
+| 13 | **A low-quality setting for older phones** (hair and drape updated less often, smaller shadows). | Hair simulation and shadows are the heaviest parts. | 🟡 built: Settings → View → **Light drawing**, saved on the device: one pixel per screen pixel, no shadows, no reflections on items, the least hair and fur on every figure; unit and browser tests |
 | 14 | **Rigged GLB export** (with the skeleton), as an option beside the posed export. | So the figure can be re-posed in Blender. | ⏸ |
-| 15 | **Include extra arms in the overlap test.** | The test that no figure passes through another checks base bodies only. | ⏸ |
-| 16 | **Five-figure battles on desktop**, with scenes designed for them. | Planned in 6.5 as "later". | ⏸ |
+| 15 | **Include extra arms in the overlap test.** | The test that no figure passes through another checks base bodies only. | 🟡 built: the test mounts every visible extra arm and head on its figure as the app does, with the arm's or head's own capsules (sized with the limb), and checks that each is included; every scene passes (Durga's eight arms, Ravana's eighteen arms and nine heads: no overlap) |
+| 16 | **Five-figure battles on desktop**, with scenes designed for them. | Planned in 6.5 as "later". | 🟡 built: a laptop now adds up to **five** figures by hand (a phone still one); two five-figure scenes in Scene → Presets → Action: **The melee** (a sword against a shield in front, a flying kick behind, a kneeling archer) and **One against four** (the trishul bearer blocking the mace, with a spear at her back, a swordsman closing in and an archer behind); contacts made, no figure through another; thumbnails; still a full frame rate with five figures (33 ms per two frames, as with two); unit and browser tests |
 

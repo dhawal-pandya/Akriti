@@ -128,8 +128,18 @@ and the live site stay as they are until then. The deploy runs only from
      Both gallery pieces are published again with the new faces. *Rama
      and Ravana*'s figures now have their characters' faces: Rama and
      Lakshmana Noble, Ravana Rugged.
-  2. 🟡 **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)), next:
-     the 16 usability items from the first-time-user walk-through.
+  2. 🟡 **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)), in
+     progress (28 Dec): the 16 usability items from the first-time-user
+     walk-through. 15 built and being tested: a relaxed starting pose and
+     *Start from a scene*, the bar's labels, "Saves automatically", Undo in
+     the scene notice, keyboard shortcuts, the Inspector floating on wide
+     screens, framing what is drawn, the phone's view above a sheet, taps
+     just beside a thin part picking it, adding a scene's figures beside
+     the ones here, one search across the library, and *Light drawing* for
+     older phones, extra arms and heads in the overlap test, and a
+     two-handed weapon's second hand gripping again after a contact, and
+     five figures on a laptop with two five-figure battles. 1 to go: the
+     rigged GLB export.
 - **Then:** Phase 14, the vahanas (horse, lion, bull, elephant).
 
 ---

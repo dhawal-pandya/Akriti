@@ -13,9 +13,10 @@ function seen(): boolean {
 }
 
 /**
- * A first visit's one hint: how to start posing and where everything is. It
- * shows once, beside the mode switch, and goes for good when dismissed or when
- * the user switches to Edit or opens the library (they have found their way).
+ * A first visit's one hint: how to start posing and where everything is, and
+ * a way straight into a ready-made scene (post-roadmap review #3). It shows
+ * once, beside the mode switch, and goes for good when dismissed or when the
+ * user switches to Edit or opens the library (they have found their way).
  */
 export function FirstRunHint() {
   const [open, setOpen] = useState(() => !inTests && !seen());
@@ -46,9 +47,22 @@ export function FirstRunHint() {
         and drag the ring.
       </p>
       <p className="mt-1 text-fg-muted">The library (bottom) has bodies, poses, items and ready-made scenes. Everything saves on this device.</p>
-      <button type="button" onClick={dismiss} className="mt-2 rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-fg">
-        Got it
-      </button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={dismiss} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-fg">
+          Got it
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            dismiss();
+            useWorkspaceStore.getState().showScenePresets();
+          }}
+          className="rounded-md border border-line px-3 py-1 text-xs font-semibold text-fg hover:bg-surface-hover"
+          data-testid="hint-start-from-scene"
+        >
+          Start from a scene
+        </button>
+      </div>
     </div>
   );
 }

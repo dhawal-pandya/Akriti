@@ -281,7 +281,7 @@ Switching projection keeps the visible extent at the orbit target.
   "format": "akriti.project", "version": 9,
   "id": "uuid", "name": "Raised arm study",
   "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "…",
-  "figures": [{                          // 1–5 figures (the studio adds up to 3), in display order
+  "figures": [{                          // 1–24 figures (the studio adds up to 5), in display order
     "id": "uuid", "name": "Figure 1", "bodyModelId": "ubc-male",
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
@@ -333,7 +333,8 @@ figures "Figure 1…" and keeps the v6 look (`studio` at 1, theme background,
 shadow floor). `transform.scale` and the camera's `projection` are optional.
 
 **Figures** (Phase 6, [ADR 0014](decisions/0014-multi-figure-composition.md)):
-a user adds up to three figures on a laptop or desktop and one on a phone.
+a user adds up to five figures on a laptop or desktop (three until the
+post-roadmap review) and one on a phone.
 Preset scenes have as many figures as they need (your decision, 27 Dec 2026):
 a laptop lists every preset, a phone the one-figure ones. Files hold up to
 24 figures, a bound against corrupt files rather than a design limit; any

@@ -1,3 +1,4 @@
+import { Vector3, type Box3 } from 'three';
 import type { CameraState } from '../../store/workspaceStore';
 
 export interface FramingInput {
@@ -15,6 +16,8 @@ export interface FramingInput {
   direction: [number, number, number];
   /** Extra breathing room (1 = tight fit). */
   margin?: number;
+  /** The share of the view's height covered at the bottom (the viewport's buttons): the subject is fitted above it. */
+  reserveBottom?: number;
 }
 
 /**
@@ -23,15 +26,23 @@ export interface FramingInput {
  * width, landscape desktops by height; using only height crops T-pose arms on
  * mobile.
  */
-export function frameSubject({ height, width, baseY = 0, aspect, fovDeg, direction, margin = 1.15 }: FramingInput): CameraState {
+export function frameSubject({ height, width, baseY = 0, aspect, fovDeg, direction, margin = 1.15, reserveBottom = 0 }: FramingInput): CameraState {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const tanHalfV = Math.tan((fovDeg * Math.PI) / 360);
   const tanHalfH = tanHalfV * safeAspect;
-  const distance = Math.max(height / 2 / tanHalfV, width / 2 / tanHalfH) * margin;
+  const reserve = Math.min(0.4, Math.max(0, reserveBottom));
+  const distance = Math.max(height / 2 / (tanHalfV * (1 - reserve)), width / 2 / tanHalfH) * margin;
 
   const [dx, dy, dz] = direction;
   const len = Math.hypot(dx, dy, dz) || 1;
   const target: [number, number, number] = [0, baseY + height / 2, 0];
+  // Centred in the part above the reserved band: the view looks a little lower, along the screen's up.
+  const up = [-(dx / len) * (dy / len), 1 - (dy / len) ** 2, -(dz / len) * (dy / len)];
+  const upLen = Math.hypot(up[0]!, up[1]!, up[2]!);
+  if (reserve > 0 && upLen > 0.2) {
+    const drop = reserve * tanHalfV * distance;
+    for (let i = 0; i < 3; i++) target[i] = target[i]! - (up[i]! / upLen) * drop;
+  }
   const r = (n: number) => Math.round(n * 1000) / 1000;
   return {
     target,
@@ -78,4 +89,44 @@ export function orthoZoomFor(distance: number, viewportHeightPx: number, fovDeg:
 /** The perspective distance matching an orthographic zoom (inverse of `orthoZoomFor`). */
 export function distanceForZoom(zoom: number, viewportHeightPx: number, fovDeg: number): number {
   return viewportHeightPx / (2 * Math.max(1e-3, zoom) * Math.tan((fovDeg * Math.PI) / 360));
+}
+
+/**
+ * The vertical field of view that keeps the scale on screen (pixels per metre)
+ * when a sheet takes some of the viewport's height (post-roadmap review #1):
+ * the view is cropped round its centre instead of the whole picture shrinking.
+ * `fullHeight` is the height with no sheet open; a taller canvas keeps `baseDeg`.
+ */
+export function sheetFov(baseDeg: number, canvasHeight: number, fullHeight: number): number {
+  if (!(canvasHeight > 0) || !(fullHeight > 0) || canvasHeight >= fullHeight) return baseDeg;
+  const half = Math.atan(Math.tan((baseDeg * Math.PI) / 360) * (canvasHeight / fullHeight));
+  return (half * 360) / Math.PI;
+}
+
+/**
+ * What a view along `direction` has to fit, from the box of what is drawn
+ * (post-roadmap review #4): its centre on the floor, its base and height, and
+ * its width across the view (the box's extent along the view's right-hand
+ * axis), so a raised sword or a child on the shoulders is never cut and a
+ * figure standing relaxed is not framed for a T-pose's arm span.
+ */
+export function boundsAlong(box: Box3, direction: readonly [number, number, number]): { cx: number; cz: number; baseY: number; height: number; width: number } {
+  const right = new Vector3(direction[2], 0, -direction[0]);
+  if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
+  right.normalize();
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const x of [box.min.x, box.max.x])
+    for (const z of [box.min.z, box.max.z]) {
+      const d = x * right.x + z * right.z;
+      lo = Math.min(lo, d);
+      hi = Math.max(hi, d);
+    }
+  return {
+    cx: (box.min.x + box.max.x) / 2,
+    cz: (box.min.z + box.max.z) / 2,
+    baseY: box.min.y,
+    height: box.max.y - box.min.y,
+    width: hi - lo,
+  };
 }

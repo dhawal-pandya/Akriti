@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseBodyModel, distance, openApp, readCamera, toggleTheme, viewportCentre, waitForCameraChange, openInspector, openSettings } from './helpers';
+import { chooseBodyModel, distance, openApp, readCamera, settledCamera, toggleTheme, viewportCentre, waitForCameraChange, openInspector, openSettings } from './helpers';
 
 /**
  * Phase 0 acceptance tests (docs/TESTING.md). Run against a production build
@@ -72,7 +72,7 @@ test.describe('Phase 0 — camera (mouse)', () => {
 
   test('orbits, zooms and pans, and reset restores the framed view', async ({ page }) => {
     await openApp(page);
-    const initial = await readCamera(page);
+    const initial = await settledCamera(page);
     const { x, y } = await viewportCentre(page);
 
     // Orbit: left-drag.
@@ -93,7 +93,7 @@ test.describe('Phase 0 — camera (mouse)', () => {
     }
     // Three notches ≈ ×0.857; poll until the settled state reflects all of them.
     await expect.poll(async () => distance(await readCamera(page))).toBeLessThan(distance(orbited) * 0.88);
-    const zoomed = await readCamera(page);
+    const zoomed = await settledCamera(page);
 
     // Pan: right-drag moves the target.
     await page.mouse.move(x, y);

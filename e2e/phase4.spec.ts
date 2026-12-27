@@ -89,11 +89,12 @@ test.describe('Phase 4 — hands & mudras (desktop)', () => {
     await expect.poll(tips).toBeLessThan(open0 - 0.02);
     expect(await tips()).toBeLessThan(0.035);
 
+    const rightArm = (await pose(page))['upperArm.R'];
     await page.getByTestId('mudra-anjali').click();
     await expect.poll(() => gap(page, 'hand.L', 'hand.R')).toBeLessThan(0.12);
     // Undo restores the previous hand in one step.
     await page.getByTestId('undo').click();
-    await expect.poll(async () => (await pose(page))['upperArm.R']).toBeUndefined();
+    await expect.poll(async () => (await pose(page))['upperArm.R']).toEqual(rightArm);
     expect(errors).toEqual([]);
   });
 

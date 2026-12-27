@@ -82,9 +82,9 @@ test.describe('Phase 6 — multi-figure composition (desktop)', () => {
     const pose3 = await pose(page);
     expect(pose3).not.toEqual(pose2);
 
-    // The limit: no fourth figure.
+    // Room for two more on a laptop (five since the post-roadmap review; the limit itself: e2e/review.spec.ts).
     await openTab(page, 'scene');
-    await expect(page.getByTestId('add-figure')).toBeDisabled();
+    await expect(page.getByTestId('add-figure')).toBeEnabled();
 
     // Tapping figure 1 in the scene makes it the one being edited; its pose is untouched.
     await frameAll(page);

@@ -58,6 +58,18 @@ with three tabs:
 Library tabs: **Body, Poses, Items, Scene**. Body, Items, Body → Hands and
 Scene have rounded sub-tabs, like the pose categories (Phase 6.2, Scene in 6.5).
 
+**One search** (post-roadmap review #10): the magnifier in the library's
+header turns the tab row into a search field. It looks through every tab at
+once (poses, hand gestures, items, hair and faces, characters, scenes: names,
+Sanskrit names and descriptions, accents ignored) and lists the results in
+groups. A result does what it does in its own tab: a gesture goes on the
+selected hand (else the right), a held item into a free hand, a scene loads.
+Esc or ✕ brings the tabs back; the results never swipe between tabs.
+
+**Scene → Presets** offers *Replace the figures* or *Add beside them*
+(review #8; laptops only, a phone edits one figure). Added, a scene's
+figures stand to the right of the ones there, with their contacts.
+
 - The library sheet keeps one height whichever tab is open (52% on a phone),
   and the panels keep room for a scroll bar, so switching tabs never makes the
   sheet or its contents jump.
@@ -165,6 +177,7 @@ row, an arm, a figure in the outline) switches to Edit.
 | Input | Camera mode | Edit mode |
 |---|---|---|
 | Tap on figure | Mark and centre the part (no inspector) | Select joint, show the inspector |
+| Tap just beside a thin part (within a fingertip, 24 px; 12 px with a mouse) | Mark that part | Select that joint |
 | Tap on empty space | Deselect | Deselect |
 | One-finger drag | Orbit | **Only** the gizmo (no camera movement) |
 | Two-finger pinch / drag | Zoom + pan | Zoom + rotate |
@@ -187,6 +200,13 @@ the whole figure keep their on-body handles.
 
 **Tap to centre** (Phase 5.3). A tapped body part or item becomes the centre
 of the orbit. A tap on empty space deselects and re-centres on the figure.
+
+**Taps that just miss** (post-roadmap review #2). On a phone a T-posed arm is
+a few pixels thick. A tap that misses the body picks the joint whose bone
+runs nearest it on screen, within a fingertip (24 px on touch screens, 12 px
+with a mouse): a bone from a joint to its child belongs to that joint, as
+its skin does (the upper arm is the shoulder). Extra arms and heads count.
+Further away, the tap deselects as before (`engine/picking/nearPick.ts`).
 The wheel zooms towards the cursor, and the camera never enters the body.
 
 The canvas sets `touch-action: none` and the page sets
@@ -201,10 +221,28 @@ Icon buttons are 44×44px. Top bar and floating toolbar respect
 
 ## Framing
 
-The camera distance is computed to fit the figure's **height and arm span**
-for the current aspect ratio (`engine/camera/framing.ts`), so portrait phones
-show the whole T-posed figure. Framing runs on load and on "Reset camera", not
-on every resize, so a user's chosen view survives rotation.
+Framing (`engine/camera/framing.ts`, `engine/scene/CameraRig.tsx`) fits the
+box of what is **drawn** (post-roadmap review #4): the posed bodies, what
+they hold and free-standing items, its width across the view, so a raised
+trishul or a child on the shoulders is never cut off. It runs on load, on
+Reset view, the view buttons and scenes without a camera of their own, and
+is fitted above the floating buttons at the bottom.
+
+**Above an open sheet** (#1). A framed view nobody has moved is framed again
+when a sheet opens or closes, for the space left above it: the whole figure
+fits. A view the user has moved or zoomed keeps its scale (the field of view
+follows the viewport's height) and is cropped round its centre. With a
+sheet open the bottom bar drops its words, to stay low.
+
+**Wide screens** (#9). From 1280 px the Inspector floats over the viewport,
+so the canvas keeps its size and the figure does not jump when Edit mode
+opens it; the viewport's buttons move clear of it.
+
+## Light drawing (post-roadmap review #13)
+
+Settings → View → **Light drawing**, saved on the device, for older or
+slower phones: one pixel per screen pixel, no shadows, no reflections on
+items, and the least hair and fur on every figure. Off unless chosen.
 
 ## Theme
 

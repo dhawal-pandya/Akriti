@@ -1,8 +1,9 @@
-import { useRef, type TouchEvent } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import { useWorkspaceStore, type LibraryTab } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
 import { BodyTab } from './BodyTab';
 import { ItemsTab } from './ItemsTab';
+import { LibrarySearch } from './LibrarySearch';
 import { PosesTab } from './PoseLibraryPanel';
 import { SceneTab } from './SceneTab';
 
@@ -26,6 +27,8 @@ export function LibraryPanel() {
 
   const swipe = useRef<{ x: number; y: number; t: number; row: HTMLElement | null } | null>(null);
   const content = useRef<HTMLDivElement>(null);
+  /** The one search across every tab (null: closed). */
+  const [query, setQuery] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -35,6 +38,7 @@ export function LibraryPanel() {
   // 60 px or more counts. Not from sliders, text fields or other things that
   // scroll sideways.
   const onTouchStart = (e: TouchEvent) => {
+    if (query !== null) return void (swipe.current = null); // results don't swipe between tabs
     const el = e.target as HTMLElement;
     const row = el.closest<HTMLElement>('[role="tablist"]');
     const blocked = e.touches.length !== 1 || el.closest('input, select, textarea, [role="slider"], [data-no-swipe]') || (!row && scrollsSideways(el));
@@ -69,7 +73,25 @@ export function LibraryPanel() {
       onTouchCancel={() => (swipe.current = null)}
       className="order-last flex h-[52%] shrink-0 flex-col rounded-t-xl border-t border-line bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.25)] md:order-first md:h-auto md:w-80 md:rounded-none md:border-t-0 md:border-r md:shadow-none"
     >
-      <div className="flex items-center justify-between border-b border-line pl-2 pr-2">
+      <div className="flex items-center justify-between gap-1 border-b border-line pl-2 pr-2">
+        {query !== null ? (
+          <input
+            type="search"
+            autoFocus
+            data-testid="library-search"
+            aria-label="Search the library"
+            placeholder="Search everything…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setQuery(null);
+              }
+            }}
+            className="my-1.5 h-8 min-w-0 flex-1 rounded-md border border-line bg-surface-raised px-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none"
+          />
+        ) : (
         <div role="tablist" aria-label="Library sections" className="flex min-w-0 touch-pan-y overflow-x-auto">
           {TABS.map((t) => (
             <button
@@ -87,13 +109,28 @@ export function LibraryPanel() {
             </button>
           ))}
         </div>
-        <IconButton icon="close" label="Close library" onClick={() => setOpen(false)} />
+        )}
+        <div className="flex shrink-0 items-center">
+          <IconButton
+            icon={query !== null ? 'close' : 'search'}
+            label={query !== null ? 'Close the search' : 'Search the whole library'}
+            data-testid="library-search-toggle"
+            onClick={() => setQuery(query !== null ? null : '')}
+          />
+          {query === null && <IconButton icon="close" label="Close library" onClick={() => setOpen(false)} />}
+        </div>
       </div>
       <div ref={content} className="flex min-h-0 flex-1 flex-col">
-        {tab === 'poses' && <PosesTab />}
-        {tab === 'items' && <ItemsTab />}
-        {tab === 'body' && <BodyTab />}
-        {tab === 'scene' && <SceneTab />}
+        {query !== null ? (
+          <LibrarySearch query={query} />
+        ) : (
+          <>
+            {tab === 'poses' && <PosesTab />}
+            {tab === 'items' && <ItemsTab />}
+            {tab === 'body' && <BodyTab />}
+            {tab === 'scene' && <SceneTab />}
+          </>
+        )}
       </div>
     </aside>
   );

@@ -1,7 +1,7 @@
 import { OrbitControls, OrthographicCamera } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { MOUSE, TOUCH, Vector3, type OrthographicCamera as ThreeOrtho } from 'three';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { Box3, MOUSE, TOUCH, Vector3, type Mesh, type Object3D, type OrthographicCamera as ThreeOrtho } from 'three';
 import { getBodyModel } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import {
@@ -11,7 +11,7 @@ import {
   useWorkspaceStore,
   type CameraState,
 } from '../../store/workspaceStore';
-import { compositionBounds, distanceForZoom, frameSubject, orthoZoomFor } from '../camera/framing';
+import { boundsAlong, compositionBounds, distanceForZoom, frameSubject, orthoZoomFor, sheetFov } from '../camera/framing';
 import { allFigures } from '../../features/figures/compositionActions';
 import { viewDirection } from '../camera/views';
 import { getFigureRuntime } from './figureRuntime';
@@ -52,6 +52,17 @@ export function CameraRig() {
   const invalidate = useThree((s) => s.invalidate);
   const getThree = useThree((s) => s.get);
   const resetToken = useWorkspaceStore((s) => s.cameraResetToken);
+  // A sheet below the viewport (a phone's library or inspector) crops the view rather than shrinking the figure.
+  const fullHeight = useFullHeight(getThree().gl.domElement, viewportHeight);
+  const fov = sheetFov(CAMERA_FOV_DEG, viewportHeight, fullHeight);
+  const fovRef = useRef(fov);
+  fovRef.current = fov;
+  useLayoutEffect(() => {
+    if (isOrtho(camera) || !('fov' in camera) || camera.fov === fov) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, fov, invalidate]);
   const viewRequest = useWorkspaceStore((s) => s.viewRequest);
   const cameraRequest = useWorkspaceStore((s) => s.cameraRequest);
   const focusRequest = useWorkspaceStore((s) => s.focusRequest);
@@ -60,12 +71,19 @@ export function CameraRig() {
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const transition = useRef<Transition | null>(null);
   const firstFrame = useRef(true);
+  // The direction of the framing the view still shows (null once the view is moved by hand or restored):
+  // such a view is framed again when the figure is drawn or the viewport changes size (a phone's sheet).
+  const framed = useRef<[number, number, number] | null>(null);
+  const modelStatus = useFigureStore((s) => s.modelStatus);
+  const viewportWidth = useThree((s) => s.size.width);
   useEffect(() => () => clearTimeout(settleTimer.current), []);
 
   /** Fits every figure into view along `direction`, centred on the composition. */
   const framedState = (direction: [number, number, number]): CameraState => {
     const { width, height } = getThree().size;
-    const bounds = compositionBounds(
+    // What is drawn (the posed bodies, what they hold, free-standing items); before the bodies load, their standing heights.
+    const shown = shownBox(getThree().scene);
+    const bounds = shown ? boundsAlong(shown, direction) : compositionBounds(
       allFigures().map(({ data }) => {
         const scale = data.transform.scale ?? 1;
         const h = (getBodyModel(data.bodyModelId)?.heightM ?? 1.8) * scale;
@@ -73,10 +91,11 @@ export function CameraRig() {
         return { x: data.transform.position[0], z: data.transform.position[2], baseY: data.transform.position[1] + Math.max(0, data.hips[1]) * scale, height: h };
       }),
     );
-    const framed = frameSubject({ height: bounds.height, width: bounds.width, baseY: bounds.baseY, aspect: width / height, fovDeg: CAMERA_FOV_DEG, direction });
+    // The viewport's buttons float over its bottom edge (about 70 px): framed above them.
+    const framed = frameSubject({ height: bounds.height, width: bounds.width, baseY: bounds.baseY, aspect: width / height, fovDeg: fovRef.current, direction, reserveBottom: BUTTONS_PX / Math.max(1, height) });
     return {
-      position: [round(framed.position[0] + bounds.cx), framed.position[1], round(framed.position[2] + bounds.cz)],
-      target: [round(framed.target[0] + bounds.cx), framed.target[1], round(framed.target[2] + bounds.cz)],
+      position: [round(framed.position[0] + bounds.cx), round(framed.position[1]), round(framed.position[2] + bounds.cz)],
+      target: [round(framed.target[0] + bounds.cx), round(framed.target[1]), round(framed.target[2] + bounds.cz)],
     };
   };
 
@@ -90,7 +109,7 @@ export function CameraRig() {
     const t = new Vector3(...state.target);
     const offset = new Vector3(...state.position).sub(t);
     const d = offset.length() || 1;
-    const zoom = state.projection === 'orthographic' && state.zoom ? state.zoom : orthoZoomFor(d, getThree().size.height, CAMERA_FOV_DEG);
+    const zoom = state.projection === 'orthographic' && state.zoom ? state.zoom : orthoZoomFor(d, getThree().size.height, fovRef.current);
     const pos = t.clone().addScaledVector(offset.normalize(), Math.max(d, ORTHO_STANDOFF));
     return { position: [round(pos.x), round(pos.y), round(pos.z)], target: state.target, projection: 'orthographic', zoom: Math.round(zoom * 10) / 10 };
   };
@@ -132,6 +151,7 @@ export function CameraRig() {
   // Default framing on first mount (instant) and on "reset camera" (animated).
   useEffect(() => {
     moveTo(framedState(DEFAULT_VIEW_DIRECTION), !firstFrame.current);
+    framed.current = DEFAULT_VIEW_DIRECTION;
     firstFrame.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on reset requests only
   }, [resetToken]);
@@ -139,14 +159,18 @@ export function CameraRig() {
   useEffect(() => {
     if (!viewRequest) return;
     const rotation = useFigureStore.getState().transform.rotation;
-    moveTo(framedState(viewDirection(viewRequest.view, rotation)), true);
+    const direction = viewDirection(viewRequest.view, rotation);
+    moveTo(framedState(direction), true);
+    framed.current = direction;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on view requests only
   }, [viewRequest]);
 
   // Exact camera restore (opening a saved project). Declared after the default
   // framing so, on first mount, a pending restore wins.
   useEffect(() => {
-    if (cameraRequest) moveTo(cameraRequest.state, false);
+    if (!cameraRequest) return;
+    framed.current = null;
+    moveTo(cameraRequest.state, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on restore requests only
   }, [cameraRequest]);
 
@@ -154,6 +178,7 @@ export function CameraRig() {
   useEffect(() => {
     const c = controls.current;
     if (!focusRequest || !c) return;
+    if (focusRequest.target) framed.current = null;
     const target = focusRequest.target
       ? new Vector3(...focusRequest.target)
       : new Vector3(...framedState(DEFAULT_VIEW_DIRECTION).target);
@@ -210,10 +235,22 @@ export function CameraRig() {
     }, SETTLE_MS);
   }
 
-  // A user gesture cancels any running view transition.
+  // A user gesture cancels any running view transition (and any framing still to be redone).
   const handleStart = () => {
     transition.current = null;
+    framed.current = null;
   };
+
+  // A framed view nobody has moved is framed again on what is drawn: once the body is drawn
+  // (it was framed on standing heights before), and when the viewport changes size (a phone's
+  // sheet opening: the whole figure fits above it; post-roadmap review #1).
+  // Before the browser paints (the pose is already on the bones), so the earlier framing is never seen.
+  useLayoutEffect(() => {
+    const direction = framed.current;
+    if (modelStatus !== 'ready' || !direction || transition.current) return;
+    moveTo(framedState(direction), false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the body is ready or the viewport resizes
+  }, [modelStatus, viewportWidth, viewportHeight]);
 
   // Perspective ↔ orthographic: the new camera takes the old one's place and shows the same extent.
   const orthoStart = useRef<{ position: [number, number, number]; zoom: number } | null>(null);
@@ -226,7 +263,7 @@ export function CameraRig() {
       const offset = cam.position.clone().sub(c.target);
       const d = offset.length() || 1;
       const pos = c.target.clone().addScaledVector(offset.normalize(), Math.max(d, ORTHO_STANDOFF));
-      orthoStart.current = { position: [pos.x, pos.y, pos.z], zoom: orthoZoomFor(d, viewportHeight, CAMERA_FOV_DEG) };
+      orthoStart.current = { position: [pos.x, pos.y, pos.z], zoom: orthoZoomFor(d, viewportHeight, fov) };
     } else {
       orthoStart.current = null;
     }
@@ -253,7 +290,7 @@ export function CameraRig() {
       // Back from orthographic: stand where the view was, at the distance that shows what the zoom showed.
       const { zoom, position } = lastOrtho.current;
       const dir = position.clone().sub(c.target).normalize();
-      const d = distanceForZoom(zoom, viewportHeight, CAMERA_FOV_DEG);
+      const d = distanceForZoom(zoom, viewportHeight, fov);
       cam.position.copy(c.target).addScaledVector(dir, Math.min(14, Math.max(0.3, d)));
       lastOrtho.current = null;
     }
@@ -263,15 +300,15 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the camera is swapped
   }, [projection, camera]);
 
-  const maxZoom = orthoZoomFor(0.3, viewportHeight, CAMERA_FOV_DEG);
-  const minZoom = orthoZoomFor(14, viewportHeight, CAMERA_FOV_DEG);
+  const maxZoom = orthoZoomFor(0.3, viewportHeight, fov);
+  const minZoom = orthoZoomFor(14, viewportHeight, fov);
   return (
     <>
     {projection === 'orthographic' && (
       <OrthographicCamera
         makeDefault
         position={orthoStart.current?.position ?? camera.position.toArray()}
-        zoom={orthoStart.current?.zoom ?? orthoZoomFor(4, viewportHeight, CAMERA_FOV_DEG)}
+        zoom={orthoStart.current?.zoom ?? orthoZoomFor(4, viewportHeight, fov)}
         near={0.05}
         far={100}
       />
@@ -294,4 +331,60 @@ export function CameraRig() {
     />
     </>
   );
+}
+
+/**
+ * The height the viewport would have with no sheet open: that of the shell's
+ * main area, which the viewport shares with a phone's sheets. On a laptop the
+ * panels sit beside the viewport, so it equals the viewport's own height.
+ */
+function useFullHeight(canvas: HTMLCanvasElement, fallback: number): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const main = canvas.closest('main');
+    if (!main || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setHeight(main.clientHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, [canvas]);
+  return height || fallback;
+}
+
+/** The height the viewport's floating buttons take at its bottom edge (the bar and its gap). */
+const BUTTONS_PX = 72;
+const _box = new Box3();
+const _v = new Vector3();
+/** Grows `box` by a mesh as drawn: its posed (skinned, morphed) vertices, a large mesh sampled; an instanced one by its instances. */
+function expandByMesh(box: Box3, mesh: Mesh): void {
+  if ((mesh as Mesh & { isInstancedMesh?: boolean }).isInstancedMesh) {
+    const inst = mesh as Mesh & { computeBoundingBox(): void; boundingBox: Box3 | null };
+    inst.computeBoundingBox();
+    if (inst.boundingBox) box.union(_box.copy(inst.boundingBox).applyMatrix4(mesh.matrixWorld));
+    return;
+  }
+  const count = mesh.geometry.getAttribute('position').count;
+  const step = Math.max(1, Math.floor(count / 6000));
+  for (let i = 0; i < count; i += step) box.expandByPoint(mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld));
+}
+/** Strand meshes (hair, fur) lie on the skin and are many vertices: left out of the measure. */
+const isStrands = (m: Mesh) => !Array.isArray(m.material) && (m.material as { name?: string }).name === 'strand-hair';
+
+/**
+ * The box round what the figures and the scene's own items draw, posed and
+ * skinned as shown (post-roadmap review #4), or null before anything is drawn.
+ */
+export function shownBox(scene: Object3D): Box3 | null {
+  const out = new Box3();
+  scene.updateMatrixWorld(true);
+  for (const root of scene.children) {
+    if (!root.name.startsWith('figure:') && root.name !== 'scene-objects') continue;
+    root.traverseVisible((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh || isStrands(mesh) || !mesh.geometry?.getAttribute('position')) return;
+      expandByMesh(out, mesh);
+    });
+  }
+  return out.isEmpty() ? null : out;
 }

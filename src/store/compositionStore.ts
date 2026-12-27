@@ -47,8 +47,11 @@ export function pickFigureData(s: FigureData): FigureData {
   };
 }
 
-/** Practical limits (user decision 2026-12-22): three figures on a laptop or desktop, one on a phone. */
-export const MAX_FIGURES = 3;
+/**
+ * Practical limits: five figures added by hand on a laptop or desktop (post-roadmap review #16,
+ * 28 Dec 2026; three from 2026-12-22), one on a phone.
+ */
+export const MAX_FIGURES = 5;
 export const MAX_FIGURES_PHONE = 1;
 
 /** A phone: touch first and a small screen (tablets count as large screens). */

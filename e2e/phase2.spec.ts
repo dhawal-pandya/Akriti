@@ -120,6 +120,10 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
 
   test('exported project JSON imports into a fresh browser session and reproduces the composition', async ({ page, browser }, testInfo) => {
     await open(page);
+    // A new project's figure stands relaxed, not in the T-pose (post-roadmap review #3).
+    const relaxed = await pose(page);
+    expect(Object.keys(relaxed).length).toBeGreaterThan(10);
+    expect(Math.abs(relaxed['upperArm.L'].z)).toBeGreaterThan(60);
     await applyPreset(page, 'dance', 'dance.tribhanga');
     await openInspector(page);
     await page.getByTestId('select-figure').click();
@@ -138,7 +142,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
     const fresh = await browser.newContext(testInfo.project.use);
     const page2 = await fresh.newPage();
     await open(page2);
-    expect(await pose(page2)).toEqual({});
+    expect(await pose(page2)).toEqual(relaxed);
     await openSettings(page2, 'project');
     const [chooser] = await Promise.all([page2.waitForEvent('filechooser'), page2.getByTestId('import-project').click()]);
     await chooser.setFiles(file);
@@ -180,6 +184,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
 
   test('pose export → import onto another project', async ({ page }) => {
     await open(page);
+    const relaxed = await pose(page);
     await applyPreset(page, 'martial', 'martial.front-kick');
     const kick = await pose(page);
     await openSettings(page, 'project');
@@ -188,7 +193,7 @@ test.describe('Phase 2 — pose library & persistence (desktop)', () => {
 
     await openSettings(page, 'project');
     await page.getByTestId('new-project').click();
-    await expect.poll(() => pose(page)).toEqual({});
+    await expect.poll(() => pose(page)).toEqual(relaxed);
     await openSettings(page, 'project');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('import-pose').click()]);
     await chooser.setFiles(file);
@@ -231,11 +236,13 @@ test.describe('Phase 2 — mobile', () => {
     const viewportSize = page.viewportSize()!;
     expect(vp.height).toBeGreaterThan(viewportSize.height * 0.4);
 
+    // A new project stands relaxed (post-roadmap review #3): undo goes back to that.
+    const relaxed = await pose(page);
     await applyPreset(page, 'everyday', 'everyday.sitting', true);
     const sitting = await pose(page);
     expect(sitting['thigh.L']).toBeTruthy();
     await page.getByTestId('undo').tap();
-    await expect.poll(() => pose(page)).toEqual({});
+    await expect.poll(() => pose(page)).toEqual(relaxed);
     await page.getByTestId('redo').tap();
     await expect.poll(() => pose(page)).toEqual(sitting);
     await waitSaved(page);

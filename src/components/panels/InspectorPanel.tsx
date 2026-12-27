@@ -8,7 +8,8 @@ import { JointList } from './JointList';
 /**
  * Context-sensitive inspector (Edit mode only): controls for the current selection
  * first, then the joint list. Rarely used options are in Settings → View. Right sidebar on desktop; bottom sheet on
- * mobile (docs/MOBILE_UX.md).
+ * mobile (docs/MOBILE_UX.md). On wide screens it floats over the viewport, so opening it (entering Edit mode)
+ * never narrows the canvas and the figure stays where it is (post-roadmap review #9).
  */
 export function InspectorPanel() {
   const open = useWorkspaceStore((s) => s.inspectorOpen);
@@ -24,7 +25,7 @@ export function InspectorPanel() {
     <aside
       data-testid="inspector"
       aria-label="Inspector"
-      className="flex max-h-[52%] shrink-0 flex-col rounded-t-xl border-t border-line bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.25)] md:max-h-none md:w-80 md:rounded-none md:border-t-0 md:border-l md:shadow-none"
+      className="flex max-h-[52%] shrink-0 flex-col rounded-t-xl border-t border-line bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.25)] md:max-h-none md:w-80 md:rounded-none md:border-t-0 md:border-l md:shadow-none xl:absolute xl:inset-y-0 xl:right-0 xl:z-20 xl:shadow-[-8px_0_24px_rgba(0,0,0,0.18)]"
     >
       <div className="flex items-center justify-between border-b border-line px-4 py-0.5">
         <h2 className="text-sm font-semibold text-fg">Inspector</h2>

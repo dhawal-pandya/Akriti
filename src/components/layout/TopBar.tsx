@@ -5,7 +5,8 @@ import { Icon } from '../common/Icon';
 import { IconButton } from '../common/IconButton';
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
-  new: 'Not saved yet',
+  // Before the first change: a promise, not a warning (post-roadmap review #6).
+  new: 'Saves automatically on this device',
   unsaved: 'Unsaved changes',
   saving: 'Saving…',
   saved: 'Saved',
@@ -18,8 +19,15 @@ export function SaveStatusText({ className = '' }: { className?: string }) {
   const message = useProjectStore((s) => s.statusMessage);
   const bad = status === 'error' || status === 'unavailable';
   return (
-    <span data-testid="save-status" data-status={status} title={message ?? undefined} className={`text-xs ${bad ? 'text-danger' : 'text-fg-subtle'} ${className}`}>
-      {STATUS_TEXT[status]}
+    <span data-testid="save-status" data-status={status} title={message ?? STATUS_TEXT[status]} className={`text-xs ${bad ? 'text-danger' : 'text-fg-subtle'} ${className}`}>
+      {status === 'new' ? (
+        <>
+          <span className="hidden sm:inline">{STATUS_TEXT.new}</span>
+          <span className="sm:hidden">Auto-saves</span>
+        </>
+      ) : (
+        STATUS_TEXT[status]
+      )}
     </span>
   );
 }
@@ -41,8 +49,8 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center">
-        <IconButton icon="undo" label="Undo" onClick={() => undo()} disabled={!canUndo} data-testid="undo" />
-        <IconButton icon="redo" label="Redo" onClick={() => redo()} disabled={!canRedo} data-testid="redo" />
+        <IconButton icon="undo" label="Undo (Ctrl Z)" onClick={() => undo()} disabled={!canUndo} data-testid="undo" />
+        <IconButton icon="redo" label="Redo (Ctrl Shift Z)" onClick={() => redo()} disabled={!canRedo} data-testid="redo" />
         <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
         <a
           href={`${import.meta.env.BASE_URL}gallery/`}

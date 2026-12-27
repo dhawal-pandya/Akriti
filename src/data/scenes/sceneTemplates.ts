@@ -620,6 +620,41 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     wind: breeze(0, 0.25),
     camera: { position: [-3.6, 1.9, 4.9], target: [-0.45, 1.2, -0.1] },
   },
+  // Five-figure battles (post-roadmap review #16): laptops hold five figures added by hand.
+  {
+    id: 'battle.melee',
+    name: 'The melee',
+    description: 'Two fights at once: in front, a sword meets a raised shield; behind, a flying kick throws a fighter back, while a kneeling archer takes aim across the field.',
+    kind: 'action',
+    figures: [
+      { name: 'Swordsman', body: 'ubc-male', pose: 'action.sword-guard', at: [-0.72, 0, 0.5], turn: FACE_RIGHT, hair: 'hair-long' },
+      { name: 'Shield', body: 'ubc-female', pose: 'action.shield-block', at: [0.72, 0, 0.5], turn: FACE_LEFT, hair: 'hair-ponytail' },
+      { name: 'Kicker', body: 'ubc-male', pose: 'action.flying-kick', at: [2.75, 0, -1.5], turn: FACE_LEFT, hair: 'hair-short' },
+      { name: 'Struck', body: 'ubc-male', type: 'heavy', pose: 'action.recoil', at: [1.88, 0, -1.63], turn: FACE_RIGHT, hair: 'hair-curly' },
+      { name: 'Archer', body: 'ubc-female', pose: 'action.kneeling-archer', at: [-2.4, 0, -1.2], turn: 95, hair: 'hair-braid' },
+    ],
+    links: [
+      { from: 0, reach: ITEM_STRIKE('R'), to: 1, goal: { kind: 'item', side: 'L', point: 'face' } },
+      { from: 2, reach: { kind: 'sole', side: 'R' }, to: 3, goal: { kind: 'skin', joint: 'spine3', dir: [0, 0, 1] } },
+    ],
+    wind: breeze(0, 0.25),
+    camera: { position: [0.45, 2.1, 7.6], target: [0.15, 0.95, -0.55] },
+  },
+  {
+    id: 'battle.one-against-four',
+    name: 'One against four',
+    description: 'Surrounded: a trishul bearer blocks a mace raised overhead with the shaft held level, as a spear thrusts at her back, a swordsman closes in and an archer draws on her from the rear.',
+    kind: 'action',
+    figures: [
+      { name: 'Hero', body: 'ubc-female', pose: 'action.staff-block', turn: -95, hair: 'hair-long', worn: ['headband'] },
+      { name: 'Mace', body: 'ubc-male', type: 'muscular', pose: 'action.overhead-swing', at: [-1.35, 0, -0.3], turn: 75, hair: 'hair-short' },
+      { name: 'Spear', body: 'ubc-male', pose: 'action.thrust', at: [1.45, 0, 0.2], turn: -100, hair: 'hair-wild' },
+      { name: 'Sword', body: 'ubc-male', type: 'athletic', pose: 'action.sword-guard', at: [0.35, 0, -1.5], turn: -14, hair: 'hair-tousled' },
+      { name: 'Archer', body: 'ubc-female', pose: 'action.kneeling-archer', at: [-2.25, 0, -2.2], turn: 46, hair: 'hair-ponytail' },
+    ],
+    wind: breeze(0, 0.25),
+    camera: { position: [-3.9, 2.2, 5.6], target: [-0.3, 1.0, -0.6] },
+  },
   {
     id: 'battle.victory',
     name: 'Victory over a fallen foe',

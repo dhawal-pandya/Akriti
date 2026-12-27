@@ -1,15 +1,20 @@
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { IconButton } from '../common/IconButton';
+import { NARROW, useMediaQuery } from '../common/useMediaQuery';
 import { ViewsMenu } from './ViewsMenu';
 
 /**
  * Floating viewport toolbar, reachable by thumb on mobile: the library, reset
- * the camera and named views. Material is in Body → Skin, the grid in Scene, the skeleton in Settings.
+ * the camera and named views, each with a word under its icon (post-roadmap
+ * review #5: Reset view's arrow had read as Undo). Material is in Body → Skin, the grid in Scene, the skeleton in Settings.
  */
 export function ViewportControls({ camera = true }: { camera?: boolean }) {
   const requestCameraReset = useWorkspaceStore((s) => s.requestCameraReset);
   const libraryOpen = useWorkspaceStore((s) => s.libraryOpen);
   const setLibraryOpen = useWorkspaceStore((s) => s.setLibraryOpen);
+  // With a sheet open on a phone, icons only: a lower bar over the smaller view.
+  const narrow = useMediaQuery(NARROW);
+  const compact = useWorkspaceStore((s) => narrow && (s.libraryOpen || (s.inspectorOpen && s.mode === 'edit')));
   return (
     <div
       role="toolbar"
@@ -19,6 +24,7 @@ export function ViewportControls({ camera = true }: { camera?: boolean }) {
       <IconButton
         icon="library"
         label={libraryOpen ? 'Close library' : 'Open library (body, poses, items, scene)'}
+        caption={compact ? undefined : 'Library'}
         active={libraryOpen}
         onClick={() => setLibraryOpen(!libraryOpen)}
         data-testid="library-toggle"
@@ -26,8 +32,8 @@ export function ViewportControls({ camera = true }: { camera?: boolean }) {
       {camera && (
         <>
           <span className="mx-0.5 h-6 w-px bg-line" aria-hidden />
-          <IconButton icon="reset" label="Reset camera" onClick={requestCameraReset} data-testid="camera-reset" />
-          <ViewsMenu />
+          <IconButton icon="frame" label="Reset view: frame the figure from the front" caption={compact ? undefined : 'Reset view'} onClick={requestCameraReset} data-testid="camera-reset" />
+          <ViewsMenu compact={compact} />
         </>
       )}
     </div>

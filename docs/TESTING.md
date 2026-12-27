@@ -10,6 +10,43 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Post-roadmap review coverage (Roadmap 1)
+
+- `src/app/Review.test.tsx`: the save status before the first change (#6);
+  the bar's captions (#5); a new project and figure stand relaxed and the
+  first-run hint opens the scene presets (#3); the scene notice's Undo, and
+  that it goes stale after a later change (#7); the keys E, C, F, Delete,
+  Esc and ?, never while typing (#12); the library search: results from
+  several tabs, a held item into a free hand, a pose applied, nothing found,
+  Esc (#10); adding a scene's figures beside the ones here, contacts
+  remapped, twice, undone; refused on a phone (#8); the Light drawing
+  setting saved on the device (#13).
+- `src/engine/picking/nearPick.test.ts` (#2): a tap beside a thin upper arm
+  picks the shoulder, beside the forearm the elbow; an end joint is a point
+  and keeps its extra limb; nothing beyond the reach; nothing behind the
+  camera.
+- `src/features/library/librarySearch.test.ts` (#10): one query finds
+  items, scenes, gestures, characters and hair; descriptions and Sanskrit
+  names match, accents and case ignored; names starting with the query
+  first; every word must match; a phone's scenes only.
+- `src/engine/camera/framing.test.ts` (#1, #4): the field of view above a
+  sheet; the width across the view; the fit kept clear of the buttons.
+- `src/engine/posing/figureLinks.test.ts` (#11), on the real body: a contact
+  that moves the arm holding the trishul brings the other hand back onto
+  the shaft (within 3 cm of its axis, slid at most 27 cm); a hand that was
+  not on it stays put.
+- `src/features/scenes/sceneTemplates.test.ts` (#15): the overlap test
+  mounts every visible extra arm and head, and checks each is included.
+- `e2e/review.spec.ts`: a tap just beside a thin arm picks it (mouse,
+  zoomed out, and a fingertip on the phone), one well away deselects (#2);
+  a scene's figures join the one here and the notice's Undo takes them
+  away (#8); the search applies a gesture and an item, Esc brings the tabs
+  back (#10); Light drawing draws at one pixel per screen pixel with no
+  shadow-casting light, kept after a reload (#13).
+- Browser tests that assumed the T-pose start now begin from rest
+  (`startFromRest` in `e2e/helpers.ts`) or compare with the relaxed start;
+  camera checks read a settled camera (`settledCamera`).
+
 ## Phase 13.9 coverage (Roadmap 2: Rama shoots Vali)
 
 - `src/features/scenes/sceneTemplates.test.ts`, *Rama shoots Vali*: Rama's
@@ -716,8 +753,9 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 ## Phase 6 coverage (multi-figure composition)
 
 - `src/features/figures/composition.test.ts`:
-  - figures are added beside each other up to three, each at rest with its
-    default hair; a fourth is refused with a notice;
+  - figures are added beside each other up to five (three until the
+    post-roadmap review), each standing relaxed with its default hair; a
+    sixth is refused with a notice;
   - switching figures swaps data unchanged and is not an undo step;
   - undo and redo cover edits on several figures and adding a figure;
   - duplicates get fresh ids, with held items re-pointed to the copy's arms,
@@ -730,11 +768,11 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - composition framing equals the single-figure framing for one figure;
     orthographic zoom is the inverse of distance; joint angle and distance
     labels; every lighting preset is complete.
-- `src/persistence/documents.test.ts`: up to three figures; a fourth,
+- `src/persistence/documents.test.ts`: up to 24 figures in a file; more,
   duplicate figure ids and item ids shared between figures are rejected.
 - `e2e/phase6.spec.ts`:
   - desktop happy path: three figures (two bodies, one larger, one a turned
-    duplicate) posed independently; the limit; tapping a figure switches to
+    duplicate) posed independently; room for more; tapping a figure switches to
     it; views never change poses; everything survives a reload;
   - desktop: select all and move together; rename, remove and undo in the
     outline;

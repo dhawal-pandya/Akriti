@@ -10,10 +10,19 @@ import type { ProjectSummary } from '../persistence/repositories/projectReposito
  */
 export type SaveStatus = 'new' | 'unsaved' | 'saving' | 'saved' | 'error' | 'unavailable';
 
+export interface NoticeAction {
+  label: string;
+  run: () => void;
+  /** False once the action no longer applies (shown only while true). */
+  live?: () => boolean;
+}
+
 export interface Notice {
   id: number;
   kind: 'info' | 'error';
   message: string;
+  /** A button beside the message, e.g. Undo after a scene is loaded. */
+  action?: NoticeAction;
 }
 
 interface ProjectState {
@@ -42,8 +51,8 @@ export const useProjectStore = create<ProjectState>()(() => ({
 }));
 
 let noticeId = 0;
-export function showNotice(kind: Notice['kind'], message: string): void {
-  useProjectStore.setState({ notice: { id: ++noticeId, kind, message } });
+export function showNotice(kind: Notice['kind'], message: string, action?: NoticeAction): void {
+  useProjectStore.setState({ notice: { id: ++noticeId, kind, message, ...(action ? { action } : {}) } });
 }
 export function dismissNotice(): void {
   useProjectStore.setState({ notice: null });

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, type ReactNode } from 'react';
+import { useMediaQuery, WIDE } from '../common/useMediaQuery';
 import { detectWebGL } from '../../engine/rendering/webgl';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore, type Selection } from '../../store/workspaceStore';
@@ -77,17 +78,37 @@ export function WorkspaceViewport() {
         >
           <Suspense fallback={null}>
             <Viewport />
-            <CornerGizmo />
           </Suspense>
-          <ViewportStatus />
-          <MeasureBanner />
-          <ModeSwitch />
-          <FirstRunHint />
+          <ClearOfInspector>
+            <Suspense fallback={null}>
+              <CornerGizmo />
+            </Suspense>
+            <ViewportStatus />
+            <MeasureBanner />
+            <ModeSwitch />
+            <FirstRunHint />
+          </ClearOfInspector>
         </ErrorBoundary>
       )}
       {/* Outside the renderer: the library opens even when 3D is unavailable. */}
-      <ViewportControls camera={webgl !== 'none'} />
+      <ClearOfInspector>
+        <ViewportControls camera={webgl !== 'none'} />
+      </ClearOfInspector>
     </section>
+  );
+}
+
+/**
+ * The viewport's buttons, kept in the part not covered by the Inspector when it
+ * floats over the canvas on a wide screen (the canvas itself stays full width).
+ */
+function ClearOfInspector({ children }: { children: ReactNode }) {
+  const wide = useMediaQuery(WIDE);
+  const covered = useWorkspaceStore((s) => wide && s.inspectorOpen && s.mode === 'edit');
+  return (
+    <div className="pointer-events-none absolute inset-y-0 left-0" style={{ right: covered ? '20rem' : 0 }} data-testid="viewport-overlay">
+      {children}
+    </div>
   );
 }
 
