@@ -539,7 +539,10 @@ export function pleatSheet(spec: PleatsSpec, top: P3, length: number, angle = 0)
       const t = r / (rows - 1);
       const w = spec.widthTop + (spec.widthBottom - spec.widthTop) * Math.pow(t, 0.6);
       const dx = w / (cols - 1);
-      const deep = Math.sqrt(Math.max(0, fold * fold - dx * dx)) * depthScale;
+      // Pinned pleats lie pressed flat where they are pinned, opening below.
+      const open = spec.pressed ? Math.min(1, (r * step) / spec.pressed) : 1;
+      const pressed = PLEAT_FLAT + (1 - PLEAT_FLAT) * open * open * (3 - 2 * open);
+      const deep = Math.sqrt(Math.max(0, fold * fold - dx * dx)) * depthScale * pressed;
       const lateral = -w / 2 + c * dx;
       const forward = (c % 2 ? deep : 0) + (spec.bow ?? 0) * middle * Math.min(1, t * 2);
       const i = r * cols + c;

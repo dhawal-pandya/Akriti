@@ -46,6 +46,8 @@ export interface PleatsSpec extends HangingBase {
   stagger?: number;
   /** How far the middle folds stand forward of the outer ones (m): a rounded fan, not a flat board. */
   bow?: number;
+  /** Pinned: the pleats lie pressed flat where they hang from, opening over this far below (m). */
+  pressed?: number;
 }
 
 /**
@@ -371,15 +373,17 @@ export const GARMENTS: readonly GarmentDef[] = [
       rolls: { top: 0.003, edge: 0.003 },
     },
     hanging: [
-      // The fall: pleated and pinned at the back of the shoulder, fanning out down the back.
+      // The fall: pleated and pinned on the band behind the shoulder, over the band's end, as wide as the
+      // band there; pressed flat at the pin and fanning out down the back.
       {
         kind: 'pleats',
-        from: { joint: 'upperArm.L', offset: [-0.05, 0.03, -0.08] },
+        from: { joint: 'upperArm.L', offset: [-0.075, 0.055, -0.045] },
         bone: 'spine3',
         angle: 180,
         pleats: 5,
-        widthTop: 0.07,
-        widthBottom: 0.34,
+        widthTop: 0.15,
+        pressed: 0.14,
+        widthBottom: 0.42,
         depth: 0.022,
         bottom: { from: 'thigh.L', to: 'shin.L', t: 0.62 },
         spacing: 0.025,

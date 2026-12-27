@@ -96,20 +96,42 @@ describe('the pallu', () => {
     for (const p of back) expect(p.x).toBeGreaterThan(-0.02);
   });
 
-  it('falls from the back of the left shoulder as a fan of pleats, opening downwards', () => {
+  it('has no border across its end behind the shoulder: the cloth goes on there, into the fall', () => {
+    const middle = marks('spine3')[2];
+    const ps = restOf(pallu);
+    // The end: the lowest of the band behind the body.
+    const back = ps.map((p, i) => ({ p, i })).filter(({ p }) => p.z < middle - 0.02);
+    const lowest = Math.min(...back.map(({ p }) => p.y));
+    const end = back.filter(({ p }) => p.y < lowest + 0.004);
+    expect(end.length).toBeGreaterThan(3);
+    // Away from the band's sides (whose borders run on), nothing of the end is within a border's width of an edge.
+    const xs = end.map(({ p }) => p.x);
+    const mid = end.filter(({ p }) => Math.abs(p.x - (Math.min(...xs) + Math.max(...xs)) / 2) < 0.02);
+    expect(mid.length).toBeGreaterThan(0);
+    for (const { i } of mid) expect(pallu.fromHem[i]!).toBeGreaterThan(PALLU.look.hemBorder);
+  });
+
+  it('falls from the left shoulder over the band’s end, as wide as the band, pleats pressed flat at the pin and fanning out downwards', () => {
     const fall = PALLU.hanging.find((h): h is PleatsSpec => h.kind === 'pleats')!;
     expect(fall.from?.joint).toBe('upperArm.L');
     expect(fall.angle).toBe(180);
+    expect(fall.widthTop).toBeGreaterThanOrEqual(PALLU.fitted.band!.width - 0.01);
     const { spec } = pleatSheet(fall, [0, 0, 0], 0.8, fall.angle);
     const width = (row: number) => {
       const xs = Array.from({ length: spec.cols }, (_, c) => spec.rest[(row * spec.cols + c) * 3]!);
       return Math.max(...xs) - Math.min(...xs);
     };
     expect(width(0)).toBeCloseTo(fall.widthTop, 2);
-    expect(width(spec.rows - 1)).toBeGreaterThan(fall.widthTop * 3);
-    // Its folds stand out behind the body (the fan faces the back).
-    const zs = Array.from({ length: spec.cols }, (_, c) => spec.rest[(spec.cols * Math.floor(spec.rows / 2) + c) * 3 + 2]!);
-    expect(Math.min(...zs)).toBeLessThan(-0.005);
-    expect(Math.max(...zs)).toBeLessThan(0.0001);
+    expect(width(spec.rows - 1)).toBeGreaterThan(fall.widthTop * 2.5);
+    // Its folds stand out behind the body (the fan faces the back): pressed flat at the pin, deep below.
+    const depth = (row: number) => {
+      const zs = Array.from({ length: spec.cols }, (_, c) => spec.rest[(spec.cols * row + c) * 3 + 2]!);
+      expect(Math.max(...zs)).toBeLessThan(0.0001);
+      return -Math.min(...zs);
+    };
+    const below = Math.round((fall.pressed! / 0.8) * (spec.rows - 1)) + 1;
+    expect(depth(below)).toBeGreaterThan(fall.depth);
+    expect(depth(0)).toBeLessThan(depth(below) * 0.2);
   });
+
 });

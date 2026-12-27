@@ -386,11 +386,21 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   // Borders are measured from the edges as they lie on the finished cloth: smoothing slides the cloth a
   // little over the places it was cut from, and a border drawn from those would wobble.
   if (topLoop.length) distanceFrom(s, [topLoop], units, fromTop);
-  if (hemLoops.length) distanceFrom(s, hemLoops, units, fromHem);
-  // 5. Rolled edges: a waistband along the top, turned hems along the rest.
-  const rolls: { loop: number[]; radius: number; top: boolean }[] = [];
+  // A band's ends are not edges of the cloth, which goes on there (over the shoulder into a pallu's fall,
+  // into the tuck at the waist, into an uttariya's hanging end): no border across them, only along its sides.
+  const band = lines.band;
+  const onSide = (v: number) => !band || Math.abs(band.side(s.rest[v * 3]!, s.rest[v * 3 + 1]!)) > band.half - BAND_END;
+  const sides = hemLoops.map((l) => runsOf(l, onSide));
+  if (hemLoops.length) distanceFrom(s, sides.flat(), units, fromHem);
+  // 5. Rolled edges: a waistband along the top, turned hems along the rest (a band's along its sides only).
+  const rolls: { loop: number[]; radius: number; top: boolean; open?: boolean }[] = [];
   if (spec.rolls?.top && topLoop.length) rolls.push({ loop: topLoop, radius: spec.rolls.top, top: true });
-  if (spec.rolls?.edge) for (const l of hemLoops) rolls.push({ loop: l, radius: spec.rolls.edge, top: false });
+  if (spec.rolls?.edge)
+    for (const [k, l] of hemLoops.entries()) {
+      const runs = sides[k]!;
+      if (runs.length === 1 && runs[0]!.length === l.length) rolls.push({ loop: l, radius: spec.rolls.edge, top: false });
+      else for (const run of runs) rolls.push({ loop: run, radius: spec.rolls.edge, top: false, open: true });
+    }
   const rolled = rolls.length ? addRolls(s, rolls, fromHem, fromTop, offset, units, skin) : { surface: s, fromHem, fromTop, offset, skin: skin.slice() };
   // Near every edge, the body is covered as thickly as the edge stands (with its roll): the edges run
   // between the body's vertices, so the copies alone would miss them, and a garment over this one
@@ -419,6 +429,27 @@ function onlyMorphsWithin(s: Surface, lines: ReturnType<typeof cutLines>): Surfa
  * where `out` (the estimate from the rest places) is within 15 cm; borders
  * are never wider.
  */
+/** How far in from a band's side its end's corner may be and still count as the side (m). */
+const BAND_END = 0.012;
+
+/** The stretches of a closed loop whose vertices `keep` (each in order, at least two long); the whole loop if all are kept. */
+function runsOf(loop: number[], keep: (v: number) => boolean): number[][] {
+  const start = loop.findIndex((v) => !keep(v));
+  if (start < 0) return [loop];
+  const out: number[][] = [];
+  let run: number[] = [];
+  for (let k = 1; k <= loop.length; k++) {
+    const v = loop[(start + k) % loop.length]!;
+    if (keep(v)) run.push(v);
+    else {
+      if (run.length > 1) out.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 1) out.push(run);
+  return out;
+}
+
 function distanceFrom(s: Surface, loops: number[][], units: number, out: Float32Array): void {
   const CELL = 0.03 * units;
   const key = (cx: number, cy: number, cz: number) => ((cx + 4096) * 8192 + (cy + 4096)) * 8192 + (cz + 4096);
@@ -514,7 +545,7 @@ function gathered(g: NonNullable<FittedSpec['gather']>, x: number, y: number, to
  */
 function addRolls(
   s: Surface,
-  rolls: { loop: number[]; radius: number; top: boolean }[],
+  rolls: { loop: number[]; radius: number; top: boolean; open?: boolean }[],
   fromHem: Float32Array,
   fromTop: Float32Array,
   offset: Float32Array,
@@ -554,7 +585,7 @@ function addRolls(
   const skinOut = grow(skin, 3, (l) => new Float32Array(l));
   const index = Array.from(s.index);
   let next = s.n;
-  for (const { loop, radius, top: isTop } of rolls) {
+  for (const { loop, radius, top: isTop, open } of rolls) {
     const r = radius * units;
     const edge = new Set(loop);
     const first = next;
@@ -580,7 +611,7 @@ function addRolls(
       raw.map((_, k) => {
         const acc = [0, 0, 0];
         for (let d = -W; d <= W; d++) {
-          const q = pick((((k + d) % L) + L) % L);
+          const q = pick(open ? Math.min(L - 1, Math.max(0, k + d)) : (((k + d) % L) + L) % L);
           for (let c = 0; c < 3; c++) acc[c] = acc[c]! + q[c]!;
         }
         return acc.map((x) => x / (2 * W + 1));
@@ -627,7 +658,8 @@ function addRolls(
         skinOut.set(skin.subarray(v * 3, v * 3 + 3), i * 3);
       }
     });
-    for (let k = 0; k < L; k++) {
+    // A closed loop's tube joins its ends; an open stretch's stops at them.
+    for (let k = 0; k < (open ? L - 1 : L); k++) {
       const a = first + k * SEG, b = first + ((k + 1) % L) * SEG;
       for (let j = 0; j < SEG; j++) {
         const j1 = (j + 1) % SEG;

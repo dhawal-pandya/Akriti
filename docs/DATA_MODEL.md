@@ -482,7 +482,8 @@ the way from one joint to another; a spot is a joint plus an offset.
     top:    { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },  // the waistline; dips this much at the front
     bottom: { from: 'shin.L', to: 'foot.L', t: 0.28, outerRise: 0.06 },   // the hem; rises this much at the outer leg
     // or band: { from: Spot, to: Spot, width, back? }  (a cloth across the body: an uttariya;
-    //   back: down the back only this far below `from`, so it goes over the shoulder and stops: a pallu)
+    //   back: down the back only this far below `from`, so it goes over the shoulder and stops: a pallu;
+    //   a band's borders and rolled hems run along its sides only, not across its ends, where its cloth goes on)
     // neckline?: { front, back, width, backWidth?, shape?: 'round' | 'v' | 'square' | 'sweetheart' }
     //   (a blouse's: depths below the neck joint at the front and back middles, half-widths at the
     //   shoulders; the back is a U, a wide shallow round is a boat neck)
@@ -502,6 +503,7 @@ the way from one joint to another; a spot is a joint plus an offset.
     // end?: true on any hanging part: the cloth's woven end (a saree's pallu), drawn in a material of its
     //   own with the weave's end; a pleat fan so marked is pleated across the cloth's width, both its
     //   long edges bordered
+    // pressed?: 0.14 on a pleat fan: pinned, its pleats lie pressed flat at the top, opening over this far
     // or hung from a place instead of the top edge (a pallu's fall): from: Spot, bone: 'spine3', angle: 180
     // an end: { kind: 'strip', from: Spot, across: [x, y, z], width, widthEnd?, length, spacing, bend, bone? }
     // a loop: the same with `to: Spot` (sagging by its extra length)
