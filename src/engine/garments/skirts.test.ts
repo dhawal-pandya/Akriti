@@ -67,6 +67,22 @@ describe('a skirt’s cloth', () => {
     expect(round(spec.rows - 1) / round(0)).toBeGreaterThan(lehenga.flare * 0.9);
   });
 
+  it('a skirt that hugs the hips is gathered flat into its band, the gathers opening below it (no shelf at the hips)', () => {
+    const depth = lehenga.gathers!.depth;
+    expect(lehenga.hugsHips).toBe(true);
+    // How far the gathers stand out in a row: its furthest column from the body's axis less its nearest.
+    const relief = (s: ReturnType<typeof skirtSheet>, row: number) => {
+      const r = Array.from({ length: s.spec.cols }, (_, c) => Math.hypot(s.spec.rest[(row * s.spec.cols + c) * 3]!, s.spec.rest[(row * s.spec.cols + c) * 3 + 2]!));
+      return Math.max(...r) - Math.min(...r);
+    };
+    const hugging = skirtSheet(lehenga, RING, -0.8);
+    const below = Math.round((0.25 / 0.8) * (hugging.spec.rows - 1));
+    expect(relief(hugging, 0)).toBeLessThan(depth * 0.2);
+    expect(relief(hugging, below)).toBeGreaterThan(depth);
+    // A skirt that does not hug the hips is gathered full at the top.
+    expect(relief(skirtSheet({ ...lehenga, hugsHips: undefined }, RING, -0.8), 0)).toBeGreaterThan(depth * 0.8);
+  });
+
   it('a wrap: once round and on over itself, its outer end at the seam, the layers paired and the outer one further out', () => {
     const girth = 2 * Math.PI * 0.16;
     const { spec } = skirtSheet(veshti, RING, -0.8);
@@ -90,13 +106,22 @@ describe('a skirt’s cloth', () => {
     expect(pairs.length / 2).toBe(outerCols.size * rows);
   });
 
-  it('pleats: a panel of folds facing the front, four columns to a fold, each rising out and turning back under, as deep at the hem', () => {
+  it('pleats: a panel of folds facing the front, four columns to a fold, each rising out and turning back under; pressed flat where tucked in, opening below', () => {
     const nivi = GARMENT_MAP.get('saree-nivi')!.hanging[0] as SkirtSpec;
     const pleats = nivi.pleats!;
-    const { spec } = skirtSheet(nivi, RING, -0.8);
+    const { spec } = skirtSheet({ ...nivi, pleats: { ...pleats, spread: undefined } }, RING, -0.8);
     const { cols, rows, rest } = spec;
     expect(spec.seam).toBe(true);
-    const out = Array.from({ length: cols }, (_, c) => Math.hypot(rest[c * 3]!, rest[c * 3 + 2]!) - 0.16);
+    // Each column's fold where the pleats are open (25 cm down), out from the flared girth there.
+    const open = Math.round((0.25 / 0.8) * (rows - 1));
+    const radius = (row: number, c: number) => Math.hypot(rest[(row * cols + c) * 3]!, rest[(row * cols + c) * 3 + 2]!);
+    // Out from the plain cloth round the body there (the panel's folds stand out from it).
+    const base = Math.min(...Array.from({ length: cols }, (_, c) => radius(open, c)));
+    const out = Array.from({ length: cols }, (_, c) => radius(open, c) - base);
+    // At the tuck they lie flat: a fifth of their depth at most.
+    const flat = Array.from({ length: cols }, (_, c) => Math.hypot(rest[c * 3]!, rest[c * 3 + 2]!) - 0.16);
+    expect(Math.max(...flat)).toBeLessThan(pleats.depth * 0.2);
+    expect(Math.max(...flat)).toBeGreaterThan(0.002);
     const folded = out.flatMap((o, c) => (o > 0.002 ? [c] : []));
     // Three of each fold's four columns stand out (the fourth is its inner crease), side by side.
     expect(folded.length).toBe(pleats.count * 3);
@@ -118,8 +143,11 @@ describe('a skirt’s cloth', () => {
     // Pressed pleats keep their depth down to the hem as the cloth flares.
     const deep = folded[2]!;
     const hem = ((rows - 1) * cols + deep) * 3;
-    const ring = Math.hypot(rest[deep * 3]!, rest[deep * 3 + 2]!) - out[deep]!;
-    expect(Math.hypot(rest[hem]!, rest[hem + 2]!) - ring * nivi.flare).toBeCloseTo(out[deep]!, 2);
+    expect(Math.hypot(rest[hem]!, rest[hem + 2]!) - 0.16 * nivi.flare).toBeCloseTo(out[deep]!, 2);
+    // A skirt that hugs the hips flares slowly at first: a quarter of the way down, less than a fifth of its flare.
+    expect(nivi.hugsHips).toBe(true);
+    const quarter = Math.round((rows - 1) / 4);
+    expect(Math.min(...Array.from({ length: cols }, (_, c) => radius(quarter, c))) / 0.16 - 1).toBeLessThan((nivi.flare - 1) / 5);
   });
 
   it('pleats fan out towards the hem, `spread` times as wide there; the cloth beside them makes room and the back stays put', () => {

@@ -271,7 +271,8 @@ export class FigureGarments {
     const legs: Legs = { hip: [joint('thigh.L'), joint('thigh.R')], knee: [joint('shin.L'), joint('shin.R')], ankle: [joint('foot.L'), joint('foot.R')] };
     const cloth = skirtSheet(spec, ring, hemY, legs);
     const sheet = this.sheetMesh(id, anchor, cloth, material);
-    return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, loop, at, fitted), stamp: {} };
+    // Its top lies on the yoke, not clear of it: the skirt goes on from the yoke's edge without a step.
+    return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, loop, at, fitted, SKIRT_PIN_CLEAR), stamp: {} };
   }
 
   private sheetMesh(id: string, anchor: Object3D, cloth: { spec: ClothSpec; place: Float32Array }, material: MeshPhysicalMaterial): Mesh {
@@ -292,7 +293,7 @@ export class FigureGarments {
    * cloth: a straight pinned edge follows the garment round a curve (the
    * hip) instead of cutting into it.
    */
-  private pinOn(pinned: Float32Array, origin: Vector3, candidates: number[], at: { pos: Float32Array; nrm: Float32Array }, mesh: SkinnedMesh): Sheet['pinOn'] {
+  private pinOn(pinned: Float32Array, origin: Vector3, candidates: number[], at: { pos: Float32Array; nrm: Float32Array }, mesh: SkinnedMesh, clear = PIN_CLEAR): Sheet['pinOn'] {
     const pins = pinned.length / 3;
     const vertex = new Int32Array(pins);
     const offset = new Float32Array(pins * 3);
@@ -305,7 +306,7 @@ export class FigureGarments {
       const d = pin.sub(new Vector3().fromArray(at.pos, v * 3));
       n.fromArray(at.nrm, v * 3);
       const out = d.dot(n);
-      if (out < PIN_CLEAR) d.addScaledVector(n, PIN_CLEAR - out);
+      if (out < clear) d.addScaledVector(n, clear - out);
       offset.set([d.x, d.y, d.z], k * 3);
       // The sheet starts where it is pinned.
       pinned.set([d.x + at.pos[v * 3]! - origin.x, d.y + at.pos[v * 3 + 1]! - origin.y, d.z + at.pos[v * 3 + 2]! - origin.z], k * 3);
@@ -419,6 +420,11 @@ export class FigureGarments {
 
 /** The least a pinned edge stands out from the garment it hangs from (m). */
 const PIN_CLEAR = 0.005;
+/** A skirt's top edge: just its half-thickness off the yoke, so its inside lies on it. */
+const SKIRT_PIN_CLEAR = 0.0015;
+/** Pleats tucked in at the waist lie pressed flat (this share of their depth), opening fully this far (m) below the tuck. */
+const PLEAT_FLAT = 0.15;
+const PLEAT_OPEN = 0.2;
 
 /** The skeleton's inverse bind matrices (B × 16). */
 function boneInversesOf(mesh: SkinnedMesh): Float32Array {
@@ -577,6 +583,15 @@ export function stripSheet(spec: StripSpec, from: P3, to: P3 | null): ClothSheet
 /** An uneven edge along the cloth (−1 … 1, the same every time): a few waves of different lengths. */
 const ragged = (s: number) => 0.5 * Math.sin(s * 37.1) + 0.3 * Math.sin(s * 91.7 + 1.3) + 0.2 * Math.sin(s * 13.3 + 0.7);
 
+/**
+ * How a skirt's girth grows down from the hips (an exponent of the way down): quickly, or, for one
+ * that hugs the hips, slowly at first, so the cloth goes on over the hips from the yoke's edge (the
+ * drape lays it on them) and flares out below them instead of leaving the body in a cone that squares
+ * the hips off.
+ */
+const SKIRT_FLARE = 0.8;
+const SKIRT_FLARE_HUGGING = 1.6;
+
 /** How far a wrapped cloth's outer layer lies outside the inner one (m). */
 const WRAP_LAYER = 0.006;
 
@@ -722,9 +737,13 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, l
     const fall = Math.max(0.05, p[1] - hemY + (spec.ragged ? spec.ragged * ragged(arcs[c]!) : 0));
     for (let r = 0; r < rows; r++) {
       const t = r / (rows - 1);
-      const grow = 1 + (spec.flare - 1) * Math.pow(t, 0.8);
-      // Gathers open as the girth grows; pressed pleats keep their depth.
-      const out = fold * (pleats ? 1 : 1 + t) + lift;
+      const grow = 1 + (spec.flare - 1) * Math.pow(t, spec.hugsHips ? SKIRT_FLARE_HUGGING : SKIRT_FLARE);
+      // Gathers open as the girth grows. Pressed pleats lie flat where they are tucked in and open below,
+      // then keep their depth to the hem; so do the gathers of a skirt that hugs the hips (gathered tight
+      // into its band, they would stand out from it in a shelf and widen the waist).
+      const open = Math.min(1, (t * fall) / PLEAT_OPEN);
+      const opening = PLEAT_FLAT + (1 - PLEAT_FLAT) * open * open * (3 - 2 * open);
+      const out = fold * (pleats ? opening : (spec.hugsHips ? opening : 1) * (1 + t)) + lift;
       const q = spin * Math.pow(t, 0.8);
       const ox = (p[0] - cx) * Math.cos(q) + (p[2] - cz) * Math.sin(q);
       const oz = (p[2] - cz) * Math.cos(q) - (p[0] - cx) * Math.sin(q);

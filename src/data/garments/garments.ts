@@ -104,6 +104,11 @@ export interface SkirtSpec extends HangingBase {
   kaccha?: { drop: number };
   /** An uneven hem, as a hide's or bark's edge (m up or down from level, at most). */
   ragged?: number;
+  /**
+   * Goes on over the hips before it flares (a woman's skirt, tied snug at the waist; Phase 13.8): the
+   * girth grows slowly at first, so the hips keep their line instead of being squared off.
+   */
+  hugsHips?: boolean;
 }
 
 export type HangingSpec = PleatsSpec | StripSpec | SkirtSpec;
@@ -294,16 +299,20 @@ export const GARMENTS: readonly GarmentDef[] = [
     fitted: {
       top: { from: 'thigh.L', to: 'spine2', t: 0.62, frontDrop: 0.03 },
       bottom: { from: 'thigh.L', to: 'spine2', t: 0.1 },
+      // Tied tight at the waist, the cloth following the waist's curve in and the hips' out (a woman's
+      // waist stays narrow under it); easing out only at its lower edge, to meet the skirt hung from
+      // there (which hangs clear of it) without a step.
       ease: [
-        [0, 0.016],
-        [1, 0.03],
+        [0, 0.015],
+        [0.3, 0.006],
+        [1, 0.003],
       ],
-      drape: 40,
-      minEase: 0.006,
+      drape: 18,
+      minEase: 0.003,
       detail: 2,
-      rolls: { top: 0.012 },
+      rolls: { top: 0.006 },
     },
-    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 2.6, gathers: { count: 20, depth: 0.018 }, seam: 180, spacing: 0.03, bend: 0.4 }],
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 2.6, gathers: { count: 20, depth: 0.018 }, seam: 180, hugsHips: true, spacing: 0.03, bend: 0.4 }],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.09, topBorder: 0.02, silk: 0.85, buti: { spacing: 0.06, size: 0.012, colour: '#d8a23c' } },
   },
   {
@@ -314,17 +323,21 @@ export const GARMENTS: readonly GarmentDef[] = [
     fitted: {
       top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.03 },
       bottom: { from: 'thigh.L', to: 'spine2', t: 0.06 },
+      // Tied tight at the waist, the cloth following the waist's curve in and the hips' out (a woman's
+      // waist stays narrow under it); easing out only at its lower edge, to meet the skirt hung from
+      // there (which hangs clear of it) without a step.
       ease: [
-        [0, 0.014],
-        [1, 0.026],
+        [0, 0.015],
+        [0.3, 0.006],
+        [1, 0.003],
       ],
-      drape: 40,
-      minEase: 0.006,
+      drape: 18,
+      minEase: 0.003,
       detail: 2,
-      rolls: { top: 0.005 },
+      rolls: { top: 0.004 },
     },
     // Seven pleats tucked in just left of the navel, facing left, fanning open towards the feet.
-    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 1.4, pleats: { angle: 6, width: 0.12, count: 7, depth: 0.035, spread: 2.4 }, seam: 180, spacing: 0.03, bend: 0.45 }],
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 1.4, pleats: { angle: 6, width: 0.12, count: 7, depth: 0.035, spread: 2.4 }, seam: 180, hugsHips: true, spacing: 0.03, bend: 0.45 }],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.08, topBorder: 0.014, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
   },
   {
@@ -469,17 +482,21 @@ export const GARMENTS: readonly GarmentDef[] = [
     fitted: {
       top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.03 },
       bottom: { from: 'thigh.L', to: 'spine2', t: 0.1 },
+      // Tied tight at the waist, the cloth following the waist's curve in and the hips' out (a woman's
+      // waist stays narrow under it); easing out only at its lower edge, to meet the skirt hung from
+      // there (which hangs clear of it) without a step.
       ease: [
-        [0, 0.012],
-        [1, 0.02],
+        [0, 0.015],
+        [0.3, 0.006],
+        [1, 0.003],
       ],
-      drape: 40,
-      minEase: 0.005,
+      drape: 18,
+      minEase: 0.003,
       detail: 2,
-      rolls: { top: 0.006 },
+      rolls: { top: 0.004 },
     },
     hanging: [
-      { kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.9 }, flare: 1.3, seam: 180, spacing: 0.03, bend: 0.25 },
+      { kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.9 }, flare: 1.3, seam: 180, hugsHips: true, spacing: 0.03, bend: 0.25 },
       // The drawstring, tied at the front a little right of the middle: its two ends.
       { kind: 'strip', from: { joint: 'pelvis', offset: [-0.025, 0.07, 0.13] }, across: [1, 0, 0], width: 0.008, length: 0.15, spacing: 0.006, bend: 0.2 },
       { kind: 'strip', from: { joint: 'pelvis', offset: [-0.035, 0.07, 0.13] }, across: [1, 0, 0], width: 0.008, length: 0.12, spacing: 0.006, bend: 0.2 },

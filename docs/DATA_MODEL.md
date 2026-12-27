@@ -513,6 +513,11 @@ the way from one joint to another; a spot is a joint plus an offset.
     //   a panel of pressed knife pleats `width` metres across, centred `angle` degrees round from the
     //   front; each fold rises out to `depth` and turns back under, and keeps its depth to the hem;
     //   the panel fans out to `spread` times its width at the hem, the cloth beside it making room.
+    //   Pleats lie flat where they are tucked in and open over the first 20 cm.
+    //   hugsHips?: true: the skirt goes on down over the hips before it flares (its flare grows as
+    //   t^1.6 down the skirt, not t^0.8), and its gathers, like pleats, start flat at the top and
+    //   open below; for a skirt tied at a woman's waist, so the hips' outline shows and the cloth
+    //   does not stand out in a shelf. The nivi saree, the lehenga and the petticoat hug the hips.
     //   kaccha?: { drop: 0.2 }: worn as a dhoti: the hem's front and back middles joined between the
     //   legs, `drop` m below the hip joints, so each half goes round a leg (the edge rising up the
     //   inside of it) and the cloth spans between the legs when they part. Other hanging cloth of

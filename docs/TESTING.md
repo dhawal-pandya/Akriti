@@ -34,7 +34,12 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 - `src/engine/garments/skirts.test.ts`: the nivi's pleats fan out to
   `spread` times their width at the hem (part of the way half-way down), and
   the column at the back hangs straight; without a spread the panel keeps its
-  width.
+  width. Where they are tucked in, the pleats lie flat (under a fifth of their
+  depth, but over 2 mm), and they open to their full depth 25 cm down, which
+  they keep to the hem. A skirt that hugs the hips is less than a fifth of
+  its flare wider a quarter of the way down. Its gathers stand out under a
+  fifth of their depth at the top and more than their depth 25 cm down; a
+  skirt that does not hug the hips is gathered at full depth at the top.
 - `e2e/phase13.spec.ts`: the saree study is worn over the blouse, on the
   chest above the waist, its sleeves reaching past the shoulders.
 

@@ -423,9 +423,9 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'study.lehenga',
     name: 'Lehenga (clothing study)',
-    description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border.',
+    description: 'A red silk lehenga gathered at the waist into deep folds, flaring to the feet, with a broad gold border; worn with a gold silk blouse.',
     kind: 'gentle',
-    figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['lehenga'] }],
+    figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['choli', 'lehenga'] }],
   },
   {
     id: 'study.saree',

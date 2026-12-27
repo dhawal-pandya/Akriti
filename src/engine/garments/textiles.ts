@@ -20,6 +20,27 @@ export interface TextileLook {
   /** Small woven flowers (buti) over the body of the cloth: how far apart and how big (m), and their colour (default: the border's). */
   buti?: { spacing: number; size: number; colour?: string };
   /**
+   * The body's woven figure (Phase 13.8), in place of `buti`: how far apart its repeats are and how big
+   * each is (m), and its colour (default: the border's). See `MotifKind`.
+   */
+  motif?: { kind: MotifKind; spacing: number; size: number; colour?: string };
+  /**
+   * The border's woven figure (Phase 13.8): `zari`, a band of gold with a coloured line inside it;
+   * `temple`, a band with a row of temple spikes rising from it into the cloth (a Kanjeevaram's, a
+   * Kasavu's); `stripes`, a few lines across it (a Bengal cotton's). Default `zari`.
+   */
+  borderStyle?: BorderStyle;
+  /** The border's own silk where it contrasts with the body (a Kanjeevaram's), its gold drawn over it; default: all gold. */
+  borderGround?: string;
+  /** Whether the border's colour is metal thread (zari, the default) or dyed thread (a cotton's). */
+  zari?: boolean;
+  /**
+   * The cloth's woven end (a saree's pallu; Phase 13.8): this deep from the free end (m), in `ground`
+   * (default the border's ground, else its gold), crossed by four gold bands with a row of large
+   * flowers between each two. Drawn on the hanging cloth of a garment that carries the end.
+   */
+  pallu?: { depth: number; ground?: string };
+  /**
    * A hide or bark instead of woven cloth (Phase 13): marks of `colour` over the base, drawn where
    * the cloth was at rest. Stripes (a tiger's), patches (a blackbuck's pale patches on dark), spots (a
    * spotted deer's), or fibre (bark cloth's streaks). `scale` enlarges the marks (default 1).
@@ -29,6 +50,20 @@ export interface TextileLook {
 
 export type HidePattern = 'stripes' | 'patches' | 'spots' | 'fibre';
 const HIDE_PATTERNS: readonly HidePattern[] = ['stripes', 'patches', 'spots', 'fibre'];
+
+/**
+ * A woven figure over the cloth's body: `flower` (small five-petalled butis), `mango` (the paisley,
+ * keri), `dots` (bandhani's tie-dyed dots, in fours), `checks` (a Kanjeevaram's kattam), `stripes`
+ * (down the cloth), `jaal` (a net of diamonds with a flower in each, a Banarasi's), `ikat` (diamonds
+ * with feathered edges, a Patola's).
+ */
+export type MotifKind = 'flower' | 'mango' | 'dots' | 'checks' | 'stripes' | 'jaal' | 'ikat';
+export const MOTIF_KINDS: readonly MotifKind[] = ['flower', 'mango', 'dots', 'checks', 'stripes', 'jaal', 'ikat'];
+export type BorderStyle = 'zari' | 'temple' | 'stripes';
+const BORDER_STYLES: readonly BorderStyle[] = ['zari', 'temple', 'stripes'];
+
+/** The body's figure: `motif`, or the older `buti` as flowers. */
+const motifOf = (look: TextileLook) => look.motif ?? (look.buti ? { kind: 'flower' as const, ...look.buti } : null);
 
 /** Where a vertex sits on its garment: distance up from the hem, and down from the top edge (m). */
 export const GARMENT_ATTRIBUTE = 'garmentPlace';
@@ -57,9 +92,15 @@ export function textileMaterial(look: TextileLook, name = 'akriti-textile'): Mes
     uZari: { value: new Color(look.border) },
     uLine: { value: new Color(look.line) },
     uBorder: { value: [look.hemBorder, look.topBorder] as [number, number] },
-    // Spacing and size (m; spacing 0: none) and colour of the buti.
-    uButi: { value: [look.buti?.spacing ?? 0, look.buti?.size ?? 0] as [number, number] },
-    uButiColour: { value: new Color(look.buti?.colour ?? look.border) },
+    // The body's figure: its kind (1 + its index; 0: none), spacing and size (m), and colour.
+    uMotif: { value: [motifOf(look) ? MOTIF_KINDS.indexOf(motifOf(look)!.kind) + 1 : 0, motifOf(look)?.spacing ?? 0, motifOf(look)?.size ?? 0] as [number, number, number] },
+    uMotifColour: { value: new Color(motifOf(look)?.colour ?? look.border) },
+    // The border's figure (its index), whether it has a ground of its own, and whether its gold is metal.
+    uBorderStyle: { value: [BORDER_STYLES.indexOf(look.borderStyle ?? 'zari'), look.borderGround ? 1 : 0, look.zari === false ? 0 : 1] as [number, number, number] },
+    uBorderGround: { value: new Color(look.borderGround ?? look.border) },
+    // The woven end: its depth (m; 0: none) and ground.
+    uPallu: { value: look.pallu?.depth ?? 0 },
+    uPalluGround: { value: new Color(look.pallu?.ground ?? look.borderGround ?? look.border) },
     // The hide's pattern (1 + its index; 0: none) and scale, and the marks' colour.
     uHide: { value: [look.hide ? HIDE_PATTERNS.indexOf(look.hide.pattern) + 1 : 0, look.hide?.scale ?? 1] as [number, number] },
     uHideColour: { value: new Color(look.hide?.colour ?? look.base) },
@@ -79,8 +120,12 @@ export function textileMaterial(look: TextileLook, name = 'akriti-textile'): Mes
 uniform vec3 uZari;
 uniform vec3 uLine;
 uniform vec2 uBorder;
-uniform vec2 uButi;
-uniform vec3 uButiColour;
+uniform vec3 uMotif;
+uniform vec3 uMotifColour;
+uniform vec3 uBorderStyle;
+uniform vec3 uBorderGround;
+uniform float uPallu;
+uniform vec3 uPalluGround;
 uniform vec2 uHide;
 uniform vec3 uHideColour;
 varying vec2 vGarment;
@@ -95,40 +140,155 @@ vec2 akritiFlower(vec2 p, float r, float aa) {
   float d = length(q);
   float petals = r * (0.72 + 0.28 * abs(cos(2.5 * (d > 1e-5 ? atan(q.y, q.x) : 0.0))));
   return vec2(1.0 - smoothstep(petals - aa, petals + aa, d), 1.0 - smoothstep(0.28 * r - aa, 0.28 * r + aa, d));
+}
+// A mango (paisley) on the same grid: a round body tapering to a tip that curls up and over (x), and
+// a dot at its heart (y).
+vec2 akritiMango(vec2 p, float r, float aa) {
+  vec2 a = p - floor(p + 0.5);
+  vec2 b = p + 0.5 - floor(p + 1.0);
+  vec2 q = (dot(a, a) < dot(b, b) ? a : b) / max(r, 1e-4);
+  vec2 c = q - vec2(0.0, -0.18);
+  float th = atan(c.y, c.x);
+  float tip = pow(max(0.0, cos(th - 1.25)), 8.0);
+  float bound = 0.55 * (1.0 + 1.15 * tip);
+  float d = length(c) - bound;
+  float da = aa / max(r, 1e-4);
+  return vec2(1.0 - smoothstep(-da, da, d), 1.0 - smoothstep(0.17 - da, 0.17 + da, length(c - vec2(-0.05, -0.05))));
+}
+// A flower on a plain (unstaggered) grid, for rows (a pallu's).
+vec2 akritiFlowerRow(vec2 p, float r, float aa) {
+  vec2 q = p - floor(p + 0.5);
+  float d = length(q);
+  float petals = r * (0.72 + 0.28 * abs(cos(2.5 * (d > 1e-5 ? atan(q.y, q.x) : 0.0))));
+  return vec2(1.0 - smoothstep(petals - aa, petals + aa, d), 1.0 - smoothstep(0.28 * r - aa, 0.28 * r + aa, d));
+}
+// A stripe from a to b (in the same units as x), smoothed by aa.
+float akritiStripe(float x, float a, float b, float aa) {
+  return smoothstep(a - aa, a + aa, x) * (1.0 - smoothstep(b - aa, b + aa, x));
+}
+// The line motifs, on the cloth's round (a whole number of repeats round the body) and down it.
+float akritiLines(vec2 q, float kind, float wid, float aa) {
+  vec2 f = abs(fract(q + 0.5) - 0.5);
+  if (kind < 4.5) {
+    // Checks: lines both ways.
+    return max(1.0 - smoothstep(wid - aa, wid + aa, f.x), 1.0 - smoothstep(wid - aa, wid + aa, f.y));
+  }
+  if (kind < 5.5) {
+    // Stripes down the cloth: a broad one and a fine one beside it.
+    return max(1.0 - smoothstep(wid - aa, wid + aa, f.x), 1.0 - smoothstep(wid * 0.35 - aa, wid * 0.35 + aa, abs(f.x - 0.3)));
+  }
+  if (kind < 6.5) {
+    // A jaal: a net of diamonds (lines along both diagonals), a dot at each diamond's heart.
+    vec2 g = abs(fract(vec2(q.x + q.y, q.x - q.y) * 0.5 + 0.5) - 0.5);
+    float net = max(1.0 - smoothstep(wid * 0.5 - aa, wid * 0.5 + aa, g.x), 1.0 - smoothstep(wid * 0.5 - aa, wid * 0.5 + aa, g.y));
+    float dot = 1.0 - smoothstep(wid * 1.6 - aa, wid * 1.6 + aa, length(fract(q) - 0.5));
+    return max(net, dot);
+  }
+  // Ikat: a diamond ring and a heart, their edges feathered along the threads (the dye bleeding).
+  float jag = (akritiHash(vec3(floor(q.y * 22.0), 3.0, 7.0)) - 0.5) * 0.09;
+  vec2 g = fract(q + 0.5) - 0.5;
+  float dd = abs(g.x + jag) + abs(g.y) * 0.75;
+  return akritiStripe(dd, 0.24, 0.36, aa) + (1.0 - smoothstep(0.1 - aa, 0.1 + aa, dd));
 }`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
 {
-  // The border: a gold band from the edge, a coloured line inside it, a fine weave across.
+  // The border: a band from each edge, in the border's figure; a fine weave across it.
   float hem = vGarment.x;
   float top = vGarment.y;
   float w = fwidth(hem) + fwidth(top) + 1e-4;
-  float inHem = uBorder.x > 0.0 ? 1.0 - smoothstep(uBorder.x - w, uBorder.x + w, hem) : 0.0;
-  float inTop = uBorder.y > 0.0 ? 1.0 - smoothstep(uBorder.y - w, uBorder.y + w, top) : 0.0;
-  float band = max(inHem, inTop);
-  float d = inHem >= inTop ? hem / max(uBorder.x, 1e-4) : top / max(uBorder.y, 1e-4);
-  float line = band * smoothstep(0.62, 0.66, d) * (1.0 - smoothstep(0.78, 0.82, d));
-  float edge = band * (1.0 - smoothstep(0.08, 0.12, d));
-  akritiZari = clamp(band - line, 0.0, 1.0);
-  float weave = 0.92 + 0.08 * sin((inHem >= inTop ? hem : top) * 2200.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uZari * weave, akritiZari);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uLine, line);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uZari * 0.8, edge);
-  if (uButi.x > 0.0) {
-    // Placed on the plane the cloth faces most squarely at rest; away from the border.
-    vec3 g = vRest / uButi.x;
-    vec3 an = abs(normalize(cross(dFdx(vRest), dFdy(vRest)) + 1e-9));
-    an = pow(an, vec3(6.0));
-    an /= an.x + an.y + an.z;
-    float r = 0.5 * uButi.y / uButi.x;
-    float aa = 0.75 * length(fwidth(g)) + 1e-4;
-    vec2 buti = an.x * akritiFlower(g.zy, r, aa) + an.y * akritiFlower(g.xz, r, aa) + an.z * akritiFlower(g.xy, r, aa);
-    buti *= 1.0 - band;
-    diffuseColor.rgb = mix(diffuseColor.rgb, uButiColour, buti.x);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uZari, buti.y);
-    akritiZari = max(akritiZari, max(buti.x * 0.6, buti.y));
+  // Along an edge: round the body and up it (metres, roughly), for figures repeated along a border.
+  float around = atan(vRest.x, vRest.z) * 0.15 + vRest.y;
+  // The woven end takes the place of the border at the free end.
+  float dh = uBorder.x > 0.0 && uPallu <= 0.0 ? hem / uBorder.x : 1e3;
+  float dt = uBorder.y > 0.0 ? top / uBorder.y : 1e3;
+  float d = min(dh, dt);
+  float bw = dh <= dt ? uBorder.x : uBorder.y;
+  float aw = w / max(bw, 1e-4);
+  float band = 1.0 - smoothstep(1.0 - aw, 1.0 + aw, d);
+  float gold = 0.0, lineM = 0.0, groundM = 0.0, edgeM = 0.0;
+  vec3 ground = uBorderStyle.y > 0.5 ? uBorderGround : uZari;
+  if (uBorderStyle.x < 0.5) {
+    // Zari: all gold with a coloured line inside; on a ground of its own, gold only at its sides.
+    lineM = band * akritiStripe(d, 0.64, 0.8, aw);
+    if (uBorderStyle.y > 0.5) {
+      groundM = band;
+      gold = band * max(akritiStripe(d, -1.0, 0.14, aw), akritiStripe(d, 0.88, 1.0, aw));
+    } else gold = band;
+    edgeM = band * (1.0 - smoothstep(0.08, 0.12, d));
+  } else if (uBorderStyle.x < 1.5) {
+    // Temple: the band, and a row of spikes rising from it into the cloth (a temple tower's outline);
+    // two gold lines along it.
+    float s = 1.0 - abs(2.0 * fract(around / (0.9 * bw)) - 1.0);
+    float spike = (1.0 - smoothstep(0.62 - aw, 0.62 + aw, d)) + akritiStripe(d, 0.62, 0.62 + 0.6 * s, aw);
+    groundM = clamp(spike, 0.0, 1.0);
+    gold = max(akritiStripe(d, 0.05, 0.13, aw), akritiStripe(d, 0.46, 0.54, aw));
+    if (uBorderStyle.y < 0.5) gold = groundM;
+  } else {
+    // Stripes: a broad one at the edge and three finer inside it.
+    gold = band * max(max(akritiStripe(d, -1.0, 0.18, aw), akritiStripe(d, 0.32, 0.4, aw)), max(akritiStripe(d, 0.56, 0.61, aw), akritiStripe(d, 0.8, 0.83, aw)));
+    lineM = band * akritiStripe(d, 0.45, 0.5, aw);
+  }
+  float weave = 0.92 + 0.08 * sin(min(dh * uBorder.x, dt * uBorder.y) * 2200.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, ground, groundM);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uZari * weave, gold);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uLine, lineM);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uZari * 0.8, edgeM);
+  akritiZari = clamp(gold - lineM, 0.0, 1.0) * uBorderStyle.z;
+  float covered = max(band, groundM);
+  // The woven end: its ground, four gold bands across, and a row of large flowers between each two.
+  if (uPallu > 0.0) {
+    float pallu = 1.0 - smoothstep(uPallu - w, uPallu + w, hem);
+    float t = hem / uPallu;
+    float tw = w / uPallu;
+    float bands = 0.0;
+    for (int k = 0; k < 4; k++) bands = max(bands, 1.0 - smoothstep(0.035 - tw, 0.035 + tw, abs(t - float(k) / 3.0)));
+    vec2 fl = akritiFlowerRow(vec2(around / (uPallu / 3.0), t * 3.0 - 0.5), 0.3, tw * 3.0 + 0.02);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uPalluGround, pallu);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uZari, pallu * max(bands, fl.x * (1.0 - fl.y)));
+    akritiZari = max(akritiZari, pallu * max(bands, fl.x * (1.0 - fl.y)) * uBorderStyle.z);
+    covered = max(covered, pallu);
+  }
+  if (uMotif.x > 0.5) {
+    float kind = uMotif.x;
+    float sp = uMotif.y;
+    vec2 fig = vec2(0.0);
+    if (kind < 3.5) {
+      // Flowers, mangoes and dots: placed on the plane the cloth faces most squarely at rest.
+      vec3 g = vRest / sp;
+      vec3 an = abs(normalize(cross(dFdx(vRest), dFdy(vRest)) + 1e-9));
+      an = pow(an, vec3(6.0));
+      an /= an.x + an.y + an.z;
+      float r = 0.5 * uMotif.z / sp;
+      float aa = 0.75 * length(fwidth(g)) + 1e-4;
+      if (kind < 1.5) fig = an.x * akritiFlower(g.zy, r, aa) + an.y * akritiFlower(g.xz, r, aa) + an.z * akritiFlower(g.xy, r, aa);
+      else if (kind < 2.5) fig = an.x * akritiMango(g.zy, r, aa) + an.y * akritiMango(g.xz, r, aa) + an.z * akritiMango(g.xy, r, aa);
+      else {
+        // Bandhani: dots in fours, each a little off its place, as the cloth was tied.
+        vec2 q2 = an.x > max(an.y, an.z) ? g.zy : (an.y > an.z ? g.xz : g.xy);
+        vec2 cell = floor(q2 + 0.5);
+        vec2 f = q2 - cell;
+        float best = 1e3;
+        for (int k = 0; k < 4; k++) {
+          vec2 o = vec2(k == 0 || k == 3 ? 0.16 : -0.16, k < 2 ? 0.16 : -0.16);
+          o += (vec2(akritiHash(vec3(cell, float(k))), akritiHash(vec3(cell, float(k) + 5.0))) - 0.5) * 0.06;
+          best = min(best, length(f - o));
+        }
+        fig.x = 1.0 - smoothstep(r * 0.45 - aa, r * 0.45 + aa, best);
+      }
+    } else {
+      // Checks, stripes, a jaal and ikat: on the cloth's round, a whole number of repeats round the body.
+      float n = max(1.0, floor(6.2832 * 0.15 / sp + 0.5));
+      vec2 q = vec2(atan(vRest.x, vRest.z) / 6.2832 * n, vRest.y / sp);
+      float aa = (fwidth(vRest.x) + fwidth(vRest.y) + fwidth(vRest.z)) / sp + 1e-4;
+      fig.x = clamp(akritiLines(q, kind, 0.5 * uMotif.z / sp, aa), 0.0, 1.0);
+    }
+    fig *= 1.0 - covered;
+    diffuseColor.rgb = mix(diffuseColor.rgb, uMotifColour, fig.x);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uZari, fig.y);
+    akritiZari = max(akritiZari, max(fig.x * 0.6, fig.y) * uBorderStyle.z);
   }
   if (uHide.x > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, uHideColour, akritiHide(vRest, uHide.x, uHide.y, fwidth(vRest.y) + fwidth(vRest.x)));
 }`,
@@ -237,11 +397,15 @@ export function recolour(m: MeshPhysicalMaterial, look: TextileLook): void {
   const base = new Color(look.base);
   m.color.copy(base);
   m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.18));
-  const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uButiColour: { value: Color }; uHideColour: { value: Color } } | undefined;
+  const u = m.userData.textile as
+    | { uZari: { value: Color }; uLine: { value: Color }; uMotifColour: { value: Color }; uHideColour: { value: Color }; uBorderGround: { value: Color }; uPalluGround: { value: Color } }
+    | undefined;
   u?.uZari.value.set(look.border);
   u?.uLine.value.set(look.line);
-  u?.uButiColour.value.set(look.buti?.colour ?? look.border);
+  u?.uMotifColour.value.set(motifOf(look)?.colour ?? look.border);
   u?.uHideColour.value.set(look.hide?.colour ?? look.base);
+  u?.uBorderGround.value.set(look.borderGround ?? look.border);
+  u?.uPalluGround.value.set(look.pallu?.ground ?? look.borderGround ?? look.border);
 }
 
 /** How far from an edge a baked textile reaches (m); beyond it the cloth is plain. */
@@ -258,17 +422,52 @@ const smooth = (a: number, b: number, x: number) => {
  * roughness. For baking the border where the shader cannot go (the 3D model export).
  */
 export function textileAt(m: MeshPhysicalMaterial, hem: number, top: number, out: { color: Color; metalness: number; roughness: number }, cloth: Color = m.color): void {
-  const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uBorder: { value: [number, number] } };
+  const u = m.userData.textile as {
+    uZari: { value: Color };
+    uLine: { value: Color };
+    uBorder: { value: [number, number] };
+    uBorderStyle: { value: [number, number, number] };
+    uBorderGround: { value: Color };
+    uPallu: { value: number };
+    uPalluGround: { value: Color };
+  };
   const [bh, bt] = u.uBorder.value;
+  const [style, hasGround, metal] = u.uBorderStyle.value;
+  const pallu = u.uPallu.value;
   const w = 0.0004;
-  const inHem = bh > 0 ? 1 - smooth(bh - w, bh + w, hem) : 0;
-  const inTop = bt > 0 ? 1 - smooth(bt - w, bt + w, top) : 0;
-  const band = Math.max(inHem, inTop);
-  const d = inHem >= inTop ? hem / Math.max(bh, 1e-4) : top / Math.max(bt, 1e-4);
-  const line = band * smooth(0.62, 0.66, d) * (1 - smooth(0.78, 0.82, d));
-  const edge = band * (1 - smooth(0.08, 0.12, d));
-  const zari = Math.min(1, Math.max(0, band - line));
-  out.color.copy(cloth).lerp(u.uZari.value, zari).lerp(u.uLine.value, line).lerp(u.uZari.value.clone().multiplyScalar(0.8), edge);
+  const dh = bh > 0 && pallu <= 0 ? hem / bh : 1e3;
+  const dt = bt > 0 ? top / bt : 1e3;
+  const d = Math.min(dh, dt);
+  const bw = dh <= dt ? bh : bt;
+  const aw = w / Math.max(bw, 1e-4);
+  const band = 1 - smooth(1 - aw, 1 + aw, d);
+  const stripe = (a: number, b: number) => smooth(a - aw, a + aw, d) * (1 - smooth(b - aw, b + aw, d));
+  let gold = 0, line = 0, ground = 0, edge = 0;
+  if (style < 0.5) {
+    line = band * smooth(0.62, 0.66, d) * (1 - smooth(0.78, 0.82, d));
+    if (hasGround > 0.5) {
+      ground = band;
+      gold = band * Math.max(stripe(-1, 0.14), stripe(0.88, 1));
+    } else gold = band;
+    edge = band * (1 - smooth(0.08, 0.12, d));
+  } else if (style < 1.5) {
+    // The temple border's band and its gold lines (its spikes need the place along the edge, which a vertex's distances do not give).
+    ground = 1 - smooth(0.62 - aw, 0.62 + aw, d);
+    gold = hasGround > 0.5 ? Math.max(stripe(0.05, 0.13), stripe(0.46, 0.54)) : ground;
+  } else {
+    gold = band * Math.max(stripe(-1, 0.18), stripe(0.32, 0.4), stripe(0.56, 0.61), stripe(0.8, 0.83));
+    line = band * stripe(0.45, 0.5);
+  }
+  const groundColour = hasGround > 0.5 ? u.uBorderGround.value : u.uZari.value;
+  out.color.copy(cloth).lerp(groundColour, ground).lerp(u.uZari.value, gold).lerp(u.uLine.value, line).lerp(u.uZari.value.clone().multiplyScalar(0.8), edge);
+  let zari = Math.min(1, Math.max(0, gold - line)) * metal;
+  if (pallu > 0 && hem < pallu) {
+    // The woven end's ground and its four gold bands (its flowers too need the place along the edge).
+    const t = hem / pallu;
+    const bands = Math.max(...[0, 1, 2, 3].map((k) => 1 - smooth(0.035 - w / pallu, 0.035 + w / pallu, Math.abs(t - k / 3))));
+    out.color.lerp(u.uPalluGround.value, 1).lerp(u.uZari.value, bands);
+    zari = Math.max(zari, bands * metal);
+  }
   out.metalness = m.metalness + (0.85 - m.metalness) * zari;
   out.roughness = m.roughness + (0.38 - m.roughness) * zari;
 }
