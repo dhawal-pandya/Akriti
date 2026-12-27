@@ -1,0 +1,115 @@
+// @vitest-environment node
+/**
+ * The saree's pieces (Roadmap 2, Phase 13.8) on the feminine body, at rest:
+ * the blouse cut with a neckline, a back and sleeves, and the pallu, which
+ * covers the front, goes over the left shoulder and stops there, its fall
+ * hanging from the back of the shoulder as a fan of pleats.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { Matrix4, Vector3 } from 'three';
+import { loadLab, type Lab } from '../../test/rigLab';
+import { GARMENT_MAP, type PleatsSpec } from '../../data/garments/garments';
+import { buildFitted, cutLines, landmarks, type FittedBuild, type GarmentBody, type Landmarks } from './fitted';
+import { surfaceOf } from './garmentSurface';
+import { pleatSheet } from './figureGarments';
+
+const CHOLI = GARMENT_MAP.get('choli')!;
+const PALLU = GARMENT_MAP.get('saree-pallu')!;
+
+function measure(lab: Lab): GarmentBody {
+  lab.set({}, [0, 0, 0]);
+  lab.root.updateMatrixWorld(true);
+  const toRoot = new Matrix4().copy(lab.root.matrixWorld).invert().multiply(lab.body.matrixWorld);
+  const joints: GarmentBody['joints'] = {};
+  for (const [id, m] of lab.binding.restInRoot) joints[id] = new Vector3().setFromMatrixPosition(m).toArray() as [number, number, number];
+  const bones: GarmentBody['bones'] = {};
+  for (const [id, bone] of lab.binding.bones) bones[id] = lab.body.skeleton.bones.indexOf(bone);
+  return { surface: surfaceOf(lab.body.geometry, toRoot), joints, bones, unitsPerMetre: 1 };
+}
+
+/** The garment's vertices as cut (rest places, root space). */
+const restOf = (b: FittedBuild) => Array.from({ length: b.surface.n }, (_, i) => new Vector3().fromArray(b.surface.rest, i * 3));
+
+let body: GarmentBody;
+let marks: Landmarks;
+let blouse: FittedBuild;
+let pallu: FittedBuild;
+
+beforeAll(async () => {
+  body = measure(await loadLab('ubc-female'));
+  marks = landmarks(body.joints);
+  blouse = buildFitted(body, CHOLI.fitted);
+  pallu = buildFitted(body, PALLU.fitted);
+}, 120_000);
+
+describe('the blouse', () => {
+  it('is cut below its neckline: as deep as it says at the front and the back, round the neck between', () => {
+    const neck = marks('neck');
+    const nl = CHOLI.fitted.neckline!;
+    const ps = restOf(blouse);
+    const spine = marks('spine3')[2];
+    const middle = (front: boolean) => Math.max(...ps.filter((p) => Math.abs(p.x) < 0.012 && (front ? p.z > spine + 0.06 : p.z < spine - 0.04)).map((p) => p.y));
+    expect(middle(true)).toBeCloseTo(neck[1] - nl.front, 1);
+    expect(Math.abs(middle(true) - (neck[1] - nl.front))).toBeLessThan(0.008);
+    expect(Math.abs(middle(false) - (neck[1] - nl.back))).toBeLessThan(0.008);
+    // The neckline is the top edge: its border and roll go along it (measured up and down away from
+    // the straps, where the line turns to run over the shoulder).
+    const lines = cutLines(CHOLI.fitted, marks);
+    for (const v of blouse.topLoop.filter((v) => Math.abs(blouse.surface.rest[v * 3]!) < nl.width * 0.75)) expect(Math.abs(lines.neck!(blouse.surface.rest[v * 3]!, blouse.surface.rest[v * 3 + 1]!, blouse.surface.rest[v * 3 + 2]!))).toBeLessThan(0.01);
+    // Nothing of the neck itself.
+    expect(Math.max(...ps.map((p) => p.y))).toBeLessThan(neck[1]);
+  });
+
+  it('has sleeves down the upper arms as long as it says, ending at hems', () => {
+    const ps = restOf(blouse);
+    for (const side of ['L', 'R'] as const) {
+      const a = marks(`upperArm.${side}`);
+      const reach = Math.max(...ps.map((p) => (side === 'L' ? p.x - a[0] : a[0] - p.x)));
+      expect(Math.abs(reach - CHOLI.fitted.sleeves!)).toBeLessThan(0.008);
+    }
+    // The hem below the bust and the two sleeves' ends.
+    expect(blouse.hemLoops.length).toBe(3);
+  });
+
+  it('spans the cleavage, the arms left out of the wrap', () => {
+    const plain = buildFitted(body, { ...CHOLI.fitted, wrapped: false });
+    const front = (b: FittedBuild, y: number) => Math.max(...restOf(b).map((p, i) => ({ p, i })).filter(({ p }) => Math.abs(p.x) < 0.006 && Math.abs(p.y - y) < 0.006).map(({ i }) => b.surface.pos[i * 3 + 2]!));
+    const ps = restOf(blouse);
+    const bust = ps.reduce((best, _p, i) => (blouse.surface.pos[i * 3 + 2]! > blouse.surface.pos[best * 3 + 2]! ? i : best), 0);
+    const y = blouse.surface.rest[bust * 3 + 1]!;
+    expect(front(blouse, y) - front(plain, y)).toBeGreaterThan(0.01);
+    // A sleeve stays on its arm (wrapped in with the torso it would stand centimetres off it).
+    const sleeves = ps.flatMap((p, i) => (Math.abs(p.x) > marks('upperArm.L')[0] + 0.05 && blouse.fromHem[i]! > 0.01 ? [i] : []));
+    expect(sleeves.length).toBeGreaterThan(20);
+    expect(Math.max(...sleeves.map((i) => blouse.offset[i]!))).toBeLessThan(0.01);
+  });
+});
+
+describe('the pallu', () => {
+  it('covers the front and goes just over the left shoulder: nothing of it down the back', () => {
+    const from = marks('upperArm.L')[1] + PALLU.fitted.band!.from.offset![1];
+    const middle = marks('spine3')[2];
+    const back = restOf(pallu).filter((p) => p.z < middle - 0.01);
+    expect(back.length).toBeGreaterThan(0);
+    expect(Math.min(...back.map((p) => p.y))).toBeGreaterThan(from - PALLU.fitted.band!.back! - 0.006);
+    // All of what goes behind is on the left shoulder.
+    for (const p of back) expect(p.x).toBeGreaterThan(-0.02);
+  });
+
+  it('falls from the back of the left shoulder as a fan of pleats, opening downwards', () => {
+    const fall = PALLU.hanging.find((h): h is PleatsSpec => h.kind === 'pleats')!;
+    expect(fall.from?.joint).toBe('upperArm.L');
+    expect(fall.angle).toBe(180);
+    const { spec } = pleatSheet(fall, [0, 0, 0], 0.8, fall.angle);
+    const width = (row: number) => {
+      const xs = Array.from({ length: spec.cols }, (_, c) => spec.rest[(row * spec.cols + c) * 3]!);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(width(0)).toBeCloseTo(fall.widthTop, 2);
+    expect(width(spec.rows - 1)).toBeGreaterThan(fall.widthTop * 3);
+    // Its folds stand out behind the body (the fan faces the back).
+    const zs = Array.from({ length: spec.cols }, (_, c) => spec.rest[(spec.cols * Math.floor(spec.rows / 2) + c) * 3 + 2]!);
+    expect(Math.min(...zs)).toBeLessThan(-0.005);
+    expect(Math.max(...zs)).toBeLessThan(0.0001);
+  });
+});

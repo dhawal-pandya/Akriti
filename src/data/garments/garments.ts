@@ -30,6 +30,13 @@ export interface PleatsSpec extends HangingBase {
   bottom: Level;
   /** Where round the body it hangs (degrees: 0 the front, 90 the figure's left, 180 the back). */
   angle?: number;
+  /**
+   * Hung from this place instead of the top edge (a pallu's fall, from the back of the shoulder): the
+   * nearest point of the garment to it, the fan facing `angle`, carried by `bone`.
+   */
+  from?: Spot;
+  /** The joint that carries a fan hung `from` a place (default the hips). */
+  bone?: string;
   /** How far the folds' ends differ in length (m), so the hem falls in steps. */
   stagger?: number;
   /** How far the middle folds stand forward of the outer ones (m): a rounded fan, not a flat board. */
@@ -85,9 +92,10 @@ export interface SkirtSpec extends HangingBase {
   edgeBorder?: boolean;
   /**
    * Pleats tucked in at the waist (a saree's): a panel of folds round `angle` (degrees, as `seam`),
-   * `width` wide at the top (m), each fold standing `depth` out; the extra cloth opens towards the hem.
+   * `width` wide at the top (m), each fold standing `depth` out; the extra cloth opens towards the hem,
+   * the panel fanning out to `spread` times its width there (the cloth beside it making room).
    */
-  pleats?: { angle: number; width: number; count: number; depth: number };
+  pleats?: { angle: number; width: number; count: number; depth: number; spread?: number };
   /**
    * Worn kaccha (a dhoti's): the hem's middle at the front and at the back drawn up between the legs
    * and joined there, `drop` m below the hip joints, so each half of the cloth goes round a leg, its
@@ -313,18 +321,20 @@ export const GARMENTS: readonly GarmentDef[] = [
       drape: 40,
       minEase: 0.006,
       detail: 2,
-      rolls: { top: 0.01 },
+      rolls: { top: 0.005 },
     },
-    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 1.4, pleats: { angle: 4, width: 0.13, count: 7, depth: 0.035 }, seam: 180, spacing: 0.03, bend: 0.45 }],
+    // Seven pleats tucked in just left of the navel, facing left, fanning open towards the feet.
+    hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 1.05 }, flare: 1.4, pleats: { angle: 6, width: 0.12, count: 7, depth: 0.035, spread: 2.4 }, seam: 180, spacing: 0.03, bend: 0.45 }],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.08, topBorder: 0.014, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
   },
   {
     id: 'saree-pallu',
     name: 'Saree (nivi), the pallu',
-    note: "The saree's end, the pallu: from the right of the waist up across the breast and over the left shoulder, falling down the back. Worn with the nivi saree, in its colours.",
+    note: "The saree's end, the pallu: from the right of the waist up across the breast and over the left shoulder, pleated there and falling down the back in a fan. Worn with the nivi saree, in its colours.",
     layer: 1,
     fitted: {
-      band: { from: { joint: 'upperArm.L', offset: [-0.04, 0.075, 0] }, to: { joint: 'thigh.R', offset: [-0.045, 0.12, 0.01] }, width: 0.2 },
+      // Across the front from the right of the waist to the left shoulder, and just over it.
+      band: { from: { joint: 'upperArm.L', offset: [-0.04, 0.075, 0] }, to: { joint: 'thigh.R', offset: [0, 0.12, 0.01] }, width: 0.15, back: 0.09 },
       region: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
       ease: [
         [0, 0.008],
@@ -337,7 +347,22 @@ export const GARMENTS: readonly GarmentDef[] = [
       rolls: { top: 0.003, edge: 0.003 },
     },
     hanging: [
-      { kind: 'strip', from: { joint: 'upperArm.L', offset: [-0.05, 0.05, -0.07] }, across: [1, 0, 0], width: 0.2, widthEnd: 0.26, length: 0.7, spacing: 0.025, bend: 0.3 },
+      // The fall: pleated and pinned at the back of the shoulder, fanning out down the back.
+      {
+        kind: 'pleats',
+        from: { joint: 'upperArm.L', offset: [-0.05, 0.03, -0.08] },
+        bone: 'spine3',
+        angle: 180,
+        pleats: 5,
+        widthTop: 0.07,
+        widthBottom: 0.34,
+        depth: 0.022,
+        bottom: { from: 'thigh.L', to: 'shin.L', t: 0.62 },
+        spacing: 0.025,
+        bend: 0.35,
+        stagger: 0.02,
+        bow: 0.008,
+      },
     ],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.035, topBorder: 0.02, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
   },
@@ -367,6 +392,99 @@ export const GARMENTS: readonly GarmentDef[] = [
       { kind: 'strip', from: { joint: 'spine3', offset: [-0.1, -0.045, -0.16] }, to: { joint: 'spine3', offset: [-0.06, -0.045, -0.16] }, bone: 'spine3', across: [0, 1, 0], width: 0.024, length: 0.055, spacing: 0.01, bend: 0.5 },
     ],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.006, topBorder: 0.006, silk: 0.85 },
+  },
+  {
+    id: 'choli',
+    name: 'Blouse (choli)',
+    note: 'The saree blouse: fitted to just below the bust, spanning the breasts as cloth does, with a round neck, short sleeves and a deep U at the back. Gold silk, its edges piped in red.',
+    layer: 0,
+    fitted: {
+      bottom: { from: 'spine2', to: 'spine3', t: 0.3 },
+      region: ['spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R', 'upperArm.L', 'upperArm.R'],
+      neckline: { front: 0.13, back: 0.19, width: 0.085, backWidth: 0.1, shape: 'round' },
+      sleeves: 0.11,
+      ease: [
+        [0, 0.003],
+        [1, 0.003],
+      ],
+      drape: 16,
+      wrapped: true,
+      minEase: 0.0025,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [],
+    look: { base: '#d8a23c', border: '#a3161c', line: '#a3161c', hemBorder: 0.01, topBorder: 0.008, silk: 0.7 },
+  },
+  {
+    id: 'choli-sleeveless',
+    name: 'Blouse, sleeveless (choli)',
+    note: 'A sleeveless saree blouse with a sweetheart neck (a notch at the middle between two scoops) and a deep U at the back. Gold silk, piped in red.',
+    layer: 0,
+    fitted: {
+      bottom: { from: 'spine2', to: 'spine3', t: 0.3 },
+      region: ['spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
+      neckline: { front: 0.2, back: 0.22, width: 0.1, backWidth: 0.1, shape: 'sweetheart' },
+      ease: [
+        [0, 0.003],
+        [1, 0.003],
+      ],
+      drape: 16,
+      wrapped: true,
+      minEase: 0.0025,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [],
+    look: { base: '#d8a23c', border: '#a3161c', line: '#a3161c', hemBorder: 0.01, topBorder: 0.008, silk: 0.7 },
+  },
+  {
+    id: 'choli-elbow',
+    name: 'Blouse, elbow sleeves (choli)',
+    note: 'A saree blouse with a wide, shallow boat neck, sleeves to the elbow and a closed back. Gold silk, a red border at the sleeves.',
+    layer: 0,
+    fitted: {
+      bottom: { from: 'spine2', to: 'spine3', t: 0.3 },
+      region: ['spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R', 'upperArm.L', 'upperArm.R'],
+      neckline: { front: 0.07, back: 0.08, width: 0.12, shape: 'round' },
+      sleeves: 0.22,
+      ease: [
+        [0, 0.003],
+        [1, 0.003],
+      ],
+      drape: 16,
+      wrapped: true,
+      minEase: 0.0025,
+      detail: 2,
+      rolls: { top: 0.003, edge: 0.003 },
+    },
+    hanging: [],
+    look: { base: '#d8a23c', border: '#a3161c', line: '#a3161c', hemBorder: 0.03, topBorder: 0.008, silk: 0.7 },
+  },
+  {
+    id: 'petticoat',
+    name: 'Petticoat (underskirt)',
+    note: 'The cotton underskirt a saree is tucked into: tied with a drawstring just below the navel and falling to the ankles. Hidden under a saree (its own skirt takes the petticoat’s part in the drape, so the two are not worn together here); on its own, a plain long skirt.',
+    layer: 0,
+    fitted: {
+      top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.03 },
+      bottom: { from: 'thigh.L', to: 'spine2', t: 0.1 },
+      ease: [
+        [0, 0.012],
+        [1, 0.02],
+      ],
+      drape: 40,
+      minEase: 0.005,
+      detail: 2,
+      rolls: { top: 0.006 },
+    },
+    hanging: [
+      { kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.9 }, flare: 1.3, seam: 180, spacing: 0.03, bend: 0.25 },
+      // The drawstring, tied at the front a little right of the middle: its two ends.
+      { kind: 'strip', from: { joint: 'pelvis', offset: [-0.025, 0.07, 0.13] }, across: [1, 0, 0], width: 0.008, length: 0.15, spacing: 0.006, bend: 0.2 },
+      { kind: 'strip', from: { joint: 'pelvis', offset: [-0.035, 0.07, 0.13] }, across: [1, 0, 0], width: 0.008, length: 0.12, spacing: 0.006, bend: 0.2 },
+    ],
+    look: { base: '#efe6d2', border: '#efe6d2', line: '#e2d6bc', hemBorder: 0, topBorder: 0, silk: 0 },
   },
   {
     id: 'stanapatta',

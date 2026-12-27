@@ -20,8 +20,23 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - it stays off the skin, and has no spikes (no vertex over 8 mm from its
     neighbours' average); the pallu built over it has none over 15 mm, as
     every fitted garment is held.
-- `e2e/phase13.spec.ts`: the saree study's breast band carries its knot
-  behind (two ends and a loop).
+- `src/engine/garments/saree.test.ts`, on the feminine body at rest:
+  - the blouse is cut below its neckline, as deep as it says at the front and
+    the back (within 8 mm), the neckline its top edge, nothing of the neck;
+  - its sleeves reach as far down each upper arm as they say, ending at hems
+    (three hems: the waist and the two sleeves);
+  - it spans the cleavage (more than 1 cm in front of an unwrapped blouse),
+    and its sleeves stay on the arms (under 1 cm off the skin);
+  - the pallu covers the front and goes just over the left shoulder, nothing
+    of it further down the back;
+  - its fall is a fan of pleats facing the back, opening more than three
+    times its width at the top.
+- `src/engine/garments/skirts.test.ts`: the nivi's pleats fan out to
+  `spread` times their width at the hem (part of the way half-way down), and
+  the column at the back hangs straight; without a spread the panel keeps its
+  width.
+- `e2e/phase13.spec.ts`: the saree study is worn over the blouse, on the
+  chest above the waist, its sleeves reaching past the shoulders.
 
 ## Phase 13.7 coverage (Roadmap 2: faces and builds)
 

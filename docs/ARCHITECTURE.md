@@ -434,15 +434,27 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
   5. its edges turned into rolls: a waistband with its border on top, and
      hems.
 
-  A **wrapped** garment (a breast band, a pallu) goes round the body as a
-  length of cloth does. It is pushed outwards from the body's middle, not
+  A **wrapped** garment (a breast band, a blouse, a pallu) goes round the
+  body as a length of cloth does. It is pushed outwards from the spine, not
   along the skin's normals, which would push it sideways into the cleavage
   and down under the bust. After each round of smoothing, every height is
-  pulled out to its outline seen from above (a convex hull), then each
-  sector round the body to its profile seen from the side, so the cloth
-  spans the cleavage and the crease under the bust. The moves are smoothed
-  over the mesh and made in the bind pose, and the wrap fades out above the
-  armpits.
+  pulled out to its outline seen from above (a convex hull, along lines out
+  from the spine: a hull's own middle lies just behind a cloth that covers
+  only the front), then each sector round the body to its profile seen from
+  the side, so the cloth spans the cleavage and the crease under the bust.
+  The moves are smoothed over the mesh and made in the bind pose. The wrap
+  fades out above the armpits, and the arms (a blouse's sleeves) take no
+  part in it.
+
+  A blouse is cut below a **neckline** (its depth at the front and back
+  middles, its width at the shoulders, its shape) and down the upper arms to
+  its **sleeves'** length; the neckline is its top edge, the sleeves' ends
+  hems. A saree's **pallu** is a band that covers the front and stops just
+  behind the left shoulder, where its fall hangs as a **pleat fan** pinned to
+  the garment's nearest point to a place, carried by the chest. The saree's
+  **pleats** fan out towards the hem: each column turns round the body by
+  the hem, the panel's spreading and the plain cloth either side making
+  room, less and less round to the back.
 
   The borders are measured on the finished cloth. The result is a
   `SkinnedMesh` on the body's skeleton, with the skin weights of the skin it

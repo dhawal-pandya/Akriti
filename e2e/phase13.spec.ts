@@ -4,8 +4,8 @@ import { bodySection, libraryTab, openSettings } from './helpers';
 
 /**
  * Roadmap 2, Phase 13: the full drape. The nivi saree (its skirt hung free
- * from a yoke at the hips, the pallu over the left shoulder, the breast band
- * beneath) in its clothing study, and cloth in the wind.
+ * from a yoke at the hips, the pallu over the left shoulder, the blouse
+ * beneath; Phase 13.8) in its clothing study, and cloth in the wind.
  */
 
 async function open(page: Page) {
@@ -22,8 +22,8 @@ const fulls = (page: Page) => page.evaluate(() => window.__akritiE2E!.drapeStats
 const fill = (page: Page, id: string, value: number) => page.getByTestId(id).getByRole('spinbutton').fill(String(value));
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
-// The breast band's knot behind is two hanging ends and a loop (Phase 13.8).
-const SAREE = ['garment:kuchabandha/fitted', 'garment:kuchabandha/sheet', 'garment:kuchabandha/sheet', 'garment:kuchabandha/sheet', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu/sheet'];
+// Worn over a blouse since Phase 13.8.
+const SAREE = ['garment:choli/fitted', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu/sheet'];
 
 async function openStudy(page: Page) {
   await libraryTab(page, 'scene');
@@ -60,10 +60,11 @@ test.describe('Phase 13 — full drape', () => {
     expect(end.max[1]).toBeGreaterThan(shoulder![1] - 0.1);
     expect(end.min[1]).toBeLessThan(pelvis![1] + 0.2);
     expect(end.centre[2]).toBeLessThan(pelvis![2]);
-    // The breast band on the chest, above the waist.
-    const band = of('kuchabandha', 'fitted');
-    expect(band.min[1]).toBeGreaterThan(pelvis![1] + 0.1);
-    expect(band.max[1]).toBeLessThan(shoulder![1] + 0.05);
+    // The blouse on the chest, above the waist, its sleeves on the upper arms.
+    const blouse = of('choli', 'fitted');
+    expect(blouse.min[1]).toBeGreaterThan(pelvis![1] + 0.1);
+    expect(blouse.max[1]).toBeLessThan(shoulder![1] + 0.08);
+    expect(blouse.max[0] - blouse.min[0]).toBeGreaterThan(2 * Math.abs(shoulder![0] - pelvis![0]));
 
     await waitSaved(page);
     await page.reload();

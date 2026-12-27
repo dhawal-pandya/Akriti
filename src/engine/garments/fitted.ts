@@ -34,8 +34,12 @@ export interface FittedSpec {
   top?: Level & { frontDrop?: number };
   /** Bottom edge (a hem). `outerRise`: how much higher at the outside of each leg than the inside (m); `frontDrop` as for the top (a band at the hips). */
   bottom?: Level & { outerRise?: number; frontDrop?: number };
-  /** A band between two places, across the front and the back (a cloth over one shoulder, a sash). */
-  band?: { from: Spot; to: Spot; width: number };
+  /**
+   * A band between two places, across the front and the back (a cloth over one shoulder, a sash).
+   * `back`: down the back only this far below `from` (m), so it goes over the shoulder and stops (a
+   * saree's pallu, which falls from there as a hanging cloth of its own).
+   */
+  band?: { from: Spot; to: Spot; width: number; back?: number };
   /** Only skin these joints mostly carry: keeps a torso garment off the arms, neck and head. */
   region?: readonly string[];
   /** Distance from the skin (m) through the garment, bottom (0) to top (1): [u, offset] pairs. */
@@ -53,6 +57,15 @@ export interface FittedSpec {
    * dipping into it. Keep it to the torso (`region`): an arm in the same slice would be wrapped in too.
    */
   wrapped?: boolean;
+  /**
+   * A neckline (a blouse's; Phase 13.8): how far below the neck joint it dips at the front and back
+   * middles (m), how wide it is at the shoulders (half-widths, m), and the front's shape: `round` (a scoop;
+   * wide and shallow, a boat neck), `v`, `square`, or `sweetheart` (a scoop with a notch at the middle).
+   * The back is a U.
+   */
+  neckline?: { front: number; back: number; width: number; backWidth?: number; shape?: 'round' | 'v' | 'square' | 'sweetheart' };
+  /** Sleeves (Phase 13.8): their length down each upper arm from the shoulder joint (m). The region must hold the arms. */
+  sleeves?: number;
   /** The closest the cloth comes to what it covers (m). */
   minEase: number;
   /** Subdivision levels (each splits triangles in four). */
@@ -131,7 +144,13 @@ export function cutLines(spec: FittedSpec, marks: Landmarks) {
   const top = topY === null ? null : (_x: number, z: number) => topY - drop * towardsFront(z);
   const bottom = bottomY === null ? null : (x: number, z: number) => bottomY + rise * Math.max(-1, Math.min(1, (Math.abs(x) - legX) / 0.07)) - bottomDrop * towardsFront(z);
   // A band: the plane through both places that holds the front-to-back axis; `side` > 0 above it.
-  let band: { side: (x: number, y: number) => number; half: number; along: (x: number, y: number) => number } | null = null;
+  let band: {
+    side: (x: number, y: number) => number;
+    half: number;
+    along: (x: number, y: number) => number;
+    /** ≥ 0 at the front, or at the back above the band's end there (when it has one). */
+    front: ((y: number, z: number) => number) | null;
+  } | null = null;
   if (spec.band) {
     const a = spot(marks, spec.band.from);
     const b = spot(marks, spec.band.to);
@@ -140,10 +159,64 @@ export function cutLines(spec: FittedSpec, marks: Landmarks) {
     // The normal (in the x–y plane) that points up.
     const nx = dy / l, ny = -dx / l;
     const [ux, uy] = ny >= 0 ? [nx, ny] : [-nx, -ny];
-    band = { side: (x, y) => (x - a[0]) * ux + (y - a[1]) * uy, half: spec.band.width / 2, along: (x, y) => ((x - a[0]) * dx + (y - a[1]) * dy) / l / l };
+    const back = spec.band.back;
+    const middle = marks('spine3')[2];
+    band = {
+      side: (x, y) => (x - a[0]) * ux + (y - a[1]) * uy,
+      half: spec.band.width / 2,
+      along: (x, y) => ((x - a[0]) * dx + (y - a[1]) * dy) / l / l,
+      front: back === undefined ? null : (y, z) => Math.max(z - middle, y - (a[1] - back)),
+    };
   }
-  return { top, bottom, topY, bottomY, legX, band };
+  // A neckline: ≥ 0 below it. Beyond its width it cuts nothing; front and back meet over the shoulder.
+  let neck: ((x: number, y: number, z: number) => number) | null = null;
+  if (spec.neckline) {
+    const nl = spec.neckline;
+    const at = marks('neck');
+    const shape = NECKLINES[nl.shape ?? 'round'];
+    neck = (x, y, z) => {
+      const f = Math.min(1, Math.max(0, (z - at[2] + 0.04) / 0.08));
+      const front = f * f * (3 - 2 * f);
+      const w = nl.width * front + (nl.backWidth ?? nl.width) * (1 - front);
+      const u = Math.abs(x) / w;
+      if (u >= 1) return at[1] - y;
+      const depth = nl.front * shape(u) * front + nl.back * Math.sqrt(1 - u * u) * (1 - front);
+      return at[1] - depth - y;
+    };
+  }
+  // Sleeves: ≥ 0 nearer the shoulder than their length, along each upper arm.
+  let sleeve: ((x: number, y: number, z: number) => number) | null = null;
+  if (spec.sleeves !== undefined) {
+    const length = spec.sleeves;
+    const arm = (side: 'L' | 'R') => {
+      const a = marks(`upperArm.${side}`), b = marks(`forearm.${side}`);
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const l = Math.hypot(d[0]!, d[1]!, d[2]!) || 1;
+      return { a, d: d.map((v) => v / l) };
+    };
+    const arms = { L: arm('L'), R: arm('R') };
+    sleeve = (x, y, z) => {
+      const { a, d } = x >= 0 ? arms.L : arms.R;
+      return length - ((x - a[0]) * d[0]! + (y - a[1]) * d[1]! + (z - a[2]) * d[2]!);
+    };
+  }
+  return { top, bottom, topY, bottomY, legX, band, neck, sleeve };
 }
+
+/** The neckline's front, across: its depth (1 at the middle … 0 at its width) as `u` runs from the middle (0) to its width (1). */
+const NECKLINES: Record<NonNullable<NonNullable<FittedSpec['neckline']>['shape']>, (u: number) => number> = {
+  round: (u) => Math.sqrt(1 - u * u),
+  v: (u) => 1 - u,
+  square: (u) => (u < 0.8 ? 1 : Math.sqrt(1 - ((u - 0.8) / 0.2) ** 2)),
+  // The top of a heart: a notch at the middle, the line rising over each breast and dipping again
+  // before it turns up the strap.
+  sweetheart: (u) =>
+    u < 0.45
+      ? 1 - 0.34 * Math.sin(((u / 0.45) * Math.PI) / 2)
+      : u < 0.82
+        ? 0.66 + 0.04 * (1 - Math.cos(((u - 0.45) / 0.37) * Math.PI))
+        : 0.74 * Math.sqrt(Math.max(0, 1 - ((u - 0.82) / 0.18) ** 2)),
+};
 
 /** Cuts, refines and shapes a fitted garment from the body's surface (its `under` set to the layers beneath). */
 export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
@@ -160,9 +233,18 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
     bare = clip(bare, (x, y, z) => y - bottom(x, z));
   }
   if (lines.band) {
-    const { side, half } = lines.band;
+    const { side, half, front } = lines.band;
     bare = clip(bare, (x, y) => half - side(x, y));
     bare = clip(bare, (x, y) => half + side(x, y));
+    if (front) bare = clip(bare, (_x, y, z) => front(y, z));
+  }
+  if (lines.neck) {
+    const neck = lines.neck;
+    bare = clip(bare, (x, y, z) => neck(x, y, z));
+  }
+  if (lines.sleeve) {
+    const sleeve = lines.sleeve;
+    bare = clip(bare, (x, y, z) => sleeve(x, y, z));
   }
   if (spec.region) {
     const allowed = new Set(spec.region.map((j) => body.bones[j]).filter((b): b is number => b !== undefined));
@@ -187,7 +269,10 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
         const d = lines.band.side(x, y);
         fromHem[i] = Math.min(fromHem[i]!, Math.max(0, lines.band.half + d));
         fromTop[i] = Math.min(fromTop[i]!, Math.max(0, lines.band.half - d));
+        if (lines.band.front) fromHem[i] = Math.min(fromHem[i]!, Math.max(0, lines.band.front(y, z)));
       }
+      if (lines.neck) fromTop[i] = Math.min(fromTop[i]!, Math.max(0, lines.neck(x, y, z)));
+      if (lines.sleeve) fromHem[i] = Math.min(fromHem[i]!, Math.max(0, lines.sleeve(x, y, z)));
     }
     return { fromHem, fromTop };
   };
@@ -200,19 +285,34 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   //    pushed 4 cm out is a 6 cm bulge).
   let s: Surface = { ...bare, pos: bare.pos.slice() };
   const toRest = spec.wrapped ? restMap(bare) : null;
-  // A wrap goes round the torso: it fades out from the armpits up, where cloth goes over a shoulder.
+  // A wrap goes round the torso: it fades out from the armpits up, where cloth goes over a shoulder, and
+  // leaves the sleeves alone (an arm in the torso's slice would be wrapped in with it).
   const shoulders = Math.min(marks('upperArm.L')[1], marks('upperArm.R')[1]);
   const round = (y: number) => 1 - Math.min(1, Math.max(0, (y - (shoulders - 0.09)) / 0.04));
-  envelope(s, bare, clearOf(bare), spec.drape, 4, toRest ? radialDirs(bare, toRest, round) : undefined);
-  if (toRest) wrapRound(s, toRest, round);
+  const armBones = new Set(['upperArm.L', 'upperArm.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R'].map((j) => body.bones[j]).filter((b): b is number => b !== undefined));
+  const wrapOf = (m: Surface): Wrap => {
+    const weight = new Float32Array(m.n);
+    const torso = new Uint8Array(m.n);
+    for (let i = 0; i < m.n; i++) {
+      let arm = 0;
+      for (let k = 0; k < 4; k++) if (armBones.has(m.bones[i * 4 + k]!)) arm += m.weights[i * 4 + k]!;
+      torso[i] = arm < 0.35 ? 1 : 0;
+      weight[i] = round(m.rest[i * 3 + 1]!) * (1 - Math.min(1, Math.max(0, (arm - 0.2) / 0.3)));
+    }
+    return { weight, torso, axis: spineAxis(marks) };
+  };
+  let wrap = toRest ? wrapOf(bare) : null;
+  envelope(s, bare, clearOf(bare), spec.drape, 4, toRest && wrap ? radialDirs(bare, toRest, wrap) : undefined);
+  if (toRest && wrap) wrapRound(s, toRest, wrap);
   // 2. Refined: garment and skin split the same way (the same vertices in the same order), then the
   //    envelope's facets rounded off.
   for (let k = 0; k < spec.detail; k++) {
     s = subdivide(s);
     bare = subdivide(bare);
   }
-  envelope(s, bare, clearOf(bare), 6, 2, toRest ? radialDirs(bare, toRest, round) : undefined);
-  if (toRest) wrapRound(s, toRest, round);
+  wrap = toRest ? wrapOf(bare) : null;
+  envelope(s, bare, clearOf(bare), 6, 2, toRest && wrap ? radialDirs(bare, toRest, wrap) : undefined);
+  if (toRest && wrap) wrapRound(s, toRest, wrap);
 
   const n = s.n;
   const normals = surfaceNormals(bare);
@@ -557,22 +657,16 @@ function restColliders(body: Surface, unitsPerMetre: number): PosedColliders {
 
 /**
  * For a wrapped garment, the way out from each skin point: level, away from the body's axis (the
- * middle of the skin cut, seen from above), in bind space. Along the skin's own normals the cloth would
+ * spine), in bind space. Along the skin's own normals the cloth would
  * be pushed sideways across the cleavage and down under the breasts, and fold over itself.
  */
-function radialDirs(skin: Surface, map: RestMap, round: (y: number) => number): Float32Array {
+function radialDirs(skin: Surface, map: RestMap, wrap: Wrap): Float32Array {
   const n = skin.n;
   const normals = surfaceNormals(skin);
-  let cx = 0, cz = 0;
-  for (let i = 0; i < n; i++) {
-    cx += skin.rest[i * 3]!;
-    cz += skin.rest[i * 3 + 2]!;
-  }
-  cx /= n || 1;
-  cz /= n || 1;
   const out = new Float32Array(n * 3);
   const { inv } = map;
   for (let i = 0; i < n; i++) {
+    const [cx, cz] = wrap.axis(skin.rest[i * 3 + 1]!);
     const dx = skin.rest[i * 3]! - cx, dz = skin.rest[i * 3 + 2]! - cz;
     const d = Math.hypot(dx, dz) || 1;
     // A rest-space direction → bind space (the linear part's inverse), made unit length there.
@@ -584,8 +678,8 @@ function radialDirs(skin: Surface, map: RestMap, round: (y: number) => number): 
       else bz = v;
     }
     const l = Math.hypot(bx, by, bz) || 1;
-    // Where the wrap fades (over a shoulder), back towards the skin's own normal.
-    const w = round(skin.rest[i * 3 + 1]!);
+    // Where the wrap fades (over a shoulder, down a sleeve), back towards the skin's own normal.
+    const w = wrap.weight[i]!;
     const v = [0, 1, 2].map((k) => normals[i * 3 + k]! * (1 - w) + [bx, by, bz][k]! / l * w);
     const lv = Math.hypot(v[0]!, v[1]!, v[2]!) || 1;
     out[i * 3] = v[0]! / lv;
@@ -593,6 +687,31 @@ function radialDirs(skin: Surface, map: RestMap, round: (y: number) => number): 
     out[i * 3 + 2] = v[2]! / lv;
   }
   return out;
+}
+
+/** How much each vertex of a wrapped garment is wrapped (0 … 1), and whether it is the torso's (it shapes the wrap) or an arm's. */
+interface Wrap {
+  weight: Float32Array;
+  torso: Uint8Array;
+  /** The body's axis at a height (rest, x and z): the spine. The cloth goes out from it. */
+  axis: (y: number) => [number, number];
+}
+
+/** The spine at a height (rest x and z), between the joints from the pelvis to the neck. */
+function spineAxis(marks: Landmarks): (y: number) => [number, number] {
+  const chain = ['pelvis', 'spine1', 'spine2', 'spine3', 'neck'].map((j) => marks(j));
+  return (y) => {
+    if (y <= chain[0]![1]) return [chain[0]![0], chain[0]![2]];
+    for (let k = 1; k < chain.length; k++) {
+      const a = chain[k - 1]!, b = chain[k]!;
+      if (y <= b[1]) {
+        const t = (y - a[1]) / (b[1] - a[1] || 1);
+        return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t];
+      }
+    }
+    const top = chain[chain.length - 1]!;
+    return [top[0], top[2]];
+  };
 }
 
 /** Bind space → rest space (root space, metres) and back: an affine map, fitted on the skin's own pairs. */
@@ -683,7 +802,7 @@ function chainAt(chain: [number, number][], u: number): number {
  * and the moves are then smoothed. The hollow between the breasts is spanned; what is already outermost
  * does not move.
  */
-function wrapRound(s: Surface, map: RestMap, round: (y: number) => number): void {
+function wrapRound(s: Surface, map: RestMap, wrap: Wrap): void {
   const { m, inv } = map;
   const n = s.n;
   const x = new Float64Array(n);
@@ -703,16 +822,19 @@ function wrapRound(s: Surface, map: RestMap, round: (y: number) => number): void
   const count = Math.floor(hi / WRAP_LEVEL) - first + 2;
   const byY = Array.from({ length: n }, (_, i) => i).sort((a, b) => y[a]! - y[b]!);
   const hulls: ({ hull: [number, number][]; cx: number; cz: number } | null)[] = [];
+  // Out from the spine: a hull's own middle lies just behind a cloth that covers only the front (a
+  // pallu), and lines out from there would splay sideways.
   let from = 0;
   for (let l = 0; l < count; l++) {
     const level = (first + l) * WRAP_LEVEL;
     while (from < n && y[byY[from]!]! < level - WRAP_HALF) from++;
     const pts: [number, number][] = [];
-    for (let j = from; j < n && y[byY[j]!]! <= level + WRAP_HALF; j++) pts.push([x[byY[j]!]!, z[byY[j]!]!]);
+    for (let j = from; j < n && y[byY[j]!]! <= level + WRAP_HALF; j++) if (wrap.torso[byY[j]!]) pts.push([x[byY[j]!]!, z[byY[j]!]!]);
     const hull = pts.length >= 3 ? convexHull(pts) : [];
-    hulls.push(hull.length >= 3 ? { hull, cx: hull.reduce((a, p) => a + p[0], 0) / hull.length, cz: hull.reduce((a, p) => a + p[1], 0) / hull.length } : null);
+    const [cx, cz] = wrap.axis(level);
+    hulls.push(hull.length >= 3 ? { hull, cx, cz } : null);
   }
-  /** Where a point goes at a level: out to the level's hull, along the line from its middle (or nowhere). */
+  /** Where a point goes at a level: out to the level's hull, along the line from the spine (or nowhere). */
   const target = (l: number, px: number, pz: number): [number, number] => {
     const h = hulls[l];
     if (!h) return [px, pz];
@@ -749,17 +871,13 @@ function wrapRound(s: Surface, map: RestMap, round: (y: number) => number): void
   // Then up and down: round the body's axis, each sector's side profile (height against distance out)
   // closed on its outer side, so the cloth runs straight from the fullest point of the bust to the
   // band's edge instead of into the crease beneath it.
-  let ax = 0, az = 0;
-  for (let i = 0; i < n; i++) {
-    ax += wx[i]!;
-    az += wz[i]!;
-  }
-  ax /= n;
-  az /= n;
+  const axes = Array.from({ length: n }, (_, i) => wrap.axis(y[i]!));
   const sectors = new Map<number, number[]>();
-  const angleOf = (i: number) => Math.atan2(wx[i]! - ax, wz[i]! - az);
+  const angleOf = (i: number) => Math.atan2(wx[i]! - axes[i]![0], wz[i]! - axes[i]![1]);
+  const outOf = (i: number) => Math.hypot(wx[i]! - axes[i]![0], wz[i]! - axes[i]![1]);
   const sectorOf = (a: number) => Math.round(a / WRAP_SECTOR);
   for (let i = 0; i < n; i++) {
+    if (!wrap.torso[i]) continue;
     const k = sectorOf(angleOf(i));
     (sectors.get(k) ?? sectors.set(k, []).get(k)!).push(i);
   }
@@ -773,7 +891,7 @@ function wrapRound(s: Surface, map: RestMap, round: (y: number) => number): void
     for (let j = k - 1; j <= k + 1; j++) {
       // Sectors wrap round at the back.
       const jj = ((j + wrapK) % (2 * wrapK) + 2 * wrapK) % (2 * wrapK) - wrapK;
-      for (const i of sectors.get(jj) ?? []) pts.push([y[i]!, Math.hypot(wx[i]! - ax, wz[i]! - az)]);
+      for (const i of sectors.get(jj) ?? []) pts.push([y[i]!, outOf(i)]);
     }
     const hull = pts.length >= 3 ? convexHull(pts) : pts;
     // The part of the hull furthest out at each height: its upper chain in (height, out).
@@ -783,16 +901,17 @@ function wrapRound(s: Surface, map: RestMap, round: (y: number) => number): void
   };
   for (let i = 0; i < n; i++) {
     const a = angleOf(i);
-    const r = Math.hypot(wx[i]! - ax, wz[i]! - az);
+    const r = outOf(i);
     if (r < 1e-6) continue;
     const reach = chainAt(profile(sectorOf(a)), y[i]!);
     if (reach > r) {
+      const [ax, az] = axes[i]!;
       wx[i] = ax + ((wx[i]! - ax) / r) * reach;
       wz[i] = az + ((wz[i]! - az) / r) * reach;
     }
   }
   for (let i = 0; i < n; i++) {
-    const w = round(y[i]!);
+    const w = wrap.weight[i]!;
     moves[i * 2] = (wx[i]! - x[i]!) * w;
     moves[i * 2 + 1] = (wz[i]! - z[i]!) * w;
   }

@@ -122,6 +122,36 @@ describe('a skirt’s cloth', () => {
     expect(Math.hypot(rest[hem]!, rest[hem + 2]!) - ring * nivi.flare).toBeCloseTo(out[deep]!, 2);
   });
 
+  it('pleats fan out towards the hem, `spread` times as wide there; the cloth beside them makes room and the back stays put', () => {
+    const nivi = GARMENT_MAP.get('saree-nivi')!.hanging[0] as SkirtSpec;
+    const pleats = nivi.pleats!;
+    expect(pleats.spread).toBeGreaterThan(1.5);
+    const { spec } = skirtSheet(nivi, RING, -0.8);
+    const { cols, rows, rest } = spec;
+    const out = Array.from({ length: cols }, (_, c) => Math.hypot(rest[c * 3]!, rest[c * 3 + 2]!) - 0.16);
+    const folded = out.flatMap((o, c) => (o > 0.002 ? [c] : []));
+    const spanAt = (row: number) => {
+      const angles = folded.map((c) => angleOf(rest, (row * cols + c) * 3));
+      return Math.max(...angles) - Math.min(...angles);
+    };
+    expect(spanAt(rows - 1) / spanAt(0)).toBeGreaterThan(pleats.spread! * 0.85);
+    expect(spanAt(rows - 1) / spanAt(0)).toBeLessThan(pleats.spread! * 1.1);
+    // Fanning out from the waist: half-way down, part of the way open.
+    const half = spanAt(Math.round((rows - 1) / 2)) / spanAt(0);
+    expect(half).toBeGreaterThan(1.2);
+    expect(half).toBeLessThan(spanAt(rows - 1) / spanAt(0));
+    // The column at the back hangs straight down.
+    const back = Array.from({ length: cols }, (_, c) => c).reduce((b, c) => (Math.abs(Math.abs(angleOf(rest, c * 3)) - 180) < Math.abs(Math.abs(angleOf(rest, b * 3)) - 180) ? c : b), 0);
+    expect(Math.abs(Math.abs(angleOf(rest, ((rows - 1) * cols + back) * 3)) - Math.abs(angleOf(rest, back * 3)))).toBeLessThan(2);
+    // Without a spread, the panel keeps its width.
+    const plain = skirtSheet({ ...nivi, pleats: { ...pleats, spread: undefined } }, RING, -0.8).spec;
+    const plainSpan = (row: number) => {
+      const angles = folded.map((c) => angleOf(plain.rest, (row * cols + c) * 3));
+      return Math.max(...angles) - Math.min(...angles);
+    };
+    expect(plainSpan(rows - 1)).toBeCloseTo(plainSpan(0), 0);
+  });
+
   it('a hide’s ragged hem: uneven, within its bound, the same every time', () => {
     const tiger = GARMENT_MAP.get('tiger-skin')!.hanging[0] as SkirtSpec;
     const { spec } = skirtSheet(tiger, RING, -0.5);

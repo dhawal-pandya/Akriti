@@ -430,9 +430,9 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'study.saree',
     name: 'Nivi saree (clothing study)',
-    description: 'A red silk saree with a gold border: pleats tucked in at the front, the pallu across the breast and over the left shoulder, a breast band beneath.',
+    description: 'A red silk saree with a gold border: pleats tucked in at the front, the pallu across the breast and over the left shoulder, a gold silk blouse beneath.',
     kind: 'gentle',
-    figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['kuchabandha', 'saree-nivi', 'saree-pallu'] }],
+    figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['choli', 'saree-nivi', 'saree-pallu'] }],
   },
   {
     id: 'study.sarees',

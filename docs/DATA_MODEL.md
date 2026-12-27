@@ -481,7 +481,12 @@ the way from one joint to another; a spot is a joint plus an offset.
   fitted: {
     top:    { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },  // the waistline; dips this much at the front
     bottom: { from: 'shin.L', to: 'foot.L', t: 0.28, outerRise: 0.06 },   // the hem; rises this much at the outer leg
-    // or band: { from: Spot, to: Spot, width }  (a cloth across the body: an uttariya)
+    // or band: { from: Spot, to: Spot, width, back? }  (a cloth across the body: an uttariya;
+    //   back: down the back only this far below `from`, so it goes over the shoulder and stops: a pallu)
+    // neckline?: { front, back, width, backWidth?, shape?: 'round' | 'v' | 'square' | 'sweetheart' }
+    //   (a blouse's: depths below the neck joint at the front and back middles, half-widths at the
+    //   shoulders; the back is a U, a wide shallow round is a boat neck)
+    // sleeves?: 0.11  (down each upper arm from the shoulder joint, m; the region must hold the arms)
     // and/or region: ['pelvis', 'spine1', …]   (only skin these joints mostly carry)
     ease: [[0, 0.034], [0.35, 0.018], [0.7, 0.009], [1, 0.005]],          // [0 = hem … 1 = top, metres off the skin]
     folds: { count: 6, depth: 0.014, lean: 1.5 },                         // round each leg, fading towards the waist
@@ -494,6 +499,7 @@ the way from one joint to another; a spot is a joint plus an offset.
     { kind: 'pleats', pleats: 7, widthTop: 0.08, widthBottom: 0.17, depth: 0.022,
       bottom: { from: 'shin.L', to: 'foot.L', t: 0.6 }, spacing: 0.024, bend: 0.7,
       stagger: 0.03, bow: 0.01, angle?: 0 },                              // uneven pleats; angle: round the waist from the front
+    // or hung from a place instead of the top edge (a pallu's fall): from: Spot, bone: 'spine3', angle: 180
     // an end: { kind: 'strip', from: Spot, across: [x, y, z], width, widthEnd?, length, spacing, bend, bone? }
     // a loop: the same with `to: Spot` (sagging by its extra length)
     // a skirt (Phase 13), hung from the fitted part's bottom edge round the hips to a level hem:
@@ -503,9 +509,10 @@ the way from one joint to another; a spot is a joint plus an offset.
     //   0 the front, 90 the figure's left); without `wrap` the cloth is a tube welded at the seam;
     //   with it, the cloth goes round once and on by `wrap` metres, its outer end over its inner
     //   one and at the seam, both ends free (it opens at the front when the legs part).
-    //   pleats?: { angle: 4, width: 0.13, count: 7, depth: 0.035 }: instead of gathers, a panel of
-    //   pressed knife pleats `width` metres across, centred `angle` degrees round from the front;
-    //   each fold rises out to `depth` and turns back under, and keeps its depth to the hem.
+    //   pleats?: { angle: 4, width: 0.13, count: 7, depth: 0.035, spread?: 2.4 }: instead of gathers,
+    //   a panel of pressed knife pleats `width` metres across, centred `angle` degrees round from the
+    //   front; each fold rises out to `depth` and turns back under, and keeps its depth to the hem;
+    //   the panel fans out to `spread` times its width at the hem, the cloth beside it making room.
     //   kaccha?: { drop: 0.2 }: worn as a dhoti: the hem's front and back middles joined between the
     //   legs, `drop` m below the hip joints, so each half goes round a leg (the edge rising up the
     //   inside of it) and the cloth spans between the legs when they part. Other hanging cloth of
@@ -534,7 +541,11 @@ together: `saree-nivi` (the skirt to the feet, a panel of pleats at the
 front), `saree-pallu` (from the right of the waist across the breast and over
 the left shoulder, falling down the back) and `kuchabandha` (a band bound
 round the breast and knotted behind, under the pallu); `stanapatta` (the same
-band knotted in front, its ends and a loop hanging, worn without a saree); `tiger-skin` (round the hips, its paws and tail hanging),
+band knotted in front, its ends and a loop hanging, worn without a saree);
+the blouses `choli` (a round neck, short sleeves, a deep U at the back),
+`choli-sleeveless` (a sweetheart neck) and `choli-elbow` (a boat neck, sleeves
+to the elbow, a closed back); `petticoat` (the cotton underskirt, with its
+drawstring; not worn under the saree here, whose own skirt takes its part); `tiger-skin` (round the hips, its paws and tail hanging),
 `deer-skin` (over the left shoulder, spotted), `valkala` (bark cloth wrapped
 to below the knee) and `valkala-uttariya` (bark over the left shoulder). A yoke that carries a skirt draws no border along its
 lower edge: the skirt hangs from there and covers it.

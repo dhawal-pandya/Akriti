@@ -192,8 +192,12 @@ export class FigureGarments {
     return { anchor, origin: new Vector3(...this.marks(jointId)), bone: handle ? this.mesh.skeleton.bones.indexOf(handle.bone) : -1 };
   }
 
-  /** A pleat fan hanging from the garment's top edge at `angle` round the body, carried by the hips. */
+  /**
+   * A pleat fan hanging from the garment's top edge at `angle` round the body, carried by the hips; or
+   * from a place on the garment (`from`: a pallu's fall from the shoulder), carried by `bone`.
+   */
   private pleats(id: string, spec: PleatsSpec, fit: FittedBuild, at: { pos: Float32Array; nrm: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
+    if (spec.from) return this.pleatsFrom(id, spec, spec.from, fit, at, material, fitted);
     const { anchor, origin, bone } = this.anchorOn('pelvis', id);
     const a = ((spec.angle ?? 0) * Math.PI) / 180;
     const out = new Vector3(Math.sin(a), 0, Math.cos(a));
@@ -217,6 +221,19 @@ export class FigureGarments {
     const sheet = this.sheetMesh(id, anchor, cloth, material);
     const candidates = fit.topLoop.filter((v) => side(v).out > 0);
     return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, candidates, at, fitted), stamp: {} };
+  }
+
+  /** A pleat fan hung from the garment's nearest point to a place, facing `angle`. */
+  private pleatsFrom(id: string, spec: PleatsSpec, from: Spot, fit: FittedBuild, at: { pos: Float32Array; nrm: Float32Array }, material: MeshPhysicalMaterial, fitted: SkinnedMesh): Sheet {
+    const { anchor, origin, bone } = this.anchorOn(spec.bone ?? 'pelvis', id);
+    const all = Array.from({ length: fit.surface.n }, (_, i) => i);
+    const v = nearest(at.pos, all, new Vector3(...this.marks(from.joint)).add(new Vector3(...(from.offset ?? [0, 0, 0]))));
+    const p = new Vector3().fromArray(at.pos, v * 3);
+    const top = p.clone().addScaledVector(new Vector3().fromArray(at.nrm, v * 3), 0.005).sub(origin);
+    const bottomY = this.marks(spec.bottom.from)[1] + (this.marks(spec.bottom.to)[1] - this.marks(spec.bottom.from)[1]) * spec.bottom.t;
+    const cloth = pleatSheet(spec, [top.x, top.y, top.z], Math.max(0.1, p.y - bottomY), spec.angle ?? 0);
+    const sheet = this.sheetMesh(id, anchor, cloth, material);
+    return { id, anchor, mesh: sheet, spec: cloth.spec, pinned: cloth.pinned, bone, pinOn: this.pinOn(cloth.pinned, origin, all, at, fitted), stamp: {} };
   }
 
   /** An end of cloth hanging from the garment, or a loop pinned at both ends. */
@@ -628,6 +645,8 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, l
   const arcs: number[] = [];
   const folds: number[] = [];
   const pleats = spec.pleats;
+  // Where the pleats fan out (the panel's middle, its half-width round the body; radians).
+  let fan: { centre: number; half: number; spread: number } | null = null;
   if (pleats) {
     // Plain cloth to the panel, the panel's folds (four columns to a fold), plain cloth after it.
     const dir = (pleats.angle * Math.PI) / 180;
@@ -642,6 +661,10 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, l
     }
     const mid = (((centre - from) % girth) + girth) % girth;
     const a = Math.max(0, mid - pleats.width / 2), b = Math.min(length, mid + pleats.width / 2);
+    if (pleats.spread && pleats.spread > 1) {
+      const c = at(centre);
+      fan = { centre: Math.atan2(c[0] - cx, c[2] - cz), half: (pleats.width / 2 / girth) * 2 * Math.PI, spread: pleats.spread };
+    }
     const plain = (s0: number, s1: number, last: boolean) => {
       const k = Math.max(1, Math.round(((s1 - s0) * spec.flare) / spec.spacing));
       for (let i = 0; i < k + (last ? 1 : 0); i++) {
@@ -680,10 +703,20 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, l
   const rest = new Float32Array(cols * rows * 3);
   const place = new Float32Array(cols * rows * 2);
   const clear = wrap > 0 ? new Float32Array(cols * rows) : undefined;
+  // How far round each column turns by the hem as the pleats fan out: the panel's columns spread apart,
+  // and the plain cloth either side makes room, less and less round to the back.
+  const turn = (p: P3) => {
+    if (!fan) return 0;
+    let d = Math.atan2(p[0] - cx, p[2] - cz) - fan.centre;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    const opened = fan.half * (fan.spread - 1);
+    if (Math.abs(d) <= fan.half) return (d / fan.half) * opened;
+    return Math.sign(d) * opened * Math.max(0, (Math.PI - Math.abs(d)) / (Math.PI - fan.half));
+  };
   for (let c = 0; c < cols; c++) {
     const p = top[c]!;
-    const ox = p[0] - cx, oz = p[2] - cz;
-    const ol = Math.hypot(ox, oz) || 1;
+    const spin = turn(p);
+    const ol = Math.hypot(p[0] - cx, p[2] - cz) || 1;
     const fold = folds[c]!;
     const lift = outer(c) ? WRAP_LAYER : 0;
     const fall = Math.max(0.05, p[1] - hemY + (spec.ragged ? spec.ragged * ragged(arcs[c]!) : 0));
@@ -692,6 +725,9 @@ export function skirtSheet(spec: SkirtSpec, ring: readonly P3[], hemY: number, l
       const grow = 1 + (spec.flare - 1) * Math.pow(t, 0.8);
       // Gathers open as the girth grows; pressed pleats keep their depth.
       const out = fold * (pleats ? 1 : 1 + t) + lift;
+      const q = spin * Math.pow(t, 0.8);
+      const ox = (p[0] - cx) * Math.cos(q) + (p[2] - cz) * Math.sin(q);
+      const oz = (p[2] - cz) * Math.cos(q) - (p[0] - cx) * Math.sin(q);
       const i = r * cols + c;
       rest[i * 3] = cx + ox * grow + (ox / ol) * out;
       rest[i * 3 + 1] = p[1] - t * fall;
