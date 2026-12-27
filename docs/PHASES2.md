@@ -31,7 +31,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 18 | The saree, further: the drape as one cloth, the pallu's options, regional drapes, fabrics, the saree in the studio (moved from 13.8; can come sooner if you like) | ⏸ not started |
 | Later | Clothes and creatures as studio features | ⏸ not started |
 
-**Where we are now (28 Dec 2026):**
+**Where we are now (28 Dec 2026, paused):**
 - **Phases 13 and 13.5 are approved** (27 Dec). Your follow-ups are done:
   - **the monkey mask** is now shaped on the ape head: a real muzzle, brow and
     lips, from above the brows to under the chin, with painted fur strokes;
@@ -128,8 +128,8 @@ and the live site stay as they are until then. The deploy runs only from
      Both gallery pieces are published again with the new faces. *Rama
      and Ravana*'s figures now have their characters' faces: Rama and
      Lakshmana Noble, Ravana Rugged.
-  2. 🟡 **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)),
-     for your approval (28 Dec;
+  2. ✅ **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)),
+     approved 28 Dec (
      [report](phase-reports/post-roadmap-review.md)): the 16 usability
      items from the first-time-user walk-through, all built and tested: a relaxed starting pose and
      *Start from a scene*, the bar's labels, "Saves automatically", Undo in
@@ -141,8 +141,9 @@ and the live site stay as they are until then. The deploy runs only from
      two-handed weapon's second hand gripping again after a contact, and
      five figures on a laptop with two five-figure battles, and a rigged
      GLB export (each figure with its skeleton, to pose again in Blender).
-- **Then,** once you approve the review: Phase 14, the vahanas (horse,
-  lion, bull, elephant).
+- **Every earlier phase is now complete.** Paused 28 Dec, at your call.
+- **Next:** Phase 14, the vahanas (horse, lion, bull, elephant). To
+  resume: run the tests, then start Phase 14's first step.
 
 ---
 

@@ -1,5 +1,5 @@
 PHASE: Roadmap 1 — post-roadmap review (the first-time user's friction)
-STATUS: COMPLETE, for your approval. All 16 improvements built and tested,
+STATUS: COMPLETE, approved 28 Dec 2026. All 16 improvements built and tested,
 28 Dec 2026. On the `gallery` branch.
 
 IMPLEMENTED (by the walkthrough's numbers):

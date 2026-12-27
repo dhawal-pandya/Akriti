@@ -24,7 +24,7 @@ Update this file at the end of every phase. Detailed per-phase reports live in
 | 6.2 | Simpler workspace & hand gestures | ✅ complete | PASS — live | [phase-6.2](phase-reports/phase-6.2.md) |
 | 6.5 | Action poses & starter scenes | ✅ complete | PASS — live | [phase-6.5](phase-reports/phase-6.5.md) |
 | 7 | Export & finishing | ✅ complete | PASS — live | [phase-7](phase-reports/phase-7.md) |
-| — | Post-roadmap review: scenes, first-time use, polish | 🟡 for your approval: all 16 improvements built and tested on the `gallery` branch (28 Dec) | PASS — 1,198 unit tests, 135 browser tests (laptop and phone) | [post-roadmap-review](phase-reports/post-roadmap-review.md) |
+| — | Post-roadmap review: scenes, first-time use, polish | ✅ approved 28 Dec: all 16 improvements built and tested on the `gallery` branch | PASS — 1,198 unit tests, 135 browser tests (laptop and phone) | [post-roadmap-review](phase-reports/post-roadmap-review.md) |
 
 ---
 
@@ -557,7 +557,7 @@ Completed 2026-12-23.
 
 ---
 
-## Post-roadmap review 🟡
+## Post-roadmap review ✅
 
 Started 2026-12-23, after Phase 7. Every scene is worked through again, and the
 app is used as a first-time user would, to list and fix friction.
@@ -574,7 +574,7 @@ app is used as a first-time user would, to list and fix friction.
 
 Ordered by how much they would help a first-time user. **All 16 built and
 tested on 28 Dec** (your call: finish every earlier phase before Phase 14 of
-Roadmap 2), for your approval. Report:
+Roadmap 2); **approved 28 Dec**. Report:
 [post-roadmap-review](phase-reports/post-roadmap-review.md). Full browser
 run on laptop and phone: 135 passed, none failed; unit tests 1,198 passed.
 
