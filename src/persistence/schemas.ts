@@ -155,11 +155,13 @@ export const skinColourSchema = z.discriminatedUnion('mode', [
 const bodyColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Body colours must be #rrggbb').nullable().default(null);
 const bodyColoursSchema = z.strictObject({ eyes: bodyColour, face: bodyColour, lips: bodyColour, lids: bodyColour, hands: bodyColour, feet: bodyColour });
 
-/** A garment worn (Roadmap 2, Phase 10): a catalogue id and its colours (null: the garment's own). */
+/** A garment worn (Roadmap 2, Phase 10): a catalogue id, its colours and its weave (null: the garment's own). */
 const garmentSchema = z.strictObject({
   id,
   garmentId: z.string().min(1).max(100),
   colours: z.strictObject({ base: bodyColour, border: bodyColour, motif: bodyColour }).nullable().default(null),
+  // A weave not in this version's catalogue is kept, and the garment shows its own pattern.
+  weave: z.string().min(1).max(60).nullable().default(null),
 });
 
 /** Body shape (since version 5): slider values on top of the base body; null = the stock body. */

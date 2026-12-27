@@ -23,7 +23,8 @@ const fill = (page: Page, id: string, value: number) => page.getByTestId(id).get
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
 // Worn over a blouse since Phase 13.8.
-const SAREE = ['garment:choli/fitted', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu/sheet'];
+// The pallu's fall is the cloth's woven end, in a material of its own.
+const SAREE = ['garment:choli/fitted', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu:end/sheet'];
 
 async function openStudy(page: Page) {
   await libraryTab(page, 'scene');
@@ -56,7 +57,7 @@ test.describe('Phase 13 — full drape', () => {
     // The pallu over the left shoulder, its end hanging down the back.
     const pallu = of('saree-pallu', 'fitted');
     expect(pallu.max[1]).toBeGreaterThan(shoulder![1] - 0.02);
-    const end = of('saree-pallu', 'sheet');
+    const end = of('saree-pallu:end', 'sheet');
     expect(end.max[1]).toBeGreaterThan(shoulder![1] - 0.1);
     expect(end.min[1]).toBeLessThan(pelvis![1] + 0.2);
     expect(end.centre[2]).toBeLessThan(pelvis![2]);
@@ -70,6 +71,32 @@ test.describe('Phase 13 — full drape', () => {
     await page.reload();
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
     await expect.poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 20000 }).toEqual(SAREE);
+    expect(errors).toEqual([]);
+  });
+
+  test('the weaves study: seven sarees, each in its weave, the pallu’s woven end on its fall only; kept over a reload', async ({ page }) => {
+    const errors = await open(page);
+    await libraryTab(page, 'scene');
+    await page.getByTestId('scene-section-presets').click();
+    await page.getByTestId('scene-study.weaves').click();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 30000 }).toEqual(SAREE);
+    // The first is a Kanjeevaram: small flowers over the body, the temple border, and the woven end only on the pallu's fall.
+    const check = async () => {
+      const list = await garments(page);
+      const of = (m: string, kind: string) => list.find((g) => g.material === `garment:${m}` && g.kind === kind)!.woven;
+      expect(of('saree-nivi', 'sheet')).toEqual({ motif: 1, border: 1, end: 0 });
+      expect(of('saree-pallu', 'fitted')).toEqual({ motif: 1, border: 1, end: 0 });
+      expect(of('saree-pallu:end', 'sheet')).toEqual({ motif: 1, border: 1, end: 0.45 });
+      // The blouse keeps its own cloth.
+      expect(of('choli', 'fitted').end).toBe(0);
+    };
+    await check();
+    await waitSaved(page);
+    await page.reload();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+    await expect.poll(async () => (await garments(page)).map((g) => `${g.material}/${g.kind}`).sort(), { timeout: 30000 }).toEqual(SAREE);
+    await check();
     expect(errors).toEqual([]);
   });
 
@@ -133,7 +160,7 @@ test.describe('Phase 13 — full drape', () => {
     const errors = await open(page);
     await openStudy(page);
     await page.waitForTimeout(1500);
-    const still = (await garments(page)).find((g) => g.material === 'garment:saree-pallu' && g.kind === 'sheet')!;
+    const still = (await garments(page)).find((g) => g.material === 'garment:saree-pallu:end' && g.kind === 'sheet')!;
     const before = await fulls(page);
     // A strong wind towards the back (the wind is set with the hair, in Body → Hair).
     await bodySection(page, 'hair');
@@ -141,7 +168,7 @@ test.describe('Phase 13 — full drape', () => {
     await fill(page, 'wind-strength', 80);
     await expect.poll(() => fulls(page), { timeout: 15000 }).toBeGreaterThan(before);
     await expect
-      .poll(async () => (await garments(page)).find((g) => g.material === 'garment:saree-pallu' && g.kind === 'sheet')!.min[2], { timeout: 15000 })
+      .poll(async () => (await garments(page)).find((g) => g.material === 'garment:saree-pallu:end' && g.kind === 'sheet')!.min[2], { timeout: 15000 })
       .toBeLessThan(still.min[2] - 0.05);
     expect(errors).toEqual([]);
   });

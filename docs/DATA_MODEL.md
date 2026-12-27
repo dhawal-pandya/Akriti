@@ -284,7 +284,7 @@ Switching projection keeps the visible extent at the orbit target.
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
     "face": { "expression": "serene", "amount": 0.6 },   // or null: the face at rest (Roadmap 2, Phase 9)
     "colours": { "eyes": null, "face": null, "lips": "#c4707c", "lids": "#b8707e", "hands": "#c47080", "feet": "#c47080" },  // or null: all as modelled (Phase 9.5; face: 13.5)
-    "garments": [{ "id": "uuid-g", "garmentId": "dhoti-kaccha", "colours": null }],  // Roadmap 2, Phase 10; colours { "base": "#d4a017", "border": null } or null; at most 12; missing means none
+    "garments": [{ "id": "uuid-g", "garmentId": "dhoti-kaccha", "colours": null, "weave": null }],  // Roadmap 2, Phase 10; colours { "base": "#d4a017", "border": null } or null; weave (Phase 13.8) a weave's id or null; at most 12; missing means none
     "transform": { "position": [0,0,0], "rotation": [0,30,0], "scale": 1.3 },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
     "limbs": [{ "id": "uuid-a", "template": "arm", "side": "L", "visible": true,
@@ -492,13 +492,16 @@ the way from one joint to another; a spot is a joint plus an offset.
     folds: { count: 6, depth: 0.014, lean: 1.5 },                         // round each leg, fading towards the waist
     gather: { count: 5, depth: 0.012, width: 0.12 },                      // creases up the back (the kaccha's tuck)
     drape: 40, minEase: 0.005, detail: 2,                                 // smoothing passes, closest to the skin, subdivisions
-    rolls: { top: 0.011, edge: 0.0025 },                                  // the waistband and the hems turned over (radius)
+    rolls: { top: 0.007, edge: 0.0025 },                                  // the waistband and the hems turned over (radius)
     wrapped?: true,                                                       // goes round the body (spans the cleavage), as a breast band or a pallu
   },
   hanging: [
     { kind: 'pleats', pleats: 7, widthTop: 0.08, widthBottom: 0.17, depth: 0.022,
       bottom: { from: 'shin.L', to: 'foot.L', t: 0.6 }, spacing: 0.024, bend: 0.7,
       stagger: 0.03, bow: 0.01, angle?: 0 },                              // uneven pleats; angle: round the waist from the front
+    // end?: true on any hanging part: the cloth's woven end (a saree's pallu), drawn in a material of its
+    //   own with the weave's end; a pleat fan so marked is pleated across the cloth's width, both its
+    //   long edges bordered
     // or hung from a place instead of the top edge (a pallu's fall): from: Spot, bone: 'spine3', angle: 180
     // an end: { kind: 'strip', from: Spot, across: [x, y, z], width, widthEnd?, length, spacing, bend, bone? }
     // a loop: the same with `to: Spot` (sagging by its extra length)
@@ -557,9 +560,38 @@ lower edge: the skirt hangs from there and covers it.
 
 A starter scene names a figure's garments by id (`garments: ['dhoti-kaccha']`);
 an unknown id is an error when the scene is built. In a project, a figure's
-garment is `{ id, garmentId, colours: { base, border, motif } | null }` (motif: the woven flowers' colour, or null); version 7
+garment is `{ id, garmentId, colours: { base, border, motif } | null, weave: string | null }` (motif: the woven flowers' colour, or null; weave: below); version 7
 files open with no garments (the v7 → v8 step). Version 8 files have no
 heads among their limbs and no silver (the v8 → v9 step changes nothing).
+
+### Weave (bundled data, Roadmap 2, Phase 13.8)
+
+`src/data/garments/weaves.ts`: the great saree weaves as data (docs/SAREE.md,
+"Weaves"). Any woven garment can be worn in one: it keeps the garment's
+shape and replaces its pattern.
+
+```ts
+{
+  id: 'kanjeevaram', name: 'Kanjeevaram', note: '…',
+  borderScale: 1.5,            // the garment's own border widths, times this (a pallu's edges stay narrower than a hem)
+  look: {
+    base: '#9e1b32', border: '#d4a437', line: '#f0c45a', silk: 0.9,
+    borderGround: '#1f5c3a',   // the border's own silk, its gold drawn over it (else all gold)
+    borderStyle: 'temple',     // 'zari' | 'temple' (towers rising into the cloth) | 'stripes'
+    zari?: false,              // the border's colour is dyed thread, not metal
+    motif: { kind: 'flower', spacing: 0.07, size: 0.012, colour? },   // flower | mango | dots | checks | stripes | jaal | ikat
+    pallu: { depth: 0.45, ground?: '#…' | 'base' },                   // the woven end; 'base': the cloth's own colour
+  },
+}
+```
+
+Kanjeevaram, Banarasi, Paithani, Patola, Bandhani, Kasavu and Bengal tant.
+A wearer's colours go over the weave's (the cloth, the border, the motif; an
+end woven on `base` follows the cloth). The woven end is drawn only on
+hanging cloth marked `end` (the pallu's fall). A weave id not in the
+catalogue is kept in the file and the garment shows its own pattern. A
+scene's garment may name one: `{ id: 'saree-nivi', colours: {}, weave:
+'kasavu' }`; an unknown one is an error when the scene is built.
 
 ## Pose preset (bundled data)
 

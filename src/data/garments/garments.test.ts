@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 const fig = () => useFigureStore.getState();
-const DHOTI = { id: 'g1', garmentId: 'dhoti-kaccha', colours: null };
+const DHOTI = { id: 'g1', garmentId: 'dhoti-kaccha', colours: null, weave: null };
 
 describe('the garment catalogue (Phase 10)', () => {
   it('is data the engine can build: known joints, cuts top above bottom, ease along the garment', () => {
@@ -85,6 +85,22 @@ describe('garments on a figure', () => {
     expect(() => parseProjectDocument(parseJsonText(JSON.stringify(bad)))).toThrow();
     delete bad.figures[0]!.garments;
     expect(parseProjectDocument(parseJsonText(JSON.stringify(bad))).figures[0]!.garments).toEqual([]);
+  });
+
+  it('keeps its weave through a save; a file without one opens in the garment’s own pattern; an unknown one is kept', () => {
+    fig().setGarments([{ ...DHOTI, garmentId: 'saree-nivi', weave: 'kanjeevaram' }]);
+    const t = '2026-01-01T00:00:00.000Z';
+    useProjectStore.setState({ id: 'p1', name: 'Saree', createdAt: t, updatedAt: t });
+    const doc = captureProject();
+    useFigureStore.setState(initialFigure, true);
+    loadIntoStores(parseProjectDocument(parseJsonText(JSON.stringify(doc))), { persisted: true, restoreCamera: false });
+    expect(fig().garments[0]!.weave).toBe('kanjeevaram');
+
+    const old = JSON.parse(JSON.stringify(doc)) as { figures: { garments: Record<string, unknown>[] }[] };
+    delete old.figures[0]!.garments[0]!.weave;
+    expect(parseProjectDocument(old).figures[0]!.garments[0]!.weave).toBeNull();
+    old.figures[0]!.garments[0]!.weave = 'a-weave-from-a-later-version';
+    expect(parseProjectDocument(old).figures[0]!.garments[0]!.weave).toBe('a-weave-from-a-later-version');
   });
 
   it('is a version step in the project format: version 8 saves garments; a version 7 file opens, its figures bare', () => {

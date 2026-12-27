@@ -72,29 +72,16 @@ export const PUSH_ATTRIBUTE = 'garmentPush';
 /** Where a vertex is on the cloth at rest (m): the motifs are drawn there, so they stay put on the cloth as it moves. */
 export const REST_ATTRIBUTE = 'garmentRest';
 
-export function textileMaterial(look: TextileLook, name = 'akriti-textile'): MeshPhysicalMaterial {
-  const base = new Color(look.base);
-  const m = new MeshPhysicalMaterial({
-    name,
-    color: base,
-    // Silk glows with a soft sheen across the folds rather than a sharp highlight (Phase 13.8: it shone
-    // like latex): rough, a weak specular, and the sheen carrying the lustre.
-    roughness: 0.86 - look.silk * 0.16,
-    specularIntensity: 0.55 - look.silk * 0.2,
-    metalness: 0,
-    sheen: 0.3 + look.silk * 0.45,
-    sheenRoughness: 0.5 - look.silk * 0.15,
-    // The lustre in the cloth's own colour, a little lighter: silk glows in its colour, not white.
-    sheenColor: base.clone().lerp(new Color('#ffffff'), 0.18),
-    side: DoubleSide,
-  });
-  const uniforms = {
+/** The shader's values for a look (see `textileMaterial`). */
+function uniformsOf(look: TextileLook) {
+  const motif = motifOf(look);
+  return {
     uZari: { value: new Color(look.border) },
     uLine: { value: new Color(look.line) },
     uBorder: { value: [look.hemBorder, look.topBorder] as [number, number] },
     // The body's figure: its kind (1 + its index; 0: none), spacing and size (m), and colour.
-    uMotif: { value: [motifOf(look) ? MOTIF_KINDS.indexOf(motifOf(look)!.kind) + 1 : 0, motifOf(look)?.spacing ?? 0, motifOf(look)?.size ?? 0] as [number, number, number] },
-    uMotifColour: { value: new Color(motifOf(look)?.colour ?? look.border) },
+    uMotif: { value: [motif ? MOTIF_KINDS.indexOf(motif.kind) + 1 : 0, motif?.spacing ?? 0, motif?.size ?? 0] as [number, number, number] },
+    uMotifColour: { value: new Color(motif?.colour ?? look.border) },
     // The border's figure (its index), whether it has a ground of its own, and whether its gold is metal.
     uBorderStyle: { value: [BORDER_STYLES.indexOf(look.borderStyle ?? 'zari'), look.borderGround ? 1 : 0, look.zari === false ? 0 : 1] as [number, number, number] },
     uBorderGround: { value: new Color(look.borderGround ?? look.border) },
@@ -105,6 +92,26 @@ export function textileMaterial(look: TextileLook, name = 'akriti-textile'): Mes
     uHide: { value: [look.hide ? HIDE_PATTERNS.indexOf(look.hide.pattern) + 1 : 0, look.hide?.scale ?? 1] as [number, number] },
     uHideColour: { value: new Color(look.hide?.colour ?? look.base) },
   };
+}
+
+/** The cloth's colour and how it takes the light, from its look. */
+function surface(m: MeshPhysicalMaterial, look: TextileLook): void {
+  const base = new Color(look.base);
+  m.color.copy(base);
+  // Silk glows with a soft sheen across the folds rather than a sharp highlight (Phase 13.8: it shone
+  // like latex): rough, a weak specular, and the sheen carrying the lustre.
+  m.roughness = 0.86 - look.silk * 0.16;
+  m.specularIntensity = 0.55 - look.silk * 0.2;
+  m.sheen = 0.3 + look.silk * 0.45;
+  m.sheenRoughness = 0.5 - look.silk * 0.15;
+  // The lustre in the cloth's own colour, a little lighter: silk glows in its colour, not white.
+  m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.18));
+}
+
+export function textileMaterial(look: TextileLook, name = 'akriti-textile'): MeshPhysicalMaterial {
+  const m = new MeshPhysicalMaterial({ name, metalness: 0, side: DoubleSide });
+  surface(m, look);
+  const uniforms = uniformsOf(look);
   m.userData.textile = uniforms;
   m.userData.hide = look.hide ?? null;
   m.onBeforeCompile = (shader) => {
@@ -245,7 +252,8 @@ float akritiLines(vec2 q, float kind, float wid, float aa) {
     float tw = w / uPallu;
     float bands = 0.0;
     for (int k = 0; k < 4; k++) bands = max(bands, 1.0 - smoothstep(0.035 - tw, 0.035 + tw, abs(t - float(k) / 3.0)));
-    vec2 fl = akritiFlowerRow(vec2(around / (uPallu / 3.0), t * 3.0 - 0.5), 0.3, tw * 3.0 + 0.02);
+    // Across the end, from its edges (the long edges' distance, which a pleated end carries on both).
+    vec2 fl = akritiFlowerRow(vec2(top / (uPallu / 3.0), t * 3.0 - 0.5), 0.3, tw * 3.0 + 0.02);
     diffuseColor.rgb = mix(diffuseColor.rgb, uPalluGround, pallu);
     diffuseColor.rgb = mix(diffuseColor.rgb, uZari, pallu * max(bands, fl.x * (1.0 - fl.y)));
     akritiZari = max(akritiZari, pallu * max(bands, fl.x * (1.0 - fl.y)) * uBorderStyle.z);
@@ -392,20 +400,21 @@ export function hideAt(hide: NonNullable<TextileLook['hide']>, rest: ArrayLike<n
   }
 }
 
-/** Changes a textile's colours in place (the garment's shape is kept). */
-export function recolour(m: MeshPhysicalMaterial, look: TextileLook): void {
-  const base = new Color(look.base);
-  m.color.copy(base);
-  m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.18));
-  const u = m.userData.textile as
-    | { uZari: { value: Color }; uLine: { value: Color }; uMotifColour: { value: Color }; uHideColour: { value: Color }; uBorderGround: { value: Color }; uPalluGround: { value: Color } }
-    | undefined;
-  u?.uZari.value.set(look.border);
-  u?.uLine.value.set(look.line);
-  u?.uMotifColour.value.set(motifOf(look)?.colour ?? look.border);
-  u?.uHideColour.value.set(look.hide?.colour ?? look.base);
-  u?.uBorderGround.value.set(look.borderGround ?? look.border);
-  u?.uPalluGround.value.set(look.pallu?.ground ?? look.borderGround ?? look.border);
+/**
+ * Changes a textile's look in place (the garment's shape is kept): its colours, its weave (the body's
+ * figure, the border's, the woven end) and its silk.
+ */
+export function restyle(m: MeshPhysicalMaterial, look: TextileLook): void {
+  surface(m, look);
+  const u = m.userData.textile as Record<string, { value: unknown }> | undefined;
+  if (u)
+    for (const [k, v] of Object.entries(uniformsOf(look))) {
+      const now = u[k];
+      if (!now) continue;
+      if (now.value instanceof Color) now.value.copy(v.value as Color);
+      else now.value = v.value;
+    }
+  m.userData.hide = look.hide ?? null;
 }
 
 /** How far from an edge a baked textile reaches (m); beyond it the cloth is plain. */

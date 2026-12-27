@@ -14,6 +14,11 @@ interface HangingBase {
   spacing: number;
   /** 0 (limp) … 1 (crisp, holds its creases). */
   bend: number;
+  /**
+   * The cloth's woven end (a saree's pallu; Phase 13.8): drawn with its weave's end, and, if pleated,
+   * pleated across its width, so both its long edges carry the border.
+   */
+  end?: boolean;
 }
 
 /** A fan of pleats hanging from the garment's top edge (the dhoti's or the saree's). */
@@ -150,7 +155,7 @@ export const GARMENTS: readonly GarmentDef[] = [
       minEase: 0.005,
       detail: 2,
       // The waistband rolled over; the hems turned.
-      rolls: { top: 0.011, edge: 0.0025 },
+      rolls: { top: 0.007, edge: 0.0025 },
     },
     hanging: [
       {
@@ -218,7 +223,7 @@ export const GARMENTS: readonly GarmentDef[] = [
       drape: 40,
       minEase: 0.005,
       detail: 2,
-      rolls: { top: 0.012, edge: 0.0025 },
+      rolls: { top: 0.007, edge: 0.0025 },
     },
     hanging: [
       {
@@ -244,14 +249,17 @@ export const GARMENTS: readonly GarmentDef[] = [
     fitted: {
       top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },
       bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      // Tied snug at the waist (a man's waist does not widen under it either), easing out only at its
+      // lower edge, to meet the cloth hung from there.
       ease: [
         [0, 0.016],
-        [1, 0.03],
+        [0.3, 0.008],
+        [1, 0.004],
       ],
       drape: 40,
-      minEase: 0.006,
+      minEase: 0.004,
       detail: 2,
-      rolls: { top: 0.011 },
+      rolls: { top: 0.006 },
     },
     hanging: [
       {
@@ -279,14 +287,17 @@ export const GARMENTS: readonly GarmentDef[] = [
       // From just under the navel to the hips at their widest; the cloth falls free from there.
       top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },
       bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      // Tied snug at the waist (a man's waist does not widen under it either), easing out only at its
+      // lower edge, to meet the cloth hung from there.
       ease: [
         [0, 0.016],
-        [1, 0.03],
+        [0.3, 0.01],
+        [1, 0.005],
       ],
       drape: 40,
-      minEase: 0.006,
+      minEase: 0.004,
       detail: 2,
-      rolls: { top: 0.01 },
+      rolls: { top: 0.006 },
     },
     hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.88 }, flare: 1.15, seam: 35, wrap: 0.35, edgeBorder: true, spacing: 0.028, bend: 0.25 }],
     look: { base: '#f2ead8', border: '#d6a640', line: '#d6a640', hemBorder: 0.05, topBorder: 0.012, silk: 0.15 },
@@ -375,9 +386,10 @@ export const GARMENTS: readonly GarmentDef[] = [
         bend: 0.35,
         stagger: 0.02,
         bow: 0.008,
+        end: true,
       },
     ],
-    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.035, topBorder: 0.02, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.035, topBorder: 0.014, silk: 0.85, buti: { spacing: 0.07, size: 0.012, colour: '#d8a23c' } },
   },
   {
     id: 'kuchabandha',
@@ -632,14 +644,17 @@ export const GARMENTS: readonly GarmentDef[] = [
     fitted: {
       top: { from: 'thigh.L', to: 'spine2', t: 0.55, frontDrop: 0.025 },
       bottom: { from: 'thigh.L', to: 'spine2', t: 0.04 },
+      // Tied snug at the waist (a man's waist does not widen under it either), easing out only at its
+      // lower edge, to meet the cloth hung from there.
       ease: [
         [0, 0.016],
-        [1, 0.03],
+        [0.3, 0.008],
+        [1, 0.004],
       ],
       drape: 40,
-      minEase: 0.006,
+      minEase: 0.004,
       detail: 2,
-      rolls: { top: 0.012 },
+      rolls: { top: 0.006 },
     },
     hanging: [{ kind: 'skirt', bottom: { from: 'shin.L', to: 'foot.L', t: 0.3 }, flare: 1.15, seam: 35, wrap: 0.3, ragged: 0.025, spacing: 0.028, bend: 0.3 }],
     look: { base: '#7b5a3c', border: '#7b5a3c', line: '#7b5a3c', hemBorder: 0, topBorder: 0, silk: 0, hide: { pattern: 'fibre', colour: '#3f2a1a' } },

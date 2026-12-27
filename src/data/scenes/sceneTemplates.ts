@@ -36,14 +36,16 @@ export interface SceneArm {
   spin?: boolean;
 }
 
-/** A garment in a scene with colours of its own (fields left out: the garment's). */
+/** A garment in a scene with colours of its own (fields left out: the garment's), and a weave (data/garments/weaves.ts). */
 export interface SceneGarment {
   id: string;
   colours: { base?: string; border?: string; motif?: string };
+  weave?: string;
 }
 
-/** The nivi saree, its pallu and the breast band beneath, all in one set of colours. */
-const sareeIn = (colours: SceneGarment['colours']): SceneGarment[] => ['kuchabandha', 'saree-nivi', 'saree-pallu'].map((id) => ({ id, colours }));
+/** The nivi saree, its pallu and the breast band beneath, all in one set of colours (the saree in a weave, if given). */
+const sareeIn = (colours: SceneGarment['colours'], weave?: string): SceneGarment[] =>
+  ['kuchabandha', 'saree-nivi', 'saree-pallu'].map((id) => ({ id, colours, ...(weave && id !== 'kuchabandha' ? { weave } : {}) }));
 
 /** The brothers' orange, the kaccha dhoti's, for an uttariya to match it. */
 const DHOTI_ORANGE = GARMENT_MAP.get('dhoti-kaccha')!.look.base;
@@ -433,6 +435,34 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     description: 'A red silk saree with a gold border: pleats tucked in at the front, the pallu across the breast and over the left shoulder, a gold silk blouse beneath.',
     kind: 'gentle',
     figures: [{ name: 'Woman', body: 'ubc-female', pose: 'basic.relaxed-standing', hair: 'hair-braid', garments: ['choli', 'saree-nivi', 'saree-pallu'] }],
+  },
+  {
+    id: 'study.weaves',
+    name: 'Seven saree weaves (clothing study)',
+    description:
+      'The nivi saree in seven weaves, each over a gold silk blouse, from the left: Kanjeevaram (a temple border on green), Banarasi (a gold net), Paithani (a green border on purple), Patola (double ikat), Bandhani (tie-dyed dots), Kasavu (cream with gold) and Bengal tant (a striped red border). Each pallu falls down the back in its own woven end.',
+    kind: 'gentle',
+    figures: [
+      ['Kanjeevaram', 'kanjeevaram', 'hair-bun', 'basic.relaxed-standing', false],
+      ['Banarasi', 'banarasi', 'hair-braid', 'basic.neutral-standing', false],
+      ['Paithani', 'paithani', 'hair-long', 'basic.relaxed-standing', true],
+      ['Patola', 'patola', 'hair-braid', 'basic.neutral-standing', false],
+      ['Bandhani', 'bandhani', 'hair-long', 'basic.relaxed-standing', false],
+      ['Kasavu', 'kasavu', 'hair-bun', 'basic.neutral-standing', false],
+      ['Bengal tant', 'bengal-tant', 'hair-braid', 'basic.relaxed-standing', true],
+    ].map(([name, weave, hair, pose, mirror], k) => ({
+      name: name as string,
+      body: 'ubc-female',
+      type: 'soft',
+      pose: pose as string,
+      ...(mirror ? { mirror: true } : {}),
+      // In a shallow arc, each turned a little towards the middle.
+      at: [(k - 3) * 0.78, 0, -0.06 * Math.abs(k - 3)] as Vec3,
+      turn: -(k - 3) * 5,
+      hair: hair as string,
+      garments: ['choli', ...['saree-nivi', 'saree-pallu'].map((id) => ({ id, colours: {}, weave: weave as string }))],
+    })),
+    camera: { position: [0, 1.3, 7.8], target: [0, 0.95, 0] },
   },
   {
     id: 'study.sarees',

@@ -40,8 +40,23 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   its flare wider a quarter of the way down. Its gathers stand out under a
   fifth of their depth at the top and more than their depth 25 cm down; a
   skirt that does not hug the hips is gathered at full depth at the top.
+- `src/data/garments/weaves.test.ts`: the seven weaves are whole looks
+  (colours #rrggbb, motif kinds known, border scales and pallu depths in
+  range; the silks have sheen, the cottons are matte, zari only in the
+  silks). A garment without a weave, or with one not in the catalogue, keeps
+  its own look; in a weave it takes the weave's figure, border and end, its
+  borders scaled; a wearer's colours go over the weave's, and an end woven on
+  the cloth's own colour follows it. A material changes weave in place (the
+  same uniforms, the compiled shader keeps them). The saree's pallu carries
+  the woven end on its fall; pleated across its width, both its long edges
+  are bordered, where a dhoti's fan borders only its outer fold.
+- `src/data/garments/garments.test.ts`: a garment's weave survives a save; a
+  file without one opens with none; an unknown one is kept.
 - `e2e/phase13.spec.ts`: the saree study is worn over the blouse, on the
-  chest above the waist, its sleeves reaching past the shoulders.
+  chest above the waist, its sleeves reaching past the shoulders. The weaves
+  study opens; its first saree is a Kanjeevaram (flowers, the temple border),
+  the woven end only on the pallu's fall, the blouse in its own cloth; the
+  same after a reload.
 
 ## Phase 13.7 coverage (Roadmap 2: faces and builds)
 

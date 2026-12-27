@@ -45,7 +45,11 @@ export interface AkritiE2EHooks {
   lastSolveMs: () => number;
   drapeStats: () => { coarse: number; full: number; failed: number; lastFullMs: number };
   /** The active figure's garment meshes: fitted (skinned) or hanging sheets, their vertex counts, world bounds and material. */
-  garments: (sample?: number[]) => { name: string; kind: 'fitted' | 'sheet'; vertices: number; min: [number, number, number]; max: [number, number, number]; centre: [number, number, number]; material: string; samples: [number, number, number][] }[];
+  /**
+   * The active figure's garment meshes: where they are, their material, sample points, and their cloth's woven figure
+   * (`motif`: 1 + its index in MOTIF_KINDS, 0 none; `border`: its border style's index; `end`: the woven end's depth, 0 none).
+   */
+  garments: (sample?: number[]) => { name: string; kind: 'fitted' | 'sheet'; vertices: number; min: [number, number, number]; max: [number, number, number]; centre: [number, number, number]; material: string; samples: [number, number, number][]; woven: { motif: number; border: number; end: number } }[];
   /**
    * The stress bench's clipping score (Phase 10): for each garment mesh of the
    * active figure as drawn (a fitted garment's give included), the share of
@@ -237,7 +241,9 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
           centre.divideScalar(count || 1);
           const r = (p: Vector3) => [Math.round(p.x * 1e4) / 1e4, Math.round(p.y * 1e4) / 1e4, Math.round(p.z * 1e4) / 1e4] as [number, number, number];
           const samples = sample.filter((i) => i < count).map((i) => r(mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld)));
-          out.push({ name: mesh.name, kind: (mesh as SkinnedMesh).isSkinnedMesh ? 'fitted' : 'sheet', vertices: count, min: r(min), max: r(max), centre: r(centre), material: (mesh.material as Material).name, samples });
+          const u = (mesh.material as Material).userData.textile as { uMotif: { value: number[] }; uBorderStyle: { value: number[] }; uPallu: { value: number } } | undefined;
+          const woven = { motif: u?.uMotif.value[0] ?? 0, border: u?.uBorderStyle.value[0] ?? 0, end: u?.uPallu.value ?? 0 };
+          out.push({ name: mesh.name, kind: (mesh as SkinnedMesh).isSkinnedMesh ? 'fitted' : 'sheet', vertices: count, min: r(min), max: r(max), centre: r(centre), material: (mesh.material as Material).name, samples, woven });
         });
         return out;
       },

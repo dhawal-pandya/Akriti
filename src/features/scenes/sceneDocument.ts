@@ -1,5 +1,6 @@
 import { ASSET_MAP, MOUNT_JOINT, defaultTransform, spunInHand } from '../../data/assets/catalogue';
 import { GARMENT_MAP } from '../../data/garments/garments';
+import { WEAVE_MAP } from '../../data/garments/weaves';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { BODY_TYPE_MAP, bodyTypeValues, genderOf, type BodyType } from '../../data/bodies/bodyTypes';
 import { normaliseShape } from '../../data/bodies/shapeParams';
@@ -109,9 +110,10 @@ export function lookDocument(f: FigureLook): LookDocument {
     face: f.face ? { ...f.face } : null,
     colours: normaliseColours(f.colours),
     garments: (f.garments ?? []).map((g) => {
-      const { id: garmentId, colours } = typeof g === 'string' ? { id: g, colours: null } : g;
+      const { id: garmentId, colours, weave } = typeof g === 'string' ? { id: g, colours: null, weave: undefined } : g;
       if (!GARMENT_MAP.has(garmentId)) throw new Error(`Scene garment “${garmentId}” is not in the catalogue.`);
-      return { id: createId(), garmentId, colours: colours ? { base: colours.base ?? null, border: colours.border ?? null, motif: colours.motif ?? null } : null };
+      if (weave && !WEAVE_MAP.has(weave)) throw new Error(`Scene weave “${weave}” is not in the catalogue.`);
+      return { id: createId(), garmentId, colours: colours ? { base: colours.base ?? null, border: colours.border ?? null, motif: colours.motif ?? null } : null, weave: weave ?? null };
     }),
     attachments,
     heads,

@@ -7,7 +7,8 @@ import type { ClothSpec } from './clothSolve';
 import { landmarks, type FittedBuild, type GarmentBody, type Landmarks, type Spot } from './fitted';
 import { buildGarments, stackKey, type StackItem } from './garmentBuild';
 import { surfaceOf } from './garmentSurface';
-import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, recolour, textileMaterial, type TextileLook } from './textiles';
+import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, restyle, textileMaterial, type TextileLook } from './textiles';
+import { wovenLook } from '../../data/garments/weaves';
 import type { FittedShape, YieldRequest } from './clothYield';
 
 /**
@@ -35,23 +36,22 @@ interface Sheet {
 }
 
 interface Built {
-  /** The build's identity (body and the garments beneath), and the colours shown. */
+  /** The build's identity (body and the garments beneath), and the weave and colours shown. */
   key: string;
   colours: string;
   fitted: { mesh: SkinnedMesh; morphIndex: number[]; shape: FittedShape }[];
   sheets: Sheet[];
   cover: Float32Array;
   material: MeshPhysicalMaterial;
+  /** The cloth's woven end (a saree's pallu), on the hanging cloth that carries it. */
+  end: MeshPhysicalMaterial | null;
 }
 
-const lookOf = (g: GarmentInstance, def: GarmentDef): TextileLook => ({
-  ...def.look,
-  ...(g.colours?.base ? { base: g.colours.base } : {}),
-  ...(g.colours?.border ? { border: g.colours.border } : {}),
-  ...(g.colours?.motif && def.look.buti ? { buti: { ...def.look.buti, colour: g.colours.motif } } : {}),
-  // A hide's marks are its motif.
-  ...(g.colours?.motif && def.look.hide ? { hide: { ...def.look.hide, colour: g.colours.motif } } : {}),
-});
+const lookOf = (g: GarmentInstance, def: GarmentDef): TextileLook => wovenLook(def.look, g.weave, g.colours);
+/** The look without the woven end: the end is drawn only on the cloth that carries it. */
+const bodyLook = (look: TextileLook): TextileLook => ({ ...look, pallu: undefined });
+/** What a garment shows beyond its shape: its weave and colours. */
+const styleOf = (g: GarmentInstance) => JSON.stringify([g.weave ?? null, g.colours ?? null]);
 
 export class FigureGarments {
   private readonly built = new Map<string, Built>();
@@ -113,9 +113,11 @@ export class FigureGarments {
     const keys = items.map((_, j) => stackKey(this.bodyKey, items, j));
     stack.forEach((x, j) => {
       const b = this.built.get(x.g.id);
-      const colours = JSON.stringify(x.g.colours ?? null);
+      const colours = styleOf(x.g);
       if (!b || b.key !== keys[j] || b.colours === colours) return;
-      recolour(b.material, lookOf(x.g, x.def));
+      const look = lookOf(x.g, x.def);
+      restyle(b.material, bodyLook(look));
+      if (b.end) restyle(b.end, look);
       b.colours = colours;
       changed = true;
     });
@@ -139,7 +141,11 @@ export class FigureGarments {
   }
 
   private build(g: GarmentInstance, def: GarmentDef, key: string, fit: FittedBuild): Built {
-    const material = textileMaterial(lookOf(g, def), `garment:${def.id}`);
+    const look = lookOf(g, def);
+    const material = textileMaterial(bodyLook(look), `garment:${def.id}`);
+    // The hanging cloth that carries the woven end has a material of its own (whether or not the end is
+    // woven yet, so a weave chosen later shows on it).
+    const end = def.hanging.some((h) => h.end) ? textileMaterial(look, `garment:${def.id}:end`) : null;
     // A yoke's lower edge is hidden under the skirt it carries: no border there.
     const mesh = fittedMesh(fit, this.mesh, material, def.hanging.some((h) => h.kind === 'skirt'));
     mesh.name = `garment:${g.id}`;
@@ -150,8 +156,9 @@ export class FigureGarments {
     const rootOf = this.restInRoot(fit);
     const sheets = def.hanging.map((h, k) => {
       const id = `garment:${g.id}:${k}`;
-      if (h.kind === 'skirt') return this.skirt(id, h, fit, rootOf, material, mesh);
-      return h.kind === 'pleats' ? this.pleats(id, h, fit, rootOf, material, mesh) : this.strip(id, h, fit, rootOf, material, mesh);
+      const cloth = h.end && end ? end : material;
+      if (h.kind === 'skirt') return this.skirt(id, h, fit, rootOf, cloth, mesh);
+      return h.kind === 'pleats' ? this.pleats(id, h, fit, rootOf, cloth, mesh) : this.strip(id, h, fit, rootOf, cloth, mesh);
     });
     const kept = mesh.userData.morphIndex as number[];
     const shape: FittedShape = {
@@ -164,7 +171,7 @@ export class FigureGarments {
       weights: fit.surface.weights,
       morphPos: kept.map((j) => fit.surface.morphPos[j]!),
     };
-    return { key, colours: JSON.stringify(g.colours ?? null), fitted: [{ mesh, morphIndex: fit.surface.morphIndex, shape }], sheets, cover: fit.cover, material };
+    return { key, colours: styleOf(g), fitted: [{ mesh, morphIndex: fit.surface.morphIndex, shape }], sheets, cover: fit.cover, material, end };
   }
 
   /** The garment's vertices and normals at rest in root space (metres). */
@@ -408,6 +415,7 @@ export class FigureGarments {
       s.mesh.geometry.dispose();
     }
     b.material.dispose();
+    b.end?.dispose();
   }
 
   /** Takes everything off (a later `sync` puts it back: React may unmount and remount the same figure). */
@@ -538,7 +546,8 @@ export function pleatSheet(spec: PleatsSpec, top: P3, length: number, angle = 0)
       for (let k = 0; k < 3; k++) rest[i * 3 + k] = top[k]! + across[k]! * lateral + out[k]! * forward;
       rest[i * 3 + 1] = top[1] - r * step;
       place[i * 2] = (rows - 1 - r) * step;
-      place[i * 2 + 1] = c * fold;
+      // From the cloth's edge: the outer fold's; both long edges of a cloth pleated across its width (a pallu's).
+      place[i * 2 + 1] = (spec.end ? Math.min(c, cols - 1 - c) : c) * fold;
     }
   }
   const pins = Array.from({ length: cols }, (_, c) => c);

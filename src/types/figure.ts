@@ -187,6 +187,8 @@ export interface GarmentInstance {
   garmentId: string;
   /** The cloth, its border, and its woven flowers (buti, where it has them). */
   colours: { base: string | null; border: string | null; motif: string | null } | null;
+  /** Its weave (Phase 13.8; data/garments/weaves.ts), replacing the garment's own pattern; null: the garment's. */
+  weave: string | null;
 }
 
 export interface FigureData {
