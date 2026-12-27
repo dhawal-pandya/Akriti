@@ -631,6 +631,26 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
     (two brows, two lash lines) are told apart by height. A brow thins about
     its middle line, sliver by sliver; a lash line thins towards the lid's
     edge, and its wing past the eye's corner shortens.
+- **The rest of the face** (`rigging/faceFeatures.ts`, Phase 13.7): 16 more
+  features, each a morph built once per body, listed by section in Body →
+  Face (`section` on each `ShapeParam`, `FACE_SECTIONS`).
+  - Most are pushes, as the first features are (mouth width, cheekbones,
+    the chin, the forehead, the nose).
+  - Some are *fields* over the face (`addField`): the eye's region scaled
+    (*Eye size*), slid (*Eye spacing*), turned (*Eye tilt*) or reshaped
+    along the eyeball (*Eye shape*) about the eye's centre; the lips made
+    taller about the line between them (*Lips*); the face below the eyes
+    drawn down (*Face length*) or out (*Face width*, held clear of the
+    eyes). The eye's own fields skip the eyeball clearance, since they move
+    the lids with the eyeball.
+  - **The eyeballs have morphs now** (part `'eyes'`): only the features that
+    move them (*Eye size*, *Eye spacing* and *young*) are added, so they
+    carry three.
+  - **Age** is one slider driving two morphs: *young* below zero and *old*
+    above (`morphInfluences`). Each is a mix of the others (`AGE_MIX`); old
+    adds its own pushes (jowls, the fold from nose to mouth, eye bags,
+    hollow temples, lower outer brows) and longer ears (`olderEars`, which
+    finds the ears as the cut does: `findEars`, shared).
 - **Face cuts** (`rigging/faceFeatures.ts`): *Nose cut off* and *Ears cut
   off* are face features like the others (morphs on the head, sliders in
   Body → Face). They are not built from pushes. The nose is flattened onto

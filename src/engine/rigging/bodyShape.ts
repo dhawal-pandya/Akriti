@@ -117,8 +117,8 @@ export function morphInfluences(values: ShapeValues, softness = 0): Record<Shape
   const v = (id: Parameters<typeof shapeValue>[1]) => shapeValue(values, id);
   return {
     soft: softInfluence(v('definition'), softness),
-    // The face features (faceFeatures.ts), straight from their sliders.
-    ...(Object.fromEntries(FACE_FEATURES.map((f) => [featureMorph(f), v(f)])) as Record<FeatureMorph, number>),
+    // The face features (faceFeatures.ts), straight from their sliders; Age drives young (−) or old (+).
+    ...(Object.fromEntries(FACE_FEATURES.map((f) => [featureMorph(f), f === 'young' ? Math.max(0, -v('age')) : f === 'old' ? Math.max(0, v('age')) : v(f)])) as Record<FeatureMorph, number>),
     muscleArms: v('muscleArms'),
     muscleTorso: v('muscleTorso'),
     muscleLegs: v('muscleLegs'),
@@ -600,6 +600,10 @@ export const SHAPE_OPERATIONS = {
   sizes: ['height', 'headSize', 'handSize', 'footSize'],
   lengths: ['neckLength', 'shoulderWidth', 'armLength', 'legLength', 'hipWidth'],
   mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'],
-  features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut', 'softFace', 'eyesOpen', 'browThickness', 'lashes'],
+  features: [
+    'muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut', 'softFace', 'eyesOpen', 'browThickness', 'lashes',
+    'eyeSize', 'eyeSpacing', 'eyeTilt', 'eyeShape', 'lips', 'mouthWidth', 'cheekbones', 'chinLength', 'chinForward', 'chinWidth',
+    'faceLength', 'faceWidth', 'forehead', 'noseLength', 'noseBridge', 'noseTip', 'age',
+  ],
   soft: ['definition'],
 } as const;

@@ -17,7 +17,21 @@ export interface ShapeParam {
   /** How the value reads: a multiplier ("×1.10") or an amount ("+40%"). */
   unit: 'times' | 'amount';
   hint: string;
+  /** Face sliders (Phase 13.7): where in Body → Face they are listed. */
+  section?: FaceSection;
 }
+
+/** The parts of Body → Face → Features (Phase 13.7). */
+export type FaceSection = 'age' | 'shape' | 'eyes' | 'nose' | 'mouth' | 'chin' | 'cuts';
+export const FACE_SECTIONS: readonly { id: FaceSection; label: string }[] = [
+  { id: 'age', label: 'Age' },
+  { id: 'shape', label: 'Face shape' },
+  { id: 'eyes', label: 'Eyes and brows' },
+  { id: 'nose', label: 'Nose' },
+  { id: 'mouth', label: 'Mouth and cheeks' },
+  { id: 'chin', label: 'Jaw and chin' },
+  { id: 'cuts', label: 'Vanara, and cuts' },
+];
 
 export const SHAPE_PARAMS: readonly ShapeParam[] = [
   { id: 'height', label: 'Height', group: 'proportions', min: 0.85, max: 1.15, default: 1, unit: 'times', hint: 'The whole body, in proportion' },
@@ -47,19 +61,35 @@ export const SHAPE_PARAMS: readonly ShapeParam[] = [
   // Curves.
   { id: 'bust', label: 'Bust', group: 'curves', min: -0.6, max: 1.5, default: 0, unit: 'amount', hint: 'Smaller ← → fuller' },
   { id: 'glutes', label: 'Glutes', group: 'curves', min: -0.6, max: 1.2, default: 0, unit: 'amount', hint: 'Flatter ← → fuller' },
-  // Face features (Roadmap 2, Phase 13.5), shown under Body → Face.
-  { id: 'muzzle', label: 'Muzzle', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'Human ← → a vanara’s muzzle' },
-  { id: 'brow', label: 'Brow ridge', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Smoother ← → heavier' },
-  { id: 'jaw', label: 'Jaw', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Finer ← → broader and heavier' },
-  { id: 'nose', label: 'Nose', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader' },
-  { id: 'cheeks', label: 'Cheeks', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Hollower ← → fuller' },
-  // A soft face (Phase 13.7): the face's hard planes smoothed, the eyes opened, the brows and lashes thinned.
-  { id: 'softFace', label: 'Soft face', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'Sharper planes ← → smoothed, a rounder chin' },
-  { id: 'eyesOpen', label: 'Eyes open', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Heavier lids ← → wider open' },
-  { id: 'browThickness', label: 'Brow thickness', group: 'face', min: -1, max: 0.5, default: 0, unit: 'amount', hint: 'Thinner ← → heavier' },
-  { id: 'lashes', label: 'Lashes', group: 'face', min: -1, max: 0.5, default: 0, unit: 'amount', hint: 'Lighter ← → heavier, the wing shorter or longer' },
-  { id: 'noseCut', label: 'Nose cut off', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
-  { id: 'earsCut', label: 'Ears cut off', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
+  // Face features (Roadmap 2, Phases 13.5 and 13.7), shown under Body → Face, by section.
+  { id: 'age', label: 'Age', group: 'face', section: 'age', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Younger: fuller and smoother ← → older: the cheeks and jaw settling, deeper folds' },
+  { id: 'softFace', label: 'Soft face', group: 'face', section: 'shape', min: 0, max: 1, default: 0, unit: 'amount', hint: 'Sharper planes ← → smoothed, a rounder chin' },
+  { id: 'faceLength', label: 'Face length', group: 'face', section: 'shape', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Shorter ← → longer, below the eyes' },
+  { id: 'faceWidth', label: 'Face width', group: 'face', section: 'shape', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader, cheeks to jaw' },
+  { id: 'forehead', label: 'Forehead', group: 'face', section: 'shape', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Lower and flatter ← → higher and rounder' },
+  { id: 'eyeSize', label: 'Eye size', group: 'face', section: 'eyes', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Smaller ← → larger' },
+  { id: 'eyeShape', label: 'Eye shape', group: 'face', section: 'eyes', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Almond (lotus petal) ← → round' },
+  { id: 'eyeTilt', label: 'Eye tilt', group: 'face', section: 'eyes', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Outer corners down ← → up' },
+  { id: 'eyeSpacing', label: 'Eye spacing', group: 'face', section: 'eyes', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Closer ← → wider set' },
+  { id: 'eyesOpen', label: 'Eyes open', group: 'face', section: 'eyes', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Heavier lids ← → wider open' },
+  { id: 'brow', label: 'Brow ridge', group: 'face', section: 'eyes', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Smoother ← → heavier' },
+  { id: 'browThickness', label: 'Brow thickness', group: 'face', section: 'eyes', min: -1, max: 0.5, default: 0, unit: 'amount', hint: 'Thinner ← → heavier' },
+  { id: 'lashes', label: 'Lashes', group: 'face', section: 'eyes', min: -1, max: 0.5, default: 0, unit: 'amount', hint: 'Lighter ← → heavier, the wing shorter or longer' },
+  { id: 'nose', label: 'Nose width', group: 'face', section: 'nose', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader' },
+  { id: 'noseLength', label: 'Nose length', group: 'face', section: 'nose', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Shorter ← → longer' },
+  { id: 'noseBridge', label: 'Nose bridge', group: 'face', section: 'nose', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Flatter ← → higher' },
+  { id: 'noseTip', label: 'Nose tip', group: 'face', section: 'nose', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Drooping ← → upturned' },
+  { id: 'lips', label: 'Lips', group: 'face', section: 'mouth', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Thinner ← → fuller' },
+  { id: 'mouthWidth', label: 'Mouth width', group: 'face', section: 'mouth', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → wider' },
+  { id: 'cheeks', label: 'Cheeks', group: 'face', section: 'mouth', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Hollower ← → fuller' },
+  { id: 'cheekbones', label: 'Cheekbones', group: 'face', section: 'mouth', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Flatter ← → higher and fuller' },
+  { id: 'jaw', label: 'Jaw', group: 'face', section: 'chin', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Finer ← → broader and heavier' },
+  { id: 'chinLength', label: 'Chin length', group: 'face', section: 'chin', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Shorter ← → longer' },
+  { id: 'chinForward', label: 'Chin forward', group: 'face', section: 'chin', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Receding ← → jutting' },
+  { id: 'chinWidth', label: 'Chin width', group: 'face', section: 'chin', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Pointed ← → broad and square' },
+  { id: 'muzzle', label: 'Muzzle', group: 'face', section: 'cuts', min: 0, max: 1, default: 0, unit: 'amount', hint: 'Human ← → a vanara’s muzzle' },
+  { id: 'noseCut', label: 'Nose cut off', group: 'face', section: 'cuts', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
+  { id: 'earsCut', label: 'Ears cut off', group: 'face', section: 'cuts', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
 ];
 
 export const SHAPE_PARAM_MAP = new Map(SHAPE_PARAMS.map((p) => [p.id, p]));

@@ -40,6 +40,24 @@ export type ShapeParamId =
   | 'eyesOpen'
   | 'browThickness'
   | 'lashes'
+  // Phase 13.7: the rest of the face.
+  | 'eyeSize'
+  | 'eyeSpacing'
+  | 'eyeTilt'
+  | 'eyeShape'
+  | 'lips'
+  | 'mouthWidth'
+  | 'cheekbones'
+  | 'chinLength'
+  | 'chinForward'
+  | 'chinWidth'
+  | 'faceLength'
+  | 'faceWidth'
+  | 'forehead'
+  | 'noseLength'
+  | 'noseBridge'
+  | 'noseTip'
+  | 'age'
   | 'definition';
 
 export type ShapeValues = Partial<Record<ShapeParamId, number>>;

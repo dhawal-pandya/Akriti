@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BODY_TYPES, bodyTypeValues, genderOf } from '../../data/bodies/bodyTypes';
 import { ICONOGRAPHIC } from '../../data/bodies/iconographic';
-import { normaliseShapeValues, SHAPE_PARAMS, shapeValue, type ShapeParam } from '../../data/bodies/shapeParams';
+import { FACE_SECTIONS, normaliseShapeValues, SHAPE_PARAMS, shapeValue, type FaceSection as FaceSectionId, type ShapeParam } from '../../data/bodies/shapeParams';
 import { deleteBody, exportBodies, importBodies, refreshBodies, saveBody, useBodyLibrary } from '../../features/figures/bodyLibrary';
 import { applyBodyType, applyIconographic, applyShapeValues, resetShape, setShapeValue } from '../../features/figures/shapeActions';
 import { useFigureStore } from '../../store/figureStore';
@@ -299,14 +299,38 @@ function FaceSection() {
       <section className="space-y-3 pt-2" data-testid="face-features">
         <h3 className={heading}>Features</h3>
         <p className="text-xs text-fg-subtle">Reshape the face itself; beards, marks and masks follow. The muzzle at full is a vanara’s face.</p>
-        {SHAPE_PARAMS.filter((p) => p.group === 'face').map((p) => (
-          <ShapeSlider key={p.id} param={p} />
+        {FACE_SECTIONS.map((sec) => (
+          <FeatureGroup key={sec.id} section={sec.id} label={sec.label} />
         ))}
       </section>
       <FacialHairSection />
       <FaceMarksSection />
       <BodyColoursSection />
     </section>
+  );
+}
+
+/** One part of the face's sliders (Phase 13.7), folded but for Age; its header says how many are changed. */
+function FeatureGroup({ section, label }: { section: FaceSectionId; label: string }) {
+  const params = SHAPE_PARAMS.filter((p) => p.group === 'face' && p.section === section);
+  const changed = useFigureStore((s) => params.filter((p) => shapeValue(s.shape?.values, p.id) !== p.default).length);
+  return (
+    <details open={section === 'age'} data-testid={`face-group-${section}`} className="group rounded-md">
+      <summary className="flex h-9 cursor-pointer list-none items-center justify-between rounded-md px-1 text-xs font-semibold text-fg-muted hover:bg-surface-hover">
+        <span>
+          {label}
+          {changed > 0 && <span className="ml-1.5 font-normal text-fg-subtle">· {changed} changed</span>}
+        </span>
+        <span aria-hidden className="transition-transform group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+      <div className="space-y-3 px-1 pb-3 pt-1">
+        {params.map((p) => (
+          <ShapeSlider key={p.id} param={p} />
+        ))}
+      </div>
+    </details>
   );
 }
 

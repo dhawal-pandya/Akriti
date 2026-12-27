@@ -416,6 +416,12 @@ from (`null` for a custom or saved shape; informational only). Sliders
 | `softFace` | 0–1 | 0 | the face's hard planes smoothed and the lower face rounded: the jaw line filled, the chin broader and shorter, the cheeks fuller (Roadmap 2, Phase 13.7) |
 | `eyesOpen` | −0.5–1 | 0 | heavier lids ↔ the upper lids raised (Phase 13.7) |
 | `browThickness`, `lashes` | −1–0.5 | 0 | thinner ↔ heavier brows; a lighter ↔ heavier lash line, its wing shorter ↔ longer. They reshape the brow mesh (which carries the lashes), not the skin (Phase 13.7) |
+| `eyeSize`, `eyeShape`, `eyeTilt`, `eyeSpacing` | −1–1 | 0 | smaller ↔ larger eyes (the eyeballs too); almond ↔ round; outer corners down ↔ up; closer ↔ wider set (the eyeballs too) (Phase 13.7) |
+| `lips`, `mouthWidth`, `cheekbones` | −1–1 | 0 | thinner ↔ fuller lips; narrower ↔ wider mouth; flatter ↔ higher, fuller cheekbones (Phase 13.7) |
+| `chinLength`, `chinForward`, `chinWidth` | −1–1 | 0 | shorter ↔ longer; receding ↔ jutting; pointed ↔ broad and square (Phase 13.7) |
+| `faceLength`, `faceWidth`, `forehead` | −1–1 | 0 | the face below the eyes shorter ↔ longer; narrower ↔ broader, cheeks to jaw; lower, flatter ↔ higher, rounder forehead (Phase 13.7) |
+| `noseLength`, `noseBridge`, `noseTip` | −1–1 | 0 | shorter ↔ longer; flatter ↔ higher bridge; drooping ↔ upturned tip (Phase 13.7) |
+| `age` | −1–1 | 0 | younger ↔ older: drives two morphs, *young* below zero and *old* above it (Phase 13.7) |
 
 Values are clamped and rounded to 0.001 on every write, and values at their
 default are dropped, so equal shapes compare equal. A shape is plain data:

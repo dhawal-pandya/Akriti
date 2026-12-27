@@ -306,6 +306,7 @@ export function addFaceMorphs(body: SkinnedMesh, brows: SkinnedMesh | null, eyes
   if (geo.userData.akritiFace !== undefined) {
     body.updateMorphTargets();
     brows?.updateMorphTargets();
+    eyes?.updateMorphTargets();
     return geo.userData.akritiFace as FaceLandmarks | null;
   }
   const bodyPos = figurePositions(body, toFigure);
@@ -323,6 +324,8 @@ export function addFaceMorphs(body: SkinnedMesh, brows: SkinnedMesh | null, eyes
     addMorphs(brows, toFigure, (e, a) => expressionDisplacements(e, face, bp, bh, true, a));
     addFeatureMorphs(brows, toFigure, face, bp, bh, 'brows');
   }
+  // The eyeballs take only the eye's size and spacing (Phase 13.7); no expressions.
+  if (eyes) addFeatureMorphs(eyes, toFigure, face, figurePositions(eyes, toFigure), headWeights(eyes, binding), 'eyes');
   return face;
 }
 

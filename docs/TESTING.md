@@ -122,6 +122,23 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     line below 70%, and the wing comes in by more than 1 mm. The mesh's
     pieces are found as the code finds them, and each slider leaves the
     other's piece.
+- `src/engine/rigging/faceShape.test.ts`, on both bodies, the rest of the
+  face:
+  - every new slider at ±1, and Age at ±1, moves the face (over 1.2 mm
+    somewhere), mirrored on the two sides within 15%;
+  - Eye size grows the eyeballs by an eighth and keeps the lids outside
+    them; Eye spacing slides the eyeballs; nothing else moves the eyeballs
+    (old included), and young enlarges them;
+  - Eye tilt raises the outer corners and lowers the inner; round eyes open
+    the upper lid at its middle, almond narrows it;
+  - each of the rest moves its own part its own way (lips, mouth corners,
+    cheekbones, chin, face length with the eyes still, face width with the
+    eyes still, forehead, nose length, bridge and tip);
+  - old thins the lips, lengthens the nose, drops the jowls and the ears;
+    young shortens the nose;
+  - Age's mapping: young below zero, old above, neither at zero.
+- `src/features/figures/bodyShape.test.ts`: every face slider sits in one
+  of Body → Face's sections, and none is empty.
 - `src/features/scenes/sceneTemplates.test.ts`: a laptop lists a preset
   however many figures it has; a phone only one-figure presets.
 - `src/persistence/documents.test.ts`: files hold up to 24 figures.

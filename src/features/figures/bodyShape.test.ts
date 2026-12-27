@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BODY_TYPES, bodyTypeValues } from '../../data/bodies/bodyTypes';
 import { ICONOGRAPHIC } from '../../data/bodies/iconographic';
-import { bodyKeyOf, normaliseShape, normaliseShapeValues, SHAPE_PARAMS, shapeKey } from '../../data/bodies/shapeParams';
+import { bodyKeyOf, FACE_SECTIONS, normaliseShape, normaliseShapeValues, SHAPE_PARAMS, shapeKey } from '../../data/bodies/shapeParams';
 import { BODY_FORMAT, parseBodyLibrary } from '../../persistence/bodySchemas';
 import { parseJsonText, parseProjectDocument } from '../../persistence/migrations';
 import { PROJECT_VERSION } from '../../persistence/schemas';
@@ -45,6 +45,13 @@ describe('shape values', () => {
       expect(p.min).toBeLessThanOrEqual(p.default);
       expect(p.max).toBeGreaterThan(p.default);
     }
+  });
+
+  it('every face slider sits in one of Body → Face’s sections, and every section has some (Phase 13.7)', () => {
+    const face = SHAPE_PARAMS.filter((p) => p.group === 'face');
+    for (const p of face) expect(FACE_SECTIONS.map((x) => x.id), p.id).toContain(p.section);
+    for (const x of FACE_SECTIONS) expect(face.filter((p) => p.section === x.id).length, x.id).toBeGreaterThan(0);
+    expect(SHAPE_PARAMS.filter((p) => p.group !== 'face' && p.section)).toEqual([]);
   });
 
   it('every body type and iconographic proportion is within the sliders’ ranges and documented', () => {
