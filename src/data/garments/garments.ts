@@ -356,11 +356,19 @@ export const GARMENTS: readonly GarmentDef[] = [
   {
     id: 'saree-pallu',
     name: 'Saree (nivi), the pallu',
-    note: "The saree's end, the pallu: from the right of the waist up across the breast and over the left shoulder, pleated there and falling down the back in a fan. Worn with the nivi saree, in its colours.",
+    note: "The saree's end, the pallu: pleated from the right of the waist, gathered up across the breast to a pin on the left shoulder, and falling down the back in a fan of pleats. Worn with the nivi saree, in its colours.",
     layer: 1,
     fitted: {
-      // Across the front from the right of the waist to the left shoulder, and just over it.
-      band: { from: { joint: 'upperArm.L', offset: [-0.04, 0.075, 0] }, to: { joint: 'thigh.R', offset: [0, 0.12, 0.01] }, width: 0.15, back: 0.09 },
+      // Across the front from the right of the waist to the left shoulder, and just over it: pleated from
+      // the waist, the pleats gathering in as it narrows to the pin on the shoulder.
+      band: {
+        from: { joint: 'upperArm.L', offset: [-0.04, 0.075, 0] },
+        to: { joint: 'thigh.R', offset: [0, 0.12, 0.01] },
+        width: 0.085,
+        widthTo: 0.18,
+        back: 0.09,
+        pleats: { count: 5, depth: 0.016 },
+      },
       region: ['pelvis', 'spine1', 'spine2', 'spine3', 'clavicle.L', 'clavicle.R'],
       ease: [
         [0, 0.008],
@@ -373,16 +381,16 @@ export const GARMENTS: readonly GarmentDef[] = [
       rolls: { top: 0.003, edge: 0.003 },
     },
     hanging: [
-      // The fall: pleated and pinned on the band behind the shoulder, over the band's end, as wide as the
-      // band there; pressed flat at the pin and fanning out down the back.
+      // The fall: the same five pleats, from the pin on the band behind the shoulder (over the band's end, a
+      // little wider than the band there), bunched at the pin and fanning out down the back.
       {
         kind: 'pleats',
-        from: { joint: 'upperArm.L', offset: [-0.075, 0.055, -0.045] },
+        from: { joint: 'upperArm.L', offset: [-0.062, 0.055, -0.045] },
         bone: 'spine3',
         angle: 180,
         pleats: 5,
-        widthTop: 0.15,
-        pressed: 0.14,
+        widthTop: 0.11,
+        pressed: 0.1,
         widthBottom: 0.42,
         depth: 0.022,
         bottom: { from: 'thigh.L', to: 'shin.L', t: 0.62 },

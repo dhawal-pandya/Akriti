@@ -96,6 +96,46 @@ describe('the pallu', () => {
     for (const p of back) expect(p.x).toBeGreaterThan(-0.02);
   });
 
+  it('is pleated along its length from the waist, gathered in to the shoulder: narrower there, its folds pressed shallower, its borders narrowing with it', () => {
+    const band = PALLU.fitted.band!;
+    expect(band.widthTo!).toBeGreaterThan(band.width * 1.5);
+    const lines = cutLines(PALLU.fitted, marks).band!;
+    const plain = buildFitted(body, { ...PALLU.fitted, band: { ...band, pleats: undefined } });
+    const middle = marks('spine3')[2];
+    expect(plain.surface.n).toBe(pallu.surface.n);
+    // Cross-sections of the band on the front, near the shoulder and near the waist, where the cloth lies.
+    const at = (i: number) => new Vector3().fromArray(plain.surface.pos, i * 3);
+    const section = (t: number) =>
+      Array.from({ length: plain.surface.n }, (_, i) => ({ p: at(i), i }))
+        .filter(({ p, i }) => pallu.fromHem[i]! > 0 && p.z > middle + 0.04 && Math.abs(lines.along(p.x, p.y) - t) < 0.008)
+        .map(({ p, i }) => ({ p, i, side: lines.side(p.x, p.y) }))
+        .sort((a, b) => a.side - b.side);
+    const across = (t: number) => {
+      const s = section(t);
+      return s[s.length - 1]!.side - s[0]!.side;
+    };
+    expect(across(0.3)).toBeLessThan(across(0.75) - 0.03);
+    // The folds: how far the pleats lift the cloth, rising and falling across it, once a fold.
+    const lift = (t: number) => section(t).map(({ i }) => pallu.offset[i]! - plain.offset[i]!);
+    const near = lift(0.75);
+    const top = Math.max(...near);
+    expect(top).toBeGreaterThan(band.pleats!.depth * 0.6);
+    let folds = 0;
+    let low = true;
+    for (const l of near) {
+      if (low && l > top * 0.6) (folds++, (low = false));
+      else if (!low && l < top * 0.25) low = true;
+    }
+    expect(folds).toBeGreaterThanOrEqual(band.pleats!.count - 1);
+    expect(folds).toBeLessThanOrEqual(band.pleats!.count + 1);
+    // Pressed shallower where it is gathered narrow.
+    expect(Math.max(...lift(0.3))).toBeLessThan(top * 0.8);
+    // The cloth across it is as wide everywhere: its middle as far from its sides in the cloth's terms.
+    const middleOf = (t: number) => Math.max(...section(t).map(({ i }) => pallu.fromHem[i]!));
+    expect(Math.abs(middleOf(0.3) - middleOf(0.75))).toBeLessThan(0.02);
+    expect(middleOf(0.3)).toBeGreaterThan(band.width / 2 + 0.015);
+  });
+
   it('has no border across its end behind the shoulder: the cloth goes on there, into the fall', () => {
     const middle = marks('spine3')[2];
     const ps = restOf(pallu);
@@ -111,7 +151,7 @@ describe('the pallu', () => {
     for (const { i } of mid) expect(pallu.fromHem[i]!).toBeGreaterThan(PALLU.look.hemBorder);
   });
 
-  it('falls from the left shoulder over the band’s end, as wide as the band, pleats pressed flat at the pin and fanning out downwards', () => {
+  it('falls from the left shoulder over the band’s gathered end, as wide as it, its pleats pinned flat and fanning out downwards', () => {
     const fall = PALLU.hanging.find((h): h is PleatsSpec => h.kind === 'pleats')!;
     expect(fall.from?.joint).toBe('upperArm.L');
     expect(fall.angle).toBe(180);

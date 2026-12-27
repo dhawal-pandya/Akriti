@@ -481,8 +481,11 @@ the way from one joint to another; a spot is a joint plus an offset.
   fitted: {
     top:    { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },  // the waistline; dips this much at the front
     bottom: { from: 'shin.L', to: 'foot.L', t: 0.28, outerRise: 0.06 },   // the hem; rises this much at the outer leg
-    // or band: { from: Spot, to: Spot, width, back? }  (a cloth across the body: an uttariya;
+    // or band: { from: Spot, to: Spot, width, widthTo?, back?, pleats? }  (a cloth across the body: an uttariya;
     //   back: down the back only this far below `from`, so it goes over the shoulder and stops: a pallu;
+    //   widthTo: its width at `to` when it differs (a pallu gathered from 0.18 at the waist to 0.085 at the
+    //   shoulder); its borders narrow with it, measured across the cloth's full width;
+    //   pleats: { count: 5, depth: 0.016 }: knife pleats along its length, pressed shallower where it narrows;
     //   a band's borders and rolled hems run along its sides only, not across its ends, where its cloth goes on)
     // neckline?: { front, back, width, backWidth?, shape?: 'round' | 'v' | 'square' | 'sweetheart' }
     //   (a blouse's: depths below the neck joint at the front and back middles, half-widths at the

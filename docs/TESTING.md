@@ -29,11 +29,18 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     and its sleeves stay on the arms (under 1 cm off the skin);
   - the pallu covers the front and goes just over the left shoulder, nothing
     of it further down the back;
+  - it is pleated along its length and gathered in to the shoulder: narrower
+    there than near the waist (by more than 3 cm); across the band near the
+    waist the pleats lift the cloth over 0.6 of their depth, once a fold, as
+    many folds as pleats (±1), measured against the same band unpleated;
+    pressed shallower near the shoulder (under 0.8 of that); its middle as
+    far from its sides, in the cloth's terms, near the shoulder as near the
+    waist (within 2 cm), so the borders narrow with it;
   - its end behind the shoulder has no border across it (the cloth goes on
     into the fall there): away from the band's sides, every point of the end
     is further from an edge than the hem border is wide;
-  - its fall is a fan of pleats facing the back, as wide as the band at the
-    pin, opening to more than 2.5 times that; its pleats are pressed flat at
+  - its fall is a fan of pleats facing the back, as wide as the band's
+    gathered end at the pin, opening to more than 2.5 times that; its pleats are pressed flat at
     the pin (under a fifth of their depth below) and open deeper than the
     pleat depth below.
 - `src/engine/garments/skirts.test.ts`: the nivi's pleats fan out to

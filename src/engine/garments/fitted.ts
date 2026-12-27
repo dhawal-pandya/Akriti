@@ -39,7 +39,19 @@ export interface FittedSpec {
    * `back`: down the back only this far below `from` (m), so it goes over the shoulder and stops (a
    * saree's pallu, which falls from there as a hanging cloth of its own).
    */
-  band?: { from: Spot; to: Spot; width: number; back?: number };
+  band?: {
+    from: Spot;
+    to: Spot;
+    /** Its width at `from`, and (if different) at `to`: a pallu narrows as it is gathered up to the shoulder (m). */
+    width: number;
+    widthTo?: number;
+    back?: number;
+    /**
+     * Knife pleats running along it (a pallu pleated from the waist to the shoulder pin): how many across
+     * it, and how far each fold stands out (m). They draw in with it where it narrows.
+     */
+    pleats?: { count: number; depth: number };
+  };
   /** Only skin these joints mostly carry: keeps a torso garment off the arms, neck and head. */
   region?: readonly string[];
   /** Distance from the skin (m) through the garment, bottom (0) to top (1): [u, offset] pairs. */
@@ -146,7 +158,8 @@ export function cutLines(spec: FittedSpec, marks: Landmarks) {
   // A band: the plane through both places that holds the front-to-back axis; `side` > 0 above it.
   let band: {
     side: (x: number, y: number) => number;
-    half: number;
+    /** Half its width there (it may narrow from one end to the other). */
+    half: (x: number, y: number) => number;
     along: (x: number, y: number) => number;
     /** ≥ 0 at the front, or at the back above the band's end there (when it has one). */
     front: ((y: number, z: number) => number) | null;
@@ -161,10 +174,12 @@ export function cutLines(spec: FittedSpec, marks: Landmarks) {
     const [ux, uy] = ny >= 0 ? [nx, ny] : [-nx, -ny];
     const back = spec.band.back;
     const middle = marks('spine3')[2];
+    const w0 = spec.band.width, w1 = spec.band.widthTo ?? spec.band.width;
+    const along = (x: number, y: number) => ((x - a[0]) * dx + (y - a[1]) * dy) / l / l;
     band = {
       side: (x, y) => (x - a[0]) * ux + (y - a[1]) * uy,
-      half: spec.band.width / 2,
-      along: (x, y) => ((x - a[0]) * dx + (y - a[1]) * dy) / l / l,
+      half: (x, y) => (w0 + (w1 - w0) * Math.min(1, Math.max(0, along(x, y)))) / 2,
+      along,
       front: back === undefined ? null : (y, z) => Math.max(z - middle, y - (a[1] - back)),
     };
   }
@@ -234,8 +249,8 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   }
   if (lines.band) {
     const { side, half, front } = lines.band;
-    bare = clip(bare, (x, y) => half - side(x, y));
-    bare = clip(bare, (x, y) => half + side(x, y));
+    bare = clip(bare, (x, y) => half(x, y) - side(x, y));
+    bare = clip(bare, (x, y) => half(x, y) + side(x, y));
     if (front) bare = clip(bare, (_x, y, z) => front(y, z));
   }
   if (lines.neck) {
@@ -267,8 +282,9 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
       if (lines.top) fromTop[i] = Math.max(0, lines.top(x, z) - y);
       if (lines.band) {
         const d = lines.band.side(x, y);
-        fromHem[i] = Math.min(fromHem[i]!, Math.max(0, lines.band.half + d));
-        fromTop[i] = Math.min(fromTop[i]!, Math.max(0, lines.band.half - d));
+        const h = lines.band.half(x, y);
+        fromHem[i] = Math.min(fromHem[i]!, Math.max(0, h + d));
+        fromTop[i] = Math.min(fromTop[i]!, Math.max(0, h - d));
         if (lines.band.front) fromHem[i] = Math.min(fromHem[i]!, Math.max(0, lines.band.front(y, z)));
       }
       if (lines.neck) fromTop[i] = Math.min(fromTop[i]!, Math.max(0, lines.neck(x, y, z)));
@@ -347,6 +363,12 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
       out += spec.folds.depth * fade * fade * wave * wave;
     }
     if (spec.gather && z < pelvis[2]) out += gathered(spec.gather, x, y, topY, thighs[0]![1] - 0.1);
+    if (spec.band?.pleats && lines.band) {
+      // Where the cloth lies, not the skin it grew from: a wrap carries the skin under the breast up
+      // onto the cloth that bridges from it, and the pleats would be scrambled there.
+      const cx = s.pos[i * 3]! / units, cy = s.pos[i * 3 + 1]! / units;
+      out += pleated(spec.band.pleats, lines.band.side(cx, cy), lines.band.half(cx, cy), Math.max(spec.band.width, spec.band.widthTo ?? 0) / 2);
+    }
     extra[i] = out;
   }
   const away = (i: number) => {
@@ -389,9 +411,19 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   // A band's ends are not edges of the cloth, which goes on there (over the shoulder into a pallu's fall,
   // into the tuck at the waist, into an uttariya's hanging end): no border across them, only along its sides.
   const band = lines.band;
-  const onSide = (v: number) => !band || Math.abs(band.side(s.rest[v * 3]!, s.rest[v * 3 + 1]!)) > band.half - BAND_END;
+  const onSide = (v: number) => !band || Math.abs(band.side(s.rest[v * 3]!, s.rest[v * 3 + 1]!)) > band.half(s.rest[v * 3]!, s.rest[v * 3 + 1]!) - BAND_END;
   const sides = hemLoops.map((l) => runsOf(l, onSide));
   if (hemLoops.length) distanceFrom(s, sides.flat(), units, fromHem);
+  // A band gathered narrower than its cloth (a pallu pleated in to the pin) is the same cloth folded in:
+  // its borders narrow with it. Distances across it are the cloth's, not the band's.
+  if (band && spec.band?.widthTo !== undefined) {
+    const widest = Math.max(spec.band.width, spec.band.widthTo) / 2;
+    for (let i = 0; i < n; i++) {
+      const g = widest / band.half(s.pos[i * 3]! / units, s.pos[i * 3 + 1]! / units);
+      if (fromHem[i]! < NO_EDGE) fromHem[i] = fromHem[i]! * g;
+      if (fromTop[i]! < NO_EDGE) fromTop[i] = fromTop[i]! * g;
+    }
+  }
   // 5. Rolled edges: a waistband along the top, turned hems along the rest (a band's along its sides only).
   const rolls: { loop: number[]; radius: number; top: boolean; open?: boolean }[] = [];
   if (spec.rolls?.top && topLoop.length) rolls.push({ loop: topLoop, radius: spec.rolls.top, top: true });
@@ -417,7 +449,7 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
  */
 function onlyMorphsWithin(s: Surface, lines: ReturnType<typeof cutLines>): Surface {
   const near = (x: number, y: number, z: number) =>
-    (!lines.top || lines.top(x, z) - y > -0.02) && (!lines.bottom || y - lines.bottom(x, z) > -0.02) && (!lines.band || lines.band.half - Math.abs(lines.band.side(x, y)) > -0.02);
+    (!lines.top || lines.top(x, z) - y > -0.02) && (!lines.bottom || y - lines.bottom(x, z) > -0.02) && (!lines.band || lines.band.half(x, y) - Math.abs(lines.band.side(x, y)) > -0.02);
   const inside: number[] = [];
   for (let i = 0; i < s.n; i++) if (near(s.rest[i * 3]!, s.rest[i * 3 + 1]!, s.rest[i * 3 + 2]!)) inside.push(i);
   const keep = s.morphPos.map((m) => inside.some((i) => Math.abs(m[i * 3]!) + Math.abs(m[i * 3 + 1]!) + Math.abs(m[i * 3 + 2]!) > 1e-7));
@@ -429,6 +461,21 @@ function onlyMorphsWithin(s: Surface, lines: ReturnType<typeof cutLines>): Surfa
  * where `out` (the estimate from the rest places) is within 15 cm; borders
  * are never wider.
  */
+/**
+ * How far a band's knife pleats lift its cloth at `side` (m from its middle line) where it is `half` wide
+ * each way (`widest` at its widest): each fold's face rises over most of its width and rolls back under
+ * at its edge; where the band narrows they are pressed in with it, as shallow as they are narrow (flat
+ * under the pin); the band's own edges lie flat, so its hems stay on it.
+ */
+function pleated(p: { count: number; depth: number }, side: number, half: number, widest: number): number {
+  const u = Math.min(1, Math.max(0, (side + half) / (2 * half || 1)));
+  const f = (u * p.count) % 1;
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const face = f < 0.7 ? smooth(f / 0.7) : smooth((1 - f) / 0.3);
+  const edge = Math.min(1, Math.min(u, 1 - u) * p.count * 2);
+  return p.depth * (half / (widest || 1)) * face * edge;
+}
+
 /** How far in from a band's side its end's corner may be and still count as the side (m). */
 const BAND_END = 0.012;
 
