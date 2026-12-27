@@ -430,10 +430,26 @@ figure.
 
 **Body types** (`src/data/bodies/bodyTypes.ts`) are bundled shapes, with
 common values and per-gender overrides (masculine for `ubc-male`, feminine for
-`ubc-female`). A type sets every slider, the face's too: *Soft* (Phase 13.7)
-smooths the muscles away and gives a soft face, and narrows a woman's hips a
-touch. **Iconographic proportions** (`iconographic.ts`) are values
-added on top of the current shape, each with its source.
+`ubc-female`). A type sets every body slider and the face sliders it names:
+*Soft* (Phase 13.7) smooths the muscles away and gives a soft face, and
+narrows a woman's hips a touch. The rest of the face stays as it was (since
+Phase 13.7), and so does *Reset body*. A type may be for one body only
+(`gender`: *Petite*, *Curvy* and *Full-figured* for women, *Portly* and
+*Slight* for men); Body → Type lists a body's own (`bodyTypesFor`).
+**Iconographic proportions**
+(`iconographic.ts`) are values added on top of the current shape, each with
+its source.
+
+**Face types** (`src/data/bodies/faceTypes.ts`, Phase 13.7) are named faces:
+`{ id, name, gender, description, values }`, the values face sliders only.
+Six for women, seven for men; what each is made of, and from where, is in
+[references/faces.md](references/faces.md). Applying one sets every face
+slider (`FACE_TYPE_SLIDERS`: all but the muzzle and the cuts) to the type's,
+or its default; the body is untouched. A face type is not stored: the
+picker shows the type whose values the face has exactly. *Vary*
+(`variedFace(values, seed)`) nudges each of those sliders by up to
+`VARY.share` of its half-range (Age by `VARY.age`), the same for the same
+seed.
 
 ## Pose document (`akriti.pose`, version 3)
 
@@ -683,7 +699,9 @@ interface Character {
   class: 'rakshasa' | 'vanara' | 'vanara-masked' | 'deva' | 'human';
   description; sources?: string[];          // Valmiki first, where he describes the character
   look: {                                   // FigureLook: a scene figure without name, pose, mirror, at, turn, hands, arms
-    body: 'ubc-male' | 'ubc-female'; type?; shape?; scale?;
+    body: 'ubc-male' | 'ubc-female'; type?; faceType?; shape?; vary?; scale?;
+    // shape = the body type's values, then the face type's (the whole face), then `shape`; `vary` (a seed)
+    // nudges the face last, so a crowd of one look is not cloned (Phase 13.7)
     hair?: string | null; hairParams?; skin?; face?; colours?;
     worn?: string[]; wornHair?: Record<assetId, HairParams>;   // e.g. the fur colour of 'vanara-head', a mask's colour
     garments?; heads?: { layout; count };

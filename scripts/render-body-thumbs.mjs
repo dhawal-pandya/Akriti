@@ -38,7 +38,7 @@ const inApp = (fn, arg) =>
     },
     [fn.toString(), arg],
   );
-const types = await inApp(async (mod) => (await mod('/src/data/bodies/bodyTypes.ts')).BODY_TYPES.map((t) => t.id));
+const types = await inApp(async (mod) => (await mod('/src/data/bodies/bodyTypes.ts')).BODY_TYPES.map((t) => [t.id, t.gender ?? null]));
 let n = 0;
 for (const [body, gender] of BODIES) {
   // Bald, in plain grey clay (no skin colour), standing relaxed, no grid: the type's shape alone.
@@ -58,7 +58,8 @@ for (const [body, gender] of BODIES) {
     (await mod('/src/features/figures/shapeActions.ts')).applyBodyType('lean');
     await new Promise((r) => setTimeout(r, 4000));
   });
-  for (const t of types.filter((t) => !only || only.includes(t))) {
+  // A type for one body only is drawn on that body only.
+  for (const t of types.filter(([id, g]) => (!only || only.includes(id)) && (!g || g === gender)).map(([id]) => id)) {
     await inApp(async (mod, t) => {
       const s = await mod('/src/features/figures/shapeActions.ts');
       if (t === 'superhero') s.resetShape();

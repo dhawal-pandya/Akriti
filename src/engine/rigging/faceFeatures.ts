@@ -145,32 +145,32 @@ function pushes(f: FaceLandmarks, feature: FaceFeature): Push[] {
       break;
     case 'mouthWidth':
       // The corners out, following the face's curve back.
-      both(f.corner.L, k([0.009, 0.008, 0.012]), k([0.0045, 0, -0.001]));
+      both(f.corner.L, k([0.009, 0.008, 0.012]), k([0.006, 0, -0.0013]));
       break;
     case 'cheekbones':
       // High under the outer eye: out, up and forward.
-      both([eyeX + 0.016 * s, eye[1] - 0.024 * s, eye[2] - 0.004 * s], k([0.016, 0.011, 0.02]), k([0.004, 0.001, 0.003]));
+      both([eyeX + 0.016 * s, eye[1] - 0.024 * s, eye[2] - 0.004 * s], k([0.016, 0.011, 0.02]), k([0.0055, 0.0013, 0.004]));
       break;
     case 'chinLength':
-      out.push({ at: [0, f.mouth[1] - 0.045 * s, f.mouth[2] - 0.012 * s], r: k([0.03, 0.018, 0.035]), d: k([0, -0.006, 0.0005]), flat: true });
+      out.push({ at: [0, f.mouth[1] - 0.045 * s, f.mouth[2] - 0.012 * s], r: k([0.03, 0.018, 0.035]), d: k([0, -0.008, 0.0007]), flat: true });
       break;
     case 'chinForward':
-      out.push({ at: [0, f.mouth[1] - 0.04 * s, f.mouth[2] - 0.003 * s], r: k([0.02, 0.014, 0.02]), d: k([0, 0, 0.0055]) });
+      out.push({ at: [0, f.mouth[1] - 0.04 * s, f.mouth[2] - 0.003 * s], r: k([0.02, 0.014, 0.02]), d: k([0, 0, 0.007]) });
       break;
     case 'chinWidth':
-      both([0.017 * s, f.mouth[1] - 0.04 * s, f.mouth[2] - 0.01 * s], k([0.011, 0.013, 0.02]), k([0.0055, 0, 0]));
+      both([0.017 * s, f.mouth[1] - 0.04 * s, f.mouth[2] - 0.01 * s], k([0.011, 0.013, 0.02]), k([0.007, 0, 0]));
       break;
     case 'forehead':
       out.push({ at: [0, eye[1] + 0.06 * s, eye[2]], r: k([0.055, 0.03, 0.04]), d: k([0, 0.005, 0.0075]) });
       break;
     case 'noseLength':
-      out.push({ at: f.noseTip, r: k([0.012, 0.014, 0.014]), d: k([0, -0.0035, 0.0012]) });
+      out.push({ at: f.noseTip, r: k([0.012, 0.014, 0.014]), d: k([0, -0.005, 0.0017]) });
       break;
     case 'noseBridge':
-      out.push({ at: [0, eye[1] - 0.008 * s, f.noseTip[2] - 0.022 * s], r: k([0.007, 0.016, 0.012]), d: k([0, 0, 0.0038]) });
+      out.push({ at: [0, eye[1] - 0.008 * s, f.noseTip[2] - 0.022 * s], r: k([0.007, 0.016, 0.012]), d: k([0, 0, 0.0045]) });
       break;
     case 'noseTip':
-      out.push({ at: f.noseTip, r: k([0.009, 0.009, 0.011]), d: k([0, 0.0025, -0.0004]) });
+      out.push({ at: f.noseTip, r: k([0.009, 0.009, 0.011]), d: k([0, 0.0035, -0.0006]) });
       break;
     case 'old': {
       // Its own (the rest is a mix of the other features, `AGE_MIX`). Jowls: the lower cheek settling over the jaw line.
@@ -215,7 +215,7 @@ const AGE_MIX: Record<'young' | 'old', Partial<Record<FaceFeature, number>>> = {
 /** The eye features (scaled, slid, turned or reshaped about the eye's centre): they keep the lids on the eyeball themselves. */
 const EYE_REGION = new Set<FaceFeature>(['eyeSize', 'eyeSpacing', 'eyeTilt', 'eyeShape']);
 /** How much the eye's region grows at Eye size 1; how far each eye moves out at Eye spacing 1 (m, on the stock face); the turn at Eye tilt 1 (radians). */
-const EYE = { size: 0.12, spacing: 0.0035, tilt: 0.18, shape: { open: 0.16, corners: 0.05 } };
+const EYE = { size: 0.2, spacing: 0.0045, tilt: 0.26, shape: { open: 0.24, corners: 0.07 } };
 
 /**
  * Adds a field feature's displacement of `p` (at strength 1) to `d`: the eye's region, the lips, the face's
@@ -258,24 +258,25 @@ function addField(feature: FaceFeature, f: FaceLandmarks, p: Vector3, d: Vector3
     const rel = p.y - f.mouth[1];
     const w = across * front;
     if (w <= 0) return;
-    d.y += 0.25 * rel * Math.exp(-((rel / (0.013 * s)) ** 4)) * w;
-    d.z += 0.0022 * s * Math.exp(-((rel / (0.009 * s)) ** 2)) * w;
+    d.y += 0.32 * rel * Math.exp(-((rel / (0.013 * s)) ** 4)) * w;
+    d.z += 0.0028 * s * Math.exp(-((rel / (0.009 * s)) ** 2)) * w;
     return;
   }
   const eye = f.eye.L;
   if (feature === 'faceLength') {
     // The face below the eyes drawn down, most at the chin; the ears and the back of the head stay.
     const t = smooth(eye[1] - 0.012 * s, eye[1] - 0.087 * s, p.y);
-    d.y -= 0.008 * s * t * smooth(eye[2] - 0.09 * s, eye[2] - 0.05 * s, p.z);
+    d.y -= 0.012 * s * t * smooth(eye[2] - 0.09 * s, eye[2] - 0.05 * s, p.z);
     return;
   }
   if (feature === 'faceWidth') {
     // Cheeks to jaw out to the sides, from the eyes down to the jaw line; the middle of the face stays.
-    const band = smooth(f.mouth[1] - 0.06 * s, f.mouth[1] - 0.035 * s, p.y) * (1 - smooth(eye[1], eye[1] + 0.025 * s, p.y));
+    // Most across the cheeks, easing out slowly up the temples and down to the chin (no corner at either).
+    const band = smooth(f.mouth[1] - 0.065 * s, f.mouth[1] - 0.025 * s, p.y) * (1 - smooth(eye[1] - 0.015 * s, eye[1] + 0.05 * s, p.y));
     // Clear of the eyes, so the lids stay on the eyeballs.
     const c = p.x >= 0 ? f.eye.L : f.eye.R;
     const clear = smooth(1.4 * f.eye.radius, 2.4 * f.eye.radius, Math.hypot(p.x - c[0], p.y - c[1], p.z - c[2]));
-    d.x += Math.sign(p.x) * 0.0055 * s * smooth(0.012 * s, 0.055 * s, Math.abs(p.x)) * band * clear * smooth(eye[2] - 0.11 * s, eye[2] - 0.06 * s, p.z);
+    d.x += Math.sign(p.x) * 0.008 * s * smooth(0.012 * s, 0.055 * s, Math.abs(p.x)) * band * clear * smooth(eye[2] - 0.11 * s, eye[2] - 0.06 * s, p.z);
   }
 }
 

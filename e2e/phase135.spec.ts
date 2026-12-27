@@ -54,7 +54,10 @@ test.describe('Phase 13.5 — characters', () => {
 
     await pick(page, 'human', 'sita');
     await expect.poll(async () => (await rigs(page)).length, { timeout: 20000 }).toBe(0);
-    await expect.poll(() => bodyKey(page)).toBe('ubc-female');
+    // The feminine body with Sita's own face (Phase 13.7: Regal), no other shape.
+    await expect.poll(() => bodyKey(page)).toMatch(/^ubc-female~/);
+    expect(await bodyKey(page)).toContain('noseBridge=0.7');
+    expect(await bodyKey(page)).not.toMatch(/weight|height|muscle/);
 
     // One step back is Ravana again, ten heads and all.
     await page.getByTestId('undo').click();

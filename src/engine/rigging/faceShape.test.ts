@@ -105,15 +105,15 @@ describe.each(BODIES)('the face sliders on %s', (id) => {
       return near.reduce((a, p) => a + p.distanceTo(c), 0) / near.length;
     };
     for (const v of [1, -1]) {
-      // Eye size: the eyeball grows (or shrinks) by up to an eighth; the lids round it stay outside it.
+      // Eye size: the eyeball grows (or shrinks) by up to a fifth; the lids round it stay outside it.
       const balls = eyeballs(id, { eyeSize: v });
-      for (const c of centres) expect(spread(balls, c) / spread(restBalls, c)).toBeCloseTo(1 + 0.12 * v, 1);
+      for (const c of centres) expect(spread(balls, c) / spread(restBalls, c)).toBeCloseTo(1 + 0.2 * v, 1);
       const [rest, after] = heads(id, { eyeSize: v });
       rest.forEach((p, i) => {
         for (const c of centres) {
           const before = p.distanceTo(c);
           if (before < r || before > r + 0.004 || p.z < c.z) continue;
-          expect(after[i]!.distanceTo(c), `lid vertex ${i}`).toBeGreaterThan((1 + 0.12 * v) * r - 3e-4);
+          expect(after[i]!.distanceTo(c), `lid vertex ${i}`).toBeGreaterThan((1 + 0.2 * v) * r - 3e-4);
         }
       });
       // Eye spacing: each eye with its eyeball moves out (or in).

@@ -137,8 +137,31 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - old thins the lips, lengthens the nose, drops the jowls and the ears;
     young shortens the nose;
   - Age's mapping: young below zero, old above, neither at zero.
-- `src/features/figures/bodyShape.test.ts`: every face slider sits in one
-  of Body → Face's sections, and none is empty.
+- `src/features/figures/bodyShape.test.ts`:
+  - every face slider sits in one of Body → Face's sections, and none is
+    empty;
+  - a face type sets the face (the rest of it back to the middle) and
+    leaves the body, the muzzle and the cuts; an edit after it leaves the
+    body type matched and the face type not; *As modelled* resets the face;
+    each is one undo step;
+  - a body type keeps the face but for the face sliders it names (Soft);
+    *Reset body* keeps the face;
+  - Vary is repeatable by seed, stays within each range and within its
+    reach, leaves the muzzle and body alone, moves most sliders, and is one
+    step;
+  - every face type is in range, touches only face sliders, the women's and
+    men's lists are as listed, and no two are alike.
+- `src/features/figures/characters.test.ts`: a look's face type sets the
+  whole face over its body type, its own values win, and a vary seed is
+  repeatable; an unknown face type is refused; Rama, Lakshmana, Sita,
+  Vasishtha and the beautiful Shurpanakha have their faces, Rama and
+  Lakshmana differ, Shurpanakha's eyes are round and slant down.
+- `e2e/phase135.spec.ts`: Sita from the picker is the feminine body with
+  her own face and no other shape.
+- `e2e/phase137.spec.ts` (desktop and phone): a face type from the picker,
+  its note and the changed count in a section's header; a slider after it
+  (the note reads "Your own face"); Vary and its undo; a women's type on
+  the man.
 - `src/features/scenes/sceneTemplates.test.ts`: a laptop lists a preset
   however many figures it has; a phone only one-figure presets.
 - `src/persistence/documents.test.ts`: files hold up to 24 figures.

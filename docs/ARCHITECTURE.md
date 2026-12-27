@@ -651,6 +651,13 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
     adds its own pushes (jowls, the fold from nose to mouth, eye bags,
     hollow temples, lower outer brows) and longer ears (`olderEars`, which
     finds the ears as the cut does: `findEars`, shared).
+- **Face types and Vary** (Phase 13.7) are plain shape values
+  (`data/bodies/faceTypes.ts`), applied by `applyFaceType`, `resetFace` and
+  `varyFace` in `features/figures/shapeActions.ts`, each one undo step. The
+  face and the body are kept apart there: a body type sets the body and the
+  face sliders it names, and keeps the rest of the face; *Reset body* keeps
+  the face; `matchingBodyType` compares the body (and the type's own face
+  sliders), `matchingFaceType` the face.
 - **Face cuts** (`rigging/faceFeatures.ts`): *Nose cut off* and *Ears cut
   off* are face features like the others (morphs on the head, sliders in
   Body → Face). They are not built from pushes. The nose is flattened onto
@@ -731,6 +738,7 @@ src/
 scripts/prepare-assets.mjs   source glTF → optimised GLB
 scripts/audit-*.mjs          contact-sheet audits (presets, items, body types)
 scripts/render-body-thumbs.mjs  body-type thumbnails → public/thumbs/bodies/
+scripts/render-face-thumbs.mjs  face-type thumbnails → public/thumbs/faces/
 public/models/               committed, optimised GLBs
 e2e/                         Playwright specs
 docs/                        this documentation + ADRs

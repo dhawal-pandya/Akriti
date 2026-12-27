@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { BODY_TYPES, bodyTypeValues, genderOf } from '../../data/bodies/bodyTypes';
+import { bodyTypesFor, genderOf, type BodyGender } from '../../data/bodies/bodyTypes';
 import { ICONOGRAPHIC } from '../../data/bodies/iconographic';
-import { FACE_SECTIONS, normaliseShapeValues, SHAPE_PARAMS, shapeValue, type FaceSection as FaceSectionId, type ShapeParam } from '../../data/bodies/shapeParams';
+import { FACE_SECTIONS, SHAPE_PARAMS, shapeValue, type FaceSection as FaceSectionId, type ShapeParam } from '../../data/bodies/shapeParams';
 import { deleteBody, exportBodies, importBodies, refreshBodies, saveBody, useBodyLibrary } from '../../features/figures/bodyLibrary';
-import { applyBodyType, applyIconographic, applyShapeValues, resetShape, setShapeValue } from '../../features/figures/shapeActions';
+import { applyBodyType, applyFaceType, applyIconographic, applyShapeValues, matchingBodyType, matchingFaceType, resetFace, resetShape, setShapeValue, varyFace } from '../../features/figures/shapeActions';
 import { useFigureStore } from '../../store/figureStore';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Button } from '../common/Button';
@@ -21,6 +21,7 @@ import { HeadsTab } from './HeadsTab';
 import { MudrasTab } from './MudrasTab';
 import { FacialHairControls, HairControls, WindControls } from './SoftItemControls';
 import { FACE_EXPRESSION_INFO } from '../../data/defaults/faceExpressions';
+import { FACE_TYPES } from '../../data/bodies/faceTypes';
 import { BODY_COLOUR_PARTS, type BodyColourPart } from '../../data/defaults/bodyColours';
 import { asHistoryStep } from '../../store/historyStore';
 import { setFaceAmount, setFaceExpression } from '../../features/figures/faceActions';
@@ -93,8 +94,9 @@ function TypeSection() {
   const bodyModelId = useFigureStore((s) => s.bodyModelId);
   const shape = useFigureStore((s) => s.shape);
   const gender = genderOf(bodyModelId);
-  const current = JSON.stringify(normaliseShapeValues(shape?.values));
-  const activeType = BODY_TYPES.find((t) => JSON.stringify(normaliseShapeValues(bodyTypeValues(t, gender))) === current)?.id ?? null;
+  // Its body, and the face sliders the type names (Phase 13.7: the rest of the face is the face's own).
+  void shape;
+  const activeType = matchingBodyType();
   return (
     <>
       <section className="space-y-2">
@@ -111,13 +113,13 @@ function TypeSection() {
         </div>
         <p className="text-xs text-fg-subtle">On the {gender} body. Types and sliders reshape the figure; its pose stays the same.</p>
         <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Body types">
-          {BODY_TYPES.map((t) => (
+          {bodyTypesFor(gender).map((t) => (
             <button
               key={t.id}
               type="button"
               data-testid={`body-type-${t.id}`}
               aria-pressed={activeType === t.id}
-              onClick={() => (t.id === 'superhero' ? resetShape() : applyBodyType(t.id))}
+              onClick={() => applyBodyType(t.id)}
               title={t.description}
               className={`flex items-center gap-2 rounded-md border p-1.5 text-left ${activeType === t.id ? 'border-accent bg-accent/10' : 'border-line hover:bg-surface-hover'}`}
             >
@@ -276,7 +278,8 @@ function FaceSection() {
   const current = options.find((o) => o.id === (face?.expression ?? null))!;
   return (
     <section className="space-y-2">
-      <h3 className={heading}>Expression</h3>
+      <FaceTypeSection />
+      <h3 className={`${heading} border-t border-line pt-3`}>Expression</h3>
       <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Expressions">
         {options.map((o) => (
           <button
@@ -306,6 +309,77 @@ function FaceSection() {
       <FacialHairSection />
       <FaceMarksSection />
       <BodyColoursSection />
+    </section>
+  );
+}
+
+const faceThumbs = `${import.meta.env.BASE_URL}thumbs/faces/`;
+
+/**
+ * Face types (Phase 13.7): a face for a woman or a man in one step, every
+ * slider below still editable; *Vary* nudges them all a little, for crowds.
+ * The figure's own body's types are listed first; the others are a tap away.
+ */
+function FaceTypeSection() {
+  const bodyModelId = useFigureStore((s) => s.bodyModelId);
+  const shape = useFigureStore((s) => s.shape);
+  const [chosen, setChosen] = useState<BodyGender | null>(null);
+  const gender = chosen ?? genderOf(bodyModelId);
+  void shape;
+  const active = matchingFaceType();
+  const tile = (on: boolean) => `flex flex-col items-center gap-1 rounded-md border p-1.5 text-center ${on ? 'border-accent bg-accent/10' : 'border-line hover:bg-surface-hover'}`;
+  const options = [
+    { id: '', name: 'As modelled', description: 'The face as modelled: every face slider in the middle', thumb: `${genderOf(bodyModelId)}-stock` },
+    ...FACE_TYPES.filter((t) => t.gender === gender).map((t) => ({ id: t.id, name: t.name, description: t.description, thumb: t.id })),
+  ];
+  const note = active === null ? 'Your own face: changed from a type, or by the sliders below.' : (options.find((o) => o.id === active)?.description ?? FACE_TYPES.find((t) => t.id === active)?.description);
+  return (
+    <section className="space-y-2" data-testid="face-types">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={heading}>Face type</h3>
+        <Segmented
+          label="Face types for"
+          value={gender}
+          onChange={setChosen}
+          options={[
+            { value: 'feminine', label: 'Women', testId: 'face-types-feminine' },
+            { value: 'masculine', label: 'Men', testId: 'face-types-masculine' },
+          ]}
+        />
+      </div>
+      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Face types">
+        {options.map((o) => (
+          <button
+            key={o.id || 'stock'}
+            type="button"
+            data-testid={`face-type-${o.id || 'stock'}`}
+            aria-pressed={active === o.id}
+            onClick={() => (o.id ? applyFaceType(o.id) : resetFace())}
+            title={o.description}
+            className={tile(active === o.id)}
+          >
+            <img
+              src={`${faceThumbs}${o.thumb}.webp`}
+              alt=""
+              width={56}
+              height={56}
+              loading="lazy"
+              className="h-14 w-14 rounded bg-surface-raised object-cover"
+              onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')}
+            />
+            <span className="text-xs font-medium leading-tight text-fg">{o.name}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-fg-subtle" data-testid="face-type-note">
+        {note}
+      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-fg-subtle">A starting point: every slider below stays yours. Vary nudges them all a little, so a crowd isn’t cloned.</p>
+        <Button data-testid="face-vary" onClick={() => varyFace()}>
+          Vary
+        </Button>
+      </div>
     </section>
   );
 }

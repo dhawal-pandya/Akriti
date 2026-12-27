@@ -3,6 +3,7 @@ import { GARMENT_MAP } from '../../data/garments/garments';
 import { WEAVE_MAP } from '../../data/garments/weaves';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { BODY_TYPE_MAP, bodyTypeValues, genderOf, type BodyType } from '../../data/bodies/bodyTypes';
+import { FACE_TYPE_MAP, variedFace, withFaceValues } from '../../data/bodies/faceTypes';
 import { normaliseShape } from '../../data/bodies/shapeParams';
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { normaliseColours } from '../../data/defaults/bodyColours';
@@ -205,9 +206,14 @@ function figureDocument(scene: SceneFigure, id: string): FigureDoc {
 
 /** The body type's values, with the template's own slider values on top (a child's proportions). */
 function shapeOf(f: FigureLook, type: BodyType | undefined): FigureDoc['shape'] {
-  if (!type && !f.shape) return null;
-  const values = { ...(type ? bodyTypeValues(type, genderOf(f.body)) : {}), ...f.shape };
-  return normaliseShape({ type: type && !f.shape ? type.id : null, values });
+  const face = f.faceType ? FACE_TYPE_MAP.get(f.faceType) : undefined;
+  if (f.faceType && !face) throw new Error(`Scene face type “${f.faceType}” does not exist.`);
+  if (!type && !f.shape && !face && f.vary === undefined) return null;
+  // The body type, then the face type (the whole face, as the picker sets it), then the figure's own values; the face
+  // varied last.
+  const body = type ? bodyTypeValues(type, genderOf(f.body)) : {};
+  const values = { ...(face ? withFaceValues(body, face.values) : body), ...f.shape };
+  return normaliseShape({ type: type && !f.shape ? type.id : null, values: f.vary === undefined ? values : variedFace(values, f.vary) });
 }
 
 /** A new, unsaved project made from a scene template. */

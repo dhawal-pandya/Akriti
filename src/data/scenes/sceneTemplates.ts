@@ -62,8 +62,12 @@ export interface SceneFigure {
   body?: string;
   /** Built-in body type (bodyTypes.ts), when not the stock build. */
   type?: string;
+  /** Face type (faceTypes.ts, Phase 13.7), on top of the body type. */
+  faceType?: string;
   /** Slider values on top of the type (shapeParams.ts), e.g. a child's head and limbs. */
   shape?: Record<string, number>;
+  /** The face varied (Phase 13.7, Vary) with this seed, last: so a crowd of one look is not cloned. */
+  vary?: number;
   /** Pose preset id. */
   pose: string;
   /** Use the pose left-right mirrored (its items swap hands too). */
@@ -471,9 +475,9 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     kind: 'deity',
     figures: [
       // The goddesses in the Soft build (your request, 27 Dec).
-      { name: 'Sita', body: 'ubc-female', type: 'soft', pose: 'basic.relaxed-standing', at: [-0.85, 0, 0.1], turn: 12, hair: 'hair-braid', garments: sareeIn({ base: '#e3ad26', border: '#a3161c', motif: '#a3161c' }) },
-      { name: 'Lakshmi', body: 'ubc-female', type: 'soft', pose: 'basic.neutral-standing', hair: 'hair-bun', garments: sareeIn({ base: '#a3161c', border: '#d8a23c', motif: '#d8a23c' }) },
-      { name: 'Parvati', body: 'ubc-female', type: 'soft', pose: 'basic.relaxed-standing', mirror: true, at: [0.85, 0, 0.1], turn: -12, hair: 'hair-long', garments: sareeIn({ base: '#1d6a3c', border: '#d8a23c', motif: '#d8a23c' }) },
+      { name: 'Sita', body: 'ubc-female', type: 'soft', faceType: 'regal', pose: 'basic.relaxed-standing', at: [-0.85, 0, 0.1], turn: 12, hair: 'hair-braid', garments: sareeIn({ base: '#e3ad26', border: '#a3161c', motif: '#a3161c' }) },
+      { name: 'Lakshmi', body: 'ubc-female', type: 'soft', faceType: 'motherly', pose: 'basic.neutral-standing', hair: 'hair-bun', garments: sareeIn({ base: '#a3161c', border: '#d8a23c', motif: '#d8a23c' }) },
+      { name: 'Parvati', body: 'ubc-female', type: 'soft', faceType: 'cute', pose: 'basic.relaxed-standing', mirror: true, at: [0.85, 0, 0.1], turn: -12, hair: 'hair-long', garments: sareeIn({ base: '#1d6a3c', border: '#d8a23c', motif: '#d8a23c' }) },
     ],
     camera: { position: [0, 1.25, 4.4], target: [0, 0.95, 0] },
     inspiredBy: {

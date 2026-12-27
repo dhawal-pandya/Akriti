@@ -70,6 +70,8 @@ const masked = (mask: string, tail: string, worn: string[] = []): FigureLook => 
 
 /** Vali and Sugriva looked so alike that Rama could not tell them apart in the fight: one look for both, the garland the only difference. */
 const BROTHERS_FUR = '#d6a95a';
+/** Shurpanakha's misshapen eyes, *virūpākṣī* (Aranya Kanda 17.10): round, bulging, slanting down; a heavy brow and a broad nose. */
+const SHURPANAKHA_FACE = { eyeShape: 1, eyeSize: 0.5, eyeTilt: -0.7, eyesOpen: 0.6, brow: 0.6, nose: 0.6, lips: -0.3, jaw: 0.4 } as const;
 /** Hanuman stands taller than the brothers. */
 const HANUMAN_SCALE = 1.08;
 
@@ -87,6 +89,7 @@ export const CHARACTERS: readonly Character[] = [
       'Valmiki, Ramayana, Sundara Kanda 27: in Trijata’s dream of his end he wears red (raktavāsāḥ)',
     ],
     look: {
+      faceType: 'rugged',
       body: 'ubc-male',
       type: 'muscular',
       scale: 1.35,
@@ -109,6 +112,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'Ravana as Hanuman first sees him in his palace: the ten heads and gold crowns, the gold-coloured and yellow silk, two arms only (add arms in Body → Limbs).',
     sources: ['Valmiki, Ramayana, Sundara Kanda 10 and 49: Ravana’s gold-coloured and yellow garments, his crown and jewels'],
     look: {
+      faceType: 'rugged',
       body: 'ubc-male',
       type: 'muscular',
       scale: 1.35,
@@ -127,6 +131,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'Ravana’s giant brother, woken from his long sleep for the war: a huge, heavy body, wild hair, fangs, a crown and armlets. Shown here twice a man’s height.',
     sources: ['Valmiki, Ramayana, Yuddha Kanda: Kumbhakarna woken for the war, as huge as a mountain'],
     look: {
+      faceType: 'broad',
       body: 'ubc-male',
       type: 'heavy',
       scale: 2,
@@ -144,6 +149,8 @@ export const CHARACTERS: readonly Character[] = [
     class: 'rakshasa',
     description: 'Ravana’s son, who defeated Indra: a young warrior, handsome and strong, crowned and jewelled. His build and dress are this app’s choice.',
     look: {
+      faceType: 'noble',
+      vary: 13,
       body: 'ubc-male',
       type: 'superhero',
       scale: 1.1,
@@ -161,6 +168,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'A tall, lean rakshasa with a long neck and long limbs, wild hair and fangs.',
     sources: ['Valmiki, Ramayana, Sundara Kanda 4.15–19: rakshasas very tall and very short, lean and pot-bellied'],
     look: {
+      faceType: 'ascetic',
       body: 'ubc-male',
       type: 'lean',
       shape: { height: 1.15, neckLength: 1.25, armLength: 1.12, legLength: 1.08, weight: -0.6 },
@@ -180,6 +188,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'A short rakshasa with thick limbs, a large head and a great round belly, fangs and wild hair.',
     sources: ['Valmiki, Ramayana, Sundara Kanda 4.15–19: rakshasas very tall and very short, lean and pot-bellied'],
     look: {
+      faceType: 'soft-round',
       body: 'ubc-male',
       type: 'dwarf',
       shape: { belly: 1, headSize: 1.2 },
@@ -199,6 +208,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'A misshapen rakshasa: a large head on a short neck, a heavy brow, jaw and nose, hunched shoulders, long arms and big hands on short legs, a belly. Valmiki’s rakshasas include the deformed as well as the handsome.',
     sources: ['Valmiki, Ramayana, Sundara Kanda 4.15–19: some misshapen, some handsome'],
     look: {
+      faceType: 'broad',
       body: 'ubc-male',
       type: 'heavy',
       shape: { headSize: 1.3, neckLength: 0.75, shoulderWidth: 1.2, muscleShoulders: 1, armLength: 1.3, handSize: 1.3, legLength: 0.85, brow: 1, jaw: 1, nose: 1, cheeks: 0.6, belly: 0.8 },
@@ -220,7 +230,8 @@ export const CHARACTERS: readonly Character[] = [
     look: {
       body: 'ubc-female',
       type: 'heavy',
-      shape: { belly: 1 },
+      // Misshapen eyes (Phase 13.7): round, bulging and slanting down, under a heavy brow; a broad nose.
+      shape: { belly: 1, ...SHURPANAKHA_FACE },
       hair: 'hair-wild',
       hairParams: { colour: '#b5652d', length: 0.7 },
       skin: { mode: 'custom', rgb: '#3a3540' },
@@ -240,6 +251,7 @@ export const CHARACTERS: readonly Character[] = [
       'Valmiki has her come in her own form (Aranya Kanda 17): this one is the later tellings’',
     ],
     look: {
+      faceType: 'sultry',
       body: 'ubc-female',
       type: 'lean',
       shape: { hipWidth: 1.06, chest: 0.15, muscleArms: -0.3, muscleTorso: -0.3, muscleLegs: -0.3 },
@@ -268,7 +280,7 @@ export const CHARACTERS: readonly Character[] = [
     look: {
       body: 'ubc-female',
       type: 'heavy',
-      shape: { belly: 1, noseCut: 1, earsCut: 1 },
+      shape: { belly: 1, noseCut: 1, earsCut: 1, ...SHURPANAKHA_FACE },
       // Drawn back, so the wounds show.
       hair: 'hair-ponytail',
       hairParams: { colour: '#b5652d' },
@@ -287,6 +299,8 @@ export const CHARACTERS: readonly Character[] = [
     look: {
       body: 'ubc-female',
       type: 'muscular',
+      faceType: 'broad',
+      vary: 3,
       scale: 1.1,
       hair: 'hair-wild',
       hairParams: { colour: '#1b1410', length: 0.6 },
@@ -388,6 +402,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'Hanuman as he first comes to Rama and Lakshmana, having put aside his monkey form for a mendicant’s: a man’s face, still with the vanara’s build and tawny eyes, a sacred thread and a tuft of hair. No tail.',
     sources: ['Valmiki, Ramayana, Kishkindha Kanda 3: Hanuman comes to the brothers in the form of a mendicant (bhikṣu)'],
     look: {
+      faceType: 'boyish',
       ...VANARA_BUILD,
       scale: HANUMAN_SCALE,
       hair: 'hair-shikha',
@@ -407,6 +422,8 @@ export const CHARACTERS: readonly Character[] = [
     description: 'King of the devas, on the daśatāla canon and larger than men: a tall crown, earrings and jewels, yellow silk. The vajra goes in his hand from Items.',
     sources: ['T. A. Gopinatha Rao, Elements of Hindu Iconography, vol. 1 part 1 (1914), Appendix B “Tālamāna”: the ten-tāla canon for the principal gods'],
     look: {
+      faceType: 'noble',
+      vary: 5,
       body: 'ubc-male',
       type: 'athletic',
       shape: { ...DASHATALA, muscleTorso: 0.3, shoulderWidth: 1.08 },
@@ -424,6 +441,7 @@ export const CHARACTERS: readonly Character[] = [
     class: 'deva',
     description: 'A god on the daśatāla canon: a crown and jewels, yellow silk, a larger frame than men’s.',
     look: {
+      faceType: 'noble',
       body: 'ubc-male',
       type: 'athletic',
       shape: { ...DASHATALA },
@@ -441,8 +459,10 @@ export const CHARACTERS: readonly Character[] = [
     class: 'deva',
     description: 'A goddess on the daśatāla canon: a crown and jewels, a silk saree, a larger frame than women’s.',
     look: {
+      faceType: 'regal',
       body: 'ubc-female',
-      shape: { ...DASHATALA },
+      // The lotus eyes half-lowered under the serene expression, not shut.
+      shape: { ...DASHATALA, eyesOpen: 0.7 },
       scale: 1.12,
       hair: 'hair-bun',
       skin: { mode: 'custom', rgb: '#e8c79a' },
@@ -467,6 +487,7 @@ export const CHARACTERS: readonly Character[] = [
       'Valmiki, Ramayana, Ayodhya Kanda: the brothers put on bark cloth and tie their hair as hermits for the exile',
     ],
     look: {
+      faceType: 'noble',
       body: 'ubc-male',
       hair: 'hair-jata',
       skin: { mode: 'custom', rgb: SHYAMA.hex },
@@ -483,6 +504,7 @@ export const CHARACTERS: readonly Character[] = [
     description: 'Rama in exile, in the bark garments Kaikeyi brought: a bark cloth at the waist and over the shoulder.',
     sources: ['Valmiki, Ramayana, Ayodhya Kanda 37: Kaikeyi brings the bark garments, and Rama and Lakshmana put them on before the court'],
     look: {
+      faceType: 'noble',
       body: 'ubc-male',
       hair: 'hair-jata',
       skin: { mode: 'custom', rgb: SHYAMA.hex },
@@ -498,6 +520,8 @@ export const CHARACTERS: readonly Character[] = [
     class: 'human',
     description: 'Rama’s brother and companion in exile: fair, with the same jata, beard, orange dhoti and uttariya, quiver and sacred thread.',
     look: {
+      faceType: 'noble',
+      vary: 21,
       body: 'ubc-male',
       scale: 0.98,
       hair: 'hair-jata',
@@ -513,6 +537,7 @@ export const CHARACTERS: readonly Character[] = [
     class: 'human',
     description: 'Sita in a yellow silk saree with a red border, her hair in a braid.',
     look: {
+      faceType: 'regal',
       body: 'ubc-female',
       hair: 'hair-braid',
       worn: ['kantha', 'kankana'],
@@ -529,6 +554,7 @@ export const CHARACTERS: readonly Character[] = [
     class: 'human',
     description: 'The sage, the family priest of the Raghus: an old man with white jata and a long white beard, a deer skin over a veshti, the sacred thread.',
     look: {
+      faceType: 'sage',
       body: 'ubc-male',
       type: 'elder',
       hair: 'hair-jata',

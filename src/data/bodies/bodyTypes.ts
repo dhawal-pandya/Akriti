@@ -13,6 +13,8 @@ export interface BodyType {
   id: string;
   name: string;
   description: string;
+  /** A build for one base body only (Phase 13.7: petite, curvy and full-figured women; portly and slight men). */
+  gender?: BodyGender;
   /** Values per base body; `common` applies to both. */
   common: ShapeValues;
   masculine?: ShapeValues;
@@ -82,6 +84,43 @@ export const BODY_TYPES: readonly BodyType[] = [
     masculine: { belly: 0.85, hipWidth: 1.04 },
     feminine: { belly: 0.5, hipWidth: 1.14, chest: 0.5, waist: 0.6 },
   },
+  // Phase 13.7 (your request: cute and motherly women, men who don't all look alike): softer builds, each on its own
+  // body. The hips kept modest (your note: "let go of this instinct to make the hips too wide").
+  {
+    id: 'petite',
+    name: 'Petite',
+    gender: 'feminine',
+    description: 'Small and slight: shorter, a narrow frame, small hands and feet',
+    common: { height: 0.92, headSize: 1.03, shoulderWidth: 0.93, chest: -0.3, waist: -0.3, hipWidth: 0.94, weight: -0.2, bust: -0.2, muscleArms: -0.4, muscleTorso: -0.4, muscleLegs: -0.3, neckLength: 0.95, neckThickness: -0.3, handSize: 0.92, footSize: 0.9 },
+  },
+  {
+    id: 'curvy',
+    name: 'Curvy',
+    gender: 'feminine',
+    description: 'A full bust and hips, a narrow waist, soft',
+    common: { weight: 0.15, bust: 0.7, glutes: 0.5, hipWidth: 1.05, waist: -0.4, chest: 0.1, muscleArms: -0.3, muscleTorso: -0.4, muscleLegs: -0.1, muscleThighs: 0.2, definition: -0.5 },
+  },
+  {
+    id: 'full-figured',
+    name: 'Full-figured',
+    gender: 'feminine',
+    description: 'Heavier and soft all over: a full bust, hips and belly',
+    common: { weight: 0.7, bust: 1, glutes: 0.7, hipWidth: 1.08, waist: 0.4, belly: 0.35, chest: 0.3, muscleArms: -0.2, muscleTorso: -0.3, neckThickness: 0.2, definition: -1 },
+  },
+  {
+    id: 'portly',
+    name: 'Portly',
+    gender: 'masculine',
+    description: 'A pot belly and a soft, heavy middle: the comfortable merchant, the priest',
+    common: { weight: 0.7, belly: 1, waist: 1, chest: 0.2, hipWidth: 1.06, shoulderWidth: 0.97, muscleArms: -0.4, muscleTorso: -0.5, muscleLegs: -0.3, muscleShoulders: -0.3, neckThickness: 0.3, definition: -1 },
+  },
+  {
+    id: 'slight',
+    name: 'Slight',
+    gender: 'masculine',
+    description: 'Narrow and light: thin arms, a narrow chest',
+    common: { height: 0.96, weight: -0.5, shoulderWidth: 0.92, chest: -0.6, waist: -0.4, muscleArms: -0.5, muscleTorso: -0.5, muscleLegs: -0.5, muscleShoulders: -0.5, muscleUpperArms: -0.4, muscleForearms: -0.3, muscleThighs: -0.3, muscleCalves: -0.3, neckThickness: -0.5, handSize: 0.95, definition: -0.8 },
+  },
   {
     id: 'elder',
     name: 'Elder',
@@ -107,6 +146,11 @@ export const BODY_TYPES: readonly BodyType[] = [
 ];
 
 export const BODY_TYPE_MAP = new Map(BODY_TYPES.map((t) => [t.id, t]));
+
+/** The types listed on a base body: every type but those for the other body only. */
+export function bodyTypesFor(gender: BodyGender): BodyType[] {
+  return BODY_TYPES.filter((t) => !t.gender || t.gender === gender);
+}
 
 /** A type's slider values on a base body. */
 export function bodyTypeValues(type: BodyType, gender: BodyGender): ShapeValues {

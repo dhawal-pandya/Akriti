@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ASSET_MAP } from '../../data/assets/catalogue';
+import { FACE_TYPE_MAP } from '../../data/bodies/faceTypes';
 import { bodyKeyOf } from '../../data/bodies/shapeParams';
 import { CHARACTER_CLASSES, CHARACTER_MAP, CHARACTERS, withCharacter } from '../../data/characters/characters';
 import { SCENE_TEMPLATE_MAP, SCENE_TEMPLATES } from '../../data/scenes/sceneTemplates';
@@ -123,6 +124,35 @@ describe('characters (data)', () => {
       }
     for (const p of POSE_PRESETS) if (/hanuman/i.test(p.name)) expect((p.holds ?? []).map((h) => h.assetId), p.id).not.toContain('gada');
     expect(ASSET_MAP.get('gada')!.description).not.toMatch(/hanuman/i);
+  });
+
+  it('a look names a face type and a vary seed: the body type, then the whole face, then its own values; varied last (Phase 13.7)', () => {
+    const regal = FACE_TYPE_MAP.get('regal')!.values;
+    const soft = lookDocument({ body: 'ubc-female', type: 'soft' }).shape!.values;
+    const sita = lookDocument({ body: 'ubc-female', type: 'soft', faceType: 'regal' }).shape!;
+    // The body is Soft's; the face is the type's, every face slider (Soft's lashes too).
+    expect(sita.values.muscleArms).toBe(soft.muscleArms);
+    expect(sita.values.noseBridge).toBe(regal.noseBridge);
+    expect(sita.values.lashes).toBeUndefined();
+    expect(sita.type).toBe('soft');
+    const own = lookDocument({ body: 'ubc-male', faceType: 'noble', shape: { noseBridge: 0.1 } }).shape!.values;
+    expect(own.noseBridge).toBe(0.1);
+    const a = lookDocument({ body: 'ubc-male', faceType: 'noble', vary: 4 }).shape!.values;
+    expect(lookDocument({ body: 'ubc-male', faceType: 'noble', vary: 4 }).shape!.values).toEqual(a);
+    expect(lookDocument({ body: 'ubc-male', faceType: 'noble', vary: 5 }).shape!.values).not.toEqual(a);
+    expect(() => lookDocument({ body: 'ubc-male', faceType: 'nobody' })).toThrow(/face type/);
+  });
+
+  it('the people of the Ramayana have faces of their own (Phase 13.7)', () => {
+    const face = (id: string) => CHARACTER_MAP.get(id)!.look.faceType;
+    expect([face('rama'), face('lakshmana'), face('sita'), face('vasishtha'), face('shurpanakha-beautiful')]).toEqual(['noble', 'noble', 'regal', 'sage', 'sultry']);
+    // Brothers alike, not twins.
+    expect(lookDocument(CHARACTER_MAP.get('rama')!.look).shape).not.toEqual(lookDocument(CHARACTER_MAP.get('lakshmana')!.look).shape);
+    // Shurpanakha's misshapen eyes: round and slanting down.
+    const s = lookDocument(CHARACTER_MAP.get('shurpanakha')!.look).shape!.values;
+    expect(s.eyeShape).toBe(1);
+    expect(s.eyeTilt).toBeLessThan(0);
+    for (const c of CHARACTERS) if (c.look.faceType) expect(FACE_TYPE_MAP.has(c.look.faceType), c.id).toBe(true);
   });
 
   it('a scene figure naming a character takes its look, and its own fields win', () => {
