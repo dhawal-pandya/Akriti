@@ -189,10 +189,11 @@ export function measureFaceFit(tris: Float64Array, skull: SkullFit, eyeball: Fit
  * eyeball's width across, two thirds of it up and down).
  */
 function eyeOpening(eye: FitInput['eye'], centre: [number, number, number]): FaceFit['eye'] {
-  if (!eye) return { at: [36, 22], half: [5, 9] };
+  if (!eye) return { at: [36, 22], half: [5, 9], centre: [0.034, 0.099, 0.083], radius: 0.015 };
   const [x, y, z] = [eye.centre[0] - centre[0], eye.centre[1] - centre[1], eye.centre[2] + eye.radius - centre[2]];
   const r = Math.hypot(x, y, z) || 1e-9;
   const r1 = (v: number) => Math.round(v * 10) / 10;
   const deg = (m: number) => (Math.atan2(m, r) * RAD);
-  return { at: [r1(Math.asin(y / r) * RAD), r1(Math.atan2(x, z) * RAD)], half: [r1(deg(eye.radius * 0.65)), r1(deg(eye.radius * 1.05))] };
+  const r4 = (v: number) => Math.round(v * 10000) / 10000 + 0;
+  return { at: [r1(Math.asin(y / r) * RAD), r1(Math.atan2(x, z) * RAD)], half: [r1(deg(eye.radius * 0.65)), r1(deg(eye.radius * 1.05))], centre: [r4(eye.centre[0]), r4(eye.centre[1]), r4(eye.centre[2])], radius: r4(eye.radius) };
 }

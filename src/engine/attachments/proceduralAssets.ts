@@ -27,6 +27,7 @@ import { JEWELLERY_BUILDERS } from './jewelleryBuilders';
 import { MARKING_BUILDERS } from './markingBuilders';
 import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
 import { WEAPON_BUILDERS } from './weaponBuilders';
+import { APE_HEAD_BUILDERS } from './apeHead';
 import { MASK_BUILDERS } from './maskBuilders';
 import { SOFT_DEFS } from '../drape/softParts';
 import { measuredFits } from '../../data/assets/measuredFits';
@@ -172,6 +173,7 @@ const FITTED_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group
   ...JEWELLERY_BUILDERS,
   ...MARKING_BUILDERS,
   ...MASK_BUILDERS,
+  ...APE_HEAD_BUILDERS,
   'japa-mala': restShape('japa-mala'),
   'vanara-tail': restShape('vanara-tail'),
   'tail-ornament': restShape('tail-ornament'),

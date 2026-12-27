@@ -27,6 +27,8 @@ export interface FitInput {
   headVerts: Float64Array;
   /** Head skin (weight ≥ 0.5), relative to the head joint. */
   headCore: Float64Array;
+  /** The neck's skin (Phase 13.5): triangles, each corner [x, y, z, head weight], relative to the head joint, head units. */
+  neckTris: Float64Array;
   /** Left hand, in the hand frame: the palm centre and index tip at rest, and the closed Grip's skin per joint. */
   hand: { palm: V3; tip: V3; grip: Record<string, Float64Array> };
   /** The skin's cross-section at each ring station (Phase 11), in the station joint's frame and units. */
@@ -126,6 +128,38 @@ export function faceTriangles(probe: BodyProbe, size = 1): Float64Array {
   return Float64Array.from(out);
 }
 
+/**
+ * The neck's skin at rest (Phase 13.5), from under the skull down to the
+ * shoulders' slope, relative to the head joint and divided by `size`: each
+ * triangle's corners as [x, y, z, head weight].
+ */
+export function neckTriangles(probe: BodyProbe, size = 1): Float64Array {
+  const head = probe.pos('head');
+  const indices = [...new Set(['head', 'neck', 'spine3', 'clavicle.L', 'clavicle.R'].flatMap((part) => probe.vertexIndices(part, 0.05)))];
+  const at = new Map<number, Vector3>();
+  probe.vertices(indices).forEach((v, i) => at.set(indices[i]!, v.clone().sub(head).divideScalar(size)));
+  const bone = probe.body.skeleton.bones.indexOf(probe.binding.bones.get('head')!);
+  const si = probe.body.geometry.getAttribute('skinIndex');
+  const sw = probe.body.geometry.getAttribute('skinWeight');
+  const weight = (v: number) => {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (si.getComponent(v, k) === bone) w += sw.getComponent(v, k);
+    return w;
+  };
+  const index = probe.body.geometry.getIndex();
+  const out: number[] = [];
+  if (index)
+    for (let t = 0; t < index.count; t += 3) {
+      const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+      const tri = ids.map((v) => at.get(v));
+      if (tri.some((v) => !v)) continue;
+      // Within the rings' heights, and the neck rather than the shoulders.
+      if (tri.every((v) => v!.y > 0.07 || v!.y < -0.08) || tri.some((v) => Math.hypot(v!.x, v!.z + 0.012) > 0.15)) continue;
+      tri.forEach((v, k) => out.push(v!.x, v!.y, v!.z, weight(ids[k]!)));
+    }
+  return Float64Array.from(out);
+}
+
 /** The torso's skin (pelvis to the base of the neck, not the arms) at rest, relative to spine3, divided by `size`. */
 export function torsoTriangles(probe: BodyProbe, size = 1): FitInput['torso'] {
   const spine3 = probe.pos('spine3');
@@ -196,9 +230,10 @@ export function extractFitInput(probe: BodyProbe, gripPose: Pose): FitInput {
   const rings = Object.fromEntries(RING_STATION_IDS.map((st) => [st, ringSection(probe, st, sizeOf(RING_STATIONS[st].joint))])) as FitInput['rings'];
   const inChest = (v: Vector3) => v3(v.clone().divideScalar(chestSize));
   const faceTris = faceTriangles(probe, headSize);
+  const neckTris = neckTriangles(probe, headSize);
   const torso = torsoTriangles(probe, chestSize);
   const eye = leftEye(probe, head, headSize);
-  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, hand: { palm, tip, grip }, rings, faceTris, torso, eye };
+  return { joints: { spine3: inChest(spine3), neck: inChest(neck), head: inChest(head) }, headScale: headSize / chestSize, surface, headVerts, headCore, neckTris, hand: { palm, tip, grip }, rings, faceTris, torso, eye };
 }
 
 /**

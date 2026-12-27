@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { SKULL_COLS, SKULL_ROWS, SKULL_STEP, skullDirection, type SkullFit } from '../../data/assets/skullFits';
+import { NECK_BINS, NECK_ROW, NECK_ROWS, NECK_STEP, NECK_TOP, SKULL_COLS, SKULL_ROWS, SKULL_STEP, skullDirection, type SkullFit } from '../../data/assets/skullFits';
 
 /**
  * Skull measurement for hair and crowns: the skin's distance from a centre
@@ -12,8 +12,96 @@ const CONE = (3.5 * Math.PI) / 180;
 
 const toVectors = (a: Float64Array) => Array.from({ length: a.length / 3 }, (_, i) => new Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]));
 
-/** `headVerts` / `headCore`: as in `FitInput`, relative to the head joint. */
-export function measureSkull(headVerts: Float64Array, headCore: Float64Array): SkullFit {
+/**
+ * The neck (see `SkullFit.neck`) from its skin triangles (`FitInput.neckTris`):
+ * each ring is where the skin crosses a level plane, its furthest point at
+ * each angle from the axis; the hide line is where the skin's head weight
+ * passes a half, going down each angle's rings.
+ */
+export function measureNeck(tris: Float64Array): SkullFit['neck'] {
+  const n = tris.length / 12;
+  const corner = (t: number, k: number) => tris.subarray(t * 12 + k * 4, t * 12 + k * 4 + 4);
+  /** Where the skin crosses the level plane at `y`: points [x, z, head weight], every 1.5 mm or so. */
+  const crossings = (y: number) => {
+    const out: number[][] = [];
+    for (let t = 0; t < n; t++) {
+      // The triangle's crossing of the plane: a segment between two of its edges.
+      const ends: number[][] = [];
+      for (let k = 0; k < 3; k++) {
+        const a = corner(t, k);
+        const b = corner(t, (k + 1) % 3);
+        if ((a[1]! - y) * (b[1]! - y) > 0 || a[1] === b[1]) continue;
+        const f = (y - a[1]!) / (b[1]! - a[1]!);
+        ends.push([0, 2, 3].map((j) => a[j]! + (b[j]! - a[j]!) * f));
+      }
+      if (ends.length < 2) continue;
+      const [p, q] = ends as [number[], number[]];
+      const steps = Math.max(1, Math.ceil(Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!) / 0.0015));
+      for (let s = 0; s <= steps; s++) {
+        const f = s / steps;
+        out.push([p[0]! + (q[0]! - p[0]!) * f, p[1]! + (q[1]! - p[1]!) * f, p[2]! + (q[2]! - p[2]!) * f]);
+      }
+    }
+    return out;
+  };
+  // The axis: the middle of the throat and the nape, low on the neck (higher up the chin is in the way).
+  const mid = crossings(-0.035).filter((c) => Math.abs(c[0]!) < 0.015);
+  const nz = mid.length ? (Math.min(...mid.map((c) => c[1]!)) + Math.max(...mid.map((c) => c[1]!))) / 2 : -0.012;
+  const rings = new Array<number>(NECK_ROWS * NECK_BINS).fill(NaN);
+  const weights = new Array<number>(NECK_ROWS * NECK_BINS).fill(NaN);
+  for (let row = 0; row < NECK_ROWS; row++)
+    for (const [x, z, w] of crossings(NECK_TOP - row * NECK_ROW)) {
+      const r = Math.hypot(x!, z! - nz);
+      const i = row * NECK_BINS + Math.round((Math.atan2(Math.abs(x!), z! - nz) * 180) / Math.PI / NECK_STEP);
+      if (!(rings[i]! >= r)) {
+        rings[i] = r;
+        weights[i] = w!;
+      }
+    }
+  // Gaps (an angle a ring's skin missed): from the angles either side, then the rings above and below.
+  const fill = (grid: number[]) => {
+    for (let pass = 0; pass < NECK_BINS + NECK_ROWS && grid.some(Number.isNaN); pass++) {
+      const next = [...grid];
+      for (let row = 0; row < NECK_ROWS; row++)
+        for (let b = 0; b < NECK_BINS; b++) {
+          const i = row * NECK_BINS + b;
+          if (!Number.isNaN(grid[i]!)) continue;
+          const side = [b > 0 ? grid[i - 1]! : NaN, b < NECK_BINS - 1 ? grid[i + 1]! : NaN].filter((v) => !Number.isNaN(v));
+          const updown = [row > 0 ? grid[i - NECK_BINS]! : NaN, row < NECK_ROWS - 1 ? grid[i + NECK_BINS]! : NaN].filter((v) => !Number.isNaN(v));
+          const from = side.length ? side : updown;
+          if (from.length) next[i] = from.reduce((a, v) => a + v, 0) / from.length;
+        }
+      grid.splice(0, grid.length, ...next);
+    }
+    return grid.map((v) => (Number.isNaN(v) ? 0.05 : v));
+  };
+  const r = fill(rings);
+  const w = fill(weights);
+  // The hide line: down each angle's rings to where the head's weight passes a half.
+  const hide: number[] = [];
+  for (let b = 0; b < NECK_BINS; b++) {
+    let y = NECK_TOP;
+    for (let row = 1; row < NECK_ROWS; row++) {
+      const wa = w[(row - 1) * NECK_BINS + b]!;
+      const wb = w[row * NECK_BINS + b]!;
+      if (wa >= 0.5 && wb < 0.5) {
+        y = NECK_TOP - (row - 1 + (wa - 0.5) / (wa - wb)) * NECK_ROW;
+        break;
+      }
+      if (row === 1 && wa < 0.5) break;
+    }
+    hide.push(y);
+  }
+  // Smoothed round the neck (each angle's crossing is found between rings 1 cm apart).
+  const smoothHide = hide.map((v, b) => (hide[Math.max(0, b - 1)]! + 2 * v + hide[Math.min(NECK_BINS - 1, b + 1)]!) / 4);
+  const front = smoothHide[0]!;
+  const back = smoothHide[NECK_BINS - 1]!;
+  const mean = smoothHide.reduce((a, v) => a + v, 0) / NECK_BINS;
+  return { centre: [0, round(mean), round(nz)], front: round(front), back: round(back), rings: r.map(round), hide: smoothHide.map(round) };
+}
+
+/** `headVerts` / `headCore` / `neckTris`: as in `FitInput`, relative to the head joint. */
+export function measureSkull(headVerts: Float64Array, headCore: Float64Array, neckTris: Float64Array = new Float64Array()): SkullFit {
   const verts = toVectors(headVerts);
   const head = toVectors(headCore);
   const top = Math.max(...head.map((v) => v.y));
@@ -63,5 +151,5 @@ export function measureSkull(headVerts: Float64Array, headCore: Float64Array): S
   // The crown is one point: every azimuth of row 0 gets the same radius.
   const crown = Math.max(...grid.slice(0, SKULL_COLS));
   for (let j = 0; j < SKULL_COLS; j++) grid[j] = crown;
-  return { centre: [0, round(cy), round(cz)], radii: grid.map(round) };
+  return { centre: [0, round(cy), round(cz)], radii: grid.map(round), neck: measureNeck(neckTris) };
 }

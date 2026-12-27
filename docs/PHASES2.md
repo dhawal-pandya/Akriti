@@ -38,9 +38,10 @@ and the live site stay as they are until then. The deploy runs only from
   row per piece of work, each marked as it moves. Built so far: face
   feature sliders (the vanara muzzle), a face colour, the *Mighty* build, the
   vanara ruff, the tail (now from the base of the spine, ending in a
-  teardrop tuft), the monkey mask, and the vanaras' long arms
-  (*ājānubāhu*). Now: an ape's face from an open-source model, to shape
-  the muzzle and the mask.
+  teardrop tuft), the monkey mask, the vanaras' long arms (*ājānubāhu*),
+  and an ape's head generated in code, worn in place of the body's, with
+  fur grown over it. Now: the head's remaining rough edges, then the
+  characters (rows 9–16).
 - **Next after your approval:** Phase 13.7, more faces and builds for women
   and men (your request), then Phase 14, the vahanas (horse, lion, bull,
   elephant).
@@ -436,14 +437,15 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 
 | Task | Status |
 |------|--------|
-| **1. Face features:** sliders for the muzzle, brow ridge, jaw, nose and cheeks (Body → Face → Features). They reshape the head itself, so eyes, expressions, beards and crowns keep fitting, and extra heads follow | 🟡 Built; the muzzle is being reshaped after an ape's face (row 2) |
-| **2. An ape's face from an open-source model** (your request): find a model with a licence safe for a public repo, check it, and use it to shape the vanara muzzle and the mask. Chosen: *Clay Ape Head* (Sketchfab, CC BY: a scan of a clay sculpture, credited in ASSET_PIPELINE and the app). The face's shape is taken from it as data; the scan itself is not shipped | ⛔ Waiting for you to download it (Sketchfab needs an account); then fitted to our faces and used for the muzzle and the mask |
+| **1. Face features:** sliders for the muzzle, brow ridge, jaw, nose and cheeks (Body → Face → Features). They reshape the head itself, so eyes, expressions, beards and crowns keep fitting, and extra heads follow | 🟡 Built. The vanara's face is now the ape head (row 2); the muzzle slider stays for human faces with a stronger jaw. To decide whether to keep it |
+| **2. An ape's head, generated in code** (your call: a human face bent towards an ape's can never have its lips or open nostrils). A head of its own, sculpted as a shape in code and meshed finely, worn in place of the body's head (whose own head is hidden above the neck). It has a heavy brow, deep-set eyes round the body's eyeballs, a flat nose with open nostrils, a long upper lip, a wide mouth, no chin, and big round ears. The skull is the body's own, so crowns still fit. A collar closes it on the body's neck, measured as level rings and the line where the body's head is hidden. It is skinned like the body: the collar bends with the neck when the head turns, and the crown turns with the head. No model is downloaded | 🟡 Built (the *Vanaras* study's Hanuman wears it). Its own mesh is tested: closed, coloured regions, collar on the neck, skinning. To do: a softer muzzle; a crease below the cheekbone; the place where the collar crosses into the body (now under the fur); building it off the main thread (about 1.7 s a body) |
+| **2a. Fur on the ape head** (your request: "so they don't look alien"): about 12,000 strands over the skull, round the face and down the jaw and neck. The fur sweeps back over the crown, out and back round the cheeks as a ruff, and down the back of the head and the neck; it is short at the edge of the bare face and kept off the ears. Each figure's fur follows its own neck skin. Its colour is in the item's settings | 🟡 Built, its colour in the item's settings (the tail's swatches). To tune: fur standing up on the crown when seen from above; the skin under the fur to take the fur's colour (light gaps show through dark fur) |
 | **3. Face colour:** the bare face round the eyes, nose and mouth, a colour of its own beside the lips and lids (Body → Face → Colours); in the 3D model too | 🟡 Built; tests to write |
 | **4. Mighty build:** a body type with more muscle than *Muscular*, a bull neck, a deep chest (Body → Type) | ✅ Built, with its thumbnails |
-| **5. Vanara ruff:** fur framing the face from the temples round the jaw, the muzzle left bare (a facial hair style, colour and length in Body → Face) | 🟡 Built; to check with the ape face |
+| **5. Vanara ruff:** fur framing the face from the temples round the jaw, the muzzle left bare (a facial hair style, colour and length in Body → Face) | 🟡 Built for human faces; the ape head grows its own (row 2a) |
 | **6. The tail:** from the base of the spine, rising in an arc behind the back, swinging in the wind; its colour, length and tip curl in its settings. Plain fur, or jewelled (gold bands, a gold cap, and a gold collar with a ruby where the tuft begins) | ✅ Fixed after your review: the root moved up from the buttocks to the base of the spine; the ball at the tip is now a teardrop tuft that swells and closes to a point |
 | **7. Fur on the tail:** hair along the tail and a tuft at the tip, grown like the strands of a beard | ⏸ After row 6: needs strands grown along a moving tube, not from a face |
-| **8. The monkey mask:** built on each face's measurements (now reaching the forehead and measuring the eyes): a painted shell with eye holes, muzzle, brows, nostrils and lips, a gold rim and a cord round the head; colour in its settings | 🟡 Built; smoothing its painted edges; its shape to follow the ape face (row 2) |
+| **8. The monkey mask:** built on each face's measurements (now reaching the forehead and measuring the eyes): a painted shell with eye holes, muzzle, brows, nostrils and lips, a gold rim and a cord round the head; colour in its settings | 🟡 Built; smoothing its painted edges; its shape to follow the ape head's face (row 2) |
 | **9. Characters as data:** a body type and sliders, skin and face colours, face, hair, facial hair, jewellery, clothes and size, applied to a figure in one undo step, the pose kept | ⏸ |
 | **10. Character picker:** Body → Type → Characters, with variants | ⏸ |
 | **11. Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; of many forms, as Valmiki has them (very tall, very short, pot-bellied, handsome or deformed: Sundara Kanda 4.15–19), so a crowd does not look cloned | ⏸ |
@@ -453,7 +455,7 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 | **15. Devas** on the daśatāla canon with a larger frame than men's: Indra beside Karna | ⏸ |
 | **16. Hanuman with no mace** (later iconography); in Valmiki he fights with trees, rocks and his hands. Check every scene and preset | ⏸ |
 | **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | 🟡 *Vanaras (character study)* is in the presets, with its sources: Hanuman with a monkey's face and a vanara in a mask, both with long arms. Rakshasas and devas to come |
-| **18. Tests:** face features, face colour, ruff, tail, mask, characters, studies (unit and browser) | 🟡 The body-shape checks now cover the face sliders (each moves the face, folds no skin, keeps the feet down; the muzzle has a looser limit until row 2). The rest to write |
+| **18. Tests:** face features, face colour, ruff, tail, mask, ape head, characters, studies (unit and browser) | 🟡 The body-shape checks cover the face sliders. The ape head has its own tests: its mesh is closed and carries its colour regions; its fur keeps off the bare face; the neck measurement is checked on a known shape; the skinning keeps the collar on the neck as the head turns. The rest to write |
 | **19. Docs and report:** DATA_MODEL, ARCHITECTURE, ASSET_PIPELINE, TESTING, an ADR, the phase report | ⏸ |
 
 ## Phase 13.7 — Faces and builds: more kinds of women and men ⏸

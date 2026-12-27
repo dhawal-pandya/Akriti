@@ -146,8 +146,8 @@ export function mergeByMaterial(root: Object3D): Object3D {
   root.traverse((o) => {
     const m = o as Mesh & { isSkinnedMesh?: boolean; isInstancedMesh?: boolean };
     if (m.isSkinnedMesh || m.isInstancedMesh || (o as { isLine?: boolean }).isLine || (o as { isPoints?: boolean }).isPoints) plain = false;
-    // Strand hair (its own shader and attributes) is drawn as built.
-    if (m.isMesh && (m.material as { isShaderMaterial?: boolean }).isShaderMaterial) plain = false;
+    // Strand hair (its own shader and attributes) is drawn as built, as is a mesh that keeps its own attributes (a vanara's head: its face regions).
+    if (m.isMesh && ((m.material as { isShaderMaterial?: boolean }).isShaderMaterial || m.userData.akritiKeepAttributes)) plain = false;
     if (!m.isMesh || !plain) return;
     if (Array.isArray(m.material) || !m.visible) {
       plain = false;

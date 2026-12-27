@@ -1,6 +1,6 @@
 import { Color, FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
 import type { BodyColours } from '../../types/figure';
-import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours } from './bodyColourShading';
+import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours, withHiddenHead } from './bodyColourShading';
 
 export type MaterialRole = 'skin' | 'eyes' | 'brows';
 
@@ -181,6 +181,35 @@ export class SkinMaterials {
   private readonly iris = { value: new Color() };
   private irisHex: string | null = null;
   private readonly eyes = new Map<Material, MeshStandardMaterial>();
+  /** The body's head hidden (a vanara's head worn in its place, Phase 13.5); and that head's skin. */
+  private readonly hideHead = { value: 0 };
+  private head: MeshStandardMaterial | null = null;
+  private readonly headLuma = { value: 0.5 };
+
+  /** Hides the body's own head (a head of another kind is worn): the skin then has a material of this figure's own. */
+  setHideHead(on: boolean): void {
+    this.hideHead.value = on ? 1 : 0;
+  }
+
+  /**
+   * The skin of a head worn in place of the body's (a vanara's): this
+   * figure's skin colour (or the body's texture's own average colour), with
+   * its face, lip and lid colours, and no texture (the head has its own shape).
+   */
+  headFor(mode: 'clay' | 'textured', original: Material, uv: UvAttribute | undefined): MeshStandardMaterial {
+    if (!this.head) {
+      this.head = new MeshStandardMaterial({ name: 'akriti-head-skin', roughness: 0.62, metalness: 0, vertexColors: true });
+      withSkinShading(this.head);
+      withBodyColours(this.head, this.parts, this.headLuma);
+      this.head.userData.akritiParts = this.parts;
+    }
+    const mean = mode === 'textured' && original instanceof MeshStandardMaterial && original.map && uv ? textureMeanAtUvs(original.map, uv) : null;
+    const colour = this.hex ? new Color(this.hex) : mode === 'clay' ? CLAY.skin.color.clone() : mean ? new Color(mean.x, mean.y, mean.z) : new Color('#c28e6c');
+    this.head.color.copy(colour);
+    this.head.roughness = mode === 'clay' ? CLAY.skin.roughness : 0.62;
+    this.headLuma.value = lumaOf(colour);
+    return this.head;
+  }
 
   /** The face and body colours (the skin parts and the irises). */
   setBodyColours(colours: BodyColours | null): void {
@@ -215,13 +244,14 @@ export class SkinMaterials {
 
   /** The material for a skin mesh, or null when neither a skin colour nor any part colour is chosen. */
   materialFor(mode: 'clay' | 'textured', original: Material, uv: UvAttribute | undefined): Material | null {
-    if (!this.hex && !this.anyPart) return null;
+    if (!this.hex && !this.anyPart && !this.hideHead.value) return null;
     if (mode === 'clay') {
       if (!this.clay) {
         this.clay = CLAY.skin.clone();
         this.clay.name = 'akriti-clay-skin-tinted';
         withSkinShading(this.clay);
         withBodyColours(this.clay, this.parts, this.clayLuma);
+        withHiddenHead(this.clay, this.hideHead);
         this.clay.userData.akritiParts = this.parts;
       }
       detailFrom(this.clay, original);
@@ -240,6 +270,7 @@ export class SkinMaterials {
         const luma = { value: mean ? 0.2126 * mean.x + 0.7152 * mean.y + 0.0722 * mean.z : 0.35 };
         withSkinShading(m);
         withBodyColours(m, this.parts, luma);
+        withHiddenHead(m, this.hideHead);
         m.userData.akritiParts = this.parts;
         this.plain.set(original, m);
       }
@@ -270,6 +301,7 @@ export class SkinMaterials {
       const luma = { value: 0.5 };
       this.lumas.set(m, luma);
       withBodyColours(m, this.parts, luma);
+      withHiddenHead(m, this.hideHead);
       m.userData.akritiParts = this.parts;
       this.textured.set(original, m);
     }
@@ -280,6 +312,8 @@ export class SkinMaterials {
 
   dispose(): void {
     this.clay?.dispose();
+    this.head?.dispose();
+    this.head = null;
     for (const m of [...this.textured.values(), ...this.plain.values(), ...this.eyes.values()]) m.dispose();
     this.clay = null;
     this.textured.clear();

@@ -1,6 +1,7 @@
 import { HAIR_RANGES, HAIR_STYLES, hairSettings } from '../../data/assets/hairStyles';
 import { FACIAL_HAIR_LENGTH, facialHairSettings } from '../../data/assets/facialHair';
 import { TAIL_COLOUR } from '../../engine/drape/softParts';
+import { FUR_COLOUR } from '../../engine/attachments/apeHead';
 import { MASK_COLOUR } from '../../engine/attachments/maskBuilders';
 import { resetAttachmentHair, setAttachmentHair } from '../../features/accessories/attachmentActions';
 import { useFigureStore } from '../../store/figureStore';
@@ -119,6 +120,32 @@ export function TailControls({ item }: { item: Attachment }) {
           />
         ))}
         <input type="color" aria-label="Custom tail colour" data-testid="tail-colour-custom" value={colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
+      </div>
+    </section>
+  );
+}
+
+/** A vanara head's fur colour (Phase 13.5): the tail's swatches, so the two can match. */
+export function FurControls({ item }: { item: Attachment }) {
+  const colour = item.hair?.colour ?? FUR_COLOUR;
+  const set = (patch: HairParams) => setAttachmentHair(item.id, patch);
+  return (
+    <section aria-label="Fur" data-testid="fur-controls" className="mt-4 space-y-2 border-t border-line pt-3">
+      <h4 className="text-sm font-semibold text-fg">Fur colour</h4>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Fur colour">
+        {FUR_SWATCHES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Fur colour ${c}`}
+            aria-pressed={colour === c}
+            data-testid={`fur-colour-${c.slice(1)}`}
+            onClick={() => set({ colour: c })}
+            className={`h-6 w-6 rounded-full border ${colour === c ? 'border-accent ring-2 ring-accent' : 'border-line'}`}
+            style={{ background: c }}
+          />
+        ))}
+        <input type="color" aria-label="Custom fur colour" data-testid="fur-colour-custom" value={colour} onChange={(e) => set({ colour: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-line bg-transparent" />
       </div>
     </section>
   );

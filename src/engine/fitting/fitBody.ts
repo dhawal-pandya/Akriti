@@ -58,7 +58,7 @@ export function fitBody(input: FitInput, options: { skull?: SkullFit; only?: rea
   const head = new Vector3(...input.joints.head).sub(new Vector3(sx, sy, sz));
   const skin = want('garlands') || want('hair') ? buildSkinField(input.surface) : null;
   lap('skin');
-  const skull = measureSkull(input.headVerts, input.headCore);
+  const skull = measureSkull(input.headVerts, input.headCore, input.neckTris);
   lap('skull');
   const garlands = {} as Record<GarlandKind, number[]>;
   if (skin && want('garlands'))

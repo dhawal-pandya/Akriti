@@ -47,6 +47,35 @@ const coloured = new WeakSet<Material>();
  * already has). `skinLuma` is the brightness of the plain skin, so the
  * shading detail can be carried over as a ratio.
  */
+/** The body's own head, hidden where a head of another kind is worn in its place (Phase 13.5): a weight per vertex. */
+export const HIDE_ATTRIBUTE = 'akritiHide';
+const hiding = new WeakSet<Material>();
+
+/**
+ * Lets a skin material hide the body's head (its fragments discarded where
+ * the body's `akritiHide` weight passes a half) while `hide.value` is 1: a
+ * vanara's head is then shown in its place.
+ */
+export function withHiddenHead<M extends Material>(m: M, hide: { value: number }): M {
+  if (hiding.has(m)) return m;
+  hiding.add(m);
+  const before = m.onBeforeCompile;
+  const beforeKey = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    before.call(m, shader, renderer);
+    shader.uniforms.akritiHideHead = hide;
+    shader.vertexShader = `attribute float ${HIDE_ATTRIBUTE};\nvarying float vAkritiHide;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvAkritiHide = ${HIDE_ATTRIBUTE};`)}`;
+    // With the head hidden, the face's colour is the head form's: none spills onto the body's neck below the line.
+    const fragment = shader.fragmentShader
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n\tif ( akritiHideHead > 0.5 && vAkritiHide > 0.5 ) discard;')
+      .replace('clamp( vAkritiFace, 0.0, 1.0 )', 'clamp( vAkritiFace, 0.0, 1.0 ) * step( akritiHideHead, 0.5 )');
+    shader.fragmentShader = `uniform float akritiHideHead;\nvarying float vAkritiHide;\n${fragment}`;
+  };
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-hidden-head`;
+  m.needsUpdate = true;
+  return m;
+}
+
 export function withBodyColours<M extends Material>(m: M, u: BodyColourUniforms, skinLuma: { value: number }): M {
   if (coloured.has(m) || !(m instanceof MeshStandardMaterial)) return m;
   coloured.add(m);

@@ -1012,6 +1012,20 @@ const tail = (id: string, name: string, description: string, tags: string[]): As
   tags: ['tail', 'vanara', 'monkey', ...tags],
   slot: 'tail',
 });
+// A vanara's head (Roadmap 2, Phase 13.5): an ape's face built as a head of its own, worn in place of the body's.
+ASSETS.push({
+  id: 'vanara-head',
+  name: 'Vanara head',
+  category: 'headwear',
+  source: 'procedural:vanara-head',
+  mounts: ['head'],
+  defaults: { head: t([0, 0, 0]) },
+  licence: ORIGINAL,
+  description: 'A vanara’s head in place of the figure’s own: a heavy brow, deep-set eyes, a flat nose with open nostrils, a jutting muzzle with a wide mouth, and big round ears, furred over the skull, round the face and down the neck. The skull is the figure’s, so crowns still fit; the collar bends with the neck. Its skin and face colours are the figure’s (Body → Skin, Body → Face → Colours); the fur’s colour is in its settings.',
+  tags: ['vanara', 'monkey', 'ape', 'hanuman', 'sugriva', 'vali', 'angada', 'head'],
+  slot: 'head-form',
+});
+
 // The monkey mask (Roadmap 2, Phase 13.5): fitted to each face; its colour in the item's settings.
 ASSETS.push({
   id: 'mask-vanara',

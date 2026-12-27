@@ -43,14 +43,15 @@ function boneAbove(o: Object3D): Bone | null {
   return (p as Bone | null) ?? null;
 }
 
-/** The skinned mesh (most vertices) whose skeleton has this bone, anywhere in the object's scene. */
+/** The skinned mesh (most vertices) whose skeleton has this bone, anywhere in the object's scene (a head form excepted). */
 function skinOf(bone: Bone): SkinnedMesh | null {
   let top: Object3D = bone;
   while (top.parent) top = top.parent;
   let best: SkinnedMesh | null = null;
   top.traverse((o) => {
     const s = o as SkinnedMesh;
-    if (!s.isSkinnedMesh || !s.skeleton?.bones.includes(bone)) return;
+    // Not a head form skinned to the body's skeleton (a vanara's head): the body's own skin.
+    if (!s.isSkinnedMesh || s.userData.akritiHeadForm || !s.skeleton?.bones.includes(bone)) return;
     if (!best || s.geometry.getAttribute('position').count > best.geometry.getAttribute('position').count) best = s;
   });
   return best;

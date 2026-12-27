@@ -57,9 +57,10 @@ export interface FaceFit {
   /**
    * The left eye's opening (Phase 13.5), where the lids part round the
    * eyeball: its centre [elevation, azimuth] and its half-height and
-   * half-width (degrees). The right one is its mirror.
+   * half-width (degrees); and the eyeball's centre (head frame) and radius.
+   * The right one is its mirror.
    */
-  eye: { at: [number, number]; half: [number, number] };
+  eye: { at: [number, number]; half: [number, number]; centre: V3; radius: number };
 }
 
 export function faceFit(bodyKey: string | undefined): FaceFit {

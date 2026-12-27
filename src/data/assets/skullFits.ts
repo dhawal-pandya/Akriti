@@ -17,11 +17,35 @@ export const SKULL_STEP = 5;
 export const SKULL_MAX_POLAR = 130;
 export const SKULL_ROWS = SKULL_MAX_POLAR / SKULL_STEP + 1;
 export const SKULL_COLS = 360 / SKULL_STEP;
+/** The neck's rings: a radius every this many degrees from the front round to the back (one side; the neck is symmetric). */
+export const NECK_STEP = 10;
+export const NECK_BINS = 180 / NECK_STEP + 1;
+/** The rings' heights: from NECK_TOP down, every NECK_ROW (head units, the head joint's frame). */
+export const NECK_TOP = 0.05;
+export const NECK_ROW = 0.01;
+export const NECK_ROWS = 12;
 
 export interface SkullFit {
   centre: [number, number, number];
   /** Row-major: SKULL_ROWS polar rows × SKULL_COLS azimuth columns. */
   radii: number[];
+  /**
+   * The neck (Phase 13.5), for a head built in place of the body's (a
+   * vanara's), which is closed by a collar on the body's own neck. The
+   * neck's axis (its x and z; y the hide line's mean), the skin's distance
+   * from the axis on level rings, and the hide line: the height round the
+   * neck where the skin is half on the head bone (the body's head is hidden
+   * above it). `front` and `back`: the hide line at the throat and the nape.
+   */
+  neck: {
+    centre: [number, number, number];
+    front: number;
+    back: number;
+    /** Row-major: NECK_ROWS rings (from NECK_TOP down) × NECK_BINS angles (from the front round the left to the back). */
+    rings: number[];
+    /** The hide line's height at each of the NECK_BINS angles. */
+    hide: number[];
+  };
 }
 
 export function skullFit(bodyModelId: string | undefined): SkullFit {

@@ -145,3 +145,30 @@ export function addRegionWeights(body: SkinnedMesh, binding: RigBinding, face: F
   geo.setAttribute(FACE_REGION_ATTRIBUTE, new BufferAttribute(bare, 1));
   return out;
 }
+
+/**
+ * Where the body's own head is hidden when a head of another kind is worn
+ * (a vanara's, Phase 13.5): the skin that moves with the head bone, from
+ * where the head bone carries half of it (the band round the neck the worn
+ * head's collar covers). Stored once on the geometry as `akritiHide`; each
+ * figure's skin material decides whether to hide it.
+ */
+export function addHideWeights(body: SkinnedMesh, binding: RigBinding): void {
+  const geo = body.geometry;
+  if (geo.getAttribute(HIDE_WEIGHTS)) return;
+  const si = geo.getAttribute('skinIndex');
+  const sw = geo.getAttribute('skinWeight');
+  const n = geo.getAttribute('position').count;
+  const out = new Float32Array(n);
+  const head = body.skeleton.bones.indexOf(binding.bones.get('head')!);
+  if (si && sw && head >= 0)
+    for (let i = 0; i < n; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === head) w += sw.getComponent(i, k);
+      // A narrow ramp, so the line is clean between vertices: a little above the half-way weight, where the
+      // head form's collar (built to cover from below the half-way line up) always covers it.
+      out[i] = Math.min(1, Math.max(0, (w - 0.58) / 0.16));
+    }
+  geo.setAttribute(HIDE_WEIGHTS, new BufferAttribute(out, 1));
+}
+const HIDE_WEIGHTS = 'akritiHide';

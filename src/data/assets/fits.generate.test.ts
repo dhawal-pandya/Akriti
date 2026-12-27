@@ -73,6 +73,9 @@ describe('stored fits', () => {
       const skull = SKULL_FITS[body];
       expect(skull, `${body} skull stored`).toBeDefined();
       expect.soft(Math.max(worst(fits.skull.radii, skull!.radii), worst(fits.skull.centre, skull!.centre)), `${body} skull`).toBeLessThan(0.001);
+      const n = fits.skull.neck;
+      const sn = skull!.neck;
+      expect.soft(Math.max(worst([...n.centre, n.front, n.back, ...n.rings, ...n.hide], [...sn.centre, sn.front, sn.back, ...sn.rings, ...sn.hide])), `${body} neck`).toBeLessThan(0.001);
       const fall = HAIR_FALLS[body];
       expect(fall, `${body} hair fall stored`).toBeDefined();
       expect.soft(Math.max(...fits.hairFall.map((s, i) => worst(s, fall![i]!))), `${body} hair fall`).toBeLessThan(0.003);
@@ -88,7 +91,7 @@ describe('stored fits', () => {
     writeFileSync(
       new URL('./skullFits.data.ts', import.meta.url),
       `${header('Skin distance from a centre in the head, per direction (see skullFits.ts). Metres, head frame.')}import type { SkullFit } from './skullFits';\n\nexport const SKULL_FITS: Record<string, SkullFit> = {\n${Object.entries(skulls)
-        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    radii: [${f.radii.join(', ')}],\n  },`)
+        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    neck: { centre: [${f.neck.centre.join(', ')}], front: ${f.neck.front}, back: ${f.neck.back}, rings: [${f.neck.rings.join(', ')}], hide: [${f.neck.hide.join(', ')}] },\n    radii: [${f.radii.join(', ')}],\n  },`)
         .join('\n')}\n};\n`,
     );
     writeFileSync(
@@ -102,7 +105,7 @@ describe('stored fits', () => {
     writeFileSync(
       new URL('./faceFits.data.ts', import.meta.url),
       `${header('The lower face: skin distance from a centre at the mouth, per direction, and the profile (see faceFits.ts). Metres, head frame.')}import type { FaceFit } from './faceFits';\n\nexport const FACE_FITS: Record<string, FaceFit> = {\n${Object.entries(faces)
-        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    profile: ${JSON.stringify(f.profile).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')},\n    corner: [${f.corner.join(', ')}],\n    eye: { at: [${f.eye.at.join(', ')}], half: [${f.eye.half.join(', ')}] },\n    radii: [${f.radii.join(', ')}],\n  },`)
+        .map(([b, f]) => `  '${b}': {\n    centre: [${f.centre.join(', ')}],\n    profile: ${JSON.stringify(f.profile).replace(/"(\w+)":/g, '$1: ').replace(/,/g, ', ')},\n    corner: [${f.corner.join(', ')}],\n    eye: { at: [${f.eye.at.join(', ')}], half: [${f.eye.half.join(', ')}], centre: [${f.eye.centre.join(', ')}], radius: ${f.eye.radius} },\n    radii: [${f.radii.join(', ')}],\n  },`)
         .join('\n')}\n};\n`,
     );
     writeFileSync(

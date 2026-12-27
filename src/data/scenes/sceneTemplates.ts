@@ -313,7 +313,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       ],
     },
     figures: [
-      { name: 'Hanuman', body: 'ubc-male', type: 'mighty', shape: { muzzle: 1, armLength: 1.3 }, pose: 'basic.relaxed-standing', hair: null, skin: { mode: 'custom', rgb: '#b98a52' }, colours: { face: '#a9473a', eyes: '#7a3c1c' }, worn: ['vanara-ruff', 'vanara-tail'], wornHair: { 'vanara-ruff': { colour: '#a8743f' }, 'vanara-tail': { colour: '#a8743f' } } },
+      { name: 'Hanuman', body: 'ubc-male', type: 'mighty', shape: { armLength: 1.3 }, pose: 'basic.relaxed-standing', hair: null, skin: { mode: 'custom', rgb: '#b98a52' }, colours: { face: '#a9473a', eyes: '#7a3c1c' }, worn: ['vanara-head', 'vanara-tail'], wornHair: { 'vanara-tail': { colour: '#a8743f' } } },
       { name: 'Vanara', body: 'ubc-male', type: 'mighty', shape: { armLength: 1.3 }, pose: 'basic.relaxed-standing', at: [1, 0, 0], hair: 'hair-short', worn: ['mask-vanara', 'tail-ornament'] },
     ],
   },

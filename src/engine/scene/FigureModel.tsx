@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Euler, MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { Euler, MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type BufferAttribute, type Group, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
@@ -14,7 +14,7 @@ import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore
 import { clayFor, clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
 import { naturalMaterial } from '../materials/finishes';
 import { addFaceMorphs, setFaceMorphs } from '../rigging/faceExpressions';
-import { addRegionWeights } from '../rigging/bodyRegions';
+import { addHideWeights, addRegionWeights } from '../rigging/bodyRegions';
 import { skinHex } from '../../data/defaults/skinTones';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { isSelectableJoint } from '../rigging/jointFrames';
@@ -23,6 +23,7 @@ import { applyPose, bindRig } from '../rigging/rigBinding';
 import { createBodyProbe } from '../rigging/bodyProbe';
 import { applyBodyShape, cumulativeSize, prepareShapeRig } from '../rigging/bodyShape';
 import { bodyKeyOf, shapeKey, shapeValue } from '../../data/bodies/shapeParams';
+import { furOnSkin, headFormMeshes, skinHeadForm } from '../attachments/apeHeadSkin';
 import { measuredFits, setMeasuredFits } from '../../data/assets/measuredFits';
 import { hasStoredFits } from '../../data/assets/storedFits';
 import { extractFitInput } from '../fitting/fitInput';
@@ -137,6 +138,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
     if (root.parent) toFigure.copy(root.parent.matrixWorld).invert();
     const face = addFaceMorphs(bodyMesh, brows, byRole('eyes'), binding, toFigure);
     addRegionWeights(bodyMesh, binding, face, toFigure);
+    addHideWeights(bodyMesh, binding);
     return face ? [bodyMesh, ...(brows ? [brows] : [])] : [];
   }, [shapeRig, skinnedMeshes, bodyMesh, binding, root, originals, model.materialRoles]);
   useLayoutEffect(() => {
@@ -175,18 +177,22 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const skinMaterials = useMemo(() => new SkinMaterials(), []);
   useEffect(() => () => skinMaterials.dispose(), [skinMaterials]);
 
+  // A vanara's head worn in place of the body's (Phase 13.5): the body's head and brows hidden.
+  const headForm = attachments.some((a) => a.visible && a.assetId === 'vanara-head' && !a.target.limbId);
   useLayoutEffect(() => {
     skinMaterials.setColour(skinColour);
     skinMaterials.setBodyColours(colours);
+    skinMaterials.setHideHead(headForm);
     for (const mesh of meshes) {
       const original = originals.get(mesh);
       if (!original) continue;
       const role = model.materialRoles[original.name];
+      if (role === 'brows') mesh.visible = !headForm;
       const own = role === 'skin' ? skinMaterials.materialFor(materialMode, original, mesh.geometry.getAttribute('uv')) : role === 'eyes' ? skinMaterials.eyesFor(original) : null;
       mesh.material = own ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
     }
     invalidate();
-  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, invalidate]);
+  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, invalidate]);
 
   // Apply the body shape during render, so the probe below measures the reshaped body (at rest).
   const shapeStamp = shapeKey(shape?.values);
@@ -260,8 +266,21 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   useLayoutEffect(() => {
     parts.setHairQuality(hairQuality);
     parts.syncAttachments(attachments, limbs);
+    // A vanara's head bends with the body's neck where it meets it, and takes this figure's skin (its colour,
+    // and its face, lip and lid colours).
+    const original = bodyMesh ? originals.get(bodyMesh) : undefined;
+    const head = binding.bones.get('head');
+    const headRest = binding.rest.get('head');
+    if (bodyMesh && original && head && headRest)
+      for (const item of parts.items.values()) {
+        if (item.assetId !== 'vanara-head') continue;
+        skinHeadForm(item.object, bodyMesh, head, headRest);
+        furOnSkin(item.object);
+        const skin = skinMaterials.headFor(materialMode, original, bodyMesh.geometry.getAttribute('uv') as BufferAttribute | undefined);
+        for (const m of headFormMeshes(item.object)) m.material = skin;
+      }
     invalidate();
-  }, [parts, partsVersion, fitsVersion, attachments, limbs, hairQuality, invalidate]);
+  }, [parts, partsVersion, fitsVersion, attachments, limbs, hairQuality, invalidate, bodyMesh, originals, skinMaterials, materialMode, skinColour, colours, binding]);
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
   const probe = useMemo(() => {
