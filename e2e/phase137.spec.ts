@@ -58,7 +58,7 @@ test.describe('Phase 13.7 — faces', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the vanaras’ polish: the ape head built in a worker, then worn; the tail furred', async ({ page, isMobile }) => {
+  test('the vanaras’ polish: the ape head built in a worker, then worn; the tail and the body furred', async ({ page, isMobile }) => {
     test.skip(!!isMobile, 'desktop flow');
     test.setTimeout(120000);
     const workers: string[] = [];
@@ -75,6 +75,8 @@ test.describe('Phase 13.7 — faces', () => {
     expect(workers.some((u) => u.includes('item.worker'))).toBe(true);
     // The tail: its tube and a strand of fur for each of its 1400 (three segments, two triangles each).
     expect((await cost())['item:vanara-tail']!.triangles).toBeGreaterThan(1400 * 6);
+    // The body's fur: 18,000 strands of three segments at the usual detail.
+    await expect.poll(async () => (await cost())['item:vanara-fur']?.triangles ?? 0).toBeGreaterThanOrEqual(18000 * 6);
     expect(errors).toEqual([]);
   });
 });

@@ -703,7 +703,7 @@ interface Character {
     // shape = the body type's values, then the face type's (the whole face), then `shape`; `vary` (a seed)
     // nudges the face last, so a crowd of one look is not cloned (Phase 13.7)
     hair?: string | null; hairParams?; skin?; face?; colours?;
-    worn?: string[]; wornHair?: Record<assetId, HairParams>;   // e.g. the fur colour of 'vanara-head', a mask's colour
+    worn?: string[]; wornHair?: Record<assetId, HairParams>;   // e.g. the fur colour of 'vanara-head' and 'vanara-fur', a mask's colour
     garments?; heads?: { layout; count };
   };
   arms?: SceneArm[];                        // extra arms with items, in place of the figure's (Ravana)

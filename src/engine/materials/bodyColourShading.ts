@@ -139,6 +139,8 @@ export function withBodyColours<M extends Material>(m: M, u: BodyColourUniforms,
 const furred = new WeakSet<Material>();
 /** The furred-skin weight per vertex of a head worn in place of the body's (see `FUR_SKIN_ATTRIBUTE` in apeHead.ts). */
 const FUR_SKIN = 'akritiFurSkin';
+/** A head form's share on the neck per vertex (`NECK_SHARE_ATTRIBUTE` in apeHead.ts): 1 at the bottom of its collar. */
+const NECK_SHARE = 'akritiNeck';
 
 /**
  * The skin under a vanara's fur in the fur's colour (Phase 13.7), so the gaps
@@ -146,7 +148,7 @@ const FUR_SKIN = 'akritiFurSkin';
  * weighted by its furred-skin attribute, keeping the skin's shading (its
  * creases and the shade under the fur). `fur.value.w` turns it on.
  */
-export function withFurSkin<M extends Material>(m: M, fur: { value: Vector4 }, skinLuma: { value: number }): M {
+export function withFurSkin<M extends Material>(m: M, fur: { value: Vector4 }, skinLuma: { value: number }, collar?: { value: number }): M {
   if (furred.has(m) || !(m instanceof MeshStandardMaterial)) return m;
   furred.add(m);
   const before = m.onBeforeCompile;
@@ -155,7 +157,11 @@ export function withFurSkin<M extends Material>(m: M, fur: { value: Vector4 }, s
     before.call(m, shader, renderer);
     shader.uniforms.akritiFur = fur;
     shader.uniforms.akritiFurSkinLuma = skinLuma;
-    shader.vertexShader = `attribute float ${FUR_SKIN};\nvarying float vAkritiFurSkin;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvAkritiFurSkin = ${FUR_SKIN};`)}`;
+    // A head form's collar (with `collar` on: the body furred below it) is furred skin to its edge, where its own fur thins out.
+    if (collar) shader.uniforms.akritiFurCollar = collar;
+    const weight = collar ? `max( ${FUR_SKIN}, akritiFurCollar * smoothstep( 0.15, 0.6, ${NECK_SHARE} ) )` : FUR_SKIN;
+    const declare = collar ? `attribute float ${NECK_SHARE};\nuniform float akritiFurCollar;\n` : '';
+    shader.vertexShader = `attribute float ${FUR_SKIN};\n${declare}varying float vAkritiFurSkin;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvAkritiFurSkin = ${weight};`)}`;
     shader.fragmentShader = `uniform vec4 akritiFur;\nuniform float akritiFurSkinLuma;\nvarying float vAkritiFurSkin;\n${shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
@@ -170,7 +176,7 @@ export function withFurSkin<M extends Material>(m: M, fur: { value: Vector4 }, s
 	totalEmissiveRadiance += akritiFur.rgb * 0.22 * clamp( vAkritiFurSkin, 0.0, 1.0 ) * akritiFur.w;`,
     )}`;
   };
-  m.customProgramCacheKey = () => `${beforeKey}|akriti-fur-skin`;
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-fur-skin${collar ? '-collar' : ''}`;
   m.needsUpdate = true;
   return m;
 }

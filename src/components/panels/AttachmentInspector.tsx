@@ -163,7 +163,7 @@ export function AttachmentInspector({ id }: { id: string }) {
       </div>
       {attached && isSoft(asset?.source) && <SoftItemControls item={attached} />}
       {attached && attached.assetId === 'mask-vanara' && <MaskControls item={attached} />}
-      {attached && attached.assetId === 'vanara-head' && <FurControls item={attached} />}
+      {attached && (attached.assetId === 'vanara-head' || attached.assetId === 'vanara-fur') && <FurControls item={attached} />}
     </section>
   );
 }

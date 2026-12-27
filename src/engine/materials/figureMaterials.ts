@@ -189,6 +189,10 @@ export class SkinMaterials {
   private readonly headLuma = { value: 0.5 };
   /** The fur's colour on the furred skin of a worn head (w: on). */
   private readonly headFur = { value: new Vector4(0, 0, 0, 0) };
+  /** 1 when the body below a head form is furred: its collar is furred skin to its edge. */
+  private readonly headCollar = { value: 0 };
+  /** The body's fur colour (Phase 13.7, a vanara's *Body fur*): its skin under the fur takes it; w turns it on. */
+  private readonly bodyFur = { value: new Vector4(0, 0, 0, 0) };
 
   /**
    * How soft the body is (the soft morph's influence, 0 … 1): its skin's
@@ -213,7 +217,7 @@ export class SkinMaterials {
       this.head = new MeshStandardMaterial({ name: 'akriti-head-skin', roughness: 0.62, metalness: 0, vertexColors: true });
       withSkinShading(this.head);
       withBodyColours(this.head, this.parts, this.headLuma);
-      withFurSkin(this.head, this.headFur, this.headLuma);
+      withFurSkin(this.head, this.headFur, this.headLuma, this.headCollar);
       this.head.userData.akritiParts = this.parts;
     }
     const mean = mode === 'textured' && original instanceof MeshStandardMaterial && original.map && uv ? textureMeanAtUvs(original.map, uv) : null;
@@ -225,7 +229,17 @@ export class SkinMaterials {
   }
 
   /** The fur's colour, for the skin under a worn head's fur (null: the skin's own). */
-  setHeadFur(hex: string | null): void {
+  /** The body's skin under its fur in the fur's colour (none: as it is). Fur gives the figure skin materials of its own. */
+  setBodyFur(hex: string | null): void {
+    if (!hex) this.bodyFur.value.w = 0;
+    else {
+      const c = new Color(hex);
+      this.bodyFur.value.set(c.r, c.g, c.b, 1);
+    }
+  }
+
+  setHeadFur(hex: string | null, bodyFurred = false): void {
+    this.headCollar.value = bodyFurred ? 1 : 0;
     if (!hex) this.headFur.value.w = 0;
     else {
       const c = new Color(hex);
@@ -266,7 +280,7 @@ export class SkinMaterials {
 
   /** The material for a skin mesh, or null when neither a skin colour nor any part colour is chosen. */
   materialFor(mode: 'clay' | 'textured', original: Material, uv: UvAttribute | undefined): Material | null {
-    if (!this.hex && !this.anyPart && !this.hideHead.value && this.detail.value >= 0.999) return null;
+    if (!this.hex && !this.anyPart && !this.hideHead.value && !this.bodyFur.value.w && this.detail.value >= 0.999) return null;
     if (mode === 'clay') {
       if (!this.clay) {
         this.clay = CLAY.skin.clone();
@@ -275,6 +289,7 @@ export class SkinMaterials {
         withBodyColours(this.clay, this.parts, this.clayLuma);
         withHiddenHead(this.clay, this.hideHead);
         withBodyDetail(this.clay, this.detail);
+        withFurSkin(this.clay, this.bodyFur, this.clayLuma);
         this.clay.userData.akritiParts = this.parts;
       }
       detailFrom(this.clay, original);
@@ -295,6 +310,7 @@ export class SkinMaterials {
         withBodyColours(m, this.parts, luma);
         withHiddenHead(m, this.hideHead);
         withBodyDetail(m, this.detail);
+        withFurSkin(m, this.bodyFur, luma);
         m.userData.akritiParts = this.parts;
         this.plain.set(original, m);
       }
@@ -327,6 +343,7 @@ export class SkinMaterials {
       withBodyColours(m, this.parts, luma);
       withHiddenHead(m, this.hideHead);
       withBodyDetail(m, this.detail);
+      withFurSkin(m, this.bodyFur, luma);
       m.userData.akritiParts = this.parts;
       this.textured.set(original, m);
     }

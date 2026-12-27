@@ -21,7 +21,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ✅ approved 27 Dec, with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ✅ approved 27 Dec, with 13, after the mask and Shurpanakha follow-ups ([report](phase-reports/phase-13.5.md)) |
-| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 every row done (28 Dec), awaiting your approval ([report](phase-reports/phase-13.7.md)) |
+| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ✅ approved 28 Dec ([report](phase-reports/phase-13.7.md)); its follow-up, the vanaras' fur down the back and arms, ✅ done 28 Dec |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ✅ approved 27 Dec, "good enough for now"; the rest moved to Phase 18 ([report](phase-reports/phase-13.8.md)) |
 | 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | ✅ approved 27 Dec ([report](phase-reports/phase-13.9.md)) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
@@ -46,7 +46,7 @@ and the live site stay as they are until then. The deploy runs only from
     the fighter's loincloth;
   - **Vali and Sugriva are one look,** masks and all; only Sugriva's garland
     tells them apart. **Hanuman stands taller** than both, in every form.
-- **Phase 13.7, faces and builds** (resumed 27 Dec, now the current phase). Row 0 is
+- **Phase 13.7, faces and builds, is approved** (28 Dec; its follow-up, body fur, done). Row 0 is
   done: **the default woman is soft** (your note: she was too muscular).
   Her drawn abs, shoulder and arm
   lines fade, and her face keeps its detail. A new slider, Body → Shape →
@@ -103,8 +103,12 @@ and the live site stay as they are until then. The deploy runs only from
     on the ground in front of the figure.
 - **Now: finishing every earlier phase first** (your call, 27 Dec), before
   any new one:
-  1. **Phase 13.7, faces and builds: every row done, awaiting your
-     approval** ([report](phase-reports/phase-13.7.md), [ADR
+  1. **Phase 13.7, faces and builds: approved** (28 Dec). Your follow-up
+     is ✅ done: **the vanaras' fur down the back and arms** (row 12
+     below). The skin under it takes the fur's colour, and the strands
+     move with the body's skeleton on the graphics card. *Rama shoots
+     Vali* was published again with it, and the gallery's 3D view keeps
+     the bushes green now. ([report](phase-reports/phase-13.7.md), [ADR
      0023](decisions/0023-face-types-and-long-builds.md)). Done: **the rest
      of the face sliders** (16 new, folded into sections in Body → Face),
      **Age** (one slider, young ↔ old), **the references board**, **face
@@ -124,8 +128,8 @@ and the live site stay as they are until then. The deploy runs only from
      Both gallery pieces are published again with the new faces. *Rama
      and Ravana*'s figures now have their characters' faces: Rama and
      Lakshmana Noble, Ravana Rugged.
-  2. **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)): the 16
-     usability items from the first-time-user walk-through.
+  2. 🟡 **Roadmap 1's post-roadmap review** ([PHASES.md](PHASES.md)), next:
+     the 16 usability items from the first-time-user walk-through.
 - **Then:** Phase 14, the vahanas (horse, lion, bull, elephant).
 
 ---
@@ -542,7 +546,7 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 | **20. Your review's follow-ups:** Shurpanakha's other forms, the nose and ears cut; the vanaras' clothes | ✅ *Shurpanakha, the lovely form* (Tulsidas's *rucira rūpa*, Kamban), *Shurpanakha, nose and ears cut* (Valmiki, Aranya Kanda 18–19), and the study of her three forms. Two face sliders, *Nose cut off* and *Ears cut off*, press the nose back to a stump and the ears flat to the head (tested on both bodies: the face round them does not move); a *Nose and ears cut (wounds)* mark lays raw wounds on the stump and the ears and runs blood down the lips, chin and neck. A new garment, the *kacha* (Kalari loincloth, *kacha-kettal*): wound tight round the waist and between the legs, the thighs bare, the end tucked in front |
 | **Review:** you approve Phases 13 and 13.5 together | ✅ Approved 27 Dec, after the mask and Shurpanakha follow-ups (row 20) |
 
-## Phase 13.7 — Faces and builds: more kinds of women and men 🟡
+## Phase 13.7 — Faces and builds: more kinds of women and men ✅
 
 **Goal (your request):** an artist can make a cute, motherly or sultry
 woman, and men who don't all look alike: boyish, rugged, noble, soft, an
@@ -571,6 +575,7 @@ soft bodies read as soft.
 | **9. Characters use them:** Sita, Lakshmi, Parvati, the sages and the rakshasas given faces of their own | ✅ Characters and scene figures can name a **face type** (`faceType`), and a **Vary seed** (`vary`) for crowds. Rama, Rama in bark and the devas: **Noble**; Lakshmana and Indrajit Noble, varied (brothers alike, not twins); Indra Noble, varied; Sita and the Devi: **Regal** (the Devi's lids half-lowered under her serene expression, not shut); Vasishtha: **Elder sage**; Hanuman as the mendicant: **Boyish**; the beautiful Shurpanakha: **Sultry**; Shurpanakha herself: her own face, Valmiki's *virūpākṣī* (misshapen-eyed): round, bulging eyes slanting down under a heavy brow, a broad nose; Ravana: **Rugged**; Kumbhakarna, the misshapen rakshasa and the rakshasi guard: **Broad-faced**; the tall rakshasa: **Lean ascetic**; the pot-bellied: **Soft and round**. In the saree study: Sita Regal, Lakshmi **Motherly**, Parvati **Cute**. The ape-headed and masked vanaras keep their faces (the ape head and mask cover the face). The two gallery pieces still show the faces they were published with; they are published again at the end of this phase |
 | **10. Tests, docs and report** | ✅ [Report](phase-reports/phase-13.7.md) and [ADR 0023](decisions/0023-face-types-and-long-builds.md) (face types as slider presets; long item builds in a worker). ARCHITECTURE, DATA_MODEL and TESTING brought up to date. Unit tests: 1,163 passed. Browser tests: phase13, 13.5, 13.7 and 13.9 pass on the laptop. Both gallery pieces published again: the new faces, the ape head polish, and *Rama and Ravana*'s figures with their characters' faces (Rama and Lakshmana Noble, Ravana Rugged; they had been set up apart from the characters) |
 | **11. The vanaras' polish, carried from Phase 13.5:** the ape head's softer muzzle, a crease below the cheekbone, the place where its collar crosses into the body; its fur standing up on the crown seen from above, the skin under dark fur taking the fur's colour; fur along the tail; and building the ape head (about 1.7 s a body) and the mask (about 0.9 s) off the main thread | ✅ **The fur reads as fur** from above and behind. The streaks were skin showing between dark-rooted strands. The head form now marks its furred skin, and the skin shader gives it the fur's colour, keeping its shading, lifted a little as the strands are. The fur's roots are lighter (hair keeps its dark roots). **The muzzle** is softer (the nose pad and the lower lip blended in more smoothly), with **a crease below each cheekbone**. **The collar**: the fur stands up off the crown and thins out down the collar, so it crosses into the neck gradually. **Fur along the tail**: 1,400 strands rooted on the tube, lying towards the tip, longer over the tuft so it ends in a brush, and grown again as the tail moves, so they follow it as it lashes. Half as many at Low detail, none drawn Solid; the jewelled tail, an ornament, has none. **Built in a worker**: the ape head and the mask are computed off the main thread, on the body's fits. The figure keeps the body's own head until the ape head arrives (about a second), and an old head until a new build for refined fits arrives, so it never flashes away. Without workers they are built as before. The longest stall while Hanuman loads fell from 931 ms to about 200 ms. Tested: the furred skin, the shader patch, the tail's fur (rooted on the tube, towards the tip, the brush, following a lash), the worker's arrays making the same meshes, an item kept until its build arrives, the fallback; in the browser, Hanuman's head from the worker and his furred tail |
+| **12. Fur down the back and arms** (your follow-up, 28 Dec, after approval): the ape-headed vanaras' fur carried on from the collar over the shoulders, down the back to the waist, and down the arms to the wrists, the chest, belly and hands left bare. Strands that move with the body's skeleton as its skin does (drawn on the graphics card), and the skin under them taking the fur's colour, so fewer strands read as dense fur. An item of its own (*Body fur*, its colour), worn by Hanuman, Vali, Sugriva and the vanara army | ✅ Built (`bodyFur.ts`). **The shading trick:** the skin under the fur takes the fur's colour, so 18,000 short strands (Medium; Low 7,000, High 28,000, Solid the coloured skin alone) read as a dense coat, and the head's collar meets it with no bare lip. **The strands are skinned to the body's skeleton** and moved on the graphics card, so posing costs nothing extra and the fur follows every pose; no slowdown measured on a laptop. Baked into the GLB too. *Rama shoots Vali* published again, both brothers furred. Found on the way and fixed: the GLB export dropped vertex colours (the gallery's 3D bushes were grey, masks lost their strokes); on the dev server the gallery's 3D view drew nothing; the gallery's browser test still listed three pieces. Unit tests: 1,171 passed. Browser tests: phase7, 8, 11, 13, 13.5, 13.7 (laptop and phone) and 13.9 pass |
 
 ## Phase 13.8 — The saree, properly ✅
 

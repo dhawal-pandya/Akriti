@@ -191,7 +191,30 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     thread instead, and without workers everything is ready;
   - `e2e/phase137.spec.ts` (desktop): Hanuman's head is built in the item
     worker, then worn, with no builds left in flight; his tail draws its
-    fur.
+    fur, and his body its 18,000 strands (`sceneCost` counts a skinned item
+    under its item, not as the body).
+- The body fur (follow-up):
+  - `src/engine/attachments/bodyFur.test.ts`:
+    - on the masculine and the feminine body, the back and the tops of the
+      arms are furred; the chest, the hands and the legs are not, and the
+      arms' underside hardly;
+    - the strands are rooted only there, lie down the back and out along
+      the arms, their skin weights sum to one, and they are the same each
+      time;
+    - with an arm raised and bent, 95% of the roots stay within 4 mm of
+      their skin;
+    - grown again only for a new body or detail level; a new colour only
+      recolours; never picked; nothing drawn at Solid; 18,000 at Medium;
+    - the strand shader skins, and the GLB export moves a skinned strand
+      with its bone;
+  - `src/engine/materials/bodyColourShading.test.ts`: the collar variant
+    keeps the head's collar fur-coloured to its edge (a separate program);
+    body fur gives the figure its own skin, in clay and in textured.
+  - `src/export/modelExport.test.ts`: a bush's leaves keep their greens in
+    the export (vertex colours), and a mesh whose material ignores its
+    vertex colours gains none.
+  - `e2e/phase8.spec.ts`: the gallery lists all four pieces (*Rama shoots
+    Vali* had been left out of the test's list since Phase 13.9).
 
 ## Phase 13.5 coverage (Roadmap 2: character classes)
 

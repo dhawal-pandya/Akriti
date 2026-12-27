@@ -1049,6 +1049,20 @@ ASSETS.push({
   slot: 'head-form',
 });
 
+// A vanara's fur over the body (Roadmap 2, Phase 13.7): grown on the figure's own skin, so it has no shape of its own here.
+ASSETS.push({
+  id: 'vanara-fur',
+  name: 'Body fur',
+  category: 'ornament',
+  source: 'procedural:vanara-fur',
+  mounts: ['chest'],
+  defaults: { chest: t([0, 0, 0]) },
+  licence: ORIGINAL,
+  description: 'A vanara’s fur over the body, carried on from the collar: over the shoulders, down the back to the waist and down the arms to the wrists; the chest, belly and hands bare. It moves with the skin, and the skin under it takes its colour. Its colour in its settings.',
+  tags: ['vanara', 'monkey', 'ape', 'fur', 'body', 'hanuman', 'sugriva', 'vali'],
+  slot: 'body-fur',
+});
+
 // The monkey mask (Roadmap 2, Phase 13.5): fitted to each face; its colour in the item's settings.
 ASSETS.push({
   id: 'mask-vanara',

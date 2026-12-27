@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  * per-piece pages are the real generated files.
  */
 
-const PIECES = ['rama-ravana', 'durga-mahishasuramardini', 'nataraja'];
+const PIECES = ['rama-ravana', 'rama-vali', 'durga-mahishasuramardini', 'nataraja'];
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];

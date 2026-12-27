@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, Group, Mesh, MeshPhysicalMaterial, SkinnedMesh, Vector3, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, SkinnedMesh, Vector3, type Object3D } from 'three';
 import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileMaterial, type TextileLook } from '../engine/garments/textiles';
 import { loadLab } from '../test/rigLab';
 import { POSE_PRESET_MAP, presetPoseData } from '../data/presets/poses';
+import { SCENERY_BUILDERS } from '../engine/attachments/sceneryBuilders';
 import { bakeScene } from './modelExport';
 
 const skinned = (root: Object3D) => {
@@ -43,6 +44,31 @@ describe('3D model export bakes the posed figure', () => {
         expect(worst, src.name).toBeLessThan(1e-4);
       }
     });
+
+  it('keeps shades painted into vertex colours (a bush), and adds none where the material ignores them', () => {
+    const bush = SCENERY_BUILDERS.bush!();
+    const plain = new Mesh(new BufferGeometry(), new MeshStandardMaterial());
+    plain.geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+    plain.geometry.setAttribute('color', new BufferAttribute(new Float32Array(9).fill(0.2), 3));
+    plain.name = 'plain';
+    const scene = new Group().add(bush, plain);
+    scene.updateMatrixWorld(true);
+    const { root } = bakeScene(scene, { viewFrom: new Vector3(0, 1, 3) });
+    const out = new Map<string, Mesh>();
+    root.traverse((o) => o instanceof Mesh && out.set(o.name || (o.material as MeshStandardMaterial).name, o));
+    let source: Mesh | undefined;
+    bush.traverse((o) => o instanceof Mesh && (o.material as MeshStandardMaterial).name === 'foliage' && (source = o));
+    const leaves = [...out.values()].find((m) => (m.material as MeshStandardMaterial).name === 'foliage')!;
+    const col = leaves.geometry.getAttribute('color');
+    expect(col).toBeTruthy();
+    expect((leaves.material as MeshStandardMaterial).vertexColors).toBe(true);
+    // The first vertex the leaves' triangles use keeps its green.
+    const first = source!.geometry.getIndex() ? source!.geometry.getIndex()!.getX(0) : 0;
+    const was = source!.geometry.getAttribute('color');
+    for (let c = 0; c < 3; c++) expect(col.getComponent(0, c)).toBeCloseTo(was.getComponent(first, c), 5);
+    expect(col.getY(0)).toBeGreaterThan(col.getX(0));
+    expect(out.get('plain')!.geometry.getAttribute('color')).toBeUndefined();
+  });
 });
 
 describe('3D model export keeps the cloth as shown', () => {

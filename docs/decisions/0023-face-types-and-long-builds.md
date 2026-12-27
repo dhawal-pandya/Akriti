@@ -1,6 +1,6 @@
 # ADR 0023: Face types as slider presets; long item builds in a worker
 
-- **Status:** Proposed (Roadmap 2, Phase 13.7)
+- **Status:** Accepted (Roadmap 2, Phase 13.7)
 - **Date:** 2026-12-28
 
 ## Context

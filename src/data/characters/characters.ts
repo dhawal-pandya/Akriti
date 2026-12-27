@@ -55,8 +55,8 @@ const ape = (fur: string, skin: string, face: string, eyes: string, worn: string
   hair: null,
   skin: { mode: 'custom', rgb: skin },
   colours: { face, eyes },
-  worn: ['vanara-head', 'vanara-tail', ...worn],
-  wornHair: { 'vanara-head': { colour: fur }, 'vanara-tail': { colour: fur } },
+  worn: ['vanara-head', 'vanara-fur', 'vanara-tail', ...worn],
+  wornHair: { 'vanara-head': { colour: fur }, 'vanara-fur': { colour: fur }, 'vanara-tail': { colour: fur } },
   garments: ['kacha'],
 });
 /** As men of the forest: the short undyed dhoti, the tail worn over it. */

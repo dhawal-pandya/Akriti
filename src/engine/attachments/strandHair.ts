@@ -16,9 +16,19 @@ uniform float uWidth;
 varying vec3 vT;
 varying vec3 vView;
 varying float vt;
+#include <skinning_pars_vertex>
 void main() {
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vec3 T = normalize(mat3(modelMatrix) * aTangent);
+  vec3 transformed = position;
+  vec3 tangent = aTangent;
+  // Strands skinned to a body's skeleton (its fur, Phase 13.7): carried with the skin round their roots.
+  #ifdef USE_SKINNING
+    #include <skinbase_vertex>
+    mat4 akritiSkin = skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW;
+    tangent = ( bindMatrixInverse * akritiSkin * bindMatrix * vec4( tangent, 0.0 ) ).xyz;
+    #include <skinning_vertex>
+  #endif
+  vec4 wp = modelMatrix * vec4(transformed, 1.0);
+  vec3 T = normalize(mat3(modelMatrix) * tangent);
   vec3 V = normalize(cameraPosition - wp.xyz);
   vec3 side = cross(T, V);
   float sl = length(side);

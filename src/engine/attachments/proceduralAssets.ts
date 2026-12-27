@@ -67,6 +67,8 @@ function crescentGeometry(outer = 0.045, inner = 0.0411, shift = 0.0081, depth =
 }
 
 const BUILDERS: Record<string, () => Group> = {
+  // Grown on the figure's own skin when worn (`bodyFur.ts`, by FigureModel): nothing of its own.
+  'vanara-fur': () => new Group(),
   'crescent-moon': () => group(part(crescentGeometry(), ASSET_MATERIALS.ivory)),
 
   'peacock-feather': peacockFeather,

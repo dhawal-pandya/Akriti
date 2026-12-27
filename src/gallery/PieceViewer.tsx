@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { Box3, Object3D, PerspectiveCamera, Vector3, type Material, type Mesh } from 'three';
@@ -153,13 +153,21 @@ function Model({ url, onLoaded }: { url: string; onLoaded: (scene: Object3D) => 
     invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per model
   }, [scene]);
-  useEffect(
-    () => () => {
-      dispose(scene);
-      useGLTF.clear(url);
-    },
-    [scene, url],
-  );
+  // Let go of the model only once it is really gone. In development, StrictMode
+  // unmounts and mounts again at once: clearing the cache then made the piece
+  // load again, and Suspense left it hidden (the 3D view drew nothing).
+  const shown = useRef<Object3D | null>(null);
+  useEffect(() => {
+    shown.current = scene;
+    return () => {
+      shown.current = null;
+      setTimeout(() => {
+        if (shown.current === scene) return;
+        dispose(scene);
+        useGLTF.clear(url);
+      }, 0);
+    };
+  }, [scene, url]);
   return <primitive object={scene} />;
 }
 

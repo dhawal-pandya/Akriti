@@ -26,6 +26,7 @@ import { bodyKeyOf, shapeKey, shapeValue } from '../../data/bodies/shapeParams';
 import { bodySoftness } from '../../data/bodies/bodyTypes';
 import { FUR_COLOUR } from '../attachments/apeHead';
 import { furOnSkin, headFormMeshes, skinHeadForm } from '../attachments/apeHeadSkin';
+import { growBodyFur } from '../attachments/bodyFur';
 import { assetBuilt, onAssetBuilt } from '../attachments/proceduralAssets';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import { measuredFits, setMeasuredFits } from '../../data/assets/measuredFits';
@@ -197,12 +198,16 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const headForm = wearing('vanara-head');
   // A monkey mask covers the brows: hidden too, so they don't show in its eye holes.
   const masked = wearing('mask-vanara');
+  // A vanara's fur over the body (Phase 13.7): the skin under it in the fur's colour.
+  const bodyFur = attachments.find((a) => a.visible && a.assetId === 'vanara-fur' && !a.target.limbId);
+  const bodyFurColour = bodyFur ? (bodyFur.hair?.colour ?? FUR_COLOUR) : null;
   // How soft the body is (Phase 13.7): its skin's drawn muscle lines fade with the soft morph.
   const softness = softInfluence(shapeValue(shape?.values, 'definition'), bodySoftness(model.id));
   useLayoutEffect(() => {
     skinMaterials.setColour(skinColour);
     skinMaterials.setBodyColours(colours);
     skinMaterials.setHideHead(headForm);
+    skinMaterials.setBodyFur(bodyFurColour);
     skinMaterials.setSoftness(softness);
     for (const mesh of meshes) {
       const original = originals.get(mesh);
@@ -213,7 +218,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       mesh.material = own ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
     }
     invalidate();
-  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, masked, softness, invalidate]);
+  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, masked, bodyFurColour, softness, invalidate]);
 
   // Apply the body shape during render, so the probe below measures the reshaped body (at rest).
   const shapeStamp = shapeKey(shape?.values);
@@ -300,11 +305,18 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
         furOnSkin(item.object);
         const skin = skinMaterials.headFor(materialMode, original, bodyMesh.geometry.getAttribute('uv') as BufferAttribute | undefined);
         // The skin under the fur in the fur's colour (Phase 13.7).
-        skinMaterials.setHeadFur(attachments.find((a) => a.assetId === 'vanara-head' && !a.target.limbId)?.hair?.colour ?? FUR_COLOUR);
+        skinMaterials.setHeadFur(attachments.find((a) => a.assetId === 'vanara-head' && !a.target.limbId)?.hair?.colour ?? FUR_COLOUR, bodyFurColour !== null);
         for (const m of headFormMeshes(item.object)) m.material = skin;
       }
+    // A vanara's fur over the body (Phase 13.7): grown on this body as shaped, at this detail, skinned to its skeleton.
+    if (bodyMesh)
+      for (const [id, item] of parts.items) {
+        if (item.assetId !== 'vanara-fur') continue;
+        const worn = attachments.find((a) => a.id === id);
+        growBodyFur(item.object, bodyMesh, binding, hairQuality, worn?.hair?.colour ?? FUR_COLOUR, bodyKeyRef.current);
+      }
     invalidate();
-  }, [parts, partsVersion, fitsVersion, builtVersion, attachments, limbs, hairQuality, invalidate, bodyMesh, originals, skinMaterials, materialMode, skinColour, colours, binding]);
+  }, [parts, partsVersion, fitsVersion, builtVersion, attachments, limbs, hairQuality, invalidate, bodyMesh, originals, skinMaterials, materialMode, skinColour, colours, binding, bodyFurColour]);
 
   // Measurements on the real mesh (contacts, collision). Built at rest; the pose effect re-poses afterwards.
   const probe = useMemo(() => {

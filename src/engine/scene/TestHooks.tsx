@@ -148,11 +148,9 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
               key = parts.rigs.get(p.userData.limbId as string)?.template.kind ?? 'limb';
               break;
             }
-            if ((p as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) {
-              key = 'body';
-              break;
-            }
           }
+          // The body's own skin: skinned, and not an item's, a garment's or a limb's (an item may be skinned to it too).
+          if (key === 'other' && (mesh as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) key = 'body';
           const g = mesh.geometry;
           const tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
           const e = (out[key] ??= { meshes: 0, triangles: 0 });

@@ -1,5 +1,5 @@
 PHASE: 13.7 (Roadmap 2) — Faces and builds: more kinds of women and men
-STATUS: COMPLETE, awaiting your approval. On the `gallery` branch.
+STATUS: COMPLETE. Approved on 28 Dec; its follow-up (fur down the back and arms) done the same day. On the `gallery` branch.
 
 IMPLEMENTED:
 - **A softer default woman** (your note: she was too muscular), and a new
@@ -68,9 +68,30 @@ IMPLEMENTED:
 - **Both gallery pieces published again** with the new faces and the ape
   head polish. *Rama and Ravana*'s figures now have their characters'
   faces (they were set up apart from the characters).
+- **Follow-up after approval: fur down the back and arms** (`bodyFur.ts`).
+  A new item, *Body fur*, with its colour in the item's settings, worn by
+  Hanuman, Vali, Sugriva and the vanara army. It carries the collar on over
+  the shoulders, down the back to the waist and down the arms to the wrists;
+  the chest, belly, inner arms and hands stay bare.
+  - **The shading trick:** the skin under the fur takes the fur's colour,
+    as on the ape head, so 18,000 short strands read as a dense coat.
+    Where the head's collar meets the body, both are fur-coloured, with no
+    bare lip.
+  - **The strands move with the body on the graphics card.** Each takes the
+    skin weights where it is rooted and is drawn skinned to the body's own
+    skeleton, so posing costs nothing extra. Low 7,000 strands, Medium
+    18,000, High 28,000; Solid shows the coloured skin alone.
+  - *Rama shoots Vali* was published again: both brothers furred, in 3D
+    too.
+  - Found on the way and fixed:
+    - the GLB export dropped vertex colours, so the gallery's 3D bushes
+      were grey (now green), and masks lost their painted strokes;
+    - on the dev server the gallery's 3D view drew nothing (StrictMode
+      cleared the model's cache);
+    - the gallery's browser test still listed three pieces.
 
 TESTS:
-- Unit (Vitest): 1,163 passed, 33 skipped. New in this phase:
+- Unit (Vitest): 1,171 passed, 33 skipped (1,163 at approval). New in this phase:
   - `softBody.test.ts`, `softFace.test.ts`, `faceShape.test.ts`: each
     slider on both bodies moves its own part, mirrored, the lids on the
     eyeballs; Age both ways;
@@ -81,11 +102,16 @@ TESTS:
   - `tail.test.ts`: the tail's fur;
   - `itemBuild.test.ts`, `proceduralAssets.offThread.test.ts`: the worker
     builds give the same meshes, and an item is kept until its build
-    arrives, with a fallback when the worker fails.
+    arrives, with a fallback when the worker fails;
+  - the follow-up: `bodyFur.test.ts` (where it grows, the flow, roots
+    staying on the skin in a pose, regrowth, the skinning shader and its
+    export), two more in `bodyColourShading.test.ts`, one in
+    `modelExport.test.ts` (vertex colours kept).
 - Browser (Playwright, desktop):
   - `e2e/phase137.spec.ts`: a face type, a slider, Vary and undo; Hanuman's
-    head built in the worker, then worn, and his tail furred;
-  - `phase13`, `phase135` and `phase139` pass.
+    head built in the worker, then worn, his tail and body furred;
+  - `phase7`, `phase8`, `phase11`, `phase13`, `phase135` and `phase139`
+    pass; `phase137` passes on the phone too.
 
 HAPPY PATH:
 - Body → Face → Face type → *Women* → *Cute*: the face changes in one step
@@ -94,8 +120,9 @@ HAPPY PATH:
 - Body → Type → *Curvy*: the build changes and the face stays.
 - Library → Characters → Vanara → *Hanuman*: the figure appears with its
   own head, and about a second later the ape head arrives, with no freeze.
-  Orbit to the top and the back: the fur reads as fur. Its tail is furred
-  and ends in a brush.
+  Orbit to the top and the back: the fur reads as fur, down the back and
+  the arms to the wrists. Its tail is furred and ends in a brush. Raise an
+  arm: the fur goes with it.
 - Open the gallery: Rama and Lakshmana have their Noble faces, Ravana his
   Rugged one.
 
@@ -116,6 +143,14 @@ KNOWN LIMITATIONS:
 - The tail's fur is grown on the tube and does not collide with the body:
   the tube does.
 - The crease below the cheekbone is faint on the black-faced vanaras.
+- The body fur is grown in the body's rest pose and carried by its bones,
+  so in a deep bend (an armpit, a shoulder raised high) it squeezes as the
+  skin does; it never collides with garments, which are drawn over it.
+- In a GLB the skin under the body fur keeps its own colour (the tint is
+  done in the shader); the strands are baked.
+- A furred vanara draws about 108,000 more triangles at Medium. No slowdown
+  was measured on a laptop. On a phone with several figures, those not
+  selected draw it at Low (42,000); it has not been timed on a real phone.
 - The masked vanaras' own faces are covered, so face types change only
   what shows round the mask.
 
@@ -136,6 +171,10 @@ FILES / MODULES CHANGED:
   `src/data/scenes/sceneTemplates.ts`, `src/features/scenes/sceneDocument.ts`,
   `src/components/panels/ScenePresets.tsx`, `src/store/compositionStore.ts`,
   `src/persistence/schemas.ts`.
+- Body fur (follow-up): `src/engine/attachments/bodyFur.ts` (new),
+  `strandHair.ts` (skinning), `followSkin.ts`, `src/data/assets/catalogue.ts`,
+  `src/components/panels/AttachmentInspector.tsx`, `src/export/modelExport.ts`
+  (skinned strands, vertex colours), `src/gallery/PieceViewer.tsx`.
 - Vanaras: `src/engine/attachments/apeHead.ts`, `apeHeadSkin.ts`,
   `maskBuilders.ts`, `strandHair.ts`, `itemBuild.ts` and `item.worker.ts`
   (new), `proceduralAssets.ts`, `src/engine/drape/softParts.ts`,
@@ -147,7 +186,7 @@ FILES / MODULES CHANGED:
 - Thumbnails: `public/thumbs/faces/` (new), `public/thumbs/bodies/`; the
   gallery pieces in `public/gallery/rama-ravana/` and `rama-vali/`.
 - Tests: as listed above, and `e2e/phase137.spec.ts` (new), `phase135`,
-  `phase10`, `e2e/global.d.ts`.
+  `phase10`, `phase8`, `e2e/global.d.ts`.
 - Docs: PHASES2, DATA_MODEL, ARCHITECTURE, TESTING, the faces board, ADR
   0023, this report.
 

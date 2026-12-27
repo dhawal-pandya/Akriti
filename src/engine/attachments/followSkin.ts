@@ -50,8 +50,8 @@ function skinOf(bone: Bone): SkinnedMesh | null {
   let best: SkinnedMesh | null = null;
   top.traverse((o) => {
     const s = o as SkinnedMesh;
-    // Not a head form skinned to the body's skeleton (a vanara's head): the body's own skin.
-    if (!s.isSkinnedMesh || s.userData.akritiHeadForm || !s.skeleton?.bones.includes(bone)) return;
+    // Not a head form or body fur skinned to the body's skeleton (a vanara's): the body's own skin.
+    if (!s.isSkinnedMesh || s.userData.akritiHeadForm || s.userData.akritiBodyFur || !s.skeleton?.bones.includes(bone)) return;
     if (!best || s.geometry.getAttribute('position').count > best.geometry.getAttribute('position').count) best = s;
   });
   return best;

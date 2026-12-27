@@ -312,6 +312,10 @@ See [ADR 0016](decisions/0016-image-and-model-export.md).
   - every visible mesh is baked to static world-space geometry (CPU
     skinning, morphs, extra arms, instanced meshes, hair ribbons facing the
     camera);
+  - shades painted into vertex colours (a bush's leaves, a mask's fur
+    strokes, the ape head's creases) are carried over where the material
+    shows them. Before Phase 13.7's follow-up they were dropped, and the
+    bushes in *Rama shoots Vali* came out grey in 3D;
   - grouped per figure and written as GLB by `GLTFExporter`, loaded on
     demand.
 - **Settings → Export** holds size, shape, background and floor shadows,
@@ -349,6 +353,10 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   note, sources, *View in 3D*, *Open in studio* (`?scene=`), *Share* (share
   sheet, else copy). `PieceViewer.tsx` is loaded on demand: the baked GLB
   through drei's `useGLTF`, the studio's light presets, orbit within limits.
+  The model is let go (disposed, its cache cleared) only once it is really
+  gone. In development, StrictMode's unmount-and-mount had cleared the cache,
+  so the piece loaded again and Suspense left it hidden; the 3D view drew
+  nothing on the dev server, though the built site was right.
 - **Pages per piece** (`vite/galleryPages.ts`): at build, a copy of the
   gallery page per piece with its own title and preview tags, and the site's
   `404.html`. In development, piece addresses are rewritten to the gallery
@@ -637,6 +645,45 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
     thread as before.
   The longest main-thread stall while a vanara loads fell from 931 ms to
   about 200 ms.
+- **Body fur** (Phase 13.7, follow-up; `attachments/bodyFur.ts`). A worn
+  item of its own (`vanara-fur`, *Body fur*, its colour in the item's
+  settings) carries the ape head's collar on, over the shoulders, down the
+  back to the waist and down the arms to the wrists. The chest, the belly,
+  the arms' inner side and the hands stay bare. Hanuman, Vali, Sugriva and
+  the vanara army wear it:
+  - where it grows is a field over the body's skin (`furCoverage`), worked
+    out in the bind pose from the skin weights (which part of the body a
+    vertex belongs to) and the way the skin faces. It fades in above the
+    waist, off the inner arm and before the wrist;
+  - **the shading trick**: the same field marks the body's skin furred
+    (`FUR_SKIN_ATTRIBUTE`), and `withFurSkin` tints it to the fur's colour as
+    on the ape head. `SkinMaterials.setBodyFur` gives the figure its own skin
+    material while it is set. The skin then reads as fur between the
+    strands, so 18,000 short strands look dense. When the body is furred the
+    ape head's collar is fur-coloured skin right to its edge (the `-collar`
+    variant, from the neck share), so there is no bare lip where the two meet;
+  - the strands (`bodyFurStrands`) are rooted by area times coverage on the
+    body as it is shaped (its morphs). They lie along a flow: down the back
+    with no parting at the spine, out over the shoulders, along the arms
+    towards the hands. They are longest over the shoulders and shortest on
+    the forearms (7,000 at Low, 18,000 at Medium, 28,000 at High, none Solid,
+    where the skin's colour alone carries it);
+  - each strand takes the skin weights where it is rooted. They are drawn as
+    one `SkinnedMesh` bound to the body's own skeleton, and the strand
+    shader skins (`strandHair.ts`, under `USE_SKINNING`, the tangent too).
+    So the graphics card carries the fur with the skin through every pose,
+    and nothing is grown again when a joint moves. `growBodyFur` grows it
+    again only for a new body or detail level; a new colour only changes
+    the material;
+  - it cannot be picked (`raycast` is empty), and `skinOf` (`followSkin.ts`)
+    never takes it for the body's skin. That mistake once cost 1.3 s a load;
+  - GLB export bakes it as other strands are baked, each vertex carried by
+    its skin matrix (`bakeStrands`, `modelExport.ts`). The tint of the skin
+    under it is a shader effect and is not baked, so in a GLB the strands
+    lie over the skin's own colour.
+  Growing it takes 36–50 ms. In the Vali scene the two furred brothers add
+  216,000 triangles and 2 draw calls to 1.29 M triangles, with no change to
+  a pose drag on a laptop's graphics card (two frames, 33 ms).
 - **Tails** are soft items (`drape/softParts.ts`, `tail`): a chain from the
   base of the spine, pinned at its root. The tube's profile ends in a
   teardrop tuft; the jewelled tail adds gold bands, a cap and a ruby.
@@ -760,7 +807,7 @@ src/
 │   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
 │   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig, bodyProbe, bodyShape (pure three.js)
-│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader), apeHead + apeHeadSkin, maskBuilders, itemBuild + item.worker (long builds off the main thread)
+│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader), apeHead + apeHeadSkin, bodyFur (fur skinned to the body), maskBuilders, itemBuild + item.worker (long builds off the main thread)
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), tailFur, drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames

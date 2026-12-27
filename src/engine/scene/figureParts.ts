@@ -258,6 +258,7 @@ export class FigureParts {
     else
       item.anchor.traverse((o) => {
         if (o.userData.ownMaterial) ((o as Mesh).material as Material).dispose();
+        if (o.userData.ownGeometry) (o as Mesh).geometry.dispose();
       });
   }
 

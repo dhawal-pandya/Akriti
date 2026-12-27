@@ -3,7 +3,7 @@ import { BoxGeometry, BufferAttribute, Color, Group, Mesh, MeshStandardMaterial,
 import { bakeScene } from '../../export/modelExport';
 import { REGION_ATTRIBUTE } from '../rigging/bodyRegions';
 import { Vector4 } from 'three';
-import { FUR_SKIN_ATTRIBUTE } from '../attachments/apeHead';
+import { FUR_SKIN_ATTRIBUTE, NECK_SHARE_ATTRIBUTE } from '../attachments/apeHead';
 import { bodyColourUniforms, hasBodyColours, PART_STRENGTH, setBodyColourUniforms, withBodyColours, withFurSkin } from './bodyColourShading';
 import { SkinMaterials } from './figureMaterials';
 
@@ -46,6 +46,40 @@ describe('the skin under a vanara’s fur (Phase 13.7)', () => {
     expect(shader.fragmentShader.match(/akritiFur\.w/g)).toHaveLength(2);
     expect(shader.uniforms.akritiFur).toBe(fur);
     expect(m.customProgramCacheKey()).toContain('akriti-fur-skin');
+  });
+
+  it('with the body furred below it, a head form’s collar is furred skin to its edge', () => {
+    const m = new MeshStandardMaterial();
+    const collar = { value: 0 };
+    withFurSkin(m, { value: new Vector4(0, 0, 0, 1) }, { value: 0.4 }, collar);
+    const shader = compileFur(m);
+    expect(shader.vertexShader).toContain(`attribute float ${NECK_SHARE_ATTRIBUTE};`);
+    expect(shader.vertexShader).toContain(`vAkritiFurSkin = max( ${FUR_SKIN_ATTRIBUTE}, akritiFurCollar * smoothstep(`);
+    expect(shader.uniforms.akritiFurCollar).toBe(collar);
+    expect(m.customProgramCacheKey()).toContain('akriti-fur-skin-collar');
+    const skin = new SkinMaterials();
+    const head = skin.headFor('clay', new MeshStandardMaterial(), undefined);
+    const uniforms = compileFur(head).uniforms as Record<string, { value: number }>;
+    skin.setHeadFur('#a8743f', true);
+    expect(uniforms.akritiFurCollar!.value).toBe(1);
+    skin.setHeadFur('#a8743f');
+    expect(uniforms.akritiFurCollar!.value).toBe(0);
+  });
+
+  it('body fur gives the figure skin of its own, under the fur in the fur’s colour', () => {
+    for (const mode of ['clay', 'textured'] as const) {
+      const skin = new SkinMaterials();
+      const original = new MeshStandardMaterial({ name: 'body-skin' });
+      expect(skin.materialFor(mode, original, undefined), mode).toBeNull();
+      skin.setBodyFur('#808080');
+      const own = skin.materialFor(mode, original, undefined) as MeshStandardMaterial;
+      expect(own, mode).not.toBeNull();
+      const fur = (compileFur(own).uniforms as Record<string, { value: Vector4 }>).akritiFur!;
+      const c = new Color('#808080');
+      expect(fur.value.toArray(), mode).toEqual([c.r, c.g, c.b, 1]);
+      skin.setBodyFur(null);
+      expect(fur.value.w, mode).toBe(0);
+    }
   });
 
   it('a figure’s head skin is set to its fur colour, or none', () => {

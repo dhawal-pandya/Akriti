@@ -189,6 +189,9 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
   out.setAttribute('position', new BufferAttribute(P, 3));
   if (N) out.setAttribute('normal', new BufferAttribute(N, 3));
   if (uv) out.setAttribute('uv', pick(uv, used, instances));
+  // Shades painted into vertex colours (a bush's leaves, a mask's strokes, the ape head's creases), where the material shows them.
+  const colours = g.getAttribute('color');
+  if (colours && (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).some((m) => m.vertexColors)) out.setAttribute('color', pick(colours, used, instances));
   const region = g.getAttribute(REGION_ATTRIBUTE);
   if (region) out.setAttribute(REGION_ATTRIBUTE, pick(region, used, instances));
   const bareFace = g.getAttribute(FACE_REGION_ATTRIBUTE);
@@ -245,6 +248,10 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
   const material = mesh.material as ShaderMaterial;
   const width = (material.uniforms.uWidth?.value as number | undefined) ?? 1;
   const colour = (material.uniforms.uColor?.value as Color | undefined) ?? new Color('#222');
+  const root = (material.uniforms.uRoot?.value as number | undefined) ?? 0.45;
+  // Strands skinned to a body (its fur, Phase 13.7): carried by their bones as the shader carries them.
+  const skinned = mesh instanceof SkinnedMesh && mesh.geometry.getAttribute('skinIndex') ? mesh : null;
+  const carry = new Matrix4();
   const position = g.getAttribute('position');
   const tangent = g.getAttribute('aTangent');
   const side = g.getAttribute('aSide');
@@ -259,8 +266,14 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
   const V = new Vector3();
   const S = new Vector3();
   for (let i = 0; i < count; i++) {
-    _p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
-    T.fromBufferAttribute(tangent, i).applyMatrix3(normal).normalize();
+    if (skinned) {
+      carry.multiplyMatrices(mesh.matrixWorld, skinMatrix(skinned, i, _skin));
+      _p.fromBufferAttribute(position, i).applyMatrix4(carry);
+      T.fromBufferAttribute(tangent, i).transformDirection(carry);
+    } else {
+      _p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      T.fromBufferAttribute(tangent, i).applyMatrix3(normal).normalize();
+    }
     V.subVectors(viewFrom, _p).normalize();
     S.crossVectors(T, V);
     if (S.lengthSq() < 1e-8) S.set(1, 0, 0);
@@ -270,7 +283,7 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
     _p.toArray(P, i * 3);
     // The ribbon faces the view: its normal is the view direction.
     V.toArray(N, i * 3);
-    const shade = 0.45 + 0.55 * Math.min(1, Math.max(0, at / 0.35)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, at / 0.35)));
+    const shade = root + (1 - root) * Math.min(1, Math.max(0, at / 0.35)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, at / 0.35)));
     C[i * 3] = colour.r * shade;
     C[i * 3 + 1] = colour.g * shade;
     C[i * 3 + 2] = colour.b * shade;
