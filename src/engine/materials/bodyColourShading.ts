@@ -1,6 +1,7 @@
-import { Color, MeshStandardMaterial, Vector4, type Material } from 'three';
+import { Color, MeshStandardMaterial, ShaderChunk, Vector4, type Material } from 'three';
 import type { BodyColours } from '../../types/figure';
 import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../rigging/bodyRegions';
+import { DEFINE_ATTRIBUTE } from '../rigging/bodyShape';
 
 /**
  * Face and body colours on a figure's skin (Roadmap 2, Phase 9.5). The skin
@@ -72,6 +73,34 @@ export function withHiddenHead<M extends Material>(m: M, hide: { value: number }
     shader.fragmentShader = `uniform float akritiHideHead;\nvarying float vAkritiHide;\n${fragment}`;
   };
   m.customProgramCacheKey = () => `${beforeKey}|akriti-hidden-head`;
+  m.needsUpdate = true;
+  return m;
+}
+
+const detailing = new WeakSet<Material>();
+
+/**
+ * Softens the muscle lines drawn in the skin's normal map (Roadmap 2, Phase
+ * 13.7): over the torso, arms and legs (the body's `akritiDefine` weight) the
+ * map's detail is scaled by `strength.value` (1: as sculpted); the face,
+ * hands and feet keep theirs.
+ */
+export function withBodyDetail<M extends Material>(m: M, strength: { value: number }): M {
+  if (detailing.has(m)) return m;
+  detailing.add(m);
+  const before = m.onBeforeCompile;
+  const beforeKey = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    before.call(m, shader, renderer);
+    shader.uniforms.akritiDefinition = strength;
+    shader.vertexShader = `attribute float ${DEFINE_ATTRIBUTE};\nvarying float vAkritiDefine;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvAkritiDefine = ${DEFINE_ATTRIBUTE};`)}`;
+    // The chunk is expanded here: includes are resolved only after this hook.
+    shader.fragmentShader = `uniform float akritiDefinition;\nvarying float vAkritiDefine;\n${shader.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix( 1.0, akritiDefinition, clamp( vAkritiDefine, 0.0, 1.0 ) );'),
+    )}`;
+  };
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-body-detail`;
   m.needsUpdate = true;
   return m;
 }

@@ -47,6 +47,12 @@ export async function buildLab(bodyId: string, adjust?: (binding: import('../eng
   const binding = bindRig(root, UE_MANNEQUIN_MAPPING);
   adjust?.(binding);
   const meshes = findSkinnedMeshes(root);
+  // The body as the app shows it by default (Phase 13.7): the shape engine on, no slider moved, so the
+  // feminine body is soft here as there, and the stored fits are measured on it.
+  const { prepareShapeRig, applyBodyShape } = await import('../engine/rigging/bodyShape');
+  const { bodySoftness } = await import('../data/bodies/bodyTypes');
+  const body = [...meshes].sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0] ?? null;
+  applyBodyShape(prepareShapeRig(root, binding, meshes, body, bodySoftness(bodyId)), {});
   return Object.assign(createBodyProbe(root, binding, meshes), { bodyId, root });
 }
 
@@ -66,7 +72,8 @@ export async function buildShapedLab(bodyId: string): Promise<{
   const binding = bindRig(root, UE_MANNEQUIN_MAPPING);
   const meshes = findSkinnedMeshes(root);
   const body = [...meshes].sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0] ?? null;
-  const rig = prepareShapeRig(root, binding, meshes, body);
+  const { bodySoftness } = await import('../data/bodies/bodyTypes');
+  const rig = prepareShapeRig(root, binding, meshes, body, bodySoftness(bodyId));
   // The face morphs, as the app adds them: the face feature sliders reshape the head through them.
   const { addFaceMorphs } = await import('../engine/rigging/faceExpressions');
   const { Matrix4 } = await import('three');

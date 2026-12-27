@@ -10,6 +10,26 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 13.7 coverage (Roadmap 2: faces and builds)
+
+- `src/engine/rigging/softBody.test.ts`:
+  - Muscle definition starts each body at its own softness (the feminine
+    soft, the masculine sculpted) and runs from fully soft (−1) to the stock
+    sculpt (+1);
+  - the defined builds (Superhero, Muscular, Mighty, most of Athletic) bring
+    the feminine body's definition back; the others leave it soft;
+  - on both real bodies, the soft morph moves the torso and leaves the face,
+    hands and feet (a millimetre or so at most, and far less than the
+    torso), keeping the chest's girth within 3%;
+  - the body mesh carries the definition region (low on the head, high on
+    the torso);
+  - the skin shader's patch scales the normal map's detail by the figure's
+    strength over that region;
+  - a soft figure gets skin materials of its own, a sculpted one keeps the
+    shared ones.
+- `src/engine/rigging/bodyShape.test.ts` runs Muscle definition at both ends
+  on both bodies. On the masculine body +1 is the sculpt he already has.
+
 ## Phase 13.5 coverage (Roadmap 2: character classes)
 
 - `src/features/figures/characters.test.ts`:

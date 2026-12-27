@@ -78,8 +78,16 @@ test.describe('Phase 10 — clothing spike', () => {
     const before = await fulls(page);
     await page.getByTestId('preset-everyday.sitting').click();
     await expect.poll(() => fulls(page), { timeout: 10000 }).toBeGreaterThan(before);
-    const fan = (await garments(page)).find((g) => g.kind === 'sheet' && g.material === 'garment:dhoti-kaccha')!;
+    const fanNow = async () => (await garments(page)).find((g) => g.kind === 'sheet' && g.material === 'garment:dhoti-kaccha')!;
     const [kneeL, kneeR, pelvis] = await page.evaluate(() => ['shin.L', 'shin.R', 'pelvis'].map((j) => window.__akritiE2E!.jointWorld(j)!));
+    // The cloth settles over several steps; on a loaded machine it is still coming down at the first.
+    await expect
+      .poll(async () => {
+        const f = await fanNow();
+        return f.min[0] > kneeR![0] - 0.05 && f.max[0] < kneeL![0] + 0.05;
+      }, { timeout: 15000 })
+      .toBe(true);
+    const fan = await fanNow();
     // Between the knees (spreading a little where it lies on the floor), in front of the hips, from about the lap down to the floor and not under it.
     expect(fan.min[0]).toBeGreaterThan(kneeR![0] - 0.05);
     expect(fan.max[0]).toBeLessThan(kneeL![0] + 0.05);

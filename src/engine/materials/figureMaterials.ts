@@ -1,6 +1,6 @@
 import { Color, FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, type BufferAttribute, type InterleavedBufferAttribute, type Material, type Texture } from 'three';
 import type { BodyColours } from '../../types/figure';
-import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours, withHiddenHead } from './bodyColourShading';
+import { bodyColourUniforms, hasSkinParts, irisMaterial, lumaOf, setBodyColourUniforms, withBodyColours, withBodyDetail, withHiddenHead } from './bodyColourShading';
 
 export type MaterialRole = 'skin' | 'eyes' | 'brows';
 
@@ -183,8 +183,18 @@ export class SkinMaterials {
   private readonly eyes = new Map<Material, MeshStandardMaterial>();
   /** The body's head hidden (a vanara's head worn in its place, Phase 13.5); and that head's skin. */
   private readonly hideHead = { value: 0 };
+  /** The skin's drawn muscle lines over the body (1: as sculpted; less on a soft body, Phase 13.7). */
+  private readonly detail = { value: 1 };
   private head: MeshStandardMaterial | null = null;
   private readonly headLuma = { value: 0.5 };
+
+  /**
+   * How soft the body is (the soft morph's influence, 0 … 1): its skin's
+   * drawn muscle lines fade with it. A soft body has materials of its own.
+   */
+  setSoftness(soft: number): void {
+    this.detail.value = 1 - 0.85 * Math.min(1, Math.max(0, soft));
+  }
 
   /** Hides the body's own head (a head of another kind is worn): the skin then has a material of this figure's own. */
   setHideHead(on: boolean): void {
@@ -244,7 +254,7 @@ export class SkinMaterials {
 
   /** The material for a skin mesh, or null when neither a skin colour nor any part colour is chosen. */
   materialFor(mode: 'clay' | 'textured', original: Material, uv: UvAttribute | undefined): Material | null {
-    if (!this.hex && !this.anyPart && !this.hideHead.value) return null;
+    if (!this.hex && !this.anyPart && !this.hideHead.value && this.detail.value >= 0.999) return null;
     if (mode === 'clay') {
       if (!this.clay) {
         this.clay = CLAY.skin.clone();
@@ -252,6 +262,7 @@ export class SkinMaterials {
         withSkinShading(this.clay);
         withBodyColours(this.clay, this.parts, this.clayLuma);
         withHiddenHead(this.clay, this.hideHead);
+        withBodyDetail(this.clay, this.detail);
         this.clay.userData.akritiParts = this.parts;
       }
       detailFrom(this.clay, original);
@@ -271,6 +282,7 @@ export class SkinMaterials {
         withSkinShading(m);
         withBodyColours(m, this.parts, luma);
         withHiddenHead(m, this.hideHead);
+        withBodyDetail(m, this.detail);
         m.userData.akritiParts = this.parts;
         this.plain.set(original, m);
       }
@@ -302,6 +314,7 @@ export class SkinMaterials {
       this.lumas.set(m, luma);
       withBodyColours(m, this.parts, luma);
       withHiddenHead(m, this.hideHead);
+      withBodyDetail(m, this.detail);
       m.userData.akritiParts = this.parts;
       this.textured.set(original, m);
     }

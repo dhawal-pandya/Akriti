@@ -12,7 +12,7 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fitBody } from '../../engine/fitting/fitBody';
 import { extractFitInput } from '../../engine/fitting/fitInput';
-import { loadLab } from '../../test/rigLab';
+import { buildShapedLab } from '../../test/rigLab';
 import { holdingHand } from '../presets/handShapes';
 import { BODY_MODELS } from '../models/bodyModels';
 import { GARLAND_FITS } from './garlandFits.data';
@@ -39,7 +39,9 @@ describe('stored fits', () => {
     const faces: Record<string, FaceFit> = {};
     const torsos: Record<string, TorsoFit> = {};
     for (const { id: body } of BODY_MODELS) {
-      const lab = await loadLab(body);
+      // The body as the app shows it by default: the shape engine on, no slider moved (the feminine body
+      // starts soft, Phase 13.7).
+      const lab = (await buildShapedLab(body)).reshape({});
       // Drape hair on the stored skull when checking (so a 0.1 mm skull difference cannot cascade).
       const fits = fitBody(extractFitInput(lab, holdingHand('L', body)), WRITE ? {} : { skull: SKULL_FITS[body] });
       garlands[body] = fits.garlands;

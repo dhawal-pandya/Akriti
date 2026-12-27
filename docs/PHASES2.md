@@ -21,7 +21,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ✅ approved 27 Dec, with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ✅ approved 27 Dec, with 13, after the mask and Shurpanakha follow-ups ([report](phase-reports/phase-13.5.md)) |
-| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ⏸ not started |
+| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress: the softer default woman is done (row 0) |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ⏸ not started (planned, your request) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
@@ -44,10 +44,14 @@ and the live site stay as they are until then. The deploy runs only from
     the fighter's loincloth;
   - **Vali and Sugriva are one look,** masks and all; only Sugriva's garland
     tells them apart. **Hanuman stands taller** than both, in every form.
-- **Now:** Phase 13.7, faces and builds, starting with a softer default woman
-  (your note: today's is too muscular). Then Phase 13.8, the saree done
-  properly, fitted on those softer bodies. Then Phase 14, the vahanas (horse,
-  lion, bull, elephant).
+- **Now: Phase 13.7, faces and builds.** Row 0 is done: **the default woman
+  is soft** (your note: she was too muscular). Her drawn abs, shoulder and arm
+  lines fade, and her face keeps its detail. A new slider, Body → Shape →
+  *Muscle definition*, runs from softer to sharper. The defined builds
+  (Athletic, Superhero, Muscular, Mighty) bring the sculpt back. Next in
+  13.7: references, then more face sliders, face types for women and men,
+  and softer builds. Then Phase 13.8, the saree done properly, fitted on the
+  softer bodies. Then Phase 14, the vahanas (horse, lion, bull, elephant).
 
 ---
 
@@ -463,7 +467,7 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 | **20. Your review's follow-ups:** Shurpanakha's other forms, the nose and ears cut; the vanaras' clothes | ✅ *Shurpanakha, the lovely form* (Tulsidas's *rucira rūpa*, Kamban), *Shurpanakha, nose and ears cut* (Valmiki, Aranya Kanda 18–19), and the study of her three forms. Two face sliders, *Nose cut off* and *Ears cut off*, press the nose back to a stump and the ears flat to the head (tested on both bodies: the face round them does not move); a *Nose and ears cut (wounds)* mark lays raw wounds on the stump and the ears and runs blood down the lips, chin and neck. A new garment, the *kacha* (Kalari loincloth, *kacha-kettal*): wound tight round the waist and between the legs, the thighs bare, the end tucked in front |
 | **Review:** you approve Phases 13 and 13.5 together | ✅ Approved 27 Dec, after the mask and Shurpanakha follow-ups (row 20) |
 
-## Phase 13.7 — Faces and builds: more kinds of women and men ⏸
+## Phase 13.7 — Faces and builds: more kinds of women and men 🟡
 
 **Goal (your request):** an artist can make a cute, motherly or sultry
 woman, and men who don't all look alike: boyish, rugged, noble, soft, an
@@ -480,7 +484,7 @@ soft bodies read as soft.
 
 | Task | Status |
 |------|--------|
-| **0. A softer default woman** (first, before the saree phase): the feminine body starts soft, with the muscle lines in her skin (abs, shoulders, arms) faded and a little more softness at the belly, hips and arms; the athletic look she has now becomes a build to pick (*Athletic*). Every scene and preset with a woman is rechecked: contacts, garments and fits | ⏸ |
+| **0. A softer default woman** (first, before the saree phase): the feminine body starts soft, with the muscle lines in her skin (abs, shoulders, arms) faded and a little more softness at the belly, hips and arms; the athletic look she has now becomes a build to pick (*Athletic*). Every scene and preset with a woman is rechecked: contacts, garments and fits | ✅ A new slider, **Muscle definition** (Body → Shape; softer ↔ sharper). Most of the drawn muscle was in the skin's normal map, not the mesh (about 7,400 vertices). So softening (a) fades the normal map's detail over the torso, arms and legs, per figure, and (b) smooths the sculpt's relief there with a volume-keeping smoothing that moves the skin only in and out (sliding it would drag the texture). The face, hands and feet keep their detail. At 0 each body is its own: the feminine body starts three-quarters soft, the masculine as sculpted. *Athletic* (most of it), *Superhero*, *Muscular* and *Mighty* bring her definition back. The skin moves 2.4 mm at most for 95% of it. The stored fits are now measured on the soft default (the fold under the breasts fills, so the torso, waist ring, neck and garlands moved), the test lab loads the bodies the same way, and the rudraksha mala hangs 1 mm further off the chest to clear it. The hug, feeding and saree scenes were rechecked; the feminine body-type thumbnails were re-rendered. Tested: the slider's range on both bodies, the face, hands and feet untouched, the volume kept, the shader patch, a soft figure's own materials |
 | **1. References:** faces by type for women and men, from artists' references and from Indian painting and sculpture (the lotus-eyed, the moon-faced of the texts), on a reference board | ⏸ |
 | **2. More face sliders:** eye size, shape (almond or round), tilt and spacing; lid weight (hooded, heavy-lidded); lip fullness and mouth width; cheek fullness and cheekbones; chin (round, pointed, receding); face length and width; forehead; nose width, length, bridge and tip | ⏸ |
 | **3. Age in the face:** young, grown, old: fuller and smoother when young; the cheeks and jaw settling, deeper folds round the mouth and eyes when old | ⏸ |

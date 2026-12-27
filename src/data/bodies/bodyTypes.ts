@@ -20,7 +20,8 @@ export interface BodyType {
 }
 
 export const BODY_TYPES: readonly BodyType[] = [
-  { id: 'superhero', name: 'Superhero', description: 'The stock body: tall, broad and defined', common: {} },
+  // The sculpt as it comes, its muscle lines sharp on either body.
+  { id: 'superhero', name: 'Superhero', description: 'The stock body: tall, broad and defined', common: {}, feminine: { definition: 1 } },
   {
     id: 'lean',
     name: 'Lean',
@@ -42,7 +43,8 @@ export const BODY_TYPES: readonly BodyType[] = [
     description: 'A runner or dancer: toned, light',
     common: { weight: -0.2, muscleArms: 0.3, muscleLegs: 0.5, muscleTorso: 0.2, waist: -0.3 },
     masculine: { shoulderWidth: 1.04 },
-    feminine: { muscleLegs: 0.6, hipWidth: 1.03 },
+    // Toned: most of the sculpt's definition back.
+    feminine: { muscleLegs: 0.6, hipWidth: 1.03, definition: 0.8 },
   },
   {
     id: 'muscular',
@@ -50,7 +52,7 @@ export const BODY_TYPES: readonly BodyType[] = [
     description: 'A wrestler: heavy muscle, broad shoulders',
     common: { muscleArms: 1, muscleTorso: 1, muscleLegs: 0.8, weight: 0.2, chest: 0.6, shoulderWidth: 1.1, neckLength: 0.9 },
     // A strong woman's build: broad but not a man's frame.
-    feminine: { muscleTorso: 0.8, chest: 0.3, shoulderWidth: 1.06, neckLength: 0.95, muscleLegs: 0.9 },
+    feminine: { muscleTorso: 0.8, chest: 0.3, shoulderWidth: 1.06, neckLength: 0.95, muscleLegs: 0.9, definition: 1 },
   },
   {
     id: 'mighty',
@@ -58,7 +60,7 @@ export const BODY_TYPES: readonly BodyType[] = [
     description: 'More muscle than Muscular, a bull neck and a deep chest: the vanaras, Bhima',
     // Every muscle slider near its top, the shoulders and neck thickened: past what the Muscular wrestler carries.
     common: { muscleArms: 1, muscleTorso: 1, muscleLegs: 1, weight: 0.3, chest: 0.85, shoulderWidth: 1.16, neckLength: 0.85, neckThickness: 0.8, muscleShoulders: 0.8, muscleUpperArms: 0.7, muscleForearms: 0.6, muscleThighs: 0.7, muscleCalves: 0.5 },
-    feminine: { chest: 0.4, shoulderWidth: 1.09, neckLength: 0.92, neckThickness: 0.5, muscleTorso: 0.85 },
+    feminine: { chest: 0.4, shoulderWidth: 1.09, neckLength: 0.92, neckThickness: 0.5, muscleTorso: 0.85, definition: 1 },
   },
   {
     id: 'heavy',
@@ -102,4 +104,16 @@ export function bodyTypeValues(type: BodyType, gender: BodyGender): ShapeValues 
 /** Masculine for ubc-male, feminine for ubc-female (and anything built on them). */
 export function genderOf(bodyModelId: string): BodyGender {
   return bodyModelId.startsWith('ubc-female') ? 'feminine' : 'masculine';
+}
+
+/**
+ * How soft each body is at its own default, Muscle definition 0 (Roadmap 2,
+ * Phase 13.7): the feminine sculpt's drawn muscle lines are mostly smoothed
+ * away, so a woman starts soft; the stock, defined look is a build to pick
+ * (Athletic, Superhero, Muscular, Mighty). The masculine body keeps its sculpt.
+ */
+export const BASE_SOFTNESS: Readonly<Record<BodyGender, number>> = { feminine: 0.75, masculine: 0 };
+
+export function bodySoftness(bodyModelId: string): number {
+  return BASE_SOFTNESS[genderOf(bodyModelId)];
 }

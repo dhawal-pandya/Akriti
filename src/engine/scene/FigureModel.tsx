@@ -21,8 +21,9 @@ import { isSelectableJoint } from '../rigging/jointFrames';
 import { lowestSkinnedPoint } from '../rigging/grounding';
 import { applyPose, bindRig } from '../rigging/rigBinding';
 import { createBodyProbe } from '../rigging/bodyProbe';
-import { applyBodyShape, cumulativeSize, prepareShapeRig } from '../rigging/bodyShape';
+import { softInfluence, applyBodyShape, cumulativeSize, prepareShapeRig } from '../rigging/bodyShape';
 import { bodyKeyOf, shapeKey, shapeValue } from '../../data/bodies/shapeParams';
+import { bodySoftness } from '../../data/bodies/bodyTypes';
 import { furOnSkin, headFormMeshes, skinHeadForm } from '../attachments/apeHeadSkin';
 import { measuredFits, setMeasuredFits } from '../../data/assets/measuredFits';
 import { hasStoredFits } from '../../data/assets/storedFits';
@@ -126,7 +127,8 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const skinnedMeshes = useMemo(() => meshes.filter((m): m is SkinnedMesh => (m as SkinnedMesh).isSkinnedMesh), [meshes]);
   const bodyMesh = useMemo(() => findBodyMesh(skinnedMeshes, binding), [skinnedMeshes, binding]);
   // The shape engine: records the loaded skeleton and adds the generated mass morphs (before the arm templates copy them).
-  const shapeRig = useMemo(() => prepareShapeRig(root, binding, skinnedMeshes, bodyMesh), [root, binding, skinnedMeshes, bodyMesh]);
+  // The feminine body starts soft (Phase 13.7): her sculpt's muscle lines smoothed at Definition 0.
+  const shapeRig = useMemo(() => prepareShapeRig(root, binding, skinnedMeshes, bodyMesh, bodySoftness(model.id)), [root, binding, skinnedMeshes, bodyMesh, model.id]);
   // Face expressions (Phase 9): morphs on the body and brows, measured at rest; then where the face and
   // body colours go (Phase 9.5). Both before the arm templates copy the body's vertices.
   const faceMeshes = useMemo(() => {
@@ -181,10 +183,13 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
   const headForm = attachments.some((a) => a.visible && a.assetId === 'vanara-head' && !a.target.limbId);
   // A monkey mask covers the brows: hidden too, so they don't show in its eye holes.
   const masked = attachments.some((a) => a.visible && a.assetId === 'mask-vanara' && !a.target.limbId);
+  // How soft the body is (Phase 13.7): its skin's drawn muscle lines fade with the soft morph.
+  const softness = softInfluence(shapeValue(shape?.values, 'definition'), bodySoftness(model.id));
   useLayoutEffect(() => {
     skinMaterials.setColour(skinColour);
     skinMaterials.setBodyColours(colours);
     skinMaterials.setHideHead(headForm);
+    skinMaterials.setSoftness(softness);
     for (const mesh of meshes) {
       const original = originals.get(mesh);
       if (!original) continue;
@@ -194,7 +199,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       mesh.material = own ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
     }
     invalidate();
-  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, masked, invalidate]);
+  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, masked, softness, invalidate]);
 
   // Apply the body shape during render, so the probe below measures the reshaped body (at rest).
   const shapeStamp = shapeKey(shape?.values);

@@ -216,6 +216,10 @@ generated data:
 | `torsoFits.data.ts` | the torso (Phase 11): skin distance from a vertical axis through the chest, every 5° round it, in rows 12 mm apart from the waist to the neck (spine3 frame) | `fits.generate.test.ts` |
 | `hairFalls.data.ts` | long-hair strands draped from the scalp over the back (head frame) | `fits.generate.test.ts` |
 
+They are measured on each body as the app shows it by default: the shape
+engine on with no slider moved, so the feminine body is measured soft (Phase
+13.7). The test lab (`src/test/rigLab.ts`) loads the bodies the same way.
+
 **Measured fits** (Phase 5.3, `measuredFits.ts`) are the same data measured
 in the browser for a body without stored fits. They are keyed by body key
 (a stock body's id, or `<bodyModelId>~<shape>` for a reshaped body). Lookups
@@ -399,6 +403,7 @@ from (`null` for a custom or saved shape; informational only). Sliders
 | `muscleArms`, `muscleTorso`, `muscleLegs` | −0.5–1 | 0 | muscle |
 | `weight` | −0.6–1 | 0 | thinner ↔ heavier |
 | `belly` | 0–1 | 0 | belly |
+| `definition` | −1–1 | 0 | muscle definition, softer ↔ sharper (Roadmap 2, Phase 13.7). At 0 each body is its own: the feminine body starts soft (`BASE_SOFTNESS` in `bodyTypes.ts`), the masculine as sculpted; +1 is the stock sculpt, −1 fully soft |
 | `muscleShoulders`, `muscleUpperArms`, `muscleForearms`, `muscleThighs`, `muscleCalves`, `neckThickness` | −0.5–1 | 0 | muscle by area, on top of the three above (Phase 6.2) |
 | `bust` | −0.6–1.5 | 0 | smaller ↔ fuller (Phase 6.2) |
 | `glutes` | −0.6–1.2 | 0 | flatter ↔ fuller (Phase 6.2) |

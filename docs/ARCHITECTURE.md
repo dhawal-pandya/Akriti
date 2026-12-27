@@ -152,8 +152,20 @@ values) is projected onto the loaded skeleton and mesh by
     smoothed normals, faded round the crotch; bust and glutes round apexes
     measured on the mesh (the front-most chest and back-most seat skin per side);
   - stretch: as a length slider moves a segment's end joint, the segment's
-    skin follows in proportion to how far along it lies.
+    skin follows in proportion to how far along it lies;
+  - soft (Roadmap 2, Phase 13.7): the sculpt's relief smoothed away over the
+    torso, arms and legs. It uses Taubin smoothing, which keeps the volume,
+    projected on the normals so the skin's texture does not slide. It is
+    masked off the face, hands and feet by the skin weights, and the mask is
+    kept on the mesh as `akritiDefine`.
   They are relative morph targets on the GPU.
+- **Muscle definition** drives the soft morph from each body's own softness
+  (`BASE_SOFTNESS`: the feminine body starts three-quarters soft, the
+  masculine as sculpted) towards fully soft (−1) or the stock sculpt (+1).
+  Most of the sculpt's muscle is drawn in the skin's normal map, so the
+  figure's skin materials also fade the map's detail over the `akritiDefine`
+  region (`withBodyDetail`). A soft figure always has skin materials of its
+  own.
 - **Grounding:** after a change the rest pose is re-grounded by moving the
   hips' rest height.
 

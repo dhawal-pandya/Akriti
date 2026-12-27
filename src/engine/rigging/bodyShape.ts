@@ -28,7 +28,13 @@ export const MASS_MORPHS = ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight',
  * shorter limb would crumple at the joint).
  */
 export const STRETCH_MORPHS = ['lenNeck', 'lenShoulder', 'lenArm', 'lenLeg', 'hipSpread'] as const;
-export const SHAPE_MORPHS = [...MASS_MORPHS, ...STRETCH_MORPHS] as const;
+/**
+ * The soft body (Roadmap 2, Phase 13.7): the sculpt's own relief (the drawn
+ * lines of abs, shoulders and arms) smoothed away over the torso, arms and
+ * legs, its volume kept; the face, hands and feet untouched.
+ */
+export const SOFT_MORPHS = ['soft'] as const;
+export const SHAPE_MORPHS = [...MASS_MORPHS, ...STRETCH_MORPHS, ...SOFT_MORPHS] as const;
 export type ShapeMorph = (typeof SHAPE_MORPHS)[number];
 type MassMorph = (typeof MASS_MORPHS)[number];
 type StretchMorph = (typeof STRETCH_MORPHS)[number];
@@ -43,6 +49,8 @@ const STRETCHES: { joints: string[]; morph: StretchMorph; lateral?: boolean }[] 
   { joints: ['thigh.L', 'thigh.R'], morph: 'hipSpread', lateral: true },
 ];
 const MORPH_PREFIX = 'akriti:';
+/** Where the body's muscle definition can soften (1: torso, arms and legs; 0: face, hands, feet), a body-mesh attribute. */
+export const DEFINE_ATTRIBUTE = 'akritiDefine';
 
 const SIDES = ['L', 'R'] as const;
 
@@ -61,10 +69,12 @@ export interface ShapeRig {
   sizes: Map<CanonicalJointId, number>;
   /** Morph influences last applied, by morph (the face features' too). */
   influences: Record<ShapeMorph | FeatureMorph, number>;
+  /** How soft the body is at its own default (Definition 0): the feminine body starts soft. */
+  softness: number;
 }
 
 /** Records the loaded skeleton and adds the generated mass morphs to the body meshes. Call once, at rest. */
-export function prepareShapeRig(root: Object3D, binding: RigBinding, meshes: SkinnedMesh[], body: SkinnedMesh | null): ShapeRig {
+export function prepareShapeRig(root: Object3D, binding: RigBinding, meshes: SkinnedMesh[], body: SkinnedMesh | null, softness = 0): ShapeRig {
   applyPose(binding, {});
   root.updateMatrixWorld(true);
   const original = new Map<Bone, { position: Vector3; scale: Vector3 }>();
@@ -88,13 +98,24 @@ export function prepareShapeRig(root: Object3D, binding: RigBinding, meshes: Ski
     thighLinear,
     sizes: new Map(),
     influences: Object.fromEntries([...SHAPE_MORPHS, ...FEATURE_MORPHS].map((m) => [m, 0])) as Record<ShapeMorph | FeatureMorph, number>,
+    softness,
   };
 }
 
-/** How each slider drives the morphs. */
-export function morphInfluences(values: ShapeValues): Record<ShapeMorph | FeatureMorph, number> {
+/**
+ * The soft morph's strength: `softness` at Definition 0 (the body's own),
+ * down to none (the stock sculpt) at +1 and up to fully smoothed at −1.
+ */
+export function softInfluence(definition: number, softness: number): number {
+  const s = definition >= 0 ? softness * (1 - definition) : softness + (1 - softness) * -definition;
+  return Math.min(1, Math.max(0, s));
+}
+
+/** How each slider drives the morphs, on a body of `softness` (see `softInfluence`). */
+export function morphInfluences(values: ShapeValues, softness = 0): Record<ShapeMorph | FeatureMorph, number> {
   const v = (id: Parameters<typeof shapeValue>[1]) => shapeValue(values, id);
   return {
+    soft: softInfluence(v('definition'), softness),
     // The face features (faceFeatures.ts), straight from their sliders.
     ...(Object.fromEntries(FACE_FEATURES.map((f) => [featureMorph(f), v(f)])) as Record<FeatureMorph, number>),
     muscleArms: v('muscleArms'),
@@ -172,7 +193,7 @@ export function applyBodyShape(rig: ShapeRig, values: ShapeValues): void {
   rig.sizes = shapeSizes(values);
   for (const [id, f] of rig.sizes) binding.bones.get(id)?.scale.multiplyScalar(f);
 
-  rig.influences = morphInfluences(values);
+  rig.influences = morphInfluences(values, rig.softness);
   for (const mesh of rig.meshes) setShapeMorphs(mesh, rig.influences);
 
   // Re-ground the rest pose: the lowest skin point stays where the stock body's was.
@@ -342,6 +363,43 @@ function smoothField(field: Float32Array, weld: Int32Array, neighbours: Set<numb
   }
 }
 
+/** Taubin passes for the soft body: enough to take out the sculpt's muscle lines, not the body's forms. */
+const SOFT_PASSES = 24;
+
+/** Taubin smoothing of welded positions in place: each pass pulls towards the neighbours' mean, then pushes back out. */
+function taubin(at: Float32Array, neighbours: Set<number>[], passes: number): void {
+  const n = neighbours.length;
+  const next = new Float32Array(n * 3);
+  const step = (f: number) => {
+    for (let v = 0; v < n; v++) {
+      const ns = neighbours[v]!;
+      if (!ns.size) {
+        next[v * 3] = at[v * 3]!;
+        next[v * 3 + 1] = at[v * 3 + 1]!;
+        next[v * 3 + 2] = at[v * 3 + 2]!;
+        continue;
+      }
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      for (const u of ns) {
+        x += at[u * 3]!;
+        y += at[u * 3 + 1]!;
+        z += at[u * 3 + 2]!;
+      }
+      const k = 1 / ns.size;
+      next[v * 3] = at[v * 3]! + f * (x * k - at[v * 3]!);
+      next[v * 3 + 1] = at[v * 3 + 1]! + f * (y * k - at[v * 3 + 1]!);
+      next[v * 3 + 2] = at[v * 3 + 2]! + f * (z * k - at[v * 3 + 2]!);
+    }
+    at.set(next);
+  };
+  for (let i = 0; i < passes; i++) {
+    step(0.5);
+    step(-0.53);
+  }
+}
+
 function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix4): void {
   const geo = mesh.geometry;
   if (geo.userData.akritiShapeMorphs) {
@@ -420,6 +478,7 @@ function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix
       if (!g || p.z < g.z) marks.glute[side] = p.clone();
     }
   }
+  const keep = new Float32Array(count);
   const crotchFade = (q: Vector3) => (Number.isFinite(crotch.y) ? 1 - 0.9 * Math.exp(-(q.distanceToSquared(crotch) / CROTCH_RADIUS ** 2)) : 1);
 
   for (let i = 0; i < count; i++) {
@@ -430,6 +489,10 @@ function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix
       if (id && wt > 0) weights.set(id, (weights.get(id) ?? 0) + wt);
     }
     p.fromBufferAttribute(pos, i).applyMatrix4(M);
+    // The soft morph keeps off the face, the hands and the feet.
+    let held = 0;
+    for (const [id, wt] of weights) if (id === 'head' || /^(hand|thumb|index|middle|ring|pinky|foot|toes)/.test(id)) held += wt;
+    keep[i] = Math.max(0, 1 - held);
     const n = sum.get(keyOf(i))!.clone().normalize();
     const disp = morphDisplacements(p, n, w, along, joints, marks);
     const fade = crotchFade(p);
@@ -498,6 +561,34 @@ function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix
     }
   }
 
+  // The soft morph: the surface smoothed (Taubin: a shrinking pass, then an
+  // inflating one, so the volume stays), as a displacement, faded out over
+  // the face, hands and feet.
+  {
+    const nw = welded.size;
+    const at = new Float32Array(nw * 3);
+    const mask = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(M).toArray(at, weld[i]! * 3);
+      mask[i * 3] = keep[i]!;
+    }
+    const rest = at.slice();
+    taubin(at, neighbours, SOFT_PASSES);
+    smoothField(mask, weld, neighbours, SMOOTH_PASSES);
+    const arr = fig.soft;
+    const define = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const id = weld[i]! * 3;
+      const k = mask[i * 3]!;
+      define[i] = k;
+      // Only in and out along the normal: sliding over the surface would drag the skin's texture with it.
+      const n = sum.get(keyOf(i))!.clone().normalize();
+      const along = ((at[id]! - rest[id]!) * n.x + (at[id + 1]! - rest[id + 1]!) * n.y + (at[id + 2]! - rest[id + 2]!) * n.z) * k;
+      n.multiplyScalar(along).toArray(arr, i * 3);
+    }
+    geo.setAttribute(DEFINE_ATTRIBUTE, new BufferAttribute(define, 1));
+  }
+
   const out = Object.fromEntries(
     SHAPE_MORPHS.map((m) => {
       const a = new Float32Array(count * 3);
@@ -543,4 +634,5 @@ export const SHAPE_OPERATIONS = {
   lengths: ['neckLength', 'shoulderWidth', 'armLength', 'legLength', 'hipWidth'],
   mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'],
   features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut'],
+  soft: ['definition'],
 } as const;

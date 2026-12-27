@@ -22,7 +22,7 @@ export type GarlandKind = (typeof GARLAND_KINDS)[number];
  */
 export const GARLAND_SPEC: Record<GarlandKind, { bottomY: number; radius: number; rendered: number }> = {
   necklace: { bottomY: 0.05, radius: 0.0055, rendered: 0.003 },
-  rudraksha: { bottomY: -0.09, radius: 0.0105, rendered: 0.0075 },
+  rudraksha: { bottomY: -0.09, radius: 0.0115, rendered: 0.0075 },
   flowers: { bottomY: -0.29, radius: 0.016, rendered: 0.015 },
   mundmala: { bottomY: -0.55, radius: 0.03, rendered: 0.026 },
   serpent: { bottomY: -0.04, radius: 0.013, rendered: 0.011 },

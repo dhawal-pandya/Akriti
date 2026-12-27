@@ -1,6 +1,6 @@
 import { Quaternion, Vector3, type SkinnedMesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BODY_TYPES, bodyTypeValues, genderOf } from '../../data/bodies/bodyTypes';
+import { BODY_TYPES, bodySoftness, bodyTypeValues, genderOf } from '../../data/bodies/bodyTypes';
 import { ICONOGRAPHIC_MAP } from '../../data/bodies/iconographic';
 import { SHAPE_PARAMS } from '../../data/bodies/shapeParams';
 import { POSE_PRESET_MAP } from '../../data/presets/poses';
@@ -72,8 +72,11 @@ describe.each(BODIES)('body shape on %s', (bodyId) => {
         const s = labs.get(bodyId)!;
         const lab = s.reshape({ [p.id]: p[end] });
         try {
-          // Changes the body (a face feature only the face, by less).
-          expect(maxMove(s.stock.verts, lab.vertices(s.sample))).toBeGreaterThan(p.group === 'face' ? 0.0012 : 0.004);
+          // Changes the body (a face feature only the face, by less). Muscle definition at its top is the
+          // stock sculpt, which the masculine body already is (Phase 13.7).
+          const stockAlready = p.id === 'definition' && end === 'max' && bodySoftness(bodyId) === 0;
+          if (stockAlready) expect(maxMove(s.stock.verts, lab.vertices(s.sample))).toBeLessThan(1e-6);
+          else expect(maxMove(s.stock.verts, lab.vertices(s.sample))).toBeGreaterThan(p.group === 'face' ? 0.0012 : 0.004);
           // No triangle turns over (the shape never folds the skin through itself).
           const normals = triangleNormals(lab, s.body);
           let flipped = 0;

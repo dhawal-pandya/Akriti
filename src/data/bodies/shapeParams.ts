@@ -36,6 +36,7 @@ export const SHAPE_PARAMS: readonly ShapeParam[] = [
   { id: 'muscleLegs', label: 'Muscle: legs', group: 'mass', min: -0.5, max: 1, default: 0, unit: 'amount', hint: '' },
   { id: 'weight', label: 'Body weight', group: 'mass', min: -0.6, max: 1, default: 0, unit: 'amount', hint: 'Thinner ← → heavier' },
   { id: 'belly', label: 'Belly', group: 'mass', min: 0, max: 1, default: 0, unit: 'amount', hint: '' },
+  { id: 'definition', label: 'Muscle definition', group: 'mass', min: -1, max: 1, default: 0, unit: 'amount', hint: 'Softer ← → sharper. At 0 the body’s own: the feminine body starts soft' },
   // Muscle by area (on top of the overall muscle sliders above).
   { id: 'muscleShoulders', label: 'Shoulders (deltoids)', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'The round of the shoulder' },
   { id: 'muscleUpperArms', label: 'Upper arms', group: 'areas', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Biceps and triceps' },
