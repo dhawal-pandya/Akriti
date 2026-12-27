@@ -10,6 +10,29 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 13.9 coverage (Roadmap 2: Rama shoots Vali)
+
+- `src/features/scenes/sceneTemplates.test.ts`, *Rama shoots Vali*: Rama's
+  drawn arrow, nock to tip, passes within 5 cm of Vali's heart (the joint
+  point in his chest) and its line stays more than 5 cm clear of every
+  capsule of Sugriva's, up to 6 cm before the heart. The scene's four
+  grips each land within 22.5 mm, and no two figures overlap by more than
+  6 cm (the scene-wide tests).
+- `src/data/presets/actionPoses.generate.test.ts`: every drawing hand
+  (*hold: 'draw'*) has its palm turned within 45° of the face, across the
+  string, never palm out.
+- `src/engine/drape/tail.test.ts`: a tail with no swing or lash keeps its
+  arc; swung, its tip goes over to the figure's left or right, mirrored;
+  swing and lash never change its length (bent joint by joint); lashing, it
+  crosses from side to side, swaying wider towards the tip.
+- `src/features/accessories/itemStudio.test.ts`, scenery: the bushes are
+  scenery with no mounts; their leaves rest on the ground (dipping at most
+  4 cm) at their size (±15%), keep their colours, and are the same on every
+  build. `placeInScene` stands one 1.5 m in front of a turned figure, facing
+  it, picked, not worn, as one undo step.
+- `e2e/phase139.spec.ts`: Items → Scenery → *Bush* stands a bush in the
+  scene in front of the figure, not worn; undo takes it away.
+
 ## Phase 13.8 coverage (Roadmap 2: the saree)
 
 - `src/engine/garments/wrapped.test.ts`, on the feminine body:

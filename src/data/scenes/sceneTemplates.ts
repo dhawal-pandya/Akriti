@@ -740,6 +740,64 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     camera: { position: [-4.9, 1.8, 7.3], target: [-1.55, 1.35, -1.06] },
   },
 
+  {
+    id: 'deity.rama-vali',
+    name: 'Rama shoots Vali',
+    description: 'Vali and Sugriva locked together, Vali gaining and Sugriva, the garland on his neck, looking about for help; from the thickets Rama, down on one knee, draws the bow to his ear at Vali’s chest, Lakshmana low beside him.',
+    kind: 'deity',
+    gallery: 'rama-vali',
+    inspiredBy: pieceCredit('rama-vali'),
+    figures: [
+      {
+        name: 'Rama',
+        character: 'rama',
+        pose: 'deity.rama-akarna-kneeling',
+        at: [-1.94, 0, 2.64],
+        // Turned so the arrow's line meets Vali's chest (checked in sceneTemplates.test.ts).
+        turn: 122.1,
+        face: { expression: 'fierce', amount: 0.25 },
+      },
+      { name: 'Lakshmana', character: 'lakshmana', pose: 'deity.lakshmana-crouched', at: [-3.05, 0, 3.1], turn: 136, face: { expression: 'fierce', amount: 0.15 } },
+      // Their tails thrash in the fight, caught mid-lash, each its own way: Vali's swept out to his left, towards us,
+      // Sugriva's to his right, towards us too, lower and less.
+      { name: 'Vali', character: 'vali', pose: 'deity.vali-gaining', at: [1.97, 0, -0.9], turn: -90, face: { expression: 'fierce', amount: 0.65 }, wornHair: { 'vanara-tail': { swing: 0.55, wave: 0.9 } } },
+      { name: 'Sugriva', character: 'sugriva-garland', pose: 'deity.sugriva-giving-way', at: [0.6, 0, -0.9], turn: 90, face: { expression: 'fierce', amount: 0.35 }, wornHair: { 'vanara-tail': { swing: -0.35, wave: 0.8, curl: 0.3 } } },
+    ],
+    // The grapple, the head-to-head lock of Indian wrestling (kushti): leaning their weight into each other
+    // brow to brow, Sugriva's left hand on Vali's nape and Vali's right on the side of Sugriva's neck, the
+    // two arms crossing behind the heads, away from Rama; on his side, Vali's left
+    // hand at Sugriva's flank and Sugriva's right gripping Vali's forearm, low, so the faces show and Vali's
+    // left side, and his heart, face Rama. The links are solved in this order, so no goal moves once its
+    // hand has reached it: a neck or a flank moves with no arm, and Vali's forearm is placed before it is gripped.
+    links: [
+      { from: 3, reach: { kind: 'palm', side: 'L' }, to: 2, goal: { kind: 'skin', joint: 'neck', dir: [0, 0.2, -1] } },
+      { from: 2, reach: { kind: 'palm', side: 'R' }, to: 3, goal: { kind: 'skin', joint: 'neck', dir: [1, 0.4, -0.4] } },
+      { from: 2, reach: { kind: 'palm', side: 'L' }, to: 3, goal: { kind: 'skin', joint: 'spine3', dir: [-1, -0.2, 0.3] } },
+      { from: 3, reach: { kind: 'palm', side: 'R' }, to: 2, goal: { kind: 'skin', joint: 'forearm.L', dir: [0, -1, 0] } },
+    ],
+    // The thickets by Kishkindha (14.1): a low bush under the arrow's line, taller ones round the brothers.
+    objects: [
+      // Under the arrow's line, in front of Rama.
+      { assetId: 'bush-low', at: [-1.2, 0, 1.93], rotation: [0, 45, 0] },
+      // Behind his bow, and behind Lakshmana: the thicket they hide in.
+      { assetId: 'bush', at: [-1.5, 0, 1.3], rotation: [0, 70, 0] },
+      { assetId: 'bush', at: [-3.4, 0, 2.2], rotation: [0, 120, 0], scale: 1.1 },
+      { assetId: 'bush', at: [-2.6, 0, 1.45], rotation: [0, 10, 0], scale: 0.95 },
+      // In front of them, low, over Rama's knee.
+      { assetId: 'bush-low', at: [-1.5, 0, 3.25], rotation: [0, -30, 0], scale: 0.8 },
+    ],
+    // Valmiki names no hour (Kishkindha Kanda 14–16): daylight is ours.
+    // A breeze through the thickets, from behind Rama towards the brothers (and a little towards us): it swings
+    // Sugriva's garland out from his chest and stirs the tails and the locks.
+    wind: breeze(60, 0.55),
+    lighting: 'sun',
+    // The studio's dark grey until the forest has a set (trees and ground come with Phase 15).
+    background: '#1f1e1d',
+    // Square to the arrow's line on Rama's right: his face in profile beside the drawing hand, the
+    // brothers side-on.
+    camera: { position: [2.6, 1.2, 7.45], target: [-0.45, 0.74, 0.8] },
+  },
+
   // ---- gentle and affectionate ----------------------------------------------------------
   {
     id: 'gentle.ashirwad',

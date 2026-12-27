@@ -606,7 +606,12 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   figure.
 - **Tails** are soft items (`drape/softParts.ts`, `tail`): a chain from the
   base of the spine, pinned at its root. The tube's profile ends in a
-  teardrop tuft; the jewelled tail adds gold bands, a cap and a ruby. The
+  teardrop tuft; the jewelled tail adds gold bands, a cap and a ruby.
+  Since Phase 13.9 a tail can be caught mid-lash (`tailRest`, the item's
+  `swing` and `wave`): bent joint by joint, so it never stretches, a wave
+  runs down it from side to side and up and down, its bends growing and
+  tightening towards the tip, as a whip's; swung, the whole arc is tipped
+  over to a side about the line back from its root. The
   **monkey mask** (`attachments/maskBuilders.ts`) takes its shape from the
   ape head's distance field. Rays from the face's centre are traced in to
   the ape's surface and held clear of the man's face (the face fit), from
@@ -644,6 +649,24 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
     (`features/figures/characterActions.ts`).
   - `armsDocument` builds extra arms with their items and jewellery.
   - The picker is `components/panels/CharacterPicker.tsx`, in Body → Type.
+  - A scene figure's `wornHair` merges with its character's item by item
+    (Phase 13.9), so a scene can swing a tail and keep its fur colour.
+
+## Scenery and the second piece (Roadmap 2, Phase 13.9)
+
+- **Scenery** is a catalogue category of items with no mounts, which only
+  stand in the scene (`placeInScene`, `features/accessories/attachmentActions.ts`).
+  The bushes (`attachments/sceneryBuilders.ts`) are mounds of leafy clumps:
+  a dark core in each (so light does not show through) under bent leaf
+  blades, coloured light at the tips and dark within, their normals blended
+  with the clump's so the mass reads soft. Each is built from a fixed seed,
+  so a saved scene looks the same on every load, and drawn in three meshes
+  (cores, stems, leaves; the leaves keep their colours through the merge).
+- **The drawing hand** (`test/poseAuthoring.ts`, `secondProblem`): a string
+  rolls freely in the hooked fingers, so besides the string's line through
+  them the solver turns the palm to the face, across the string. Without it
+  the hand could settle palm out, the wrist bent back. The generate test
+  holds every drawing hand within 45° of that.
 
 ## Source layout
 

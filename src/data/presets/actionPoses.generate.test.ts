@@ -162,7 +162,8 @@ describe('action poses', () => {
         const second = (spec.second ?? []).map((h) => checkSecondHand(lab, d.joints, d.hips, h, items, b));
         lab.set(d.joints, d.hips);
         const contacts = (spec.contacts ?? []).map((c) => `${c.kind}:${(contactError(lab, c) * 1000).toFixed(0)}mm`);
-        const f = (r: { side: string; position: number; angle: number; elbow: number }) => `${r.side} ${(r.position * 1000).toFixed(0)}mm ${r.angle.toFixed(0)}° elbow ${r.elbow.toFixed(0)}°`;
+        const f = (r: { side: string; position: number; angle: number; elbow: number; face?: number }) =>
+          `${r.side} ${(r.position * 1000).toFixed(0)}mm ${r.angle.toFixed(0)}° elbow ${r.elbow.toFixed(0)}°${r.face === undefined ? '' : ` palm ${r.face.toFixed(0)}° off the face`}`;
         lines.push(`${spec.id} ${b}: ${[...arms.map(f), ...second.map((r) => 'grip ' + f(r)), ...contacts].join(' | ')}`);
       }
     }
@@ -193,6 +194,8 @@ describe('action poses', () => {
             const r = checkSecondHand(lab, joints, hips, h, items, body);
             expect(r.position, `${h.side} grip`).toBeLessThan(0.02);
             expect(r.angle, `${h.side} grip axis`).toBeLessThan(15);
+            // A drawing hand's palm to the face, the back of the hand outward: never palm out, the wrist bent back.
+            if (h.hold === 'draw') expect(r.face, `${h.side} drawing palm to the face`).toBeLessThan(45);
           }
           for (const a of spec.anchors ?? []) {
             const g = anchorGoal(lab, joints, hips, items, a);

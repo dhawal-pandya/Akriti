@@ -115,10 +115,19 @@ export interface ArmReport {
   angle: number;
   /** Angle of the elbow from its wanted direction, degrees. */
   elbow: number;
+  /** A drawing hand: how far its palm is turned from the face, across the string, degrees. */
+  face?: number;
 }
 
-type Measure = () => { position: number; angle: number; elbow: number };
-const report = (side: Side, m: ReturnType<Measure>): ArmReport => ({ side, position: m.position, angle: (m.angle * 180) / Math.PI, elbow: (m.elbow * 180) / Math.PI });
+/** `face`, where given, is part of the hand's orientation the item does not fix (a string can roll in the fingers). */
+type Measure = () => { position: number; angle: number; elbow: number; face?: number };
+const report = (side: Side, m: ReturnType<Measure>): ArmReport => ({
+  side,
+  position: m.position,
+  angle: (m.angle * 180) / Math.PI,
+  elbow: (m.elbow * 180) / Math.PI,
+  ...(m.face === undefined ? {} : { face: (m.face * 180) / Math.PI }),
+});
 
 /** An arm's targets, fixed for `pose` (the torso as posed), and how far the arm is from them. */
 function armProblem(probe: BodyProbe, pose: Pose, hips: Vec3, t: ArmTarget, items: Attachment[]): Measure {
@@ -155,7 +164,15 @@ function secondProblem(probe: BodyProbe, pose: Pose, hips: Vec3, t: SecondHand, 
     const g = gripFrame(probe, t.side, body, t.hold);
     const elbow = t.elbow ? elbowDirection(probe, t.side).angleTo(v3(t.elbow)) : 0;
     // The shaft (or string) runs through the fist either way.
-    return { position: g.at.distanceTo(target), angle: Math.acos(Math.min(1, Math.abs(g.axis.dot(axis)))), elbow };
+    const out = { position: g.at.distanceTo(target), angle: Math.acos(Math.min(1, Math.abs(g.axis.dot(axis)))), elbow };
+    if (t.hold !== 'draw') return out;
+    // A string rolls freely in the hooked fingers, so the hand could hang palm out, the wrist bent back.
+    // Drawn, the palm is turned to the face (across the string) and the back of the hand outward.
+    const palm = probe.palm(t.side);
+    const toFace = probe.pos('head').sub(palm.surface);
+    toFace.sub(axis.clone().multiplyScalar(toFace.dot(axis))).normalize();
+    const across = palm.normal.clone().sub(axis.clone().multiplyScalar(palm.normal.dot(axis))).normalize();
+    return { ...out, face: across.angleTo(toFace) };
   };
 }
 
@@ -210,7 +227,8 @@ function solveWith(probe: BodyProbe, pose: Pose, hips: Vec3, side: Side, measure
     const rest = (x[5]! / 40) ** 2 + (x[6]! / 30) ** 2 + wrist + (x[3]! / 120) ** 2;
     // Never through the body: a hand into the neck, a forearm through the chest.
     const intrusion = armIntrusion(probe, model, side) / 0.003;
-    return (m.position / weights.pos) ** 2 + weights.angle * (1 - Math.cos(m.angle)) + weights.elbow * (1 - Math.cos(m.elbow)) + 0.5 * rest + intrusion * intrusion;
+    const face = m.face === undefined ? 0 : 80 * (1 - Math.cos(m.face));
+    return (m.position / weights.pos) ** 2 + weights.angle * (1 - Math.cos(m.angle)) + weights.elbow * (1 - Math.cos(m.elbow)) + face + 0.5 * rest + intrusion * intrusion;
   };
   const best = search(cost, boundsOf(vars), start, wide);
   write(pose, vars, best.map(round1));

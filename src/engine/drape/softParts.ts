@@ -367,16 +367,55 @@ export function tailProfile(u: number): number {
   return (0.55 + 0.5 * t) * Math.sqrt(Math.max(0, 1 - t ** 2.5));
 }
 
-/** The tail's rest shape for a length (×) and curl (0 … 1). */
-export function tailRest(length: number, curl: number): P3[] {
+/** How far a swung tail is swept over to the side at full swing, its arc tipped about the line back from its root (radians): 65°. */
+const TAIL_SWING = (65 * Math.PI) / 180;
+/** A lashing tail's bend, at full lash (radians of turn along the tail, before the wave's sign). */
+const TAIL_LASH = { side: 4.2, up: 3.8 };
+
+/**
+ * The tail's rest shape for a length (×), curl of the tip (0 … 1), swing to the figure's left (+) or
+ * right (−, −1 … 1) and lash (0 … 1).
+ *
+ * Lashing, it is caught mid-thrash, as a whip is: bent joint by joint (so it never stretches), a wave
+ * runs down it from side to side, its bends growing and tightening towards the tip, so the end flicks
+ * back against the sweep, rising and dipping a little as it goes. Swung, the whole arc is swept over to
+ * a side, tipped about the line running back from its root.
+ */
+export function tailRest(length: number, curl: number, swing = 0, lash = 0): P3[] {
   const tip = TAIL_STRAIGHT.map((p, i): P3 => [0, p[1] + (TAIL_CURLED[i]![1] - p[1]) * curl, p[2] + (TAIL_CURLED[i]![2] - p[2]) * curl]);
-  return resample([...TAIL_ARC, ...tip], TAIL_POINTS).map((p): P3 => [p[0] * length, p[1] * length, p[2] * length]);
+  const arc = resample([...TAIL_ARC, ...tip], TAIL_POINTS).map((p) => new Vector3(p[0], p[1], p[2]));
+  if (swing === 0 && lash === 0) return arc.map((p): P3 => [p.x * length, p.y * length, p.z * length]);
+  const n = arc.length - 1;
+  const left = new Vector3(1, 0, 0);
+  const turn = new Quaternion();
+  const step = new Quaternion();
+  const lift = new Quaternion();
+  const out: Vector3[] = [arc[0]!.clone()];
+  for (let i = 0; i < n; i++) {
+    const u = i / n;
+    const seg = arc[i + 1]!.clone().sub(arc[i]!);
+    const t = seg.clone().normalize();
+    // The wave: one and a third swings along the tail, its bends shortening and strengthening towards the tip.
+    const wave = Math.sin(2 * Math.PI * 1.35 * u ** 1.35 + 0.35) * (0.25 + u) ** 1.3;
+    const side = (lash * TAIL_LASH.side * wave) / n;
+    const up = (lash * TAIL_LASH.up * Math.cos(2 * Math.PI * 0.85 * u + 0.6) * (0.3 + u)) / n;
+    // Each joint's bend about axes of the unbent tail (sideways: about the tangent × left), as a chain of joints.
+    step.setFromAxisAngle(t.clone().cross(left).normalize(), side).multiply(lift.setFromAxisAngle(left, -up));
+    turn.multiply(step);
+    out.push(out[i]!.clone().add(seg.applyQuaternion(turn)));
+  }
+  // Swept over to the side: the arc tipped about the line back from the root (+Z rolls up into −X, so the left is −).
+  const sweep = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -swing * TAIL_SWING);
+  return out.map((p): P3 => {
+    p.applyQuaternion(sweep);
+    return [p.x * length, p.y * length, p.z * length];
+  });
 }
 
 function tail(jewelled: boolean): SoftDef {
   return {
     plan: ({ hair }) => {
-      const rest = flat(tailRest(hair?.length ?? 1, hair?.curl ?? 0.6));
+      const rest = flat(tailRest(hair?.length ?? 1, hair?.curl ?? 0.6, hair?.swing ?? 0, hair?.wave ?? 0));
       // The root is fixed at the base of the spine (moved out of the skin first); the rest keeps its carriage, swaying.
       const hold = Array.from({ length: TAIL_POINTS - 2 }, (_, i) => ({ index: i + 2, weight: 0.22 }));
       return { chains: [{ rest, closed: false, radius: 0.02, bend: 0.85, pins: [pin(rest, 0), pin(rest, 1)], hold, pinsOutside: true }], strands: null };

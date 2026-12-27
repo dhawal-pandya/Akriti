@@ -205,6 +205,31 @@ export function retargetAttachment(id: string, target: JointRef): void {
   asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { target: { ...target }, transform }));
 }
 
+/**
+ * Stands an item in the scene on its own (scenery: a bush), on the ground a
+ * metre and a half in front of the selected figure, turned to face it. One
+ * undo step; it becomes the selection. Returns its id.
+ */
+export function placeInScene(assetId: string, options: { select?: boolean } = {}): string | null {
+  if (!ASSET_MAP.has(assetId)) return null;
+  const { transform } = useFigureStore.getState();
+  const turn = ((transform.rotation[1] ?? 0) * Math.PI) / 180;
+  const ahead = 1.5;
+  const object: SceneObject = {
+    id: createId(),
+    assetId,
+    transform: {
+      position: [round(transform.position[0] + Math.sin(turn) * ahead), 0, round(transform.position[2] + Math.cos(turn) * ahead)],
+      rotation: [0, round((transform.rotation[1] ?? 0) + 180), 0],
+      scale: 1,
+    },
+    visible: true,
+  };
+  asHistoryStep(() => useFigureStore.getState().addSceneObject(object));
+  if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: object.id });
+  return object.id;
+}
+
 /** An item by id: attached to the figure, or standing in the scene. */
 export function findItem(id: string): { kind: 'attached'; item: Attachment } | { kind: 'scene'; item: SceneObject } | null {
   const s = useFigureStore.getState();

@@ -92,7 +92,7 @@ const TAILS = new Set(['vanara-tail', 'tail-ornament']);
 /** Fur colours for a tail: tawny, golden, brown, grey, black, white. */
 const FUR_SWATCHES = ['#8a5a2b', '#b98a52', '#d6a95a', '#5a3a22', '#7d7670', '#1b1410', '#e8e4dc'];
 
-/** A tail's colour, length and the curl of its tip (Phase 13.5). */
+/** A tail's colour, length, the curl of its tip (Phase 13.5), its swing to a side and its lash (Phase 13.9). */
 export function TailControls({ item }: { item: Attachment }) {
   const colour = item.hair?.colour ?? TAIL_COLOUR;
   const set = (patch: HairParams) => setAttachmentHair(item.id, patch);
@@ -106,6 +106,9 @@ export function TailControls({ item }: { item: Attachment }) {
       </div>
       <AxisSlider testId="tail-length" label="Length" unit="%" min={50} max={150} value={pct(item.hair?.length ?? 1)} onChange={(v) => set({ length: v / 100 })} />
       <AxisSlider testId="tail-curl" label="Tip curl" unit="%" min={0} max={100} value={pct(item.hair?.curl ?? 0.6)} onChange={(v) => set({ curl: v / 100 })} />
+      {/* Right (−) to left (+), as the figure sees it. */}
+      <AxisSlider testId="tail-swing" label="Swing (right … left)" unit="%" min={-100} max={100} value={pct(item.hair?.swing ?? 0)} onChange={(v) => set({ swing: v / 100 })} />
+      <AxisSlider testId="tail-lash" label="Lash" unit="%" min={0} max={100} value={pct(item.hair?.wave ?? 0)} onChange={(v) => set({ wave: v / 100 })} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Tail colour">
         {FUR_SWATCHES.map((c) => (
           <button

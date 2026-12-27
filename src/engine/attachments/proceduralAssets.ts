@@ -27,6 +27,7 @@ import { JEWELLERY_BUILDERS } from './jewelleryBuilders';
 import { MARKING_BUILDERS } from './markingBuilders';
 import { ORNAMENT_BUILDERS, peacockFeather } from './ornamentBuilders';
 import { WEAPON_BUILDERS } from './weaponBuilders';
+import { SCENERY_BUILDERS } from './sceneryBuilders';
 import { APE_HEAD_BUILDERS } from './apeHead';
 import { MASK_BUILDERS } from './maskBuilders';
 import { SOFT_DEFS } from '../drape/softParts';
@@ -69,6 +70,7 @@ const BUILDERS: Record<string, () => Group> = {
 
   'peacock-feather': peacockFeather,
   ...WEAPON_BUILDERS,
+  ...SCENERY_BUILDERS,
 
   trishul: () => {
     const g = group(

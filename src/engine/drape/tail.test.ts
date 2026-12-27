@@ -56,6 +56,29 @@ describe('the vanara tail', () => {
     expect(curled.at(-1)![1]).toBeLessThan(rest.at(-1)![1]);
   });
 
+  it('caught mid-lash (Phase 13.9): swung to a side, a whip’s wave down it, never stretched', () => {
+    const along = (pts: number[][]) => pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0]! - pts[i]![0]!, p[1]! - pts[i]![1]!, p[2]! - pts[i]![2]!), 0);
+    const still = tailRest(1, 0.6);
+    // Neither: the tail as it was.
+    expect(tailRest(1, 0.6, 0, 0)).toEqual(still);
+    // Swung to the figure's left (+X) or right, mirrored; the root stays where it is.
+    const left = tailRest(1, 0.6, 1, 0);
+    const right = tailRest(1, 0.6, -1, 0);
+    expect(left[0]).toEqual([0, 0, 0]);
+    expect(left.at(-1)![0]).toBeGreaterThan(0.25);
+    expect(right.at(-1)![0]).toBeCloseTo(-left.at(-1)![0], 6);
+    // Bent joint by joint, so neither swing nor lash stretches it.
+    for (const [len, curl, sw, la] of [[1, 0.6, 1, 0], [1, 0.6, 0, 1], [1.3, 0.2, -0.6, 0.8]] as const)
+      expect(along(tailRest(len, curl, sw, la))).toBeCloseTo(along(tailRest(len, curl)), 3);
+    // Lashing, it snakes from side to side across the line behind the back…
+    const lash = tailRest(1, 0.6, 0, 1);
+    const sides = lash.map((p) => Math.sign(Math.round(p[0] * 100)));
+    expect(sides.slice(2).some((s) => s > 0) && sides.slice(2).some((s) => s < 0)).toBe(true);
+    // …swaying wider towards the tip, as a whip does.
+    const sway = (from: number, to: number) => Math.max(...lash.slice(from, to).map((p) => Math.abs(p[0])));
+    expect(sway(Math.round(TAIL_POINTS * 0.66), TAIL_POINTS)).toBeGreaterThan(1.5 * sway(0, Math.round(TAIL_POINTS * 0.33)));
+  });
+
   it('swings as a chain pinned at its root; the jewelled tail adds gold bands, a cap and a ruby', () => {
     const plain = SOFT_DEFS['vanara-tail']!;
     const jewelled = SOFT_DEFS['tail-ornament']!;

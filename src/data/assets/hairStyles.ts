@@ -52,7 +52,7 @@ export interface HairStyle {
   defaults: Required<HairParams>;
 }
 
-export const HAIR_DEFAULTS: Required<HairParams> = { length: 1, volume: 0.3, curl: 0, wave: 0.15, parting: 'centre', colour: '#1b1410', flyaways: 0.1, tie: 0.55 };
+export const HAIR_DEFAULTS: Required<HairParams> = { length: 1, volume: 0.3, curl: 0, wave: 0.15, parting: 'centre', colour: '#1b1410', flyaways: 0.1, tie: 0.55, swing: 0 };
 
 const style = (s: Omit<HairStyle, 'defaults'> & { defaults?: HairParams }): HairStyle => ({ ...s, defaults: { ...HAIR_DEFAULTS, ...s.defaults } });
 

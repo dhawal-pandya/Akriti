@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ASSET_MAP, ASSETS, HAND_POINTS, defaultTransform, searchAssets, spunInHand } from '../../data/assets/catalogue';
-import { DoubleSide, Euler, Quaternion, Vector3, type BufferGeometry, type Material, type Mesh } from 'three';
+import { Box3, DoubleSide, Euler, Quaternion, Vector3, type BufferGeometry, type Group, type Material, type Mesh } from 'three';
 import { BODY_MODELS } from '../../data/models/bodyModels';
 import { GRIP_SHAPE, GRIP_SHAPES, holdingHand } from '../../data/presets/handShapes';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
@@ -22,6 +22,7 @@ import {
   heldBy,
   holdInHand,
   missingAssetCount,
+  placeInScene,
   resetAttachmentTransform,
   setAttachmentTransform,
   setAttachmentVisible,
@@ -109,6 +110,60 @@ describe('asset catalogue (Phase 5)', () => {
     expect(hub[0] - tip[0]).toBeLessThan(0.016); // the nave is 32 mm deep: the fingertip is in it
     expect(hub[1]).toBeCloseTo(tip[1]);
     expect(hub[2]).toBeCloseTo(tip[2]);
+  });
+});
+
+describe('scenery (Phase 13.9)', () => {
+  it('the bushes stand on the ground at their size, leaves coloured, the same each time they are built', () => {
+    const sizes: Record<string, [number, number]> = { bush: [1.6, 1.15], 'bush-low': [1.4, 0.7] };
+    for (const [id, [width, height]] of Object.entries(sizes)) {
+      const asset = ASSET_MAP.get(id)!;
+      // Stands in the scene on its own: worn on no body part.
+      expect(asset.category, id).toBe('scenery');
+      expect(asset.mounts, id).toEqual([]);
+      const a = instantiateAsset(asset.source).object;
+      // The leaves keep their colours (light at the tips, dark within) through the merge.
+      const meshes: Mesh[] = [];
+      a.traverse((o) => (o as Mesh).isMesh && meshes.push(o as Mesh));
+      const leaves = meshes.find((m) => m.geometry.getAttribute('color'));
+      expect(leaves, `${id} leaf colours`).toBeDefined();
+      // The leaves rest on the ground, a blade at the foot dipping into it at most (the dark cores within sink further, out of sight).
+      const box = new Box3().setFromObject(leaves!);
+      expect(box.min.y, `${id} on the ground`).toBeGreaterThan(-0.04);
+      expect(box.min.y, `${id} on the ground`).toBeLessThan(0.06);
+      expect(box.max.y, `${id} height`).toBeGreaterThan(height * 0.85);
+      expect(box.max.y, `${id} height`).toBeLessThan(height * 1.15);
+      expect(box.max.x - box.min.x, `${id} width`).toBeGreaterThan(width * 0.85);
+      expect(box.max.x - box.min.x, `${id} width`).toBeLessThan(width * 1.2);
+      // Seeded: a bush is the same bush on every load, so a saved scene looks as it did.
+      const b = instantiateAsset(asset.source).object;
+      const positions = (g: Group) => {
+        const out: number[] = [];
+        g.traverse((o) => (o as Mesh).isMesh && out.push(...Array.from((o as Mesh).geometry.getAttribute('position')!.array as Float32Array).slice(0, 300)));
+        return out;
+      };
+      expect(positions(b), `${id} deterministic`).toEqual(positions(a));
+    }
+  });
+
+  it('a bush placed from the library stands on the ground in front of the figure, facing it, as one undo step', () => {
+    fig().setTransform({ position: [1, 0, 2], rotation: [0, 90, 0], scale: 1 });
+    clearHistory();
+    const id = placeInScene('bush')!;
+    const object = fig().sceneObjects.find((o) => o.id === id)!;
+    expect(object.assetId).toBe('bush');
+    // 1.5 m ahead of a figure turned to face +X, turned back to face it.
+    expect(object.transform.position[0]).toBeCloseTo(2.5);
+    expect(object.transform.position[1]).toBe(0);
+    expect(object.transform.position[2]).toBeCloseTo(2);
+    expect(object.transform.rotation[1]).toBeCloseTo(270);
+    expect(useWorkspaceStore.getState().selection).toEqual({ kind: 'attachment', id });
+    expect(fig().attachments.some((a) => a.id === id)).toBe(false);
+    undo();
+    expect(fig().sceneObjects.some((o) => o.id === id)).toBe(false);
+    redo();
+    expect(fig().sceneObjects.some((o) => o.id === id)).toBe(true);
+    expect(placeInScene('no-such-asset')).toBeNull();
   });
 });
 

@@ -126,8 +126,9 @@ interface Attachment {
 interface HairParams {                             // every field optional: missing = the style's default
   length?: number;    // 0.2–2.5 × the style's length
   volume?: number;    // 0–1
-  curl?: number;      // 0–1
-  wave?: number;      // 0–1
+  curl?: number;      // 0–1 (a tail: how far its tip turns over)
+  wave?: number;      // 0–1 (a tail: its lash, Phase 13.9)
+  swing?: number;     // −1–1, tails only (Phase 13.9): swept to the figure's right (−) or left (+)
   parting?: 'centre' | 'left' | 'right' | 'none';
   colour?: string;    // #rrggbb
   flyaways?: number;  // 0–1
@@ -164,7 +165,9 @@ interface SceneObject {
 ```
 
 Detaching keeps the item exactly where it was (its world placement is read
-from the renderer). Attaching it again places it at the joint's default.
+from the renderer). Scenery (Phase 13.9: bushes) has no mounts and is only
+ever a scene object: the library stands it on the ground 1.5 m in front of
+the figure, turned to face it. Attaching it again places it at the joint's default.
 Ids are unique across attachments *and* scene objects, so an item keeps its id
 (and its selection) when it moves between the two.
 
@@ -175,9 +178,9 @@ Ids are unique across attachments *and* scene objects, so an item keeps its id
 ```ts
 interface AssetDef {
   id: string; name: string;
-  category: 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld';
+  category: 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery';
   source: 'procedural:<builder>';
-  mounts: ('head' | 'chest' | 'hand')[];          // chest = spine3
+  mounts: ('head' | 'chest' | 'hand')[];          // chest = spine3; [] for scenery, which stands on its own
   defaults: { [mount]: transform (left side) };
   hold?: 'grip' | 'open' | 'point' | 'none';       // how a hand holds it (default grip; point: on a raised index finger)
   handPoint?: 'grip' | 'palm' | 'tip';             // what the hand default is measured from

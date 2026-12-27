@@ -15,7 +15,7 @@ import { ARROW_REST, closesRound, type HandHold } from '../presets/handShapes';
  * files, no licence obligations. Glb-file assets slot in through `source`.
  */
 
-export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld';
+export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery';
 
 /**
  * Where on a body an asset is designed to sit. Each maps to a base joint name
@@ -52,7 +52,7 @@ export interface AssetDef {
   category: AssetCategory;
   /** Geometry source: `procedural:<builder>` (later also a bundled `models/…glb` path). */
   source: string;
-  /** Compatible mount points, first = default. */
+  /** Compatible mount points, first = default. None for scenery, which stands in the scene on its own. */
   mounts: MountPoint[];
   /** Default placement per mount, authored for the LEFT side (right side is mirrored). */
   defaults: Partial<Record<MountPoint, AttachmentTransform>>;
@@ -650,6 +650,29 @@ export const ASSETS: AssetDef[] = [
     description: 'A flame burning on the open palm — the fire of dissolution Nataraja carries in his upper left hand.',
     tags: ['fire', 'flame', 'nataraja', 'shiva', 'agni'],
   },
+  // ---- scenery: stands in the scene on its own, its origin on the ground ----------------
+  {
+    id: 'bush',
+    name: 'Bush',
+    category: 'scenery',
+    source: 'procedural:bush',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A leafy bush about 1.15 m high and 1.6 m across, enough to hide an archer down on one knee. Stands in the scene on its own.',
+    tags: ['shrub', 'thicket', 'forest', 'leaves', 'hide', 'cover', 'kishkindha', 'tree'],
+  },
+  {
+    id: 'bush-low',
+    name: 'Bush, low',
+    category: 'scenery',
+    source: 'procedural:bush-low',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A low, spreading bush, knee to hip high. Stands in the scene on its own.',
+    tags: ['shrub', 'thicket', 'forest', 'leaves', 'undergrowth', 'ground cover'],
+  },
   {
     id: 'prabha',
     name: 'Prabha (ring of fire)',
@@ -1079,6 +1102,7 @@ export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: 'ornament', label: 'Garlands & ornaments' },
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held objects' },
+  { id: 'scenery', label: 'Scenery' },
 ];
 
 /** Assets whose name, description or tags contain every word of `query` (case and accents ignored). */

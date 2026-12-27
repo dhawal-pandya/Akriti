@@ -293,6 +293,65 @@ describe('starter scenes', () => {
       }
     });
 
+    // Valmiki, Kishkindha Kanda 16.35: the arrow falls on Vali's chest. Sugriva, grappling with him, is
+    // not in its way.
+    it('Rama shoots Vali: Rama’s drawn arrow points at Vali’s heart, its line clear of Sugriva', { timeout: 300_000 }, async () => {
+      const doc = await solveScene(SCENE_TEMPLATES.find((t) => t.id === 'deity.rama-vali')!);
+      const fig = (name: string) => doc.figures.find((f) => f.name === name)!;
+      const [rama, vali, sugriva] = [fig('Rama'), fig('Vali'), fig('Sugriva')];
+      const labV = await labFor(vali);
+      place(labV, vali);
+      let heart: Vector3;
+      try {
+        heart = measureGoal(labV, vali.pose.joints, vali.pose.hips, vali.attachments, HEART)!.point;
+      } finally {
+        unplace(labV);
+      }
+      const lab = await labFor(rama);
+      place(lab, rama);
+      let tip: Vector3;
+      let dir: Vector3;
+      try {
+        lab.set(rama.pose.joints, rama.pose.hips);
+        const toWorld = lab.figureToWorld();
+        const nock = itemPoint(lab, rama.attachments, 'L', 'nock')!.at.applyMatrix4(toWorld);
+        tip = itemPoint(lab, rama.attachments, 'L', 'tip')!.at.applyMatrix4(toWorld);
+        dir = tip.clone().sub(nock).normalize();
+      } finally {
+        unplace(lab);
+      }
+      const to = heart.clone().sub(tip);
+      const along = to.dot(dir);
+      const miss = to.clone().sub(dir.clone().multiplyScalar(along));
+      // Sugriva's body, as capsules: how close the arrow's path comes to it, up to where it goes in (a
+      // few centimetres short of the heart's skin; Sugriva's hands are on Vali).
+      const entry = heart.clone().addScaledVector(dir, -0.06);
+      let closest = '';
+      const labS = await labFor(sugriva);
+      labS.set({}, 'ground');
+      const model = fitCollisionModel(labS);
+      place(labS, sugriva);
+      let clear = Infinity;
+      try {
+        labS.set(sugriva.pose.joints, sugriva.pose.hips);
+        const toWorld = labS.figureToWorld();
+        const s = sugriva.transform.scale ?? 1;
+        for (const c of placeCapsules(model, (_g, j) => (labS.binding.bones.has(j) ? labS.boneMatrix(j) : null))) {
+          c.a.applyMatrix4(toWorld);
+          c.b.applyMatrix4(toWorld);
+          const k = segmentClosest(tip, entry, c.a, c.b);
+          const d = k.d - (c.r + (c.rb - c.r) * k.t) * s;
+          if (d < clear) [clear, closest] = [d, c.part];
+        }
+      } finally {
+        unplace(labS);
+      }
+      if (process.env.AKRITI_AIM) console.log(`arrow ${along.toFixed(2)} m to Vali's heart; misses by ${miss.length().toFixed(3)} m (up ${miss.y.toFixed(3)}, across ${Math.hypot(miss.x, miss.z).toFixed(3)}); yaw off ${(Math.atan2(to.x, to.z) / DEG - Math.atan2(dir.x, dir.z) / DEG).toFixed(1)}°, pitch off ${(Math.asin(to.clone().normalize().y) / DEG - Math.asin(dir.y) / DEG).toFixed(1)}° (aim: pitch ${(Math.asin(to.clone().normalize().y) / DEG).toFixed(2)}°); clear of Sugriva by ${clear.toFixed(3)} m (his ${closest})`);
+      expect(along, 'the heart is ahead of the arrow').toBeGreaterThan(1.5);
+      expect(miss.length(), 'the arrow’s line passes through the heart').toBeLessThan(0.05);
+      expect(clear, `the arrow’s path passes clear of Sugriva (his ${closest})`).toBeGreaterThan(0.05);
+    });
+
     // Figures do not pass through each other (contacts touch; nothing crosses).
     const models = new Map<string, CollisionModel>();
     const overlapReport: string[] = [];

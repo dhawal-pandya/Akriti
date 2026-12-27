@@ -107,8 +107,10 @@ export interface HairParams {
   volume?: number;
   /** 0 straight … 1 tight curls. */
   curl?: number;
-  /** 0 straight … 1 deep waves. */
+  /** 0 straight … 1 deep waves. A tail: 0 smooth … 1 lashing, an S along it. */
   wave?: number;
+  /** A tail (Phase 13.9): swung towards the figure's left (+1) or right (−1), 0 straight behind. */
+  swing?: number;
   parting?: 'centre' | 'left' | 'right' | 'none';
   /** sRGB `#rrggbb`. */
   colour?: string;

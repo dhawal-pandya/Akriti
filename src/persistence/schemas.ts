@@ -132,6 +132,7 @@ export const attachmentSchema = z.strictObject({
       volume: finite(0, 1, 'Hair volume').optional(),
       curl: finite(0, 1, 'Hair curl').optional(),
       wave: finite(0, 1, 'Hair wave').optional(),
+      swing: finite(-1, 1, 'Tail swing').optional(),
       parting: z.enum(['centre', 'left', 'right', 'none']).optional(),
       colour: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Hair colour must be #rrggbb').optional(),
       flyaways: finite(0, 1, 'Flyaways').optional(),

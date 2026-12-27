@@ -554,5 +554,8 @@ export function withCharacter(f: SceneFigure): ResolvedFigure {
   const c = CHARACTER_MAP.get(f.character);
   if (!c) throw new Error(`Scene character “${f.character}” does not exist.`);
   const defined = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as SceneFigure;
-  return { ...structuredClone(c.look), ...(c.arms && !f.arms ? { arms: c.arms } : {}), ...defined } as ResolvedFigure;
+  const look = structuredClone(c.look);
+  // A worn item's settings merge with the character's (a tail swung in one scene keeps its fur colour).
+  const wornHair = f.wornHair ? { ...look.wornHair, ...Object.fromEntries(Object.entries(f.wornHair).map(([id, h]) => [id, { ...look.wornHair?.[id], ...h }])) } : look.wornHair;
+  return { ...look, ...(c.arms && !f.arms ? { arms: c.arms } : {}), ...defined, ...(wornHair ? { wornHair } : {}) } as ResolvedFigure;
 }

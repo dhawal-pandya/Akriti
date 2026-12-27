@@ -58,6 +58,25 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
     ],
   },
   {
+    id: 'rama-vali',
+    scene: 'deity.rama-vali',
+    title: 'Rama shoots Vali',
+    tradition: 'Valmiki’s Ramayana',
+    summary: 'Vali and Sugriva grapple, Vali gaining; from the thickets Rama, down on one knee, draws his bow to the ear at Vali’s chest, Lakshmana low beside him.',
+    story: [
+      'Sugriva, driven out of Kishkindha by his elder brother Vali, has made a pact with Rama: Rama will kill Vali and give Sugriva back his kingdom, and Sugriva’s vanaras will search the world for Sita.',
+      'At the first fight Rama does not shoot. The brothers are so alike, in face, build and strength, that he cannot tell one from the other, and Sugriva, beaten, flees. So Lakshmana pulls a flowering creeper and hangs it round Sugriva’s neck.',
+      'Again Sugriva roars his challenge at Kishkindha, while Rama and Lakshmana wait in the thickets of trees. Vali comes out, though his wife Tara warns him. The brothers fight with fists, nails, knees, feet and arms. Vali gains, and Sugriva, giving way, looks about for Rama.',
+      'Here Rama has drawn the bow full. The arrow will strike Vali in the chest.',
+    ],
+    note: 'Inspired by Valmiki’s Ramayana, Kishkindha Kanda 12–16. Valmiki names no hold: the grapple, Vali gaining and Sugriva looking over his shoulder for help, is our staging of 16.26–31. He does not say how Rama stood; kneeling in cover is ours. Lakshmana is not named at the shot; he is with Rama in hiding (14.1). The brothers are one look, as Rama saw them, and only Sugriva’s garland tells them apart; Valmiki also gives Vali a golden garland, not shown. They have the faces of apes, one reading of the vanaras. Rama and Lakshmana wear the orange of the first piece, not Valmiki’s bark cloth. The forest and the ground come later; until then, bushes on the studio’s grey. Valmiki names no hour, so the light is ours. An approximation for reference, not a canonical depiction.',
+    sources: [
+      'Valmiki, Ramayana, Kishkindha Kanda 12: the brothers so alike that Rama cannot tell them apart; 12.39–40: the flowering gaja-pushpi creeper hung on Sugriva’s neck',
+      'Valmiki, Ramayana, Kishkindha Kanda 14.1: Rama and Lakshmana hide in the thickets of trees by Kishkindha; 14.8–9: the garland',
+      'Valmiki, Ramayana, Kishkindha Kanda 16.26–31: the fight, Vali gaining, Sugriva looking about for Rama; 16.33–35: Rama draws the bow full, and the arrow strikes Vali’s chest',
+    ],
+  },
+  {
     id: 'durga-mahishasuramardini',
     scene: 'deity.durga-mahishasura',
     title: '[WIP] Durga, slayer of Mahisha',
