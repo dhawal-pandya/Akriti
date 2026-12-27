@@ -21,7 +21,8 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 built, waiting for your approval with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | 🟡 in progress |
-| 13.7 | Faces and builds: more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ⏸ not started |
+| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ⏸ not started |
+| 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ⏸ not started (planned, your request) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -34,17 +35,20 @@ and the live site stay as they are until then. The deploy runs only from
   skin and bark cloth, and cloth that blows in the wind. To see them: Library
   → Scene → Presets, the *(clothing study)* scenes. It waits for your approval,
   together with Phase 13.5.
-- **Phase 13.5 (character classes) is in progress.** Its table below has a
-  row per piece of work, each marked as it moves. Built so far: face
-  feature sliders (the vanara muzzle), a face colour, the *Mighty* build, the
-  vanara ruff, the tail (now from the base of the spine, ending in a
-  teardrop tuft), the monkey mask, the vanaras' long arms (*ājānubāhu*),
-  and an ape's head generated in code, worn in place of the body's, with
-  fur grown over it. Now: the head's remaining rough edges, then the
-  characters (rows 9–16).
-- **Next after your approval:** Phase 13.7, more faces and builds for women
-  and men (your request), then Phase 14, the vahanas (horse, lion, bull,
-  elephant).
+- **Phase 13.5 (character classes) is nearly done.** Characters are in:
+  Body → Type → *Characters* has rakshasas (Ravana, Kumbhakarna, Indrajit,
+  Shurpanakha and rakshasas of many forms), vanaras with monkeys' faces
+  (Hanuman, Sugriva, Vali, Angada), vanaras as men in masks, Hanuman as a
+  mendicant, devas (Indra, a deva, a devi) and Rama, Lakshmana, Sita and
+  Vasishtha. Picking one dresses the selected figure and keeps its pose. Five
+  new studies are in Library → Scene → Presets (*Vanaras*, *Vanaras as men*,
+  *Rakshasas of many forms*, *Ravana's family*, *Devas*). Left: the docs, the
+  ADR and the phase report (rows 18–19).
+- **Next after your approval:** Phase 13.7, faces and builds, starting with
+  a softer default woman (your note: today's is too muscular), then Phase
+  13.8, the saree done properly (a blouse or breast band, the drape, regional
+  drapes and woven patterns), fitted on those softer bodies. Then Phase 14,
+  the vahanas (horse, lion, bull, elephant).
 
 ---
 
@@ -446,16 +450,16 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 | **6. The tail:** from the base of the spine, rising in an arc behind the back, swinging in the wind; its colour, length and tip curl in its settings. Plain fur, or jewelled (gold bands, a gold cap, and a gold collar with a ruby where the tuft begins) | ✅ Fixed after your review: the root moved up from the buttocks to the base of the spine; the ball at the tip is now a teardrop tuft that swells and closes to a point |
 | **7. Fur on the tail:** hair along the tail and a tuft at the tip, grown like the strands of a beard | ⏸ After row 6: needs strands grown along a moving tube, not from a face |
 | **8. The monkey mask:** built on each face's measurements (now reaching the forehead and measuring the eyes): a painted shell with eye holes, muzzle, brows, nostrils and lips, a gold rim and a cord round the head; colour in its settings | 🟡 Built; smoothing its painted edges; its shape to follow the ape head's face (row 2) |
-| **9. Characters as data:** a body type and sliders, skin and face colours, face, hair, facial hair, jewellery, clothes and size, applied to a figure in one undo step, the pose kept | ⏸ |
-| **10. Character picker:** Body → Type → Characters, with variants | ⏸ |
-| **11. Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; of many forms, as Valmiki has them (very tall, very short, pot-bellied, handsome or deformed: Sundara Kanda 4.15–19), so a crowd does not look cloned | ⏸ |
-| **12. Vanaras with monkey faces:** Hanuman (a reddish face, tawny eyes: Sundara Kanda 1), Sugriva, Vali, a vanara; Mighty build, ruff, tail, and long arms (*ājānubāhu*: arms 1.3×, the fingertips almost at the knees; the legs left as a man's) | ⏸ (the long arms are set in the study) |
-| **13. Vanaras as men (the experiment):** a human face with the monkey mask, worn or taken off, and the jewelled tail as an ornament, after the reading that takes the vanaras as *nara*; the same long arms | ⏸ (the long arms are set in the study) |
-| **14. Hanuman as a mendicant:** no mask, a vanara's build (Kishkindha Kanda 3), for the piece where he meets Rama | ⏸ |
-| **15. Devas** on the daśatāla canon with a larger frame than men's: Indra beside Karna | ⏸ |
-| **16. Hanuman with no mace** (later iconography); in Valmiki he fights with trees, rocks and his hands. Check every scene and preset | ⏸ |
-| **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | 🟡 *Vanaras (character study)* is in the presets, with its sources: Hanuman with a monkey's face and a vanara in a mask, both with long arms. Rakshasas and devas to come |
-| **18. Tests:** face features, face colour, ruff, tail, mask, ape head, characters, studies (unit and browser) | 🟡 The body-shape checks cover the face sliders. The ape head has its own tests: its mesh is closed and carries its colour regions; its fur keeps off the bare face; the neck measurement is checked on a known shape; the skinning keeps the collar on the neck as the head turns. The rest to write |
+| **9. Characters as data:** a body type and sliders, skin and face colours, face, hair, facial hair, jewellery, clothes and size, applied to a figure in one undo step, the pose kept | ✅ `data/characters/characters.ts`: 27 characters in five classes. Applying one keeps the pose, place, held items and extra arms (dressed in the character's armlets); Ravana brings his eighteen weapon arms, and takes them away when another character is picked. Scenes name a character and override what they like |
+| **10. Character picker:** Body → Type → Characters, with variants | ✅ Above the body types: a chip per class, then its characters with a line each (sources on hover); the one the figure matches shows as picked |
+| **11. Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; of many forms, as Valmiki has them (very tall, very short, pot-bellied, handsome or deformed: Sundara Kanda 4.15–19), so a crowd does not look cloned | ✅ Ravana (twenty arms, red silk), Ravana in yellow silk (two arms), Kumbhakarna (twice a man's height), Indrajit, Shurpanakha (pot-bellied, copper-haired: Aranya Kanda 17), a rakshasi guard, and rakshasas very tall, short and pot-bellied, and misshapen |
+| **12. Vanaras with monkey faces:** Hanuman (a reddish face, tawny eyes: Sundara Kanda 1), Sugriva, Vali, a vanara; Mighty build, ruff, tail, and long arms (*ājānubāhu*: arms 1.3×, the fingertips almost at the knees; the legs left as a man's) | ✅ Hanuman, Sugriva (with and without the garland), Vali (Indra's gold necklace), Angada, a brown and a grey vanara. Vali and Sugriva share one golden fur, as Valmiki has them alike. All share one build, so the ape head is built once for them all |
+| **13. Vanaras as men (the experiment):** a human face with the monkey mask, worn or taken off, and the jewelled tail as an ornament, after the reading that takes the vanaras as *nara*; the same long arms | ✅ Hanuman (twilight-red mask), Sugriva and Vali (gold masks), a vanara; a short undyed dhoti |
+| **14. Hanuman as a mendicant:** no mask, a vanara's build (Kishkindha Kanda 3), for the piece where he meets Rama | ✅ A man's face with tawny eyes, a tuft of hair, the sacred thread, a veshti and an ochre uttariya |
+| **15. Devas** on the daśatāla canon with a larger frame than men's: Indra beside Karna | ✅ Indra, a deva and a devi, on the daśatāla canon and 1.12–1.15 times a man's size |
+| **16. Hanuman with no mace** (later iconography); in Valmiki he fights with trees, rocks and his hands. Check every scene and preset | ✅ Checked by a test across every scene, preset and character; the mace's catalogue entry no longer calls it Hanuman's |
+| **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | ✅ *Vanaras* (Vali, Hanuman, Sugriva), *Vanaras as men* (two masked, the mendicant), *Rakshasas of many forms*, *Ravana's family* (Shurpanakha, Ravana, Kumbhakarna), *Devas* (Indra and a devi beside a man), each with its sources and thumbnail |
+| **18. Tests:** face features, face colour, ruff, tail, mask, ape head, characters, studies (unit and browser) | 🟡 Characters: 14 unit tests (every character builds, the classes, the shared vanara build, Vali and Sugriva alike, masks, devas, Ravana's arms, no mace, scenes naming characters, applying keeps the pose, replacing rather than piling up, one undo step) and 2 browser tests (Hanuman, Ravana and Sita from the picker with undo; the studies open). The ape head has its own. Face colour and tail tests to write |
 | **19. Docs and report:** DATA_MODEL, ARCHITECTURE, ASSET_PIPELINE, TESTING, an ADR, the phase report | ⏸ |
 
 ## Phase 13.7 — Faces and builds: more kinds of women and men ⏸
@@ -463,7 +467,9 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 **Goal (your request):** an artist can make a cute, motherly or sultry
 woman, and men who don't all look alike: boyish, rugged, noble, soft, an
 elder. Today every woman and every man starts from the same stock face and
-the same "superhero" body.
+the same "superhero" body; the default woman in particular is too muscular,
+her abs, shoulders and arms sharply drawn (your note, 27 Dec, seen on the
+saree study).
 
 **Approach.** The face sliders from Phase 13.5 grow into a full set, and a
 *face type* is a preset of their values (data, like body types), applied in
@@ -473,6 +479,7 @@ soft bodies read as soft.
 
 | Task | Status |
 |------|--------|
+| **0. A softer default woman** (first, before the saree phase): the feminine body starts soft, with the muscle lines in her skin (abs, shoulders, arms) faded and a little more softness at the belly, hips and arms; the athletic look she has now becomes a build to pick (*Athletic*). Every scene and preset with a woman is rechecked: contacts, garments and fits | ⏸ |
 | **1. References:** faces by type for women and men, from artists' references and from Indian painting and sculpture (the lotus-eyed, the moon-faced of the texts), on a reference board | ⏸ |
 | **2. More face sliders:** eye size, shape (almond or round), tilt and spacing; lid weight (hooded, heavy-lidded); lip fullness and mouth width; cheek fullness and cheekbones; chin (round, pointed, receding); face length and width; forehead; nose width, length, bridge and tip | ⏸ |
 | **3. Age in the face:** young, grown, old: fuller and smoother when young; the cheeks and jaw settling, deeper folds round the mouth and eyes when old | ⏸ |
@@ -483,6 +490,55 @@ soft bodies read as soft.
 | **8. Vary:** a button that nudges a face's sliders a little, so a crowd (rakshasas, vanaras, courtiers) doesn't look cloned | ⏸ |
 | **9. Characters use them:** Sita, Lakshmi, Parvati, the sages and the rakshasas given faces of their own | ⏸ |
 | **10. Tests, docs and report** | ⏸ |
+
+## Phase 13.8 — The saree, properly ⏸
+
+**Goal (your request):** a saree that looks like a saree. It is worn over a
+blouse or a breast band, draped as one length of cloth as a woman actually
+drapes it, in the regional drapes, and woven in the great saree patterns, as
+the dhotis already come in several kinds.
+
+**What is wrong today** (seen on the *Saree* study, 27 Dec):
+- The breast band is painted on: it hugs each breast on its own, with nothing
+  across the cleavage, and has no neckline, sleeves or knot.
+- The pallu is a stiff board. It hugs each breast as it crosses the chest,
+  and hangs at the back as a flat rectangle with no folds.
+- The pleats are a thin strip in the middle that does not fan out at the
+  hem, and there is no tuck round the waist.
+- The silk shines like latex, and every saree has one small motif all over,
+  with no woven border or pallu of its own.
+
+**Approach.** The saree is one strip of cloth about 5.5 m long and 1.1 m
+wide (the nine-yard nauvari about 8 m). A drape is a path for that strip
+round the body:
+- where it is tucked;
+- where it is pleated, and how many pleats;
+- where it goes over a shoulder;
+- where its end falls.
+
+Because the strip runs along its length, the pattern lands where a weaver
+puts it: the border along both edges, the pallu at the end, the body in
+between. The blouse or breast band is a fitted garment underneath that
+bridges the breasts, as cloth does. Drapes and weaves are data, so a new one
+needs no new code.
+
+| Task | Status |
+|------|--------|
+| **1. Reference board** (docs/SAREE.md). It covers:<br>• the drapes: nivi; Bengali *athpourey*; the Gujarati *seedha pallu*; the Maharashtrian *nauvari*; the Tamil *madisar*; the Kodava, pleated at the back and knotted on the shoulder; Kerala's two-piece *mundum neriyathum*;<br>• the blouse and the older breast bands (*stanapatta*, *kanchuki*, *kurpasaka*);<br>• the weaves;<br>• the measurements: the saree's length and width, 5–7 pleats about 12 cm wide, the pallu falling to the back of the knee | ⏸ |
+| **2. The petticoat:** the underskirt with a drawstring at or just below the navel, which the saree is tucked into and which gives the skirt its shape. It is hidden under the saree, and can be worn on its own | ⏸ |
+| **3. The blouse (choli):** fitted, but bridging the breasts instead of hugging each one. It has:<br>• a neckline: round, sweetheart or boat;<br>• sleeves: none, cap, short or to the elbow;<br>• a back: closed, or a deep U;<br>• a hem just below the bust, and a colour of its own (matching or contrasting) | ⏸ |
+| **4. The breast band of the older images** (*stanapatta*, *kanchuki*): a band of cloth wrapped round the chest and knotted at the front or back, bridging the breasts; for Sita, Parvati and the gallery's goddesses, where a stitched blouse would be out of time. It replaces today's breast band | ⏸ |
+| **5. The nivi drape as one cloth,** solved like the draped dhoti:<br>• the strip is tucked round the waist once, right to left;<br>• then 5–7 pleats are tucked at the navel, facing left, and fan open to the hem;<br>• it wraps round the hips again and rises across the front to the left shoulder;<br>• the pallu falls behind to the back of the knee | ⏸ |
+| **6. The pallu as cloth:** pleated and pinned at the shoulder, or open and spread across the back. It hangs in real folds and swings in the wind. Options: over the head (*ghunghat*), over the arm, or tucked in at the waist (for work or dance) | ⏸ |
+| **7. Regional drapes, as data:**<br>• *seedha pallu*: the pallu from behind over the right shoulder, spread across the front;<br>• Bengali *athpourey*: box pleats, the pallu over both shoulders;<br>• *nauvari*: nine yards, passed between the legs like a dhoti;<br>• Kodava: the pleats at the back, the end knotted on the right shoulder;<br>• *madisar*; *mundum neriyathum*.<br>Nivi, seedha pallu, athpourey and nauvari come first; the rest follow | ⏸ |
+| **8. Woven patterns, as data** (like the dhotis): each has a body, a border and a pallu of its own, with motifs, colours and widths:<br>• **Kanjeevaram:** heavy silk, a contrasting temple border, gold zari motifs (mango, peacock);<br>• **Banarasi:** brocade *butas* and *jaal* (net), a pallu in rows;<br>• **Paithani:** a peacock-and-lotus pallu;<br>• **Patola:** a double-ikat grid in five colours, the same on both sides;<br>• **Bandhani:** tie-dyed dots;<br>• **Kasavu:** cream cotton with a broad gold border;<br>• **Bengal tant:** cotton, a striped border;<br>• **Sambalpuri ikat**, **Chanderi** (sheer, small *butis*) and **Jamdani** to follow | ⏸ |
+| **9. Fabrics:** silk with a soft sheen, matte cotton, sheer chiffon and Chanderi, metallic zari only where the pattern is woven in gold. The fabric changes the drape too: silk stands stiffer, chiffon flows | ⏸ |
+| **10. Fit on every body and pose:**<br>• the feminine body in each build (the softer default woman and the new builds of 13.7, heavy, youthful, elder);<br>• poses: standing, walking, seated, cross-legged, kneeling, the dance poses.<br>A stress bench as in Phase 13, with the share of cloth inside the body measured | ⏸ |
+| **11. The saree in the studio:** Body → Clothes → Saree, with the drape, the weave, the colours (body, border, pallu), the blouse or breast band and its style, and the pallu's options | ⏸ |
+| **12. Studies and the gallery:** a drapes study (nivi, seedha pallu, athpourey, nauvari side by side) and a weaves study; Sita, Lakshmi, Parvati and Durga redressed; the *Sarees* study updated | ⏸ |
+| **13. Speed:** a nivi drape settled in under about 1.5 s on a laptop, kept once settled, and cheaper on phones | ⏸ |
+| **14. Tests, docs, ADR and the phase report** | ⏸ |
+| **Review:** you approve Phase 13.8 | ⏸ |
 
 ## Phase 14 — Creature kit I: the main vahanas ⏸
 

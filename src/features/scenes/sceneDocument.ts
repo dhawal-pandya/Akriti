@@ -7,7 +7,8 @@ import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { normaliseColours } from '../../data/defaults/bodyColours';
 import { bowHand, flatHand, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
-import type { SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
+import type { FigureLook, SceneArm, SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
+import { withCharacter } from '../../data/characters/characters';
 import type { CanonicalJointId } from '../../engine/rigging/canonicalRig';
 import type { ProjectDocument } from '../../persistence/schemas';
 import { STILL_AIR, type Attachment, type LimbInstance } from '../../types/figure';
@@ -51,17 +52,23 @@ function attachment(assetId: string, jointId: CanonicalJointId, body: string, li
   };
 }
 
-function figureDocument(f: SceneFigure, id: string): FigureDoc {
-  const preset = POSE_PRESET_MAP.get(f.pose);
-  if (!preset) throw new Error(`Scene pose “${f.pose}” is not a pose preset.`);
-  let data = presetPoseData(preset, f.body);
-  let holds = preset.holds ?? [];
-  if (f.mirror) {
-    data = mirrorPoseData(data);
-    holds = holds.map((h) => ({ ...h, side: other(h.side) }));
-  }
-  const joints: Pose = structuredClone(data.joints);
+/** What a figure looks like, without its pose: hair and worn items, extra heads, skin, shape, face, colours, garments and size. */
+export interface LookDocument {
+  bodyModelId: string;
+  skin: FigureDoc['skin'];
+  shape: FigureDoc['shape'];
+  face: FigureDoc['face'];
+  colours: FigureDoc['colours'];
+  garments: FigureDoc['garments'];
+  /** Hair and worn items on the body, then what each extra head wears. */
+  attachments: Attachment[];
+  /** Extra heads (none: the body's own head only). */
+  heads: LimbInstance[];
+  scale: number;
+}
 
+/** A look (a scene figure's, or a character's) as project data, with new ids. */
+export function lookDocument(f: FigureLook): LookDocument {
   const attachments: Attachment[] = [];
   if (f.hair !== null) {
     const hair = attachment(f.hair ?? defaultHairFor(f.body), 'head', f.body);
@@ -81,52 +88,21 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
       attachments.push(hair ? { ...a, hair: { ...hair } } : a);
     }
   }
-  for (const side of ['L', 'R'] as const) {
-    const held = holds.find((h) => h.side === side)?.assetId ?? null;
-    const item = f.hands && side in f.hands ? (f.hands[side] ?? null) : held;
-    if (!item) continue;
-    attachments.push(attachment(item, `hand.${side}`, f.body));
-    // A different item than the pose was made for: shape the hand for it.
-    if (item !== held) Object.assign(joints, handFor(item, side, f.body));
-  }
-
-  const perSide = { L: 0, R: 0 };
-  // The natural arms' armlets and bracelets, for the extra arms on each side.
-  const armJewels = attachments.filter((a) => /^(upperArm|forearm)\.(L|R)$/.test(a.target.jointId));
-  const limbs: LimbInstance[] = (f.arms ?? []).map((a) => {
-    const limbId = createId();
-    const k = perSide[a.side]++;
-    if (a.item) {
-      const held = attachment(a.item, `hand.${a.side}`, f.body, limbId);
-      attachments.push(a.spin ? { ...held, transform: spunInHand(held.transform) } : held);
-    }
-    for (const j of armJewels) if (j.target.jointId.endsWith(`.${a.side}`)) attachments.push({ ...structuredClone(j), id: createId(), target: { jointId: j.target.jointId, limbId } });
-    return {
-      id: limbId,
-      template: 'arm',
-      side: a.side,
-      attach: structuredClone(a.attach ?? fanAttach(k)),
-      visible: true,
-      pose: { ...structuredClone(a.pose), ...(a.item ? handFor(a.item, a.side, f.body) : relaxedHand(a.side)) },
-    };
-  });
 
   // Extra heads, each wearing what the body's own head wears.
+  const heads: LimbInstance[] = [];
   if (f.heads) {
     const own = attachments.filter((a) => !a.target.limbId && (a.target.jointId === 'head' || a.target.jointId === 'neck'));
     for (const { side, attach } of headLayout(f.heads.layout, f.heads.count)) {
       const limbId = createId();
-      limbs.push({ id: limbId, template: 'head', side, attach: structuredClone(attach), visible: true, pose: {} });
+      heads.push({ id: limbId, template: 'head', side, attach: structuredClone(attach), visible: true, pose: {} });
       for (const a of own) attachments.push({ ...structuredClone(a), id: createId(), target: { jointId: a.target.jointId, limbId } });
     }
   }
 
   const type = f.type ? BODY_TYPE_MAP.get(f.type) : undefined;
   if (f.type && !type) throw new Error(`Scene body type “${f.type}” does not exist.`);
-
   return {
-    id,
-    name: f.name,
     bodyModelId: f.body,
     skin: f.skin ? { ...f.skin } : { ...DEFAULT_SKIN },
     shape: shapeOf(f, type),
@@ -137,10 +113,87 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
       if (!GARMENT_MAP.has(garmentId)) throw new Error(`Scene garment “${garmentId}” is not in the catalogue.`);
       return { id: createId(), garmentId, colours: colours ? { base: colours.base ?? null, border: colours.border ?? null, motif: colours.motif ?? null } : null };
     }),
+    attachments,
+    heads,
+    scale: f.scale ?? 1,
+  };
+}
+
+/**
+ * The natural arms' armlets and bracelets, worn again by an extra arm on the
+ * same side (new ids): every arm of a figure wears the same jewellery.
+ */
+export function armJewelsFor(attachments: readonly Attachment[], limbId: string, side: Side): Attachment[] {
+  return attachments
+    .filter((a) => !a.target.limbId && /^(upperArm|forearm)\.(L|R)$/.test(a.target.jointId) && a.target.jointId.endsWith(`.${side}`))
+    .map((j) => ({ ...structuredClone(j), id: createId(), target: { jointId: j.target.jointId, limbId } }));
+}
+
+/** Extra arms as limbs, with what their hands hold and the natural arms' jewellery. */
+export function armsDocument(sceneArms: readonly SceneArm[], body: string, lookAttachments: readonly Attachment[]): { limbs: LimbInstance[]; attachments: Attachment[] } {
+  const attachments: Attachment[] = [];
+  const perSide = { L: 0, R: 0 };
+  const limbs: LimbInstance[] = sceneArms.map((a) => {
+    const limbId = createId();
+    const k = perSide[a.side]++;
+    if (a.item) {
+      const held = attachment(a.item, `hand.${a.side}`, body, limbId);
+      attachments.push(a.spin ? { ...held, transform: spunInHand(held.transform) } : held);
+    }
+    attachments.push(...armJewelsFor(lookAttachments, limbId, a.side));
+    return {
+      id: limbId,
+      template: 'arm',
+      side: a.side,
+      attach: structuredClone(a.attach ?? fanAttach(k)),
+      visible: true,
+      pose: plainPose({ ...structuredClone(a.pose), ...(a.item ? handFor(a.item, a.side, body) : relaxedHand(a.side)) }),
+    };
+  });
+  return { limbs, attachments };
+}
+
+function figureDocument(scene: SceneFigure, id: string): FigureDoc {
+  const f = withCharacter(scene);
+  const preset = POSE_PRESET_MAP.get(f.pose);
+  if (!preset) throw new Error(`Scene pose “${f.pose}” is not a pose preset.`);
+  let data = presetPoseData(preset, f.body);
+  let holds = preset.holds ?? [];
+  if (f.mirror) {
+    data = mirrorPoseData(data);
+    holds = holds.map((h) => ({ ...h, side: other(h.side) }));
+  }
+  const joints: Pose = structuredClone(data.joints);
+
+  const look = lookDocument(f);
+  const attachments: Attachment[] = [...look.attachments];
+  for (const side of ['L', 'R'] as const) {
+    const held = holds.find((h) => h.side === side)?.assetId ?? null;
+    const item = f.hands && side in f.hands ? (f.hands[side] ?? null) : held;
+    if (!item) continue;
+    attachments.push(attachment(item, `hand.${side}`, f.body));
+    // A different item than the pose was made for: shape the hand for it.
+    if (item !== held) Object.assign(joints, handFor(item, side, f.body));
+  }
+
+  const built = armsDocument(f.arms ?? [], f.body, look.attachments);
+  attachments.push(...built.attachments);
+  const arms = built.limbs;
+  const limbs = [...arms, ...look.heads];
+
+  return {
+    id,
+    name: f.name,
+    bodyModelId: f.body,
+    skin: look.skin,
+    shape: look.shape,
+    face: look.face,
+    colours: look.colours,
+    garments: look.garments,
     transform: {
       position: [...(f.at ?? [0, 0, 0])],
       rotation: [0, f.turn ?? 0, 0],
-      ...(f.scale && f.scale !== 1 ? { scale: f.scale } : {}),
+      ...(look.scale !== 1 ? { scale: look.scale } : {}),
     },
     pose: { joints: plainPose(joints), hips: [...data.hips] },
     limbs: limbs.map((l) => ({ ...l, pose: plainPose(l.pose) })),
@@ -149,7 +202,7 @@ function figureDocument(f: SceneFigure, id: string): FigureDoc {
 }
 
 /** The body type's values, with the template's own slider values on top (a child's proportions). */
-function shapeOf(f: SceneFigure, type: BodyType | undefined): FigureDoc['shape'] {
+function shapeOf(f: FigureLook, type: BodyType | undefined): FigureDoc['shape'] {
   if (!type && !f.shape) return null;
   const values = { ...(type ? bodyTypeValues(type, genderOf(f.body)) : {}), ...f.shape };
   return normaliseShape({ type: type && !f.shape ? type.id : null, values });

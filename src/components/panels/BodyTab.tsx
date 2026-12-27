@@ -16,6 +16,7 @@ import { Segmented } from '../controls/Segmented';
 import { SkinColourControl } from '../controls/SkinColourControl';
 import { SubTabs } from '../controls/SubTabs';
 import { ArmsTab } from './ArmsTab';
+import { CharacterPicker } from './CharacterPicker';
 import { HeadsTab } from './HeadsTab';
 import { MudrasTab } from './MudrasTab';
 import { FacialHairControls, HairControls, WindControls } from './SoftItemControls';
@@ -100,6 +101,7 @@ function TypeSection() {
         <h3 className={heading}>Base body</h3>
         <BodyModelSelect />
       </section>
+      <CharacterPicker />
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className={heading}>Body type</h3>

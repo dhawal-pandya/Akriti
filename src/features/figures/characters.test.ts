@@ -1,0 +1,166 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ASSET_MAP } from '../../data/assets/catalogue';
+import { bodyKeyOf } from '../../data/bodies/shapeParams';
+import { CHARACTER_CLASSES, CHARACTER_MAP, CHARACTERS, withCharacter } from '../../data/characters/characters';
+import { SCENE_TEMPLATES } from '../../data/scenes/sceneTemplates';
+import { POSE_PRESETS } from '../../data/presets/poses';
+import { useFigureStore } from '../../store/figureStore';
+import { clearHistory, undo } from '../../store/historyStore';
+import '../../store/selectionGuard';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+import { addAttachment } from '../accessories/attachmentActions';
+import { lookDocument, sceneDocument } from '../scenes/sceneDocument';
+import { applyCharacter, matchingCharacter } from './characterActions';
+import { addArm } from './limbActions';
+
+const initialFigure = useFigureStore.getState();
+const initialWorkspace = useWorkspaceStore.getState();
+
+beforeEach(() => {
+  useFigureStore.setState(initialFigure, true);
+  useWorkspaceStore.setState(initialWorkspace, true);
+  clearHistory();
+});
+
+const fig = () => useFigureStore.getState();
+const worn = () => fig().attachments.filter((a) => !a.target.limbId).map((a) => a.assetId);
+
+describe('characters (data)', () => {
+  it('every character builds: its items, garments, body type and heads all exist', () => {
+    for (const c of CHARACTERS) {
+      expect(() => lookDocument(c.look), c.id).not.toThrow();
+      expect(CHARACTER_CLASSES.some((k) => k.id === c.class), c.id).toBe(true);
+    }
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(CHARACTERS.length);
+  });
+
+  it('every class has characters, and the classes Phase 13.5 asks for are there', () => {
+    for (const k of CHARACTER_CLASSES) expect(CHARACTERS.filter((c) => c.class === k.id).length, k.id).toBeGreaterThanOrEqual(3);
+    for (const id of ['ravana', 'kumbhakarna', 'rakshasa-tall', 'rakshasa-pot-bellied', 'hanuman', 'sugriva', 'vali', 'hanuman-masked', 'hanuman-mendicant', 'indra'])
+      expect(CHARACTER_MAP.has(id), id).toBe(true);
+  });
+
+  it('the vanaras with monkey faces share one body, so the ape head is built once for them all', () => {
+    const vanaras = CHARACTERS.filter((c) => c.class === 'vanara');
+    const keys = new Set(vanaras.map((c) => bodyKeyOf(c.look.body, lookDocument(c.look).shape)));
+    expect(keys.size).toBe(1);
+    for (const c of vanaras) {
+      expect(c.look.worn, c.id).toEqual(expect.arrayContaining(['vanara-head', 'vanara-tail']));
+      expect(c.look.shape?.armLength, c.id).toBe(1.3);
+    }
+  });
+
+  it('Vali and Sugriva share one fur, as Valmiki has it; the garland and Indra’s necklace tell them apart', () => {
+    const fur = (id: string) => CHARACTER_MAP.get(id)!.look.wornHair?.['vanara-head']?.colour;
+    expect(fur('vali')).toBe(fur('sugriva'));
+    expect(CHARACTER_MAP.get('sugriva-garland')!.look.worn).toContain('flower-garland');
+    expect(CHARACTER_MAP.get('vali')!.look.worn).toContain('kantha');
+  });
+
+  it('the masked vanaras have a man’s face, a monkey mask and a jewelled tail; the mendicant has neither', () => {
+    for (const c of CHARACTERS.filter((x) => x.class === 'vanara-masked' && x.id !== 'hanuman-mendicant')) {
+      expect(c.look.worn, c.id).toEqual(expect.arrayContaining(['mask-vanara', 'tail-ornament']));
+      expect(c.look.worn, c.id).not.toContain('vanara-head');
+    }
+    const mendicant = CHARACTER_MAP.get('hanuman-mendicant')!.look;
+    expect(mendicant.worn).not.toContain('mask-vanara');
+    expect(mendicant.worn).not.toContain('vanara-tail');
+    expect(mendicant.shape?.armLength).toBe(1.3);
+  });
+
+  it('the devas stand on the daśatāla canon and larger than men', () => {
+    for (const c of CHARACTERS.filter((x) => x.class === 'deva')) {
+      expect(c.look.shape?.legLength, c.id).toBeGreaterThan(1);
+      expect(c.look.scale, c.id).toBeGreaterThan(1);
+    }
+  });
+
+  it('Ravana has ten heads and eighteen more arms, each with a weapon', () => {
+    const ravana = CHARACTER_MAP.get('ravana')!;
+    expect(ravana.look.heads).toEqual({ layout: 'row', count: 10 });
+    expect(ravana.arms).toHaveLength(18);
+    expect(ravana.arms!.every((a) => a.item && ASSET_MAP.has(a.item))).toBe(true);
+  });
+
+  it('no Hanuman holds a mace, in any scene, preset or character', () => {
+    for (const t of SCENE_TEMPLATES)
+      for (const f of t.figures.map(withCharacter)) {
+        if (!/hanuman/i.test(f.name) && !/hanuman/.test(f.character ?? '')) continue;
+        const held = [...Object.values(f.hands ?? {}), ...(f.arms ?? []).map((a) => a.item), ...(f.worn ?? [])];
+        expect(held, `${t.id} ${f.name}`).not.toContain('gada');
+        const holds = POSE_PRESETS.find((p) => p.id === f.pose)?.holds ?? [];
+        if (!f.hands) expect(holds.map((h) => h.assetId), `${t.id} ${f.name}`).not.toContain('gada');
+      }
+    for (const p of POSE_PRESETS) if (/hanuman/i.test(p.name)) expect((p.holds ?? []).map((h) => h.assetId), p.id).not.toContain('gada');
+    expect(ASSET_MAP.get('gada')!.description).not.toMatch(/hanuman/i);
+  });
+
+  it('a scene figure naming a character takes its look, and its own fields win', () => {
+    const f = withCharacter({ name: 'Hanuman', character: 'hanuman', body: 'ubc-male', pose: 'basic.relaxed-standing', at: [1, 0, 0] });
+    expect(f.worn).toContain('vanara-head');
+    expect(f.at).toEqual([1, 0, 0]);
+    const own = withCharacter({ name: 'Hanuman', character: 'hanuman', body: 'ubc-male', pose: 'basic.relaxed-standing', worn: ['vanara-head'] });
+    expect(own.worn).toEqual(['vanara-head']);
+    const doc = sceneDocument({ id: 't', name: 't', description: '', kind: 'deity', figures: [{ name: 'Ravana', character: 'ravana', body: 'ubc-male', pose: 'basic.neutral-standing' }] });
+    expect(doc.figures[0]!.limbs.filter((l) => l.template === 'head')).toHaveLength(9);
+    expect(doc.figures[0]!.limbs.filter((l) => l.template === 'arm')).toHaveLength(18);
+  });
+});
+
+describe('applying a character', () => {
+  it('dresses the figure and keeps its pose, place and what its hands hold', () => {
+    useFigureStore.getState().setJointRotation('forearm.L', { x: -40, y: 0, z: 0 });
+    useFigureStore.getState().setTransform({ position: [0.5, 0, 0], rotation: [0, 30, 0] });
+    addAttachment('trishul', { jointId: 'hand.R' });
+    expect(applyCharacter('hanuman')).toBe(true);
+    expect(fig().pose['forearm.L']).toEqual({ x: -40, y: 0, z: 0 });
+    expect(fig().transform.position).toEqual([0.5, 0, 0]);
+    expect(fig().transform.rotation).toEqual([0, 30, 0]);
+    expect(worn()).toContain('trishul');
+    expect(worn()).toEqual(expect.arrayContaining(['vanara-head', 'vanara-tail']));
+    expect(fig().shape?.values.armLength).toBe(1.3);
+    expect(fig().colours?.face).toBe('#a9473a');
+    expect(matchingCharacter()).toBe('hanuman');
+  });
+
+  it('switching characters replaces the last one’s items rather than piling them up', () => {
+    applyCharacter('ravana');
+    expect(fig().limbs.filter((l) => l.template === 'head')).toHaveLength(9);
+    expect(fig().transform.scale).toBe(1.35);
+    applyCharacter('sita');
+    expect(fig().bodyModelId).toBe('ubc-female');
+    expect(fig().limbs.filter((l) => l.template === 'head')).toHaveLength(0);
+    expect(worn()).not.toContain('kirita-mukuta');
+    expect(fig().transform.scale).toBeUndefined();
+    expect(fig().garments.map((g) => g.garmentId)).toEqual(['kuchabandha', 'saree-nivi', 'saree-pallu']);
+  });
+
+  it('Ravana brings his arms; others keep the figure’s extra arms and dress them', () => {
+    const arm = addArm('L')!;
+    applyCharacter('vali');
+    expect(fig().limbs.map((l) => l.id)).toContain(arm);
+    // Vali's armlet is worn by the extra arm on its side too.
+    expect(fig().attachments.some((a) => a.target.limbId === arm && a.assetId === 'keyura')).toBe(true);
+    applyCharacter('ravana');
+    expect(fig().limbs.filter((l) => l.template === 'arm')).toHaveLength(18);
+    expect(fig().limbs.map((l) => l.id)).not.toContain(arm);
+    // Leaving Ravana takes his arms and their weapons with him.
+    applyCharacter('hanuman');
+    expect(fig().limbs).toHaveLength(0);
+    expect(fig().attachments.some((a) => a.target.limbId)).toBe(false);
+  });
+
+  it('is one undo step', () => {
+    const before = structuredClone({ attachments: fig().attachments, shape: fig().shape, body: fig().bodyModelId });
+    applyCharacter('shurpanakha');
+    expect(fig().bodyModelId).toBe('ubc-female');
+    undo();
+    expect({ attachments: fig().attachments, shape: fig().shape, body: fig().bodyModelId }).toEqual(before);
+  });
+
+  it('an unknown character changes nothing', () => {
+    const before = fig().attachments;
+    expect(applyCharacter('nobody')).toBe(false);
+    expect(fig().attachments).toBe(before);
+  });
+});

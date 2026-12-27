@@ -562,8 +562,8 @@ export const ASSETS: AssetDef[] = [
     mounts: ['hand'],
     defaults: { hand: GRIP },
     licence: ORIGINAL,
-    description: 'A mace with a heavy fluted head — Vishnu’s Kaumodaki and Hanuman’s weapon.',
-    tags: ['mace', 'kaumodaki', 'vishnu', 'hanuman', 'bhima'],
+    description: 'A mace with a heavy fluted head — Vishnu’s Kaumodaki, Bhima’s and Duryodhana’s weapon.',
+    tags: ['mace', 'kaumodaki', 'vishnu', 'bhima', 'duryodhana'],
     points: { head: { at: [0, 0.6, 0], radius: 0.105 }, strike: { at: [0, 0.6, 0], radius: 0.105 } },
   },
   {

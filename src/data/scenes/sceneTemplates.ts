@@ -50,8 +50,14 @@ const DHOTI_ORANGE = GARMENT_MAP.get('dhoti-kaccha')!.look.base;
 
 export interface SceneFigure {
   name: string;
-  /** Body model (`ubc-male`, `ubc-female`). */
-  body: string;
+  /**
+   * A character (characters.ts) whose look the figure takes (Phase 13.5): its
+   * body, shape, hair, skin, worn items, garments, heads, size and arms; any
+   * field the figure gives itself overrides the character's.
+   */
+  character?: string;
+  /** Body model (`ubc-male`, `ubc-female`); the character's when it names one. */
+  body?: string;
   /** Built-in body type (bodyTypes.ts), when not the stock build. */
   type?: string;
   /** Slider values on top of the type (shapeParams.ts), e.g. a child's head and limbs. */
@@ -93,6 +99,12 @@ export interface SceneFigure {
    */
   heads?: { layout: HeadLayout; count: number };
 }
+
+/** What a figure looks like, apart from its pose and place: a character's look (Phase 13.5), or a scene figure's. */
+export type FigureLook = Omit<SceneFigure, 'name' | 'character' | 'body' | 'pose' | 'mirror' | 'at' | 'turn' | 'hands' | 'arms'> & { body: string };
+
+/** A scene figure with its character's look filled in (`withCharacter`). */
+export type ResolvedFigure = SceneFigure & { body: string };
 
 /** A contact between two figures of the scene (indices into `figures`). */
 export interface SceneLink {
@@ -183,7 +195,7 @@ const FOOT_ON_APASMARA = (nataraja: number, apasmara: number): SceneLink => ({
  * Ravana's other eighteen arms, a fan of spokes round each shoulder, each with a weapon (targets in
  * `ravanaArms.ts`, solved on his build and stance). Each hangs a little further behind the last.
  */
-const RAVANA_ARMS: SceneArm[] = (() => {
+export const RAVANA_ARMS: SceneArm[] = (() => {
   const k = { L: 0, R: 0 };
   return RAVANA_ARM_POSES.map((a, i) => ({ side: a.side, attach: BEHIND(k[a.side]++), pose: a.pose, item: a.item, ...(RAVANA_FAN[i]?.spin ? { spin: true } : {}) }));
 })();
@@ -300,21 +312,92 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     },
   },
   {
+    // Phase 13.5: the characters, by class (data/characters/characters.ts).
     id: 'study.vanaras',
     name: 'Vanaras (character study)',
-    description: 'Two readings of the vanaras: Hanuman with a monkey’s face, ruff and tail; a man in a monkey mask with a jewelled tail. Both with arms reaching to the knees.',
+    description: 'Vali, Hanuman and Sugriva with monkeys’ faces, fur and tails, their arms reaching to the knees. Vali and Sugriva look alike: Sugriva wears the flowering garland, Vali Indra’s gold necklace.',
     kind: 'deity',
-    camera: { position: [0.5, 1.4, 4.2], target: [0.5, 1.05, 0] },
+    camera: { position: [0, 1.45, 4.6], target: [0, 1.05, 0] },
     inspiredBy: {
-      note: 'Hanuman’s face is reddish, like the sun at twilight, his eyes tawny. The masked vanara follows the reading that takes the vanaras as men; it is an experiment, not Valmiki’s description.',
+      note: 'Hanuman’s face is reddish, like the sun at twilight, his eyes tawny. Vali and Sugriva were so alike that Rama could not tell them apart until Sugriva wore a garland.',
       sources: [
         'Valmiki, Ramayana, Sundara Kanda 1: Hanuman’s face, red like the twilight sun, and his tawny eyes',
-        'Valmiki, Ramayana, Kishkindha Kanda 3: Hanuman comes to Rama and Lakshmana in the form of a mendicant',
+        'Valmiki, Ramayana, Kishkindha Kanda 12: the brothers look alike; a flowering creeper is hung on Sugriva’s neck',
+        'Valmiki, Ramayana, Kishkindha Kanda 22: Indra’s gold garland, which Vali gives Sugriva as he dies',
       ],
     },
     figures: [
-      { name: 'Hanuman', body: 'ubc-male', type: 'mighty', shape: { armLength: 1.3 }, pose: 'basic.relaxed-standing', hair: null, skin: { mode: 'custom', rgb: '#b98a52' }, colours: { face: '#a9473a', eyes: '#7a3c1c' }, worn: ['vanara-head', 'vanara-tail'], wornHair: { 'vanara-tail': { colour: '#a8743f' } } },
-      { name: 'Vanara', body: 'ubc-male', type: 'mighty', shape: { armLength: 1.3 }, pose: 'basic.relaxed-standing', at: [1, 0, 0], hair: 'hair-short', worn: ['mask-vanara', 'tail-ornament'] },
+      { name: 'Vali', character: 'vali', pose: 'basic.relaxed-standing', at: [-1.05, 0, 0.1], turn: 15 },
+      { name: 'Hanuman', character: 'hanuman', pose: 'basic.relaxed-standing', at: [0, 0, -0.1] },
+      { name: 'Sugriva', character: 'sugriva-garland', pose: 'basic.relaxed-standing', mirror: true, at: [1.05, 0, 0.1], turn: -15 },
+    ],
+  },
+  {
+    id: 'study.vanaras-men',
+    name: 'Vanaras as men (character study)',
+    description: 'The other reading: Hanuman and Sugriva as men of the forest in monkey masks, jewelled tails worn as ornaments; and Hanuman as he first comes to Rama, a mendicant with a man’s face and a vanara’s build.',
+    kind: 'deity',
+    camera: { position: [0, 1.45, 4.6], target: [0, 1.05, 0] },
+    inspiredBy: {
+      note: 'The masks follow the reading that takes the vanaras as men; it is an experiment, not Valmiki’s description. The mendicant is Valmiki’s.',
+      sources: ['Valmiki, Ramayana, Kishkindha Kanda 3: Hanuman puts aside his monkey form and comes to the brothers as a mendicant (bhikṣu)'],
+    },
+    figures: [
+      { name: 'Hanuman (masked)', character: 'hanuman-masked', pose: 'basic.relaxed-standing', at: [-1.05, 0, 0.1], turn: 15 },
+      { name: 'Hanuman (mendicant)', character: 'hanuman-mendicant', pose: 'basic.neutral-standing', at: [0, 0, -0.1] },
+      { name: 'Sugriva (masked)', character: 'sugriva-masked', pose: 'basic.relaxed-standing', mirror: true, at: [1.05, 0, 0.1], turn: -15 },
+    ],
+  },
+  {
+    id: 'study.rakshasas',
+    name: 'Rakshasas of many forms (character study)',
+    description: 'Three of the rakshasas Hanuman sees in Lanka: one very tall and lean, one short and pot-bellied, one misshapen, heavy-browed and long-armed.',
+    kind: 'deity',
+    camera: { position: [0, 1.5, 5], target: [0, 1.05, 0] },
+    inspiredBy: {
+      note: 'Valmiki’s rakshasas are of every form, some deformed and some handsome; these three are this app’s reading of the list.',
+      sources: ['Valmiki, Ramayana, Sundara Kanda 4.15–19: Hanuman sees rakshasas very tall and very short, lean and pot-bellied, misshapen and handsome'],
+    },
+    figures: [
+      { name: 'Tall rakshasa', character: 'rakshasa-tall', pose: 'basic.relaxed-standing', at: [-1.1, 0, 0.1], turn: 15 },
+      { name: 'Pot-bellied rakshasa', character: 'rakshasa-pot-bellied', pose: 'basic.neutral-standing', at: [0, 0, 0.2] },
+      { name: 'Misshapen rakshasa', character: 'rakshasa-misshapen', pose: 'basic.relaxed-standing', mirror: true, at: [1.15, 0, 0.1], turn: -15 },
+    ],
+  },
+  {
+    id: 'study.lanka',
+    name: 'Ravana’s family (character study)',
+    description: 'Ravana in yellow silk with his ten crowned heads, his giant brother Kumbhakarna, twice a man’s height, and their sister Shurpanakha.',
+    kind: 'deity',
+    camera: { position: [0, 2.1, 7.4], target: [0, 1.6, 0] },
+    inspiredBy: {
+      note: 'Ravana’s yellow silk and crown are Valmiki’s, as is Shurpanakha set against Rama. Kumbhakarna’s height here is this app’s choice; Valmiki makes him as huge as a mountain.',
+      sources: [
+        'Valmiki, Ramayana, Sundara Kanda 10 and 49: Ravana’s gold-coloured and yellow garments, his crown and jewels',
+        'Valmiki, Ramayana, Aranya Kanda 17.9–10: Shurpanakha pot-bellied, misshapen-eyed, copper-haired',
+        'Valmiki, Ramayana, Yuddha Kanda: Kumbhakarna woken for the war',
+      ],
+    },
+    figures: [
+      { name: 'Shurpanakha', character: 'shurpanakha', pose: 'basic.relaxed-standing', at: [-1.35, 0, 0.3], turn: 15 },
+      { name: 'Ravana', character: 'ravana-court', pose: 'basic.neutral-standing', at: [0, 0, 0] },
+      { name: 'Kumbhakarna', character: 'kumbhakarna', pose: 'basic.relaxed-standing', mirror: true, at: [1.7, 0, -0.3], turn: -15 },
+    ],
+  },
+  {
+    id: 'study.devas',
+    name: 'Devas (character study)',
+    description: 'Indra and a devi on the daśatāla canon, beside a man for scale: the gods stand taller, with longer limbs and smaller heads in proportion.',
+    kind: 'deity',
+    camera: { position: [0, 1.5, 4.8], target: [0, 1.05, 0] },
+    inspiredBy: {
+      note: 'The ten-tāla canon is the Śilpa texts’ for the principal gods; how much larger the devas stand than men is this app’s choice.',
+      sources: ['T. A. Gopinatha Rao, Elements of Hindu Iconography, vol. 1 part 1 (1914), Appendix B “Tālamāna”'],
+    },
+    figures: [
+      { name: 'Indra', character: 'indra', pose: 'basic.relaxed-standing', at: [-1.0, 0, 0], turn: 12 },
+      { name: 'Man', body: 'ubc-male', pose: 'basic.neutral-standing', at: [0, 0, 0.25], hair: 'hair-short', garments: ['veshti'] },
+      { name: 'Devi', character: 'devi', pose: 'basic.relaxed-standing', mirror: true, at: [1.0, 0, 0], turn: -12 },
     ],
   },
   {
