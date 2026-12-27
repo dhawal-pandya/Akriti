@@ -555,8 +555,21 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
 - **Tails** are soft items (`drape/softParts.ts`, `tail`): a chain from the
   base of the spine, pinned at its root. The tube's profile ends in a
   teardrop tuft; the jewelled tail adds gold bands, a cap and a ruby. The
-  **monkey mask** is built over the face fit (`attachments/`), its colour in
-  the item's settings.
+  **monkey mask** (`attachments/maskBuilders.ts`) takes its shape from the
+  ape head's distance field. Rays from the face's centre are traced in to
+  the ape's surface and held clear of the man's face (the face fit), from
+  above the brows to under the chin. Its fur-stroke paint is in vertex
+  colours, which the merge keeps (`userData.akritiKeepAttributes`), and its
+  colour in the item's settings. A worn mask hides the body's brows.
+- **Face cuts** (`rigging/faceFeatures.ts`): *Nose cut off* and *Ears cut
+  off* are face features like the others (morphs on the head, sliders in
+  Body → Face). They are not built from pushes. The nose is flattened onto
+  a plane behind its tip; the ears are found on the mesh (the outermost
+  point at their height) and pressed to the side of the head measured in
+  front of and behind them. The wounds are a mark (`markingBuilders.ts`,
+  `wounds-nose-ears`). It is laid on the face fit, which for a cut face is
+  measured on the cut, and held to the cut while that fit is still being
+  measured.
 - **The face colour** is a sixth body colour part: `bodyRegions` writes the
   bare face's weight into its own attribute (`akritiFace`).
 - **Characters** (`data/characters/characters.ts`) are looks as data.

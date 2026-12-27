@@ -57,6 +57,9 @@ export const ASSET_MATERIALS = {
   sandalRed: Object.assign(mat('#a5361f', 0.85), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   /** Old scars: a raised seam, paler and redder than the skin round it. */
   scar: mat('#a06a60', 0.5),
+  /** Fresh wounds and blood (Phase 13.5): dark, wet red, drawn over the skin. */
+  wound: Object.assign(mat('#4a080b', 0.55), { name: 'wound', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+  blood: Object.assign(mat('#7a0d12', 0.4), { name: 'blood', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
   missing: new MeshStandardMaterial({ color: '#d9468f', roughness: 0.6, wireframe: true }),
 };
 
@@ -124,10 +127,15 @@ export function spaced(points: P3[], spacing: number, closed = false): { at: Vec
 }
 
 const hairMaterials = new Map<string, MeshStandardMaterial>();
-/** Hair material in a colour (shared per colour; never disposed). */
-export function hairMaterial(colour: string): MeshStandardMaterial {
-  let m = hairMaterials.get(colour);
-  if (!m) hairMaterials.set(colour, (m = Object.assign(mat(colour, 0.85, 0, DoubleSide), { name: 'hair' })));
+/**
+ * Hair material in a colour (shared per colour; never disposed). With
+ * `painted`, the mesh's vertex colours shade it (a mask's paint over the
+ * item's colour).
+ */
+export function hairMaterial(colour: string, painted = false): MeshStandardMaterial {
+  const key = painted ? `${colour}|painted` : colour;
+  let m = hairMaterials.get(key);
+  if (!m) hairMaterials.set(key, (m = Object.assign(mat(colour, 0.85, 0, DoubleSide), { name: 'hair', vertexColors: painted })));
   return m;
 }
 

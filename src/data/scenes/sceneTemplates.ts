@@ -315,7 +315,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     // Phase 13.5: the characters, by class (data/characters/characters.ts).
     id: 'study.vanaras',
     name: 'Vanaras (character study)',
-    description: 'Vali, Hanuman and Sugriva with monkeys’ faces, fur and tails, their arms reaching to the knees. Vali and Sugriva look alike: Sugriva wears the flowering garland, Vali Indra’s gold necklace.',
+    description: 'Vali, Hanuman and Sugriva with monkeys’ faces, fur and tails, their arms reaching to the knees, in the fighter’s kacha. Vali and Sugriva are alike in everything but the flowering garland Sugriva wears; Hanuman stands taller.',
     kind: 'deity',
     camera: { position: [0, 1.45, 4.6], target: [0, 1.05, 0] },
     inspiredBy: {
@@ -323,7 +323,6 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       sources: [
         'Valmiki, Ramayana, Sundara Kanda 1: Hanuman’s face, red like the twilight sun, and his tawny eyes',
         'Valmiki, Ramayana, Kishkindha Kanda 12: the brothers look alike; a flowering creeper is hung on Sugriva’s neck',
-        'Valmiki, Ramayana, Kishkindha Kanda 22: Indra’s gold garland, which Vali gives Sugriva as he dies',
       ],
     },
     figures: [
@@ -382,6 +381,27 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { name: 'Shurpanakha', character: 'shurpanakha', pose: 'basic.relaxed-standing', at: [-1.35, 0, 0.3], turn: 15 },
       { name: 'Ravana', character: 'ravana-court', pose: 'basic.neutral-standing', at: [0, 0, 0] },
       { name: 'Kumbhakarna', character: 'kumbhakarna', pose: 'basic.relaxed-standing', mirror: true, at: [1.7, 0, -0.3], turn: -15 },
+    ],
+  },
+  {
+    id: 'study.shurpanakha',
+    name: 'Shurpanakha’s three forms (character study)',
+    description: 'Ravana’s sister three ways: the lovely form the later tellings have her take to come to Rama; the rakshasi as Valmiki describes her; and after Lakshmana’s sword, her nose and ears cut off.',
+    kind: 'deity',
+    camera: { position: [0, 1.45, 4.6], target: [0, 1.05, 0] },
+    inspiredBy: {
+      note: 'Valmiki has her come to Rama in her own form; Tulsidas and Kamban have her take a lovely one. The wounds are Valmiki’s.',
+      sources: [
+        'Tulsidas, Ramcharitmanas, Aranya Kanda: rucira rūpa dhari, taking a charming form',
+        'Kamban, Ramavataram, Aranya Kandam, the Surpanakai padalam',
+        'Valmiki, Ramayana, Aranya Kanda 17.9–10: pot-bellied, misshapen-eyed, copper-haired',
+        'Valmiki, Ramayana, Aranya Kanda 18: Lakshmana cuts off her ears and nose',
+      ],
+    },
+    figures: [
+      { name: 'Shurpanakha, the lovely form', character: 'shurpanakha-beautiful', pose: 'basic.relaxed-standing', at: [-1.05, 0, 0.1], turn: 15 },
+      { name: 'Shurpanakha', character: 'shurpanakha', pose: 'basic.relaxed-standing', at: [0, 0, -0.1] },
+      { name: 'Shurpanakha, nose and ears cut', character: 'shurpanakha-cut', pose: 'basic.relaxed-standing', mirror: true, at: [1.05, 0, 0.1], turn: -15 },
     ],
   },
   {

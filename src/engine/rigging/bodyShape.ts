@@ -542,5 +542,5 @@ export const SHAPE_OPERATIONS = {
   sizes: ['height', 'headSize', 'handSize', 'footSize'],
   lengths: ['neckLength', 'shoulderWidth', 'armLength', 'legLength', 'hipWidth'],
   mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'],
-  features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks'],
+  features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut'],
 } as const;

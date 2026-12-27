@@ -156,6 +156,36 @@ export const GARMENTS: readonly GarmentDef[] = [
     look: { base: '#e06a17', border: '#d8a23c', line: '#9e1f1a', hemBorder: 0.04, topBorder: 0.022, silk: 0.45 },
   },
   {
+    id: 'kacha',
+    name: 'Kacha (Kalari loincloth)',
+    note: 'A long strip of cloth wound tight round the waist and passed between the legs (kacha-kettal), as Kalaripayattu fighters wear it: the thighs left bare for leaping and kicking, the end tucked in at the front. Undyed cotton.',
+    layer: 0,
+    fitted: {
+      // Just under the navel, as the dhoti; down to the top of the thighs, cut high at the outside of each leg.
+      top: { from: 'thigh.L', to: 'spine2', t: 0.6, frontDrop: 0.025 },
+      bottom: { from: 'thigh.L', to: 'shin.L', t: 0.16, outerRise: 0.07 },
+      // Wound tight: close to the skin all the way down.
+      ease: [
+        [0, 0.007],
+        [1, 0.005],
+      ],
+      // The turns of the strip, running round on the slant.
+      folds: { count: 5, depth: 0.006, lean: 2.4 },
+      // Drawn up between the legs and gathered into the turns at the back.
+      gather: { count: 4, depth: 0.009, width: 0.1 },
+      drape: 30,
+      minEase: 0.004,
+      detail: 2,
+      // Several turns round the waist: a band, close on the skin.
+      rolls: { top: 0.007, edge: 0.0025 },
+    },
+    hanging: [
+      // The end, tucked in at the front and hanging a hand's length.
+      { kind: 'strip', from: { joint: 'thigh.L', offset: [-0.09, 0.07, 0.12] }, across: [1, 0, 0], width: 0.1, widthEnd: 0.075, length: 0.24, spacing: 0.018, bend: 0.45 },
+    ],
+    look: { base: '#e2d8c3', border: '#cbbd9c', line: '#b9a67f', hemBorder: 0.006, topBorder: 0.014, silk: 0 },
+  },
+  {
     id: 'dhoti-silk',
     name: 'Dhoti, kaccha, yellow silk',
     note: 'The kaccha dhoti in yellow silk with a broad gold border and a red line: the "gold-coloured and yellow garments" Valmiki gives Ravana (Sundara Kanda 10, 49).',

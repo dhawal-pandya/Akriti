@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three';
-import { faceFit, facePoint } from '../../data/assets/faceFits';
+import { faceFit, facePoint, type FaceFit } from '../../data/assets/faceFits';
+import { baseBodyId } from '../../data/assets/measuredFits';
 import { skullFit, skullPoint, type SkullFit } from '../../data/assets/skullFits';
 import { torsoFit, torsoNormal, torsoPoint, torsoTop, type TorsoFit } from '../../data/assets/torsoFits';
 import { ASSET_MATERIALS as M, taperedTube } from './assetKit';
@@ -183,6 +184,118 @@ function fangs(body: string | undefined): Group {
   return out;
 }
 
+// ---- wounds ----------------------------------------------------------------------
+
+/** The face's outward normal at an elevation and azimuth (from neighbouring points of the fit). */
+function faceNormal(f: FaceFit, e: number, a: number): P3 {
+  const up = facePoint(f, e + 0.5, a, 0);
+  const down = facePoint(f, e - 0.5, a, 0);
+  const left = facePoint(f, e, a + 0.5, 0);
+  const right = facePoint(f, e, a - 0.5, 0);
+  return norm(cross([left[0] - right[0], left[1] - right[1], left[2] - right[2]], [up[0] - down[0], up[1] - down[1], up[2] - down[2]]));
+}
+
+/**
+ * A patch lying on the face: an oval round (e, a), `re` and `ra` degrees across, with a ragged edge.
+ * With `front`, it goes no further forward than that (head frame z): laid on a cut, not on the face
+ * that was there.
+ */
+function facePatch(f: FaceFit, e0: number, a0: number, re: number, ra: number, lift: number, material: Material, seed = 1, front = Infinity): Mesh {
+  const rings = 8;
+  const round = 28;
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const put = (e: number, a: number, l: number) => {
+    const p = facePoint(f, e, a, l);
+    if (p[2] > front + l) {
+      pos.push(p[0], p[1], front + l);
+      nor.push(0, 0, 1);
+    } else {
+      pos.push(...p);
+      nor.push(...faceNormal(f, e, a));
+    }
+  };
+  put(e0, a0, lift);
+  const index: number[] = [];
+  for (let i = 1; i <= rings; i++)
+    for (let j = 0; j < round; j++) {
+      const t = (j / round) * Math.PI * 2;
+      // The edge torn, not drawn with a compass.
+      const rag = i === rings ? 1 + 0.18 * Math.sin(t * 5 + seed) + 0.1 * Math.sin(t * 11 + seed * 2) : 1;
+      const u = (i / rings) * rag;
+      const e = e0 + Math.sin(t) * re * u;
+      const a = a0 + Math.cos(t) * ra * u;
+      put(e, a, lift * (1 - 0.5 * (i / rings)));
+    }
+  const at = (i: number, j: number) => (i === 0 ? 0 : 1 + (i - 1) * round + (j % round));
+  for (let i = 0; i < rings; i++)
+    for (let j = 0; j < round; j++) {
+      if (i === 0) index.push(0, at(1, j + 1), at(1, j));
+      else index.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+    }
+  // Face outwards, whichever way the fit's azimuth runs.
+  const [p0, p1, p2] = [index[0]!, index[1]!, index[2]!].map((k) => pos.slice(k * 3, k * 3 + 3) as P3) as [P3, P3, P3];
+  const facing = cross([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]]);
+  if (facing[0] * nor[0]! + facing[1] * nor[1]! + facing[2] * nor[2]! < 0)
+    for (let k = 0; k < index.length; k += 3) [index[k + 1], index[k + 2]] = [index[k + 2]!, index[k + 1]!];
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  g.setIndex(index);
+  const mesh = new Mesh(g, material);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** A trickle of blood down the face from (e0, a0) to e1, wandering a little. */
+function trickle(f: FaceFit, e0: number, e1: number, a0: number, width: number, wander: number, lift = 0.0006): Mesh {
+  const pts: P3[] = [];
+  const nrm: P3[] = [];
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const e = e0 + (e1 - e0) * t;
+    const a = a0 + wander * Math.sin(t * 5.3 + a0);
+    pts.push(facePoint(f, e, a, lift));
+    nrm.push(faceNormal(f, e, a));
+  }
+  return ribbon(pts, nrm, width, M.blood);
+}
+
+/**
+ * The nose and ears cut off (Shurpanakha, Valmiki Aranya Kanda 18): raw
+ * wounds over the stump of the nose and where the ears were, and blood run
+ * down over the lips and chin and down the neck. Worn with the face's *Nose
+ * cut off* and *Ears cut off* sliders, which take the nose and ears away.
+ */
+function cutWounds(body: string | undefined): Group {
+  const f = faceFit(body);
+  const P = f.profile;
+  const out = new Group();
+  const s = f.eye.centre[0] / 0.0338;
+  // The nose's stump, from the bridge down to the nostrils. A cut face's own fit already lies on the
+  // stump; until it is measured the base body's does not, so the patch is held to the cut there.
+  const base = faceFit(baseBodyId(body));
+  let tip = -Infinity;
+  for (let e = base.profile.noseBase; e <= base.profile.nasion; e += 0.5) tip = Math.max(tip, facePoint(base, e, 0, 0)[2]);
+  out.add(facePatch(f, (P.noseBase + P.nasion) / 2 - 3, 0, (P.nasion - P.noseBase) / 2 - 1, 10, 0.0012, M.wound, 1, tip - 0.022 * s));
+  for (const [a, w, len] of [[-3.5, 0.0026, 0], [2.5, 0.0022, 4], [0.5, 0.0018, 9]] as const) out.add(trickle(f, P.noseBase - 1, P.chin - 10 + len, a, w, 1.2));
+  // Where the ears were: beside the head, behind the eyes, from the brows' height to below the nose.
+  const [ex, ey, ez] = f.eye.centre;
+  const [cx, cy, cz] = f.centre;
+  for (const k of [1, -1]) {
+    const x = k * ex * 2.2;
+    const y = ey - 0.012 * s;
+    const z = ez - 0.08 * s;
+    const a = (Math.atan2(x - cx, z - cz) * 180) / Math.PI;
+    const e = (Math.atan2(y - cy, Math.hypot(x - cx, z - cz)) * 180) / Math.PI;
+    out.add(facePatch(f, e, a, 15, 8, 0.0014, M.wound, k + 3));
+    out.add(trickle(f, e - 13, e - 46, a - k * 4, 0.0024, 1.5));
+    out.add(trickle(f, e - 12, e - 34, a + k * 2, 0.0018, 1));
+  }
+  return out;
+}
+
 // ---- the torso -------------------------------------------------------------------
 
 /** A path over the torso through (height from the top, azimuth) stations, `samples` points along it. */
@@ -257,4 +370,5 @@ export const MARKING_BUILDERS: Record<string, (bodyModelId: string | undefined) 
   'sandal-chest': chestStripes(M.sandalRed, M.kumkum),
   'vibhuti-chest': chestStripes(M.ash, null),
   'battle-scars': battleScars,
+  'wounds-nose-ears': cutWounds,
 };

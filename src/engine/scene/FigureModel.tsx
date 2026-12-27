@@ -179,6 +179,8 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
 
   // A vanara's head worn in place of the body's (Phase 13.5): the body's head and brows hidden.
   const headForm = attachments.some((a) => a.visible && a.assetId === 'vanara-head' && !a.target.limbId);
+  // A monkey mask covers the brows: hidden too, so they don't show in its eye holes.
+  const masked = attachments.some((a) => a.visible && a.assetId === 'mask-vanara' && !a.target.limbId);
   useLayoutEffect(() => {
     skinMaterials.setColour(skinColour);
     skinMaterials.setBodyColours(colours);
@@ -187,12 +189,12 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
       const original = originals.get(mesh);
       if (!original) continue;
       const role = model.materialRoles[original.name];
-      if (role === 'brows') mesh.visible = !headForm;
+      if (role === 'brows') mesh.visible = !headForm && !masked;
       const own = role === 'skin' ? skinMaterials.materialFor(materialMode, original, mesh.geometry.getAttribute('uv')) : role === 'eyes' ? skinMaterials.eyesFor(original) : null;
       mesh.material = own ?? (materialMode === 'clay' && role ? clayFor(role, original) : texturedMaterial(role, original));
     }
     invalidate();
-  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, invalidate]);
+  }, [meshes, originals, materialMode, model.materialRoles, skinMaterials, skinColour, colours, headForm, masked, invalidate]);
 
   // Apply the body shape during render, so the probe below measures the reshaped body (at rest).
   const shapeStamp = shapeKey(shape?.values);

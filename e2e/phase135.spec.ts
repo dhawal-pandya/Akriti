@@ -36,6 +36,10 @@ test.describe('Phase 13.5 — characters', () => {
     const errors = await open(page);
     await bodySection(page, 'type');
 
+    // Vali and Sugriva share a look: the one picked is the one shown picked.
+    await pick(page, 'vanara', 'vali');
+    await expect(page.getByTestId('character-sugriva')).toHaveAttribute('aria-pressed', 'false');
+
     await pick(page, 'vanara', 'hanuman');
     // The ape's head is worn in place of the body's, on the Mighty build with long arms.
     await expect.poll(async () => Object.keys(await cost(page)), { timeout: 30000 }).toEqual(expect.arrayContaining(['item:vanara-head', 'item:vanara-tail']));
@@ -63,7 +67,7 @@ test.describe('Phase 13.5 — characters', () => {
   test('the character studies open with their figures', async ({ page }) => {
     test.setTimeout(120000);
     const errors = await open(page);
-    for (const id of ['study.vanaras', 'study.rakshasas', 'study.devas']) {
+    for (const id of ['study.vanaras', 'study.rakshasas', 'study.shurpanakha', 'study.devas']) {
       await libraryTab(page, 'scene');
       await page.getByTestId('scene-section-presets').click();
       await page.getByTestId(`scene-${id}`).click();

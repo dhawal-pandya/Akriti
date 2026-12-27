@@ -402,6 +402,9 @@ from (`null` for a custom or saved shape; informational only). Sliders
 | `muscleShoulders`, `muscleUpperArms`, `muscleForearms`, `muscleThighs`, `muscleCalves`, `neckThickness` | −0.5–1 | 0 | muscle by area, on top of the three above (Phase 6.2) |
 | `bust` | −0.6–1.5 | 0 | smaller ↔ fuller (Phase 6.2) |
 | `glutes` | −0.6–1.2 | 0 | flatter ↔ fuller (Phase 6.2) |
+| `muzzle`, `brow`, `jaw` | 0–1 | 0 | the face pushed forward at the mouth, the brow ridge, the jaw (Roadmap 2, Phase 13.5) |
+| `nose`, `cheeks` | −0.5–1 | 0 | narrower ↔ broader nose, hollower ↔ fuller cheeks (Phase 13.5) |
+| `noseCut`, `earsCut` | 0–1 | 0 | the nose pressed back to a stump, the ears flat to the head (Phase 13.5: Shurpanakha) |
 
 Values are clamped and rounded to 0.001 on every write, and values at their
 default are dropped, so equal shapes compare equal. A shape is plain data:
@@ -513,7 +516,9 @@ gold border down its front edge), `lehenga` (a red silk skirt gathered at the
 waist, its hem 2.6 times the waist), `dhoti-draped` (the
 kaccha dhoti draped as one cloth from a yoke, with the same fan of pleats in
 front; it spans between the legs in a wide stance where `dhoti-kaccha`, fitted
-to each leg, leaves a V), and the nivi saree in three pieces worn
+to each leg, leaves a V), `kacha` (the Kalari loincloth: undyed cotton wound
+tight round the waist and between the legs to the top of the thighs, the end
+hanging a hand's length in front; worn by the monkey-faced vanaras), and the nivi saree in three pieces worn
 together: `saree-nivi` (the skirt to the feet, a panel of pleats at the
 front), `saree-pallu` (from the right of the waist across the breast and over
 the left shoulder, falling down the back) and `kuchabandha` (a band bound

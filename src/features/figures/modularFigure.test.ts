@@ -136,7 +136,8 @@ describe('attachments (domain)', () => {
     }
     expect(instantiateAsset('procedural:nope').missing).toBe(true);
     expect(new Set(ASSETS.map((a) => a.id)).size).toBe(ASSETS.length);
-  });
+    // Builds every item once, the ape head (about 1.7 s) and the mask traced on it (about 0.9 s) among them.
+  }, 20_000);
 });
 
 describe('mirroring the whole figure', () => {

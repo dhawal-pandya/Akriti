@@ -178,7 +178,9 @@ body's skull, face and neck fits. It takes about 1.7 s on a laptop, and
 every vanara on the same build shares one head. What it needs is stored as
 vertex attributes: the bare face and ears (the face colour), the lips and
 lids, shading in its creases, and the neck share for skinning. The tails and the monkey mask are procedural like
-every other item. A new head form would be another item with slot
+every other item. The mask is traced on the ape head's shape (about 0.9 s a
+body, built once and kept), so it has the same muzzle, brow and lips. The
+wounds of the nose and ears cut off are a mark, drawn on each body's face fit. A new head form would be another item with slot
 `head-form`; it needs no change to the figure code.
 
 ## Not yet included

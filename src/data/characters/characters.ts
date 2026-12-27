@@ -46,8 +46,10 @@ const DASHATALA = ICONOGRAPHIC_MAP.get('dashatala')!.values;
 const RAKSHASA_SKIN = { mode: 'custom', rgb: '#2e2c3a' } as const;
 const RAKSHASA_JEWELS = ['makara-kundala', 'kantha', 'keyura', 'kankana'];
 
-/** Every vanara with a monkey's face shares one build, so the head is built once for them all. */
+/** Every vanara with a monkey's face shares one build, so the head is built once for them all; they wear the fighter's kacha. */
 const VANARA_BUILD = { body: 'ubc-male', type: 'mighty', shape: { armLength: 1.3 } } as const;
+/** The forest people's cloth: a short dhoti of undyed cotton, off-white, with a plain woven border and no gold. */
+const UNDYED_DHOTI = { id: 'dhoti-kaccha', colours: { base: '#e2d8c3', border: '#a8916a', motif: '#7d6748' } };
 const ape = (fur: string, skin: string, face: string, eyes: string, worn: string[] = []): FigureLook => ({
   ...VANARA_BUILD,
   hair: null,
@@ -55,18 +57,21 @@ const ape = (fur: string, skin: string, face: string, eyes: string, worn: string
   colours: { face, eyes },
   worn: ['vanara-head', 'vanara-tail', ...worn],
   wornHair: { 'vanara-head': { colour: fur }, 'vanara-tail': { colour: fur } },
+  garments: ['kacha'],
 });
-/** As men of the forest: a short dhoti of undyed cotton, the tail worn over it. */
+/** As men of the forest: the short undyed dhoti, the tail worn over it. */
 const masked = (mask: string, tail: string, worn: string[] = []): FigureLook => ({
   ...VANARA_BUILD,
   hair: 'hair-short',
   worn: ['mask-vanara', 'tail-ornament', ...worn],
   wornHair: { 'mask-vanara': { colour: mask }, 'tail-ornament': { colour: tail } },
-  garments: [{ id: 'dhoti-kaccha', colours: { base: '#8a6a44' } }],
+  garments: [UNDYED_DHOTI],
 });
 
-/** Vali and Sugriva looked so alike that Rama could not tell them apart in the fight: one golden fur for both. */
+/** Vali and Sugriva looked so alike that Rama could not tell them apart in the fight: one look for both, the garland the only difference. */
 const BROTHERS_FUR = '#d6a95a';
+/** Hanuman stands taller than the brothers. */
+const HANUMAN_SCALE = 1.08;
 
 export const CHARACTERS: readonly Character[] = [
   // ---- rakshasas ------------------------------------------------------------------------
@@ -225,6 +230,55 @@ export const CHARACTERS: readonly Character[] = [
     },
   },
   {
+    id: 'shurpanakha-beautiful',
+    name: 'Shurpanakha, the lovely form',
+    class: 'rakshasa',
+    description: 'Shurpanakha as the later tellings have her come to Rama: in a lovely form she takes on, slight and soft, long-haired, in a red silk saree and gold.',
+    sources: [
+      'Tulsidas, Ramcharitmanas, Aranya Kanda: rucira rūpa dhari prabhu pahiṁ jāī, taking a charming form she went to the Lord',
+      'Kamban, Ramavataram, Aranya Kandam, the Surpanakai padalam: she comes to Rama as a lovely young woman',
+      'Valmiki has her come in her own form (Aranya Kanda 17): this one is the later tellings’',
+    ],
+    look: {
+      body: 'ubc-female',
+      type: 'lean',
+      shape: { hipWidth: 1.06, chest: 0.15, muscleArms: -0.3, muscleTorso: -0.3, muscleLegs: -0.3 },
+      hair: 'hair-long',
+      hairParams: { colour: '#16100c', length: 1.1 },
+      skin: { mode: 'natural', tone: 0.55 },
+      colours: { lips: '#a3233a', lids: '#6b3a3a' },
+      face: { expression: 'smile', amount: 0.35 },
+      worn: ['bindi', 'makara-kundala', 'kantha', 'haar-layered', 'kankana', 'nupura'],
+      garments: [
+        { id: 'kuchabandha', colours: { base: '#b0182a', border: '#e0b04a', motif: '#e0b04a' } },
+        { id: 'saree-nivi', colours: { base: '#b0182a', border: '#e0b04a', motif: '#e0b04a' } },
+        { id: 'saree-pallu', colours: { base: '#b0182a', border: '#e0b04a', motif: '#e0b04a' } },
+      ],
+    },
+  },
+  {
+    id: 'shurpanakha-cut',
+    name: 'Shurpanakha, nose and ears cut',
+    class: 'rakshasa',
+    description: 'Shurpanakha after Lakshmana’s sword: her nose and ears cut away, blood running down, crying out as she runs to Khara. Her copper hair drawn back so the wounds show.',
+    sources: [
+      'Valmiki, Ramayana, Aranya Kanda 18: at Rama’s word Lakshmana draws his sword and cuts off her ears and nose',
+      'Valmiki, Ramayana, Aranya Kanda 19: she falls before Khara, streaming with blood',
+    ],
+    look: {
+      body: 'ubc-female',
+      type: 'heavy',
+      shape: { belly: 1, noseCut: 1, earsCut: 1 },
+      // Drawn back, so the wounds show.
+      hair: 'hair-ponytail',
+      hairParams: { colour: '#b5652d' },
+      skin: { mode: 'custom', rgb: '#3a3540' },
+      face: { expression: 'fierce', amount: 0.8 },
+      worn: ['fangs', 'wounds-nose-ears', 'kantha', 'kankana'],
+      garments: [{ id: 'lehenga', colours: { base: '#5b1d1a' } }, 'kuchabandha'],
+    },
+  },
+  {
     id: 'rakshasi',
     name: 'Rakshasi guard',
     class: 'rakshasa',
@@ -248,9 +302,9 @@ export const CHARACTERS: readonly Character[] = [
     id: 'hanuman',
     name: 'Hanuman',
     class: 'vanara',
-    description: 'A monkey’s face, red like the twilight sun, and tawny eyes; tawny fur and tail; the Mighty build, arms to the knees. No mace: that is later iconography.',
+    description: 'A monkey’s face, red like the twilight sun, and tawny eyes; tawny fur and tail; the Mighty build, arms to the knees, taller than the brothers. No mace: that is later iconography.',
     sources: ['Valmiki, Ramayana, Sundara Kanda 1: Hanuman’s face, red like the twilight sun, and his tawny eyes'],
-    look: ape('#a8743f', '#b98a52', '#a9473a', '#7a3c1c'),
+    look: { ...ape('#a8743f', '#b98a52', '#a9473a', '#7a3c1c'), scale: HANUMAN_SCALE },
   },
   {
     id: 'sugriva',
@@ -272,12 +326,9 @@ export const CHARACTERS: readonly Character[] = [
     id: 'vali',
     name: 'Vali',
     class: 'vanara',
-    description: 'Indra’s son, king of Kishkindha, golden-furred like Sugriva, wearing the gold necklace Indra gave him. A little larger than his brother.',
-    sources: [
-      'Valmiki, Ramayana, Kishkindha Kanda 12: the brothers look alike',
-      'Valmiki, Ramayana, Kishkindha Kanda 22: dying, Vali gives Sugriva Indra’s gold garland',
-    ],
-    look: { ...ape(BROTHERS_FUR, '#b98a52', '#a9473a', '#7a3c1c', ['kantha', 'keyura']), scale: 1.05 },
+    description: 'Indra’s son, king of Kishkindha: Sugriva’s double, fur, face, build and size, so that Rama could not tell them apart. Only the garland Sugriva wears at the second fight marks them.',
+    sources: ['Valmiki, Ramayana, Kishkindha Kanda 12: the brothers look alike; a flowering creeper is hung on Sugriva’s neck so Rama can tell them apart'],
+    look: ape(BROTHERS_FUR, '#b98a52', '#a9473a', '#7a3c1c'),
   },
   {
     id: 'angada',
@@ -306,8 +357,8 @@ export const CHARACTERS: readonly Character[] = [
     id: 'hanuman-masked',
     name: 'Hanuman in a mask',
     class: 'vanara-masked',
-    description: 'Hanuman as a man of the forest in a twilight-red monkey mask, a jewelled tail worn as an ornament. An experiment, not Valmiki’s description.',
-    look: masked('#b5452f', '#a8743f'),
+    description: 'Hanuman as a man of the forest in a twilight-red monkey mask, a jewelled tail worn as an ornament, taller than the brothers. An experiment, not Valmiki’s description.',
+    look: { ...masked('#b5452f', '#a8743f'), scale: HANUMAN_SCALE },
   },
   {
     id: 'sugriva-masked',
@@ -320,8 +371,8 @@ export const CHARACTERS: readonly Character[] = [
     id: 'vali-masked',
     name: 'Vali in a mask',
     class: 'vanara-masked',
-    description: 'Vali in a gold monkey mask, Indra’s gold necklace on his neck, a golden jewelled tail. An experiment.',
-    look: { ...masked('#d6a23c', BROTHERS_FUR, ['kantha', 'keyura']), scale: 1.05 },
+    description: 'Vali in a gold monkey mask, a golden jewelled tail: Sugriva’s double but for the garland. An experiment.',
+    look: masked('#d6a23c', BROTHERS_FUR),
   },
   {
     id: 'vanara-masked',
@@ -338,6 +389,7 @@ export const CHARACTERS: readonly Character[] = [
     sources: ['Valmiki, Ramayana, Kishkindha Kanda 3: Hanuman comes to the brothers in the form of a mendicant (bhikṣu)'],
     look: {
       ...VANARA_BUILD,
+      scale: HANUMAN_SCALE,
       hair: 'hair-shikha',
       skin: { mode: 'natural', tone: 0.6 },
       colours: { eyes: '#7a3c1c' },

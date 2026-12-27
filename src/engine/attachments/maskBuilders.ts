@@ -1,17 +1,24 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three';
 import { FACE_TOP, faceFit, facePoint, faceRadius, faceDirection, type FaceFit } from '../../data/assets/faceFits';
 import { skullFit, skullPoint, type SkullFit } from '../../data/assets/skullFits';
+import { apeHeadShape } from './apeHead';
 import { ASSET_MATERIALS as M, hairMaterial, tube } from './assetKit';
 
 /**
- * The monkey mask (Roadmap 2, Phase 13.5): a vanara's face worn over a
- * man's, for the reading of the Ramayana that takes the vanaras as men.
- * Built on each body's measured face, so it fits any face: a painted shell
- * standing about a centimetre off the skin from the forehead to the chin,
- * cheek to cheek, with a muzzle, a jutting brow and full cheeks raised on
- * it. It has holes for the eyes, a gold rim and a cord round the back of
- * the head. Its face colour is the item's colour (Items → the mask), the
- * muzzle pale, the brows, eye rims and nose painted dark, the lips red.
+ * The monkey mask (Roadmap 2, Phase 13.5): an ape's face worn over a man's,
+ * for the reading of the Ramayana that takes the vanaras as men.
+ *
+ * Its shape is the ape head's own face (`apeHead.ts`): the heavy brow, the
+ * flat nose with open nostrils, the long upper lip and the jaw, built on the
+ * same body's skull and face. Where the ape's face would sink into the man's,
+ * the shell stands just off his skin. It reaches from the forehead over the
+ * chin and under it, cheek to cheek, closing onto the skin at its gold rim,
+ * with holes for the eyes and a cord round the back of the head.
+ *
+ * It is painted in the item's colour (Items → the mask): the bare face full,
+ * the fur round it darker, in strokes radiating from the face; the nostrils,
+ * mouth and eye rims dark. The paint is in vertex colours over the item's
+ * colour, so its edges are smooth.
  */
 
 type P3 = [number, number, number];
@@ -19,63 +26,54 @@ type P3 = [number, number, number];
 /** The mask's face colour when none is chosen: the red of Hanuman's face, like the sun at twilight. */
 export const MASK_COLOUR = '#b5452f';
 
-const paint = (colour: string, name: string) => new MeshStandardMaterial({ name, color: colour, roughness: 0.55, metalness: 0, side: DoubleSide });
-const PAINT = {
-  muzzle: paint('#ead8b8', 'mask-muzzle'),
-  dark: paint('#1a1311', 'mask-dark'),
-  lips: paint('#7a1d1d', 'mask-lips'),
+/** Rings from the middle out to the rim, and steps round. */
+const RINGS = 72;
+const ROUND = 240;
+/** Half the mask's width (degrees of azimuth). */
+const SIDE = 74;
+/** How far the shell stands off the skin (m), at its middle and at its rim. */
+const LIFT = 0.008;
+const LIFT_RIM = 0.0035;
+/** The gold rim: the outer part of the outline (as a share of the way out). */
+const RIM = 0.955;
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const smooth = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
 };
 
-const STEP_E = 0.8;
-const STEP_A = 1;
-const SIDE = 72;
-/** How far the shell stands off the skin (m), at its middle and at its rim. */
-const LIFT = 0.009;
-const LIFT_RIM = 0.005;
-
-const bump = (de: number, da: number) => Math.exp(-(de * de + da * da));
-/** A rounder plateau than `bump`: full over most of its width, then falling away. */
-const block = (de: number, da: number) => Math.exp(-((de * de + da * da) ** 2));
-
-/** The mask's shape and paint on a face. */
+/** The mask's outline and eye holes on a face (elevation `e` and azimuth `a`, degrees from the face's centre). */
 export function maskLayout(f: FaceFit) {
   const P = f.profile;
   const eye = { e: f.eye.at[0], a: f.eye.at[1], he: f.eye.half[0], ha: f.eye.half[1] };
-  const bottom = P.chin - 2;
-  const top = Math.min(FACE_TOP - 1, P.glabella + 20);
+  // From above the brows to under the chin.
+  const top = Math.min(FACE_TOP - 1, P.glabella + 18);
+  const bottom = P.underChin + 3;
   const mid = (top + bottom) / 2;
   const half = (top - bottom) / 2;
-  const muzzleE = (P.noseBase + P.mouth) / 2 - 2;
-  /** Inside the mask's outline: a rounded shield (a superellipse). */
-  const inside = (e: number, a: number) => Math.abs(a / SIDE) ** 3 + Math.abs((e - mid) / half) ** 3 <= 1;
-  /** How far towards the outline (0 at the middle, 1 on it). */
-  const outward = (e: number, a: number) => Math.abs(a / SIDE) ** 3 + Math.abs((e - mid) / half) ** 3;
-  /** In an eye hole (either eye). */
-  const eyeHole = (e: number, a: number, grow = 1) => ((e - eye.e) / (eye.he * 1.3 * grow)) ** 2 + ((Math.abs(a) - eye.a) / (eye.ha * 1.15 * grow)) ** 2 < 1;
-  /** The raised features (m off the shell). */
-  const relief = (e: number, a: number) => {
-    const muzzle = 0.03 * block((e - muzzleE) / 13, a / 24);
-    const brow = 0.012 * bump((e - (eye.e + eye.he + 4)) / 4, (Math.abs(a) - eye.a) / 13);
-    const cheek = 0.009 * bump((e - (eye.e - 15)) / 9, (Math.abs(a) - (eye.a + 13)) / 12);
-    return muzzle + brow + cheek;
+  /**
+   * A point of the mask: `u` of the way out from its middle (0 … 1, the rim
+   * at 1) at angle `t` (radians; 0 to the figure's left, π/2 up). The outline
+   * is a rounded shield, fuller at the jaw than at the brow.
+   */
+  const at = (u: number, t: number) => {
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const p = s < 0 ? 4 : 3;
+    return { e: mid + u * half * Math.sign(s) * Math.abs(s) ** (2 / p), a: u * SIDE * Math.sign(c) * Math.abs(c) ** (2 / p) };
   };
-  /** The paint at a place: the muzzle, the dark brows, eye rims and nose, the lips, or the face colour. */
-  const paintAt = (e: number, a: number): 'face' | 'muzzle' | 'dark' | 'lips' | 'rim' => {
-    if (outward(e, a) > 0.86) return 'rim';
-    if (eyeHole(e, a, 1.35)) return 'dark';
-    // The brows: arcs over the eyes, thick in the middle and tapering at both ends.
-    const across = (Math.abs(a) - eye.a + 1) / 12;
-    if (Math.abs(across) < 1) {
-      const arc = eye.e + eye.he + 4.5 + 2.5 * (1 - across * across);
-      if (Math.abs(e - arc) < 1.8 * (1 - across * across) + 0.4) return 'dark';
-    }
-    // The nostrils: two ovals on the muzzle's top; the mouth: a line curving up at its ends.
-    if (((e - (P.noseBase + 3)) / 2.2) ** 2 + ((Math.abs(a) - 4) / 2.6) ** 2 < 1) return 'dark';
-    if (Math.abs(a) < 15 && Math.abs(e - (P.mouth + 2.5 * (a / 15) ** 2)) < 1 + 0.6 * (1 - Math.abs(a) / 15)) return 'lips';
-    if (((e - muzzleE) / 12) ** 2 + (a / 21) ** 2 < 1) return 'muzzle';
-    return 'face';
+  /** How far into an eye hole (below 1: inside it): round the eye, below the man's eyebrows. */
+  const hole = (e: number, a: number) => Math.hypot((e - eye.e) / (eye.he * (e > eye.e ? 0.8 : 1.05)), (Math.abs(a) - eye.a) / (eye.ha * 1.1));
+  /** The point on the eye hole's edge along the line from the hole's middle. */
+  const onHole = (e: number, a: number) => {
+    const h = hole(e, a) || 1e-6;
+    const k = Math.sign(a) || 1;
+    return { e: eye.e + (e - eye.e) / h, a: k * (eye.a + (Math.abs(a) - eye.a) / h) };
   };
-  return { top, bottom, mid, half, inside, outward, eyeHole, relief, paintAt, eye };
+  /** The outline's azimuth at an elevation above the middle (for the cord's ends). */
+  const edgeA = (e: number) => SIDE * Math.max(0, 1 - Math.abs((e - mid) / half) ** 3) ** (1 / 3);
+  return { top, bottom, mid, half, at, hole, onHole, edgeA, eye };
 }
 
 /** The skin's distance in a direction, the most of it round the direction (so the shell clears the nose and lips). */
@@ -97,50 +95,128 @@ function skullAtHeight(fit: SkullFit, y: number, phi: number, lift: number): P3 
   return skullPoint(fit, (lo + hi) / 2, phi, lift);
 }
 
-export function monkeyMask(body: string | undefined): Group {
+/**
+ * The mask's surface for a body (head frame): positions, paint (a share of
+ * the item's colour, per vertex), and its triangles, the gold rim's apart.
+ */
+export function maskSurface(body: string | undefined) {
   const f = faceFit(body);
+  const skull = skullFit(body);
   const L = maskLayout(f);
-  const rows = Math.round((L.top - L.bottom) / STEP_E);
-  const cols = Math.round((2 * SIDE) / STEP_A);
-  const at = (i: number, j: number) => ({ e: L.top - i * STEP_E, a: -SIDE + j * STEP_A });
-  const pos = new Float32Array((rows + 1) * (cols + 1) * 3);
-  for (let i = 0; i <= rows; i++)
-    for (let j = 0; j <= cols; j++) {
-      const { e, a } = at(i, j);
-      const lift = LIFT_RIM + (LIFT - LIFT_RIM) * (1 - Math.min(1, L.outward(e, a))) + L.relief(e, a);
-      const d = faceDirection(e, a);
-      const r = clearRadius(f, e, a) + lift;
-      pos.set([f.centre[0] + d[0] * r, f.centre[1] + d[1] * r, f.centre[2] + d[2] * r], (i * (cols + 1) + j) * 3);
+  const ape = apeHeadShape(skull, f);
+  const { eye: eyeAt, mouthY, front, scale: s } = ape.marks;
+  const [cx, cy, cz] = f.centre;
+  /** The ape's outermost surface along a ray from the face's centre (sphere-traced inwards from outside it). */
+  const apeRadius = (d: P3, from: number) => {
+    let r = from;
+    for (let i = 0; i < 48; i++) {
+      const v = ape.sdf(cx + d[0] * r, cy + d[1] * r, cz + d[2] * r);
+      if (v < 0.0004) break;
+      r -= Math.max(v, 0.0006);
+      if (r < 0.02) return 0;
     }
-  // Triangles by paint, each kept if its middle lies on the mask and outside the eyes.
-  const groups: Record<string, number[]> = { face: [], muzzle: [], dark: [], lips: [], rim: [] };
-  for (let i = 0; i < rows; i++)
+    // Settle on the surface (a step may have overshot it a little).
+    let lo = r - 0.004;
+    let hi = r + 0.004;
+    for (let i = 0; i < 12; i++) {
+      const m = (lo + hi) / 2;
+      if (ape.sdf(cx + d[0] * m, cy + d[1] * m, cz + d[2] * m) < 0) lo = m;
+      else hi = m;
+    }
+    return lo;
+  };
+
+  const cols = ROUND;
+  const n = (RINGS + 1) * cols;
+  const pos = new Float32Array(n * 3);
+  const paint = new Float32Array(n * 3);
+  const inHole = new Uint8Array(n);
+  for (let i = 0; i <= RINGS; i++)
     for (let j = 0; j < cols; j++) {
-      const { e, a } = at(i + 0.5, j + 0.5);
-      if (!L.inside(e, a) || L.eyeHole(e, a)) continue;
-      const k = (ii: number, jj: number) => ii * (cols + 1) + jj;
-      // Wound so the front faces out of the face.
-      groups[L.paintAt(e, a)]!.push(k(i, j), k(i + 1, j), k(i, j + 1), k(i, j + 1), k(i + 1, j), k(i + 1, j + 1));
+      const k = i * cols + j;
+      const u = i / RINGS;
+      let { e, a } = L.at(u, (j / cols) * Math.PI * 2);
+      // A point in an eye hole is moved onto its edge, so the holes are smooth.
+      if (L.hole(e, a) < 1) {
+        inHole[k] = 1;
+        ({ e, a } = L.onHole(e, a));
+      }
+      const d = faceDirection(e, a) as P3;
+      const base = clearRadius(f, e, a) + LIFT_RIM + (LIFT - LIFT_RIM) * (1 - smooth(0.7, 1, u));
+      // The ape's face where it stands out from the man's, closing onto him towards the rim and round the eyes.
+      const toApe = (1 - smooth(0.8, 0.97, u)) * smooth(1, 1.5, L.hole(e, a));
+      const r = toApe > 0 ? base + Math.max(0, apeRadius(d, base + 0.07) + 0.0015 - base) * toApe : base;
+      const x = cx + d[0] * r;
+      const y = cy + d[1] * r;
+      const z = cz + d[2] * r;
+      pos.set([x, y, z], k * 3);
+
+      // The paint, as a share of the item's colour: the bare face full, the fur darker in strokes radiating from the muzzle.
+      const bare = clamp(ape.bare(x, y, z), 0, 1);
+      const ang = Math.atan2(y - (mouthY + 0.02 * s), x);
+      const stroke = smooth(-0.5, 0.7, Math.sin(ang * 74 + Math.sin(ang * 9) * 2.5 + Math.sin(ang * 23) * 0.8));
+      let v = bare + (1 - bare) * (0.42 + 0.18 * stroke);
+      // Creases (the nostrils, the mouth's line, round the brow) shaded by how much the shape closes in.
+      let occ = 0;
+      for (let q = 1; q <= 2; q++) {
+        const h = 0.004 * q * s;
+        occ += (h - ape.sdf(x + d[0] * h, y + d[1] * h, z + d[2] * h)) / 2 ** (q - 1);
+      }
+      if (toApe > 0.5) v *= clamp(1 - (occ * 10) / s, 0.4, 1);
+      // Dark nostrils, a darker mouth, and dark rims round the eyes.
+      if (z > front - 0.03 * s) {
+        for (const side of [1, -1]) v *= 0.25 + 0.75 * smooth(0.7, 1.2, Math.hypot((x - side * 0.0075 * s) / (0.0065 * s), (y - (mouthY + 0.037 * s)) / (0.005 * s)));
+        v *= 1 - 0.6 * (1 - smooth(0.004 * s, 0.009 * s, Math.abs(y - mouthY))) * (1 - smooth(0.024 * s, 0.031 * s, Math.abs(x)));
+      }
+      v *= 0.15 + 0.85 * smooth(1, 1.45, L.hole(e, a));
+      // The brow ridge's underside, darker, as painted masks have it.
+      v *= 0.55 + 0.45 * smooth(0.6, 1.2, Math.hypot((Math.abs(x) - eyeAt[0]) / (0.022 * s), (y - (eyeAt[1] + 0.017 * s)) / (0.006 * s)));
+      paint.set([v, v, v], k * 3);
     }
-  const shell = new BufferGeometry();
-  shell.setAttribute('position', new BufferAttribute(pos, 3));
-  const materials: Record<string, Material> = { face: hairMaterial(MASK_COLOUR), muzzle: PAINT.muzzle, dark: PAINT.dark, lips: PAINT.lips, rim: M.gold };
+
+  const rim: number[] = [];
+  const face: number[] = [];
+  for (let i = 0; i < RINGS; i++)
+    for (let j = 0; j < cols; j++) {
+      const jj = (j + 1) % cols;
+      const a = i * cols + j;
+      const b = (i + 1) * cols + j;
+      const c = i * cols + jj;
+      const d = (i + 1) * cols + jj;
+      const into = (i + 0.5) / RINGS >= RIM ? rim : face;
+      // A triangle wholly in an eye hole is left out.
+      if (!(inHole[a] && inHole[b] && inHole[c])) into.push(a, b, c);
+      if (!(inHole[c] && inHole[b] && inHole[d])) into.push(c, b, d);
+    }
+  return { pos, paint, rim, face, layout: L, fit: f };
+}
+
+export function monkeyMask(body: string | undefined): Group {
+  const { pos, paint, rim, face, layout: L, fit: f } = maskSurface(body);
   const g = new Group();
-  for (const [paintName, index] of Object.entries(groups)) {
-    if (!index.length) continue;
-    const geo = shell.clone();
+  const parts: [number[], Material, string][] = [
+    // Named 'hair', so the item's colour takes its place (figureParts), the paint kept.
+    [face, hairMaterial(MASK_COLOUR, true), 'mask-face'],
+    [rim, M.gold, 'mask-rim'],
+  ];
+  for (const [index, material, name] of parts) {
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(pos, 3));
+    if (name === 'mask-face') geo.setAttribute('color', new BufferAttribute(paint, 3));
     geo.setIndex(index);
     geo.computeVertexNormals();
-    const mesh = new Mesh(geo, materials[paintName]!);
+    const mesh = new Mesh(geo, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.name = `mask-${paintName}`;
+    mesh.name = name;
+    // Its paint is in its vertex colours: not merged with other parts (which keeps positions and normals only).
+    mesh.userData.akritiKeepAttributes = true;
     g.add(mesh);
   }
   // The cord: from the mask's sides at the eyes' height, round the back of the head.
   const sk = skullFit(body);
   const eyeE = L.eye.e;
-  const ends = [-1, 1].map((s) => facePoint(f, eyeE, s * (SIDE - 3), LIFT_RIM));
+  const ends = [-1, 1].map((side) => facePoint(f, eyeE, side * (L.edgeA(eyeE) - 3), LIFT_RIM));
   const y = (ends[0]![1] + ends[1]![1]) / 2;
   const cord: P3[] = [ends[1]!];
   for (let phi = 80; phi <= 280; phi += 10) cord.push(skullAtHeight(sk, y, phi, 0.004));

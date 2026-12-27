@@ -1065,6 +1065,7 @@ ASSETS.push(
   marking('sandal-chest', 'Red sandal paste', 'chest', 'Stripes of red sandal paste across the chest, a dot of kumkum: Ravana “smeared with red sandal paste, painted in designs” (Valmiki 5.10.8).', ['chandana', 'rakta chandana', 'ravana', 'paste'], 'chest-paint'),
   marking('vibhuti-chest', 'Ash on the chest', 'chest', 'Three lines of sacred ash across the chest, as Shaivas wear them.', ['vibhuti', 'bhasma', 'ash', 'shiva', 'tripundra'], 'chest-paint'),
   marking('battle-scars', 'Battle scars', 'chest', 'Old scars: Airavata’s tusks across the chest, Indra’s thunderbolt on the shoulder, Vishnu’s discus below (Ravana, Valmiki 3.32.7–10).', ['scars', 'wounds', 'ravana', 'airavata', 'vajra']),
+  marking('wounds-nose-ears', 'Nose and ears cut (wounds)', 'head', 'Raw wounds where the nose and ears were cut away, blood run down over the lips and chin and down the neck: Shurpanakha after Lakshmana’s sword (Valmiki, Aranya Kanda 18). With Body → Face → Nose cut off and Ears cut off.', ['shurpanakha', 'wound', 'blood', 'cut', 'nose', 'ears', 'rakshasi'], 'wounds'),
 );
 
 export const ASSET_MAP: ReadonlyMap<string, AssetDef> = new Map(ASSETS.map((a) => [a.id, a]));

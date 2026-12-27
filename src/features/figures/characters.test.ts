@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import { bodyKeyOf } from '../../data/bodies/shapeParams';
 import { CHARACTER_CLASSES, CHARACTER_MAP, CHARACTERS, withCharacter } from '../../data/characters/characters';
-import { SCENE_TEMPLATES } from '../../data/scenes/sceneTemplates';
+import { SCENE_TEMPLATE_MAP, SCENE_TEMPLATES } from '../../data/scenes/sceneTemplates';
 import { POSE_PRESETS } from '../../data/presets/poses';
 import { useFigureStore } from '../../store/figureStore';
 import { clearHistory, undo } from '../../store/historyStore';
@@ -10,7 +10,7 @@ import '../../store/selectionGuard';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { addAttachment } from '../accessories/attachmentActions';
 import { lookDocument, sceneDocument } from '../scenes/sceneDocument';
-import { applyCharacter, matchingCharacter } from './characterActions';
+import { applyCharacter, matchingCharacter, matchingCharacters } from './characterActions';
 import { addArm } from './limbActions';
 
 const initialFigure = useFigureStore.getState();
@@ -50,11 +50,41 @@ describe('characters (data)', () => {
     }
   });
 
-  it('Vali and Sugriva share one fur, as Valmiki has it; the garland and Indra’s necklace tell them apart', () => {
-    const fur = (id: string) => CHARACTER_MAP.get(id)!.look.wornHair?.['vanara-head']?.colour;
-    expect(fur('vali')).toBe(fur('sugriva'));
-    expect(CHARACTER_MAP.get('sugriva-garland')!.look.worn).toContain('flower-garland');
-    expect(CHARACTER_MAP.get('vali')!.look.worn).toContain('kantha');
+  it('Vali and Sugriva are one look, as Valmiki has it: only the garland tells them apart', () => {
+    const look = (id: string) => CHARACTER_MAP.get(id)!.look;
+    expect(look('vali')).toEqual(look('sugriva'));
+    const garland = look('sugriva-garland');
+    expect({ ...garland, worn: garland.worn!.filter((w) => w !== 'flower-garland') }).toEqual(look('vali'));
+    expect(garland.worn).toContain('flower-garland');
+    // In masks too.
+    const masked = look('sugriva-masked');
+    expect({ ...masked, worn: masked.worn!.filter((w) => w !== 'flower-garland') }).toEqual(look('vali-masked'));
+  });
+
+  it('Shurpanakha comes in three forms: the lovely one she takes, the rakshasi, and with her nose and ears cut off', () => {
+    const look = (id: string) => CHARACTER_MAP.get(id)!.look;
+    expect(look('shurpanakha-beautiful').worn).not.toContain('fangs');
+    expect(look('shurpanakha-beautiful').skin).toMatchObject({ mode: 'natural' });
+    expect(look('shurpanakha').shape).not.toHaveProperty('noseCut');
+    const cut = look('shurpanakha-cut');
+    expect(cut.shape).toMatchObject({ noseCut: 1, earsCut: 1 });
+    expect(cut.worn).toContain('wounds-nose-ears');
+    // The same rakshasi, before and after.
+    expect(cut.skin).toEqual(look('shurpanakha').skin);
+    expect(cut.garments).toEqual(look('shurpanakha').garments);
+    expect(SCENE_TEMPLATE_MAP.get('study.shurpanakha')!.figures.map((f) => f.character)).toEqual(['shurpanakha-beautiful', 'shurpanakha', 'shurpanakha-cut']);
+  });
+
+  it('Hanuman stands taller than Vali and Sugriva, in every form', () => {
+    for (const h of ['hanuman', 'hanuman-masked', 'hanuman-mendicant'])
+      for (const b of ['vali', 'sugriva', 'sugriva-garland', 'vali-masked', 'sugriva-masked'])
+        expect(CHARACTER_MAP.get(h)!.look.scale ?? 1, `${h} over ${b}`).toBeGreaterThan(CHARACTER_MAP.get(b)!.look.scale ?? 1);
+  });
+
+  it('the vanaras with monkey faces wear the fighter’s kacha; the masked ones the undyed dhoti', () => {
+    for (const c of CHARACTERS.filter((x) => x.class === 'vanara')) expect(c.look.garments, c.id).toEqual(['kacha']);
+    for (const c of CHARACTERS.filter((x) => x.class === 'vanara-masked' && x.id !== 'hanuman-mendicant'))
+      expect(c.look.garments, c.id).toEqual([{ id: 'dhoti-kaccha', colours: { base: '#e2d8c3', border: '#a8916a', motif: '#7d6748' } }]);
   });
 
   it('the masked vanaras have a man’s face, a monkey mask and a jewelled tail; the mendicant has neither', () => {
@@ -123,6 +153,13 @@ describe('applying a character', () => {
     expect(matchingCharacter()).toBe('hanuman');
   });
 
+  it('finds both characters that share a look', () => {
+    applyCharacter('vali');
+    expect(matchingCharacters()).toEqual(expect.arrayContaining(['vali', 'sugriva']));
+    applyCharacter('sugriva-garland');
+    expect(matchingCharacters()).toEqual(['sugriva-garland']);
+  });
+
   it('switching characters replaces the last one’s items rather than piling them up', () => {
     applyCharacter('ravana');
     expect(fig().limbs.filter((l) => l.template === 'head')).toHaveLength(9);
@@ -137,9 +174,9 @@ describe('applying a character', () => {
 
   it('Ravana brings his arms; others keep the figure’s extra arms and dress them', () => {
     const arm = addArm('L')!;
-    applyCharacter('vali');
+    applyCharacter('angada');
     expect(fig().limbs.map((l) => l.id)).toContain(arm);
-    // Vali's armlet is worn by the extra arm on its side too.
+    // Angada's armlet is worn by the extra arm on its side too.
     expect(fig().attachments.some((a) => a.target.limbId === arm && a.assetId === 'keyura')).toBe(true);
     applyCharacter('ravana');
     expect(fig().limbs.filter((l) => l.template === 'arm')).toHaveLength(18);

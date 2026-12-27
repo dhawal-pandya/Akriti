@@ -19,8 +19,8 @@ and the live site stay as they are until then. The deploy runs only from
 | 10 | Clothing engine I: fitted garments and hanging cloth | ✅ complete ([report](phase-reports/phase-10.md)) |
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ✅ complete ([report](phase-reports/phase-11.md)) |
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
-| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 built, waiting for your approval with 13.5 ([report](phase-reports/phase-13.md)) |
-| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | 🟡 built, waiting for your approval with 13 ([report](phase-reports/phase-13.5.md)) |
+| 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ✅ approved 27 Dec, with 13.5 ([report](phase-reports/phase-13.md)) |
+| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ✅ approved 27 Dec, with 13, after the mask and Shurpanakha follow-ups ([report](phase-reports/phase-13.5.md)) |
 | 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ⏸ not started |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ⏸ not started (planned, your request) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
@@ -30,28 +30,24 @@ and the live site stay as they are until then. The deploy runs only from
 | Later | Clothes and creatures as studio features | ⏸ not started |
 
 **Where we are now (27 Dec 2026):**
-- **Phase 13 (clothing that hangs free) is built.** It has the saree, the
-  lehenga, a long veshti, a dhoti draped as one cloth, a tiger skin, a deer
-  skin and bark cloth, and cloth that blows in the wind. To see them: Library
-  → Scene → Presets, the *(clothing study)* scenes. It waits for your approval,
-  together with Phase 13.5. The saree's look is redone in Phase 13.8 (your
-  review).
-- **Phase 13.5 (character classes) is built** and waits for your approval
-  with Phase 13 ([report](phase-reports/phase-13.5.md)). Characters are in:
-  Body → Type → *Characters* has rakshasas (Ravana, Kumbhakarna, Indrajit,
-  Shurpanakha and rakshasas of many forms), vanaras with monkeys' faces
-  (Hanuman, Sugriva, Vali, Angada), vanaras as men in masks, Hanuman as a
-  mendicant, devas (Indra, a deva, a devi) and Rama, Lakshmana, Sita and
-  Vasishtha. Picking one dresses the selected figure and keeps its pose. Five
-  new studies are in Library → Scene → Presets (*Vanaras*, *Vanaras as men*,
-  *Rakshasas of many forms*, *Ravana's family*, *Devas*). The ape head's
-  rough edges and building it off the main thread stay on its row (2) as
-  known limitations.
-- **Next after your approval:** Phase 13.7, faces and builds, starting with
-  a softer default woman (your note: today's is too muscular), then Phase
-  13.8, the saree done properly (a blouse or breast band, the drape, regional
-  drapes and woven patterns), fitted on those softer bodies. Then Phase 14,
-  the vahanas (horse, lion, bull, elephant).
+- **Phases 13 and 13.5 are approved** (27 Dec). Your follow-ups are done:
+  - **the monkey mask** is now shaped on the ape head: a real muzzle, brow and
+    lips, from above the brows to under the chin, with painted fur strokes;
+  - **Shurpanakha in three forms**, in a study of her own (Library → Scene →
+    Presets → *Shurpanakha's three forms*): the lovely form she takes in
+    Tulsidas and Kamban, the rakshasi as Valmiki describes her, and with her
+    nose and ears cut off (Valmiki, Aranya Kanda 18). The cut is two new face
+    sliders (Body → Face → *Nose cut off*, *Ears cut off*), with a wound mark
+    and blood (Items → Markings). She stays in *Ravana's family* too;
+  - **the vanaras' clothes:** the masked vanaras wear a short dhoti of undyed
+    cotton; Vali, Sugriva and Hanuman with ape faces wear a Kalari *kacha*,
+    the fighter's loincloth;
+  - **Vali and Sugriva are one look,** masks and all; only Sugriva's garland
+    tells them apart. **Hanuman stands taller** than both, in every form.
+- **Now:** Phase 13.7, faces and builds, starting with a softer default woman
+  (your note: today's is too muscular). Then Phase 13.8, the saree done
+  properly, fitted on those softer bodies. Then Phase 14, the vahanas (horse,
+  lion, bull, elephant).
 
 ---
 
@@ -390,7 +386,7 @@ side with the references; reads well on a phone.
 
 **Report:** [phase-reports/phase-12.md](phase-reports/phase-12.md). Approved on 27 Dec 2026.
 
-## Phase 13 — Clothing engine II: full drape 🟡
+## Phase 13 — Clothing engine II: full drape ✅
 
 **Goal:** cloth that hangs free over a large area: skirts, the saree, the
 ankle-length dhoti, skins and bark cloth.
@@ -412,9 +408,9 @@ go or no-go before the rest.
 | Women's garments for the pieces: Sita, Lakshmi, Parvati | ✅ The nivi saree in three colours, in a study of the three side by side: Sita in yellow silk with a red border (Valmiki: she is carried off in yellow silk, Aranya Kanda 52, and Hanuman finds her in it, Sundara Kanda 15), Lakshmi in red silk with gold, Parvati in green silk with gold (as they are commonly painted; a choice of the study, not scripture). |
 | Animal skins worn: tiger skin (Shiva), deer skin (ascetics), elephant hide (Gajasurasamhara) | ✅ **The tiger skin** is wrapped round the hips to above the knee, its edge uneven as a hide's, its forepaws hanging in front and its tail behind. **The deer skin** (ajina) is worn over the left shoulder to the right hip, its legs hanging there; it is spotted, as sages' deer skins are painted. Their marks (a tiger's stripes, a deer's spots, and a blackbuck's pale patches, for later) are drawn in code where the cloth lay at rest, and the 3D model keeps them in its vertex colours. **The elephant hide** is moved to Phase 16: Shiva holds it stretched behind him, which needs cloth pinned to the hands, and no planned piece uses it yet. |
 | Bark cloth (valkala) for the years of exile | ✅ A wrap of bark to below the knee, its edge uneven, and an upper cloth of bark over the left shoulder: brown, streaked with its fibres. Valmiki: Kaikeyi brings the bark garments and Rama and Lakshmana put them on before the court (Ayodhya Kanda 37). A study shows Shiva in his tiger skin, a sage with a deer skin, and Rama in bark. On the stress bench, at most 0.6% of each skirt lies inside the body. |
-| **Review:** you approve Phases 13 and 13.5 together ([13](phase-reports/phase-13.md), [13.5](phase-reports/phase-13.5.md)) | 🟡 waiting for your approval |
+| **Review:** you approve Phases 13 and 13.5 together ([13](phase-reports/phase-13.md), [13.5](phase-reports/phase-13.5.md)) | ✅ Approved 27 Dec; the saree's look moves to Phase 13.8 |
 
-## Phase 13.5 — Character classes 🟡
+## Phase 13.5 — Character classes ✅
 
 **Goal:** figures that recur across the pieces, ready to reuse, each a
 starting point that can still be changed part by part.
@@ -444,27 +440,28 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 
 | Task | Status |
 |------|--------|
-| **1. Face features:** sliders for the muzzle, brow ridge, jaw, nose and cheeks (Body → Face → Features). They reshape the head itself, so eyes, expressions, beards and crowns keep fitting, and extra heads follow | 🟡 Built. The vanara's face is now the ape head (row 2); the muzzle slider stays for human faces with a stronger jaw. To decide whether to keep it |
-| **2. An ape's head, generated in code** (your call: a human face bent towards an ape's can never have its lips or open nostrils). A head of its own, sculpted as a shape in code and meshed finely, worn in place of the body's head (whose own head is hidden above the neck). It has a heavy brow, deep-set eyes round the body's eyeballs, a flat nose with open nostrils, a long upper lip, a wide mouth, no chin, and big round ears. The skull is the body's own, so crowns still fit. A collar closes it on the body's neck, measured as level rings and the line where the body's head is hidden. It is skinned like the body: the collar bends with the neck when the head turns, and the crown turns with the head. No model is downloaded | 🟡 Built (the *Vanaras* study's Hanuman wears it). Its own mesh is tested: closed, coloured regions, collar on the neck, skinning. To do: a softer muzzle; a crease below the cheekbone; the place where the collar crosses into the body (now under the fur); building it off the main thread (about 1.7 s a body) |
-| **2a. Fur on the ape head** (your request: "so they don't look alien"): about 12,000 strands over the skull, round the face and down the jaw and neck. The fur sweeps back over the crown, out and back round the cheeks as a ruff, and down the back of the head and the neck; it is short at the edge of the bare face and kept off the ears. Each figure's fur follows its own neck skin. Its colour is in the item's settings | 🟡 Built, its colour in the item's settings (the tail's swatches). To tune: fur standing up on the crown when seen from above; the skin under the fur to take the fur's colour (light gaps show through dark fur) |
-| **3. Face colour:** the bare face round the eyes, nose and mouth, a colour of its own beside the lips and lids (Body → Face → Colours); in the 3D model too | 🟡 Built; tests to write |
+| **1. Face features:** sliders for the muzzle, brow ridge, jaw, nose and cheeks (Body → Face → Features). They reshape the head itself, so eyes, expressions, beards and crowns keep fitting, and extra heads follow | ✅ Built, and two more after your review (row 20: *Nose cut off*, *Ears cut off*). The vanara's face is now the ape head (row 2); whether the muzzle slider stays is decided with Phase 13.7's face sliders |
+| **2. An ape's head, generated in code** (your call: a human face bent towards an ape's can never have its lips or open nostrils). A head of its own, sculpted as a shape in code and meshed finely, worn in place of the body's head (whose own head is hidden above the neck). It has a heavy brow, deep-set eyes round the body's eyeballs, a flat nose with open nostrils, a long upper lip, a wide mouth, no chin, and big round ears. The skull is the body's own, so crowns still fit. A collar closes it on the body's neck, measured as level rings and the line where the body's head is hidden. It is skinned like the body: the collar bends with the neck when the head turns, and the crown turns with the head. No model is downloaded | ✅ Built (the *Vanaras* study wears it). Its own mesh is tested: closed, coloured regions, collar on the neck, skinning. Its polish moves to Phase 13.7, row 11 |
+| **2a. Fur on the ape head** (your request: "so they don't look alien"): about 12,000 strands over the skull, round the face and down the jaw and neck. The fur sweeps back over the crown, out and back round the cheeks as a ruff, and down the back of the head and the neck; it is short at the edge of the bare face and kept off the ears. Each figure's fur follows its own neck skin. Its colour is in the item's settings | ✅ Built, its colour in the item's settings (the tail's swatches). Its tuning moves to Phase 13.7, row 11 |
+| **3. Face colour:** the bare face round the eyes, nose and mouth, a colour of its own beside the lips and lids (Body → Face → Colours); in the 3D model too | ✅ Built and tested (on the bare face only, both bodies) |
 | **4. Mighty build:** a body type with more muscle than *Muscular*, a bull neck, a deep chest (Body → Type) | ✅ Built, with its thumbnails |
-| **5. Vanara ruff:** fur framing the face from the temples round the jaw, the muzzle left bare (a facial hair style, colour and length in Body → Face) | 🟡 Built for human faces; the ape head grows its own (row 2a) |
+| **5. Vanara ruff:** fur framing the face from the temples round the jaw, the muzzle left bare (a facial hair style, colour and length in Body → Face) | ✅ Built for human faces; the ape head grows its own (row 2a) |
 | **6. The tail:** from the base of the spine, rising in an arc behind the back, swinging in the wind; its colour, length and tip curl in its settings. Plain fur, or jewelled (gold bands, a gold cap, and a gold collar with a ruby where the tuft begins) | ✅ Fixed after your review: the root moved up from the buttocks to the base of the spine; the ball at the tip is now a teardrop tuft that swells and closes to a point |
-| **7. Fur on the tail:** hair along the tail and a tuft at the tip, grown like the strands of a beard | ⏸ After row 6: needs strands grown along a moving tube, not from a face |
-| **8. The monkey mask:** built on each face's measurements (now reaching the forehead and measuring the eyes): a painted shell with eye holes, muzzle, brows, nostrils and lips, a gold rim and a cord round the head; colour in its settings | 🟡 Built; smoothing its painted edges; its shape to follow the ape head's face (row 2) |
+| **7. Fur on the tail:** hair along the tail and a tuft at the tip, grown like the strands of a beard | ⏸ Moved to Phase 13.7, row 11: needs strands grown along a moving tube, not from a face |
+| **8. The monkey mask:** built on each face's measurements (now reaching the forehead and measuring the eyes): a painted shell with eye holes, muzzle, brows, nostrils and lips, a gold rim and a cord round the head; colour in its settings | ✅ Rebuilt after your review ("does not look ape-like, does not cover the chin"): its shape is the ape head's own face (row 2), traced over the man's face, from above the brows to under the chin; painted in strokes like fur, darker at the nostrils, mouth and round the eyes; the man's brows hidden under it. Tested on both bodies: clear of the skin, under the chin, open at the eyes, the muzzle 2 cm and more before the lips. About 0.9 s to build once per body (row 2's speed work) |
 | **9. Characters as data:** a body type and sliders, skin and face colours, face, hair, facial hair, jewellery, clothes and size, applied to a figure in one undo step, the pose kept | ✅ `data/characters/characters.ts`: 27 characters in five classes. Applying one keeps the pose, place, held items and extra arms (dressed in the character's armlets); Ravana brings his eighteen weapon arms, and takes them away when another character is picked. Scenes name a character and override what they like |
 | **10. Character picker:** Body → Type → Characters, with variants | ✅ Above the body types: a chip per class, then its characters with a line each (sources on hover); the one the figure matches shows as picked |
 | **11. Rakshasas,** built like Ravana: dark skin, fangs, moustaches, scars, heavy crowns and jewellery, a giant's frame; of many forms, as Valmiki has them (very tall, very short, pot-bellied, handsome or deformed: Sundara Kanda 4.15–19), so a crowd does not look cloned | ✅ Ravana (twenty arms, red silk), Ravana in yellow silk (two arms), Kumbhakarna (twice a man's height), Indrajit, Shurpanakha (pot-bellied, copper-haired: Aranya Kanda 17), a rakshasi guard, and rakshasas very tall, short and pot-bellied, and misshapen |
-| **12. Vanaras with monkey faces:** Hanuman (a reddish face, tawny eyes: Sundara Kanda 1), Sugriva, Vali, a vanara; Mighty build, ruff, tail, and long arms (*ājānubāhu*: arms 1.3×, the fingertips almost at the knees; the legs left as a man's) | ✅ Hanuman, Sugriva (with and without the garland), Vali (Indra's gold necklace), Angada, a brown and a grey vanara. Vali and Sugriva share one golden fur, as Valmiki has them alike. All share one build, so the ape head is built once for them all |
-| **13. Vanaras as men (the experiment):** a human face with the monkey mask, worn or taken off, and the jewelled tail as an ornament, after the reading that takes the vanaras as *nara*; the same long arms | ✅ Hanuman (twilight-red mask), Sugriva and Vali (gold masks), a vanara; a short undyed dhoti |
+| **12. Vanaras with monkey faces:** Hanuman (a reddish face, tawny eyes: Sundara Kanda 1), Sugriva, Vali, a vanara; Mighty build, ruff, tail, and long arms (*ājānubāhu*: arms 1.3×, the fingertips almost at the knees; the legs left as a man's) | ✅ Hanuman, Sugriva (with and without the garland), Vali, Angada, a brown and a grey vanara. After your review: Vali and Sugriva are one look in everything (fur, face, build, size, clothes), only Sugriva's garland tells them apart (Kishkindha Kanda 12), and the picker shows the one you picked; Hanuman stands 1.08× and taller than both; all wear the Kalari *kacha* (row 20). All share one build, so the ape head is built once for them all |
+| **13. Vanaras as men (the experiment):** a human face with the monkey mask, worn or taken off, and the jewelled tail as an ornament, after the reading that takes the vanaras as *nara*; the same long arms | ✅ Hanuman (twilight-red mask, taller), Sugriva and Vali (the same gold mask, gold tail and dhoti: only the garland differs), a vanara; after your review, the dhoti is really undyed: off-white cotton with a plain woven border |
 | **14. Hanuman as a mendicant:** no mask, a vanara's build (Kishkindha Kanda 3), for the piece where he meets Rama | ✅ A man's face with tawny eyes, a tuft of hair, the sacred thread, a veshti and an ochre uttariya |
 | **15. Devas** on the daśatāla canon with a larger frame than men's: Indra beside Karna | ✅ Indra, a deva and a devi, on the daśatāla canon and 1.12–1.15 times a man's size |
 | **16. Hanuman with no mace** (later iconography); in Valmiki he fights with trees, rocks and his hands. Check every scene and preset | ✅ Checked by a test across every scene, preset and character; the mace's catalogue entry no longer calls it Hanuman's |
-| **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | ✅ *Vanaras* (Vali, Hanuman, Sugriva), *Vanaras as men* (two masked, the mendicant), *Rakshasas of many forms*, *Ravana's family* (Shurpanakha, Ravana, Kumbhakarna), *Devas* (Indra and a devi beside a man), each with its sources and thumbnail |
+| **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | ✅ *Vanaras* (Vali, Hanuman, Sugriva), *Vanaras as men* (two masked, the mendicant), *Rakshasas of many forms*, *Ravana's family* (Shurpanakha, Ravana, Kumbhakarna), *Shurpanakha's three forms* (row 20), *Devas* (Indra and a devi beside a man), each with its sources and thumbnail |
 | **18. Tests:** face features, face colour, ruff, tail, mask, ape head, characters, studies (unit and browser) | ✅ Characters: 14 unit tests (every character builds, the classes, the shared vanara build, Vali and Sugriva alike, masks, devas, Ravana's arms, no mace, scenes naming characters, applying keeps the pose, replacing rather than piling up, one undo step) and 2 browser tests (Hanuman, Ravana and Sita from the picker with undo; the studies open). The ape head, the tail (mount, teardrop profile, arc, jewelled gold) and the face colour (on the bare face only, both bodies) have their own; the face sliders, ruff and mask are in the body-shape and facial-hair tests |
 | **19. Docs and report:** DATA_MODEL, ARCHITECTURE, ASSET_PIPELINE, TESTING, an ADR, the phase report | ✅ [ADR 0021](decisions/0021-ape-head-and-characters.md), the [phase report](phase-reports/phase-13.5.md) |
-| **Review:** you approve Phases 13 and 13.5 together | 🟡 waiting for your approval |
+| **20. Your review's follow-ups:** Shurpanakha's other forms, the nose and ears cut; the vanaras' clothes | ✅ *Shurpanakha, the lovely form* (Tulsidas's *rucira rūpa*, Kamban), *Shurpanakha, nose and ears cut* (Valmiki, Aranya Kanda 18–19), and the study of her three forms. Two face sliders, *Nose cut off* and *Ears cut off*, press the nose back to a stump and the ears flat to the head (tested on both bodies: the face round them does not move); a *Nose and ears cut (wounds)* mark lays raw wounds on the stump and the ears and runs blood down the lips, chin and neck. A new garment, the *kacha* (Kalari loincloth, *kacha-kettal*): wound tight round the waist and between the legs, the thighs bare, the end tucked in front |
+| **Review:** you approve Phases 13 and 13.5 together | ✅ Approved 27 Dec, after the mask and Shurpanakha follow-ups (row 20) |
 
 ## Phase 13.7 — Faces and builds: more kinds of women and men ⏸
 
@@ -494,6 +491,7 @@ soft bodies read as soft.
 | **8. Vary:** a button that nudges a face's sliders a little, so a crowd (rakshasas, vanaras, courtiers) doesn't look cloned | ⏸ |
 | **9. Characters use them:** Sita, Lakshmi, Parvati, the sages and the rakshasas given faces of their own | ⏸ |
 | **10. Tests, docs and report** | ⏸ |
+| **11. The vanaras' polish, carried from Phase 13.5:** the ape head's softer muzzle, a crease below the cheekbone, the place where its collar crosses into the body; its fur standing up on the crown seen from above, the skin under dark fur taking the fur's colour; fur along the tail; and building the ape head (about 1.7 s a body) and the mask (about 0.9 s) off the main thread | ⏸ |
 
 ## Phase 13.8 — The saree, properly ⏸
 

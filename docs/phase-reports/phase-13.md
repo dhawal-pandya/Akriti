@@ -1,5 +1,5 @@
 PHASE: 13 (Roadmap 2) — Clothing engine II: full drape
-STATUS: COMPLETE, waiting for your approval together with Phase 13.5. On the `gallery` branch.
+STATUS: COMPLETE. Approved with Phase 13.5 on 27 Dec. The saree's look is redone in Phase 13.8. On the `gallery` branch.
 
 IMPLEMENTED:
 - **Skirts that hang free.** A skirt hangs from the bottom edge of a short

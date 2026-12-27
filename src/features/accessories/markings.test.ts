@@ -56,7 +56,7 @@ describe('marks on the face and skin (Phase 11)', () => {
 
   it('the catalogue has forehead marks, fangs, paste, ash and scars; none of them in Items', () => {
     const ids = ASSETS.filter((a) => a.category === 'markings').map((a) => a.id);
-    expect(ids).toEqual(['tripundra', 'urdhva-pundra', 'bindi', 'fangs', 'sandal-chest', 'vibhuti-chest', 'battle-scars']);
+    expect(ids).toEqual(['tripundra', 'urdhva-pundra', 'bindi', 'fangs', 'sandal-chest', 'vibhuti-chest', 'battle-scars', 'wounds-nose-ears']);
   });
 
   it('forehead marks lie on the forehead skin, above the brow ridge', () => {

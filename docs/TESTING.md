@@ -16,8 +16,13 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - every character builds (its items, garments, body types and heads
     exist), ids are unique, and every class has at least three;
   - the vanaras with monkey faces share one body, so the ape head is built
-    once; Vali and Sugriva share one fur, told apart by the garland and
-    Indra's necklace;
+    once. Vali and Sugriva are one look, in masks too, but for Sugriva's
+    garland, and both are found as matching it. Hanuman is taller than both
+    in every form. The monkey-faced vanaras wear the kacha, the masked ones
+    the undyed dhoti;
+  - Shurpanakha's three forms: the lovely one with no fangs and a natural
+    skin, the cut one with both cuts and the wounds and otherwise her
+    rakshasi look; their study;
   - the masked vanaras have a mask and a jewelled tail and no ape head; the
     mendicant has neither, but keeps the vanara's long arms;
   - the devas stand on the daśatāla canon and are larger than men; Ravana
@@ -49,7 +54,20 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   - it rises in an arc behind the back, scaled by its length and curled by
     its curl;
   - it is a chain pinned at its root; the jewelled tail adds gold.
-- `src/features/scenes/sceneTemplates.test.ts`: the five character studies
+- `src/engine/attachments/faceItems.test.ts` (both bodies):
+  - the monkey mask is finite and clear of the skin everywhere. It covers
+    the face from above the brows to under the chin, has its muzzle 2 cm or
+    more in front of the lips, and leaves no triangle inside an eye hole.
+    Its paint survives the merge, and it takes the item's colour;
+  - the wounds: one on the nose and one at each ear, each with blood, all
+    finite and facing outwards; the nose's wound lies on the cut, not on
+    the nose that was there.
+- `src/engine/rigging/faceCuts.test.ts` (both real bodies):
+  - *Nose cut off* moves the nose tip back more than 1.5 cm and leaves the
+    lips, cheeks and eyes;
+  - *Ears cut off* brings both ears in by more than 8 mm and leaves the
+    face.
+- `src/features/scenes/sceneTemplates.test.ts`: the six character studies
   build valid projects, like every scene.
 - `e2e/phase135.spec.ts` (desktop):
   - Hanuman, Ravana and Sita are picked in Body → Type. The ape head and
@@ -57,7 +75,8 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     nine extra heads and eighteen arms replace Hanuman's head; Sita takes
     the feminine body with no extra limbs.
   - One undo brings Ravana back.
-  - The vanara, rakshasa and deva studies open with three figures each,
+  - Picking Vali shows Vali as picked, not Sugriva, who shares his look.
+  - The vanara, rakshasa, Shurpanakha and deva studies open with three figures each,
     with no errors.
 
 ## Phase 13 coverage (Roadmap 2: clothing engine II, full drape)

@@ -1,4 +1,4 @@
-import { Color, Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type ShaderMaterial, type SkinnedMesh } from 'three';
+import { Color, Matrix4, Object3D, Quaternion, Vector3, type Material, type Mesh, type MeshStandardMaterial, type ShaderMaterial, type SkinnedMesh } from 'three';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import type { Attachment, JointRef, LimbInstance } from '../../types/figure';
 import { instantiateAsset, setItemMetal } from '../attachments/proceduralAssets';
@@ -157,10 +157,12 @@ export class FigureParts {
           // Solid hair takes its colour too.
           const style = HAIR_STYLES[a.assetId];
           if (a.hair?.colour || style) {
-            const m = hairMaterial(hairSettings(a.assetId, a.hair).colour);
+            const colour = hairSettings(a.assetId, a.hair).colour;
             object.traverse((o) => {
               const mesh = o as Mesh;
-              if (mesh.isMesh && (mesh.material as Material).name === 'hair') mesh.material = m;
+              const was = mesh.material as MeshStandardMaterial;
+              // A painted mesh (the mask) keeps its paint over the new colour.
+              if (mesh.isMesh && was.name === 'hair') mesh.material = hairMaterial(colour, !!was.vertexColors);
             });
           }
           // Strand hair drawn solid (a beard): its own copy of the shader in its colour.

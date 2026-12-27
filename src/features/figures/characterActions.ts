@@ -63,6 +63,11 @@ export function applyCharacter(id: string): boolean {
 
 /** The character whose look the figure has, if any (body, shape, worn items, heads and garments all match). */
 export function matchingCharacter(): string | null {
+  return matchingCharacters()[0] ?? null;
+}
+
+/** Every character whose look the figure has: more than one where two share a look (Vali and Sugriva). */
+export function matchingCharacters(): string[] {
   const s = useFigureStore.getState();
   const worn = (list: readonly { assetId: string; target: { jointId: string; limbId?: string } }[]) =>
     list
@@ -73,12 +78,13 @@ export function matchingCharacter(): string | null {
   const mine = worn(s.attachments);
   const heads = s.limbs.filter((l) => l.template === 'head').length;
   const garments = s.garments.map((g) => g.garmentId).join(',');
+  const found: string[] = [];
   for (const [id, c] of CHARACTER_MAP) {
     if (c.look.body !== s.bodyModelId) continue;
     const look = lookDocument(c.look);
     if (worn(look.attachments) !== mine || look.heads.length !== heads || look.garments.map((g) => g.garmentId).join(',') !== garments) continue;
     if (JSON.stringify(look.shape) !== JSON.stringify(s.shape)) continue;
-    return id;
+    found.push(id);
   }
-  return null;
+  return found;
 }

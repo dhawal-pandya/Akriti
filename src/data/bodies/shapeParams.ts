@@ -52,6 +52,8 @@ export const SHAPE_PARAMS: readonly ShapeParam[] = [
   { id: 'jaw', label: 'Jaw', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Finer ← → broader and heavier' },
   { id: 'nose', label: 'Nose', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader' },
   { id: 'cheeks', label: 'Cheeks', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Hollower ← → fuller' },
+  { id: 'noseCut', label: 'Nose cut off', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
+  { id: 'earsCut', label: 'Ears cut off', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
 ];
 
 export const SHAPE_PARAM_MAP = new Map(SHAPE_PARAMS.map((p) => [p.id, p]));

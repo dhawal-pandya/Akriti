@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CHARACTER_CLASSES, CHARACTERS, type CharacterClass } from '../../data/characters/characters';
-import { applyCharacter, matchingCharacter } from '../../features/figures/characterActions';
+import { applyCharacter, matchingCharacters } from '../../features/figures/characterActions';
 import { useFigureStore } from '../../store/figureStore';
 
 const heading = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
@@ -17,7 +17,10 @@ export function CharacterPicker() {
   const attachments = useFigureStore((s) => s.attachments);
   const limbs = useFigureStore((s) => s.limbs);
   const garments = useFigureStore((s) => s.garments);
-  const active = useMemo(() => matchingCharacter(), [bodyModelId, shape, attachments, limbs, garments]);
+  const matches = useMemo(() => matchingCharacters(), [bodyModelId, shape, attachments, limbs, garments]);
+  // Two characters can share a look (Vali and Sugriva): the one picked here shows as picked.
+  const [picked, setPicked] = useState<string | null>(null);
+  const active = picked && matches.includes(picked) ? picked : (matches[0] ?? null);
   const [cls, setCls] = useState<CharacterClass>(() => CHARACTERS.find((c) => c.id === active)?.class ?? 'rakshasa');
   const info = CHARACTER_CLASSES.find((c) => c.id === cls)!;
   return (
@@ -46,7 +49,10 @@ export function CharacterPicker() {
               type="button"
               data-testid={`character-${c.id}`}
               aria-pressed={active === c.id}
-              onClick={() => applyCharacter(c.id)}
+              onClick={() => {
+                setPicked(c.id);
+                applyCharacter(c.id);
+              }}
               title={[c.description, ...(c.sources ?? []).map((s) => `Source: ${s}`)].join('\n')}
               className={`w-full rounded-md border p-2 text-left ${active === c.id ? 'border-accent bg-accent/10' : 'border-line hover:bg-surface-hover'}`}
             >

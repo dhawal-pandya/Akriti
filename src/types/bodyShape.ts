@@ -33,7 +33,9 @@ export type ShapeParamId =
   | 'brow'
   | 'jaw'
   | 'nose'
-  | 'cheeks';
+  | 'cheeks'
+  | 'noseCut'
+  | 'earsCut';
 
 export type ShapeValues = Partial<Record<ShapeParamId, number>>;
 
