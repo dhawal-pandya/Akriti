@@ -96,6 +96,11 @@ and bark cloth drape on both bodies in the hard poses. They follow the
 wind, and they survive export.
 
 KNOWN LIMITATIONS:
+- **The saree's look** (your review, 27 Dec). The breast band hugs each
+  breast like paint. The pallu is a stiff board. The pleats are a thin strip
+  that does not fan out, there is no tuck at the waist, and there is one
+  motif with no woven border or pallu of their own. It is redone in its own
+  phase, 13.8, after 13.7 makes the default woman softer.
 - Cloth over cloth is one way: hanging parts lie over skirts, but two
   skirts on one figure do not see each other.
 - The published pieces keep the fitted dhoti. Moving Rama and Lakshmana to

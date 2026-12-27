@@ -1,7 +1,7 @@
 import { Matrix4, Vector3, type SkinnedMesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { findSkinnedMeshes, loadSkeletonFromGlb } from '../../test/glbSkeleton';
-import { addRegionWeights, palmNormal, REGION_ATTRIBUTE } from './bodyRegions';
+import { addRegionWeights, FACE_REGION_ATTRIBUTE, palmNormal, REGION_ATTRIBUTE } from './bodyRegions';
 import { addFaceMorphs, type FaceLandmarks } from './faceExpressions';
 import { bindRig, type RigBinding } from './rigBinding';
 import { UE_MANNEQUIN_MAPPING } from './rigMappings';
@@ -47,6 +47,27 @@ describe.each(['ubc-male', 'ubc-female'])('part weights on %s', (id) => {
     expect(attr.itemSize).toBe(4);
     expect(addRegionWeights(b.body, b.binding, b.face, new Matrix4())).toBe(attr.array);
     for (const x of b.w) expect(x >= 0 && x <= 1).toBe(true);
+  });
+
+  it('the bare face (Phase 13.5): full round the eyes, nose and mouth; nothing on the scalp, the ears or the neck', () => {
+    const b = bodies[id]!;
+    const f = b.body.geometry.getAttribute(FACE_REGION_ATTRIBUTE);
+    expect(f.itemSize).toBe(1);
+    const face = (vs: number[]) => Math.max(0, ...vs.map((v) => f.getX(v)));
+    const head = jointAt(b, 'head');
+    expect(face(near(b, new Vector3(...b.face.noseTip), 0.006))).toBeGreaterThan(0.9);
+    expect(face(near(b, new Vector3(...b.face.mouth), 0.006))).toBeGreaterThan(0.9);
+    // Under each eye, on the cheek.
+    for (const eye of [b.face.eye.L, b.face.eye.R]) expect(face(near(b, new Vector3(eye[0], eye[1] - 0.02, eye[2] + b.face.eye.radius * 0.6), 0.008))).toBeGreaterThan(0.5);
+    // The crown, the back of the head, beside the ears and the front of the neck stay skin.
+    const crown = near(b, head.clone().add(new Vector3(0, 0.17, 0)), 0.05);
+    const back = near(b, head.clone().add(new Vector3(0, 0.08, -0.1)), 0.03);
+    const ears = near(b, new Vector3(b.face.eye.L[0] * 2.4, b.face.eye.L[1] - 0.02, head.z - 0.01), 0.02);
+    const throat = near(b, jointAt(b, 'neck').add(new Vector3(0, 0.02, 0.05)), 0.03);
+    for (const [name, vs] of Object.entries({ crown, back, ears, throat })) {
+      expect(vs.length, name).toBeGreaterThan(0);
+      expect(face(vs), name).toBeLessThan(0.05);
+    }
   });
 
   it('the lips: full on the mouth, nothing on the nose tip or the chin', () => {

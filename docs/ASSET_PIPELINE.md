@@ -170,6 +170,17 @@ changes. The compression tools (`@gltf-transform/*`, `meshoptimizer`, MIT)
 are development dependencies only; the viewer decodes with the meshopt
 decoder that drei already ships.
 
+## Heads, tails and masks generated in code (Roadmap 2, Phase 13.5)
+
+No model is downloaded for the vanaras. The ape's head (`vanara-head`) is
+built in the browser on first use, for each body it is worn on, from that
+body's skull, face and neck fits. It takes about 1.7 s on a laptop, and
+every vanara on the same build shares one head. What it needs is stored as
+vertex attributes: the bare face and ears (the face colour), the lips and
+lids, shading in its creases, and the neck share for skinning. The tails and the monkey mask are procedural like
+every other item. A new head form would be another item with slot
+`head-form`; it needs no change to the figure code.
+
 ## Not yet included
 
 - File-based (GLB) items. Every item is procedural and built on first use, so

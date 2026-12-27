@@ -20,7 +20,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 11 | Character kit: many heads, many arms, giants, jewellery sets | ✅ complete ([report](phase-reports/phase-11.md)) |
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | 🟡 built, waiting for your approval with 13.5 ([report](phase-reports/phase-13.md)) |
-| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | 🟡 in progress |
+| 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | 🟡 built, waiting for your approval with 13 ([report](phase-reports/phase-13.5.md)) |
 | 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ⏸ not started |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ⏸ not started (planned, your request) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
@@ -34,16 +34,19 @@ and the live site stay as they are until then. The deploy runs only from
   lehenga, a long veshti, a dhoti draped as one cloth, a tiger skin, a deer
   skin and bark cloth, and cloth that blows in the wind. To see them: Library
   → Scene → Presets, the *(clothing study)* scenes. It waits for your approval,
-  together with Phase 13.5.
-- **Phase 13.5 (character classes) is nearly done.** Characters are in:
+  together with Phase 13.5. The saree's look is redone in Phase 13.8 (your
+  review).
+- **Phase 13.5 (character classes) is built** and waits for your approval
+  with Phase 13 ([report](phase-reports/phase-13.5.md)). Characters are in:
   Body → Type → *Characters* has rakshasas (Ravana, Kumbhakarna, Indrajit,
   Shurpanakha and rakshasas of many forms), vanaras with monkeys' faces
   (Hanuman, Sugriva, Vali, Angada), vanaras as men in masks, Hanuman as a
   mendicant, devas (Indra, a deva, a devi) and Rama, Lakshmana, Sita and
   Vasishtha. Picking one dresses the selected figure and keeps its pose. Five
   new studies are in Library → Scene → Presets (*Vanaras*, *Vanaras as men*,
-  *Rakshasas of many forms*, *Ravana's family*, *Devas*). Left: the docs, the
-  ADR and the phase report (rows 18–19).
+  *Rakshasas of many forms*, *Ravana's family*, *Devas*). The ape head's
+  rough edges and building it off the main thread stay on its row (2) as
+  known limitations.
 - **Next after your approval:** Phase 13.7, faces and builds, starting with
   a softer default woman (your note: today's is too muscular), then Phase
   13.8, the saree done properly (a blouse or breast band, the drape, regional
@@ -409,7 +412,7 @@ go or no-go before the rest.
 | Women's garments for the pieces: Sita, Lakshmi, Parvati | ✅ The nivi saree in three colours, in a study of the three side by side: Sita in yellow silk with a red border (Valmiki: she is carried off in yellow silk, Aranya Kanda 52, and Hanuman finds her in it, Sundara Kanda 15), Lakshmi in red silk with gold, Parvati in green silk with gold (as they are commonly painted; a choice of the study, not scripture). |
 | Animal skins worn: tiger skin (Shiva), deer skin (ascetics), elephant hide (Gajasurasamhara) | ✅ **The tiger skin** is wrapped round the hips to above the knee, its edge uneven as a hide's, its forepaws hanging in front and its tail behind. **The deer skin** (ajina) is worn over the left shoulder to the right hip, its legs hanging there; it is spotted, as sages' deer skins are painted. Their marks (a tiger's stripes, a deer's spots, and a blackbuck's pale patches, for later) are drawn in code where the cloth lay at rest, and the 3D model keeps them in its vertex colours. **The elephant hide** is moved to Phase 16: Shiva holds it stretched behind him, which needs cloth pinned to the hands, and no planned piece uses it yet. |
 | Bark cloth (valkala) for the years of exile | ✅ A wrap of bark to below the knee, its edge uneven, and an upper cloth of bark over the left shoulder: brown, streaked with its fibres. Valmiki: Kaikeyi brings the bark garments and Rama and Lakshmana put them on before the court (Ayodhya Kanda 37). A study shows Shiva in his tiger skin, a sage with a deer skin, and Rama in bark. On the stress bench, at most 0.6% of each skirt lies inside the body. |
-| **Review:** you approve Phases 13 and 13.5 together ([report](phase-reports/phase-13.md)) | 🟡 waiting for your approval |
+| **Review:** you approve Phases 13 and 13.5 together ([13](phase-reports/phase-13.md), [13.5](phase-reports/phase-13.5.md)) | 🟡 waiting for your approval |
 
 ## Phase 13.5 — Character classes 🟡
 
@@ -459,8 +462,9 @@ Hanuman's face is reddish, like the sun at twilight, and his eyes tawny
 | **15. Devas** on the daśatāla canon with a larger frame than men's: Indra beside Karna | ✅ Indra, a deva and a devi, on the daśatāla canon and 1.12–1.15 times a man's size |
 | **16. Hanuman with no mace** (later iconography); in Valmiki he fights with trees, rocks and his hands. Check every scene and preset | ✅ Checked by a test across every scene, preset and character; the mace's catalogue entry no longer calls it Hanuman's |
 | **17. Studies:** rakshasas, vanaras (monkey-faced, masked, the mendicant), devas, in the library's preset scenes | ✅ *Vanaras* (Vali, Hanuman, Sugriva), *Vanaras as men* (two masked, the mendicant), *Rakshasas of many forms*, *Ravana's family* (Shurpanakha, Ravana, Kumbhakarna), *Devas* (Indra and a devi beside a man), each with its sources and thumbnail |
-| **18. Tests:** face features, face colour, ruff, tail, mask, ape head, characters, studies (unit and browser) | 🟡 Characters: 14 unit tests (every character builds, the classes, the shared vanara build, Vali and Sugriva alike, masks, devas, Ravana's arms, no mace, scenes naming characters, applying keeps the pose, replacing rather than piling up, one undo step) and 2 browser tests (Hanuman, Ravana and Sita from the picker with undo; the studies open). The ape head has its own. Face colour and tail tests to write |
-| **19. Docs and report:** DATA_MODEL, ARCHITECTURE, ASSET_PIPELINE, TESTING, an ADR, the phase report | ⏸ |
+| **18. Tests:** face features, face colour, ruff, tail, mask, ape head, characters, studies (unit and browser) | ✅ Characters: 14 unit tests (every character builds, the classes, the shared vanara build, Vali and Sugriva alike, masks, devas, Ravana's arms, no mace, scenes naming characters, applying keeps the pose, replacing rather than piling up, one undo step) and 2 browser tests (Hanuman, Ravana and Sita from the picker with undo; the studies open). The ape head, the tail (mount, teardrop profile, arc, jewelled gold) and the face colour (on the bare face only, both bodies) have their own; the face sliders, ruff and mask are in the body-shape and facial-hair tests |
+| **19. Docs and report:** DATA_MODEL, ARCHITECTURE, ASSET_PIPELINE, TESTING, an ADR, the phase report | ✅ [ADR 0021](decisions/0021-ape-head-and-characters.md), the [phase report](phase-reports/phase-13.5.md) |
+| **Review:** you approve Phases 13 and 13.5 together | 🟡 waiting for your approval |
 
 ## Phase 13.7 — Faces and builds: more kinds of women and men ⏸
 

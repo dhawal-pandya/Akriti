@@ -279,7 +279,7 @@ Switching projection keeps the visible extent at the orbit target.
     "skin": { "mode": "natural", "tone": 0.35 },   // or { "mode": "custom", "rgb": "#2f4fa8" }, or null
     "shape": { "type": "heavy", "values": { "weight": 1, "belly": 0.85, "height": 1.05 } },  // or null: the stock body
     "face": { "expression": "serene", "amount": 0.6 },   // or null: the face at rest (Roadmap 2, Phase 9)
-    "colours": { "eyes": null, "lips": "#c4707c", "lids": "#b8707e", "hands": "#c47080", "feet": "#c47080" },  // or null: all as modelled (Phase 9.5)
+    "colours": { "eyes": null, "face": null, "lips": "#c4707c", "lids": "#b8707e", "hands": "#c47080", "feet": "#c47080" },  // or null: all as modelled (Phase 9.5; face: 13.5)
     "garments": [{ "id": "uuid-g", "garmentId": "dhoti-kaccha", "colours": null }],  // Roadmap 2, Phase 10; colours { "base": "#d4a017", "border": null } or null; at most 12; missing means none
     "transform": { "position": [0,0,0], "rotation": [0,30,0], "scale": 1.3 },
     "pose": { "joints": { "upperArm.L": { "x": 0, "y": 6, "z": 35 } }, "hips": [0,0,0] },
@@ -371,7 +371,8 @@ value fits every body and body shape. Scene templates may set `face` (and
 `skin`) per figure.
 
 **Face and body colours** (`figure.colours`, Roadmap 2, Phase 9.5): `null`
-when every part is as modelled. Otherwise `eyes` (the irises), `lips`,
+when every part is as modelled. Otherwise `eyes` (the irises), `face` (the
+bare face round the eyes, nose and mouth: a vanara's, Phase 13.5), `lips`,
 `lids`, `hands` (palms and fingertips) and `feet` (soles), each `#rrggbb` or
 `null`. Files without it open with `null`. Where each part lies is not
 stored: the browser works it out from the body (`bodyRegions.ts`). Scene
@@ -572,7 +573,8 @@ interface SceneTemplate {
   id; name; description; kind: 'action' | 'gentle' | 'deity';
   inspiredBy?: { note: string; sources: string[] };   // required for iconography
   figures: {
-    name; body: 'ubc-male' | 'ubc-female'; type?: string;   // body type
+    name; character?: string;                                // a character's look under the fields below (Phase 13.5)
+    body?: 'ubc-male' | 'ubc-female'; type?: string;         // body (the character's if it names one); body type
     shape?: Record<string, number>;                          // slider values on top (a child's proportions)
     pose: string; mirror?: boolean;                          // a pose preset id
     at?: Vec3; turn?: number; scale?: number;                // placement (turn: degrees about the vertical)
@@ -585,6 +587,29 @@ interface SceneTemplate {
   objects?: { assetId; at: Vec3; rotation?: Vec3; scale?: number }[];
   wind?: Wind; lighting?: LightingPresetId;   // studio unless set
   camera?: { position: Vec3; target: Vec3 };
+}
+```
+
+## Character (bundled data, Roadmap 2, Phase 13.5)
+
+`src/data/characters/characters.ts`. A look to reuse: everything a scene
+figure says except its pose and place. Applied to a figure by
+`applyCharacter` (`features/figures/characterActions.ts`, one undo step):
+the pose, place, held items and extra arms stay; the rest is replaced. A
+scene figure names one with `character` and overrides any field.
+
+```ts
+interface Character {
+  id; name;
+  class: 'rakshasa' | 'vanara' | 'vanara-masked' | 'deva' | 'human';
+  description; sources?: string[];          // Valmiki first, where he describes the character
+  look: {                                   // FigureLook: a scene figure without name, pose, mirror, at, turn, hands, arms
+    body: 'ubc-male' | 'ubc-female'; type?; shape?; scale?;
+    hair?: string | null; hairParams?; skin?; face?; colours?;
+    worn?: string[]; wornHair?: Record<assetId, HairParams>;   // e.g. the fur colour of 'vanara-head', a mask's colour
+    garments?; heads?: { layout; count };
+  };
+  arms?: SceneArm[];                        // extra arms with items, in place of the figure's (Ravana)
 }
 ```
 

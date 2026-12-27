@@ -10,6 +10,56 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 13.5 coverage (Roadmap 2: character classes)
+
+- `src/features/figures/characters.test.ts`:
+  - every character builds (its items, garments, body types and heads
+    exist), ids are unique, and every class has at least three;
+  - the vanaras with monkey faces share one body, so the ape head is built
+    once; Vali and Sugriva share one fur, told apart by the garland and
+    Indra's necklace;
+  - the masked vanaras have a mask and a jewelled tail and no ape head; the
+    mendicant has neither, but keeps the vanara's long arms;
+  - the devas stand on the daśatāla canon and are larger than men; Ravana
+    has ten heads and eighteen armed extra arms;
+  - no Hanuman holds a mace, in any scene, preset or character;
+  - a scene figure naming a character takes its look, and its own fields
+    win;
+  - applying a character keeps the pose, place and held items. Switching
+    replaces the last character's items rather than piling them up.
+    Ravana's arms come and go with him; the figure's own extra arms are
+    kept and dressed. It is one undo step, and an unknown id changes
+    nothing.
+- `src/engine/attachments/apeHead.test.ts`:
+  - the ape head's mesh is closed and carries its attributes;
+  - the fur has over 5,000 finite strands, none rooted on the mid-face;
+  - `measureNeck` is checked on a known cylinder;
+  - the skinned head matches the rigid one at rest, and after a 40° head
+    turn the crown follows the head while the collar stays on the neck.
+- `src/engine/geometry/sdfMesh.test.ts`: a sphere meshes closed with every
+  triangle facing out; a shell with a pocket meshes only its outside when
+  asked; a smooth union stays closed, and a subtraction opens a hollow.
+- `src/engine/rigging/bodyRegions.test.ts` (both bodies): the bare face
+  takes the face colour round the nose, mouth and under the eyes, and none
+  on the crown, the back of the head, beside the ears or the throat.
+- `src/engine/drape/tail.test.ts`:
+  - the tail hangs from the base of the spine;
+  - its profile narrows and ends in a teardrop tuft that closes to a point
+    (no ball);
+  - it rises in an arc behind the back, scaled by its length and curled by
+    its curl;
+  - it is a chain pinned at its root; the jewelled tail adds gold.
+- `src/features/scenes/sceneTemplates.test.ts`: the five character studies
+  build valid projects, like every scene.
+- `e2e/phase135.spec.ts` (desktop):
+  - Hanuman, Ravana and Sita are picked in Body → Type. The ape head and
+    tail appear on the Mighty build with Hanuman's face colour; Ravana's
+    nine extra heads and eighteen arms replace Hanuman's head; Sita takes
+    the feminine body with no extra limbs.
+  - One undo brings Ravana back.
+  - The vanara, rakshasa and deva studies open with three figures each,
+    with no errors.
+
 ## Phase 13 coverage (Roadmap 2: clothing engine II, full drape)
 
 - `src/engine/garments/skirts.test.ts` (node, both real bodies):

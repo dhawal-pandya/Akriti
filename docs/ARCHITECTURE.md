@@ -530,6 +530,43 @@ The decisions are in [ADR 0019](decisions/0019-extra-heads-fits-and-facial-hair.
   on a body type (`type`); the `forearm-down` contact
   (`engine/posing/contacts.ts`) keeps a forearm on the floor on any body.
 
+## Character classes (Roadmap 2, Phase 13.5)
+
+The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
+
+- **The ape's head** is a worn item (`vanara-head`, slot `head-form`). Its
+  parts:
+  - `apeHead.ts` sculpts it as a distance field on the body's skull, face
+    and neck fits;
+  - `geometry/sdfMesh.ts` meshes it by surface nets;
+  - `apeHeadSkin.ts` skins it to the neck and head bones (`skinHeadForm`)
+    and gives each figure its own fur that follows the skin (`furOnSkin`).
+  The body's head is hidden by `addHideWeights` (`rigging/bodyRegions.ts`)
+  and a discard in the skin shader (`materials/bodyColourShading.ts`).
+  `FigureModel` runs the skinning when the item arrives.
+- **The neck fit** (`fitting/skullMeasure.ts`, `measureNeck`): the neck's
+  triangles are sliced into level rings (radius per 10° from front to back,
+  every centimetre), and the hide line is where the head bone's weight
+  crosses one half. It is stored with the skull fit, and measured in the
+  worker for sculpted bodies.
+- **Fur** (`growFur`): about 12,000 strands rooted by area over the furred
+  skin, combed along a flow field. They are drawn as one strand mesh per
+  figure.
+- **Tails** are soft items (`drape/softParts.ts`, `tail`): a chain from the
+  base of the spine, pinned at its root. The tube's profile ends in a
+  teardrop tuft; the jewelled tail adds gold bands, a cap and a ruby. The
+  **monkey mask** is built over the face fit (`attachments/`), its colour in
+  the item's settings.
+- **The face colour** is a sixth body colour part: `bodyRegions` writes the
+  bare face's weight into its own attribute (`akritiFace`).
+- **Characters** (`data/characters/characters.ts`) are looks as data.
+  - `lookDocument` (`features/scenes/sceneDocument.ts`) turns a look into
+    attachments, heads, shape, skin, colours and garments with new ids. It
+    is shared by scenes (`withCharacter`) and by `applyCharacter`
+    (`features/figures/characterActions.ts`).
+  - `armsDocument` builds extra arms with their items and jewellery.
+  - The picker is `components/panels/CharacterPicker.tsx`, in Body → Type.
+
 ## Source layout
 
 ```
@@ -566,6 +603,7 @@ src/
 │   ├── models/          body model catalogue (+ licence metadata)
 │   ├── defaults/        skinTones, lighting (presets, background swatches)
 │   ├── bodies/          shapeParams (sliders), bodyTypes, iconographic (with sources)
+│   ├── characters/      characters.ts: looks to reuse, by class (Phase 13.5)
 │   ├── assets/          catalogue.ts: attachable assets (hair, headwear, held objects)
 │   └── presets/         poses.ts: 27 pose presets in 6 categories; handShapes.ts
 └── types/               pose.ts, figure.ts
