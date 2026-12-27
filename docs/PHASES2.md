@@ -21,7 +21,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ✅ approved 27 Dec, with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ✅ approved 27 Dec, with 13, after the mask and Shurpanakha follow-ups ([report](phase-reports/phase-13.5.md)) |
-| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress: the softer default woman is done (row 0) |
+| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress: the softer default woman (row 0); the first face sliders and the Soft build (rows 2 and 6, in part) |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ⏸ not started (planned, your request) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
@@ -48,10 +48,23 @@ and the live site stay as they are until then. The deploy runs only from
   is soft** (your note: she was too muscular). Her drawn abs, shoulder and arm
   lines fade, and her face keeps its detail. A new slider, Body → Shape →
   *Muscle definition*, runs from softer to sharper. The defined builds
-  (Athletic, Superhero, Muscular, Mighty) bring the sculpt back. Next in
-  13.7: references, then more face sliders, face types for women and men,
-  and softer builds. Then Phase 13.8, the saree done properly, fitted on the
-  softer bodies. Then Phase 14, the vahanas (horse, lion, bull, elephant).
+  (Athletic, Superhero, Muscular, Mighty) bring the sculpt back.
+  - **A soft face** (your note: "most of the softness comes from the facial
+    features"): four new sliders in Body → Face: *Soft face* (the hard
+    planes smoothed, the jaw a U rather than a V), *Eyes open*, *Brow
+    thickness* and *Lashes*.
+  - **The Soft build** (Body → Type): the muscles smoothed away and the soft
+    face; a woman's hips a touch narrower. Sita, Lakshmi and Parvati wear it
+    in the saree study. Their sarees wait for Phase 13.8.
+  - **Preset scenes may have any number of figures** (your decision, 27
+    Dec). Adding figures by hand stays at three, and a phone still lists
+    one-figure scenes.
+
+  Next in 13.7: references, more face sliders (eyes, lips, chin, face
+  length), face types for women and men, more builds (petite, curvy,
+  full-figured; portly, slight). Then Phase 13.8, the saree done properly,
+  fitted on the softer bodies. Then Phase 14, the vahanas (horse, lion,
+  bull, elephant).
 
 ---
 
@@ -486,11 +499,11 @@ soft bodies read as soft.
 |------|--------|
 | **0. A softer default woman** (first, before the saree phase): the feminine body starts soft, with the muscle lines in her skin (abs, shoulders, arms) faded and a little more softness at the belly, hips and arms; the athletic look she has now becomes a build to pick (*Athletic*). Every scene and preset with a woman is rechecked: contacts, garments and fits | ✅ A new slider, **Muscle definition** (Body → Shape; softer ↔ sharper). Most of the drawn muscle was in the skin's normal map, not the mesh (about 7,400 vertices). So softening (a) fades the normal map's detail over the torso, arms and legs, per figure, and (b) smooths the sculpt's relief there with a volume-keeping smoothing that moves the skin only in and out (sliding it would drag the texture). The face, hands and feet keep their detail. At 0 each body is its own: the feminine body starts three-quarters soft, the masculine as sculpted. *Athletic* (most of it), *Superhero*, *Muscular* and *Mighty* bring her definition back. The skin moves 2.4 mm at most for 95% of it. The stored fits are now measured on the soft default (the fold under the breasts fills, so the torso, waist ring, neck and garlands moved), the test lab loads the bodies the same way, and the rudraksha mala hangs 1 mm further off the chest to clear it. The hug, feeding and saree scenes were rechecked; the feminine body-type thumbnails were re-rendered. Tested: the slider's range on both bodies, the face, hands and feet untouched, the volume kept, the shader patch, a soft figure's own materials |
 | **1. References:** faces by type for women and men, from artists' references and from Indian painting and sculpture (the lotus-eyed, the moon-faced of the texts), on a reference board | ⏸ |
-| **2. More face sliders:** eye size, shape (almond or round), tilt and spacing; lid weight (hooded, heavy-lidded); lip fullness and mouth width; cheek fullness and cheekbones; chin (round, pointed, receding); face length and width; forehead; nose width, length, bridge and tip | ⏸ |
+| **2. More face sliders:** eye size, shape (almond or round), tilt and spacing; lid weight (hooded, heavy-lidded); lip fullness and mouth width; cheek fullness and cheekbones; chin (round, pointed, receding); face length and width; forehead; nose width, length, bridge and tip | 🟡 The first four are built (your note: "most of the softness comes from the facial features"), under Body → Face. **Soft face** smooths the face's hard planes (the cheek hollows, the folds by the nose and mouth, the jaw line). It also fills the jaw line and lower cheeks and eases the chin, so the face narrows to a U, not a V; the eyes, nose, lips and ears keep their shape. **Eyes open** raises the upper lids (− heavier lids). **Brow thickness** and **Lashes** thin the brows and the lash line, and shorten the liner's wing. Tested on both bodies. Next: eye size and shape, lips, chin, face length; perhaps a brow colour (the brows are near-black on everyone) |
 | **3. Age in the face:** young, grown, old: fuller and smoother when young; the cheeks and jaw settling, deeper folds round the mouth and eyes when old | ⏸ |
 | **4. Face types for women:** cute (a round face, large eyes, a small nose and chin, full cheeks), motherly (soft, full cheeks, gentle brows), sultry (heavy-lidded almond eyes, full lips, high cheekbones), regal, girlish, an elder | ⏸ |
 | **5. Face types for men:** boyish, rugged, noble (a high bridge, a strong chin), broad-faced, soft and round, a lean ascetic, an elder sage (Vasishtha, Valmiki) | ⏸ |
-| **6. Softer builds:** for women petite, soft, curvy, full-figured; for men soft, portly (pot-bellied), slight. With a *definition* slider that softens the muscle lines drawn in the skin | ⏸ |
+| **6. Softer builds:** for women petite, soft, curvy, full-figured; for men soft, portly (pot-bellied), slight. With a *definition* slider that softens the muscle lines drawn in the skin | 🟡 **Soft** is built (your request: the goddesses in soft forms). It smooths the muscles away (definition −1, every muscle eased) and gives a soft face: Soft face 1, Eyes open 0.35, Brow thickness −0.8, Lashes −0.6 on a woman; milder on a man. A woman's hips are a touch narrower than the stock body's (your note: "let go of this instinct to make the hips too wide"); nothing else of her proportions changes. Sita, Lakshmi and Parvati in the saree study wear it (their sarees wait for Phase 13.8). Next: petite, curvy, full-figured; for men portly and slight |
 | **7. Picker:** Body → Face → Types, with thumbnails; then every slider stays editable | ⏸ |
 | **8. Vary:** a button that nudges a face's sliders a little, so a crowd (rakshasas, vanaras, courtiers) doesn't look cloned | ⏸ |
 | **9. Characters use them:** Sita, Lakshmi, Parvati, the sages and the rakshasas given faces of their own | ⏸ |

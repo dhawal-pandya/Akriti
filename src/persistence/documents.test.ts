@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blankProject } from '../features/projects/projectDocument';
 import { DocumentError, parseJsonText, parsePoseDocument, parseProjectDocument } from './migrations';
-import { CANONICAL_RIG_ID, POSE_FORMAT, PROJECT_FORMAT } from './schemas';
+import { CANONICAL_RIG_ID, MAX_FIGURES_IN_FILE, POSE_FORMAT, PROJECT_FORMAT } from './schemas';
 
 const project = () => {
   const doc = blankProject('Test');
@@ -83,12 +83,12 @@ describe('project documents', () => {
     doc.figures.push(second('b'), second('c'));
     expect(parseProjectDocument(doc).figures.map((f) => f.id)).toEqual([doc.figures[0]!.id, 'b', 'c']);
 
-    const five = structuredClone(doc);
-    five.figures.push(second('d'), second('e'));
-    expect(parseProjectDocument(five).figures).toHaveLength(5);
-    const six = structuredClone(five);
-    six.figures.push(second('f'));
-    expect(kindOf(() => parseProjectDocument(six)).message).toMatch(/up to 5 figures/);
+    const full = structuredClone(doc);
+    for (let i = full.figures.length; i < MAX_FIGURES_IN_FILE; i++) full.figures.push(second(`x${i}`));
+    expect(parseProjectDocument(full).figures).toHaveLength(MAX_FIGURES_IN_FILE);
+    const over = structuredClone(full);
+    over.figures.push(second('over'));
+    expect(kindOf(() => parseProjectDocument(over)).message).toMatch(new RegExp(`up to ${MAX_FIGURES_IN_FILE} figures`));
 
     const dupFigure = structuredClone(doc);
     dupFigure.figures[2]!.id = 'b';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PRESET_SCENES, type SceneKind, type SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { loadScene } from '../../features/projects/projectService';
 import { scenesFor } from '../../features/scenes/sceneDocument';
-import { figureLimit } from '../../store/compositionStore';
+import { presetLimit } from '../../store/compositionStore';
 import { isNarrow, useWorkspaceStore } from '../../store/workspaceStore';
 
 const GROUPS: { id: 'single' | SceneKind; label: string }[] = [
@@ -46,7 +46,7 @@ function Thumbnail({ scene }: { scene: SceneTemplate }) {
  */
 export function ScenePresets() {
   const [busy, setBusy] = useState<string | null>(null);
-  const scenes = scenesFor(figureLimit(), PRESET_SCENES);
+  const scenes = scenesFor(presetLimit(), PRESET_SCENES);
   const open = (id: string) => {
     setBusy(id);
     try {

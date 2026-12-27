@@ -75,7 +75,9 @@ describe.each(BODIES)('body shape on %s', (bodyId) => {
           // Changes the body (a face feature only the face, by less). Muscle definition at its top is the
           // stock sculpt, which the masculine body already is (Phase 13.7).
           const stockAlready = p.id === 'definition' && end === 'max' && bodySoftness(bodyId) === 0;
-          if (stockAlready) expect(maxMove(s.stock.verts, lab.vertices(s.sample))).toBeLessThan(1e-6);
+          // Brow thickness and Lashes reshape the brow mesh, not the skin (softFace.test.ts).
+          const browsOnly = p.id === 'browThickness' || p.id === 'lashes';
+          if (stockAlready || browsOnly) expect(maxMove(s.stock.verts, lab.vertices(s.sample))).toBeLessThan(1e-6);
           else expect(maxMove(s.stock.verts, lab.vertices(s.sample))).toBeGreaterThan(p.group === 'face' ? 0.0012 : 0.004);
           // No triangle turns over (the shape never folds the skin through itself).
           const normals = triangleNormals(lab, s.body);

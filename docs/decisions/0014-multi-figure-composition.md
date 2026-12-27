@@ -85,3 +85,11 @@ touched almost every module and put the working single-figure tools at risk
   Phase 6.5 work and will need a runtime per figure.
 - Switching figures clears the selection (it pointed into the other figure).
 - A project opens on its first figure. Which figure was active is not saved.
+
+## Update (Roadmap 2, Phase 13.7, 27 Dec 2026)
+
+Preset scenes are no longer held to three figures (your decision: "we will
+add as many as needed"). A laptop lists every preset whatever its count; a
+phone still lists only one-figure presets. Adding figures by hand stays at
+three on a laptop and one on a phone. Files hold up to 24 figures, a bound
+against corrupt files rather than a design limit.

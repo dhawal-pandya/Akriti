@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3, type SkinnedMesh } from 'three';
 import type { RigBinding } from './rigBinding';
-import { addFeatureMorphs } from './faceFeatures';
+import { addFeatureMorphs, addLidTurn } from './faceFeatures';
 
 /**
  * Face expressions (Roadmap 2, Phase 9). The bundled bodies have no face
@@ -253,7 +253,6 @@ export function expressionDisplacements(
   const q = new Vector3();
   const c = new Vector3();
   const rel = new Vector3();
-  const axis = new Vector3(1, 0, 0);
   const eyes = [new Vector3(...f.eye.L), new Vector3(...f.eye.R)];
   const clearance = f.eye.radius + 0.0006;
   for (let i = 0; i < count; i++) {
@@ -272,25 +271,11 @@ export function expressionDisplacements(
       dz += push.d[2] * w * k;
     }
     if (withLids) {
-      for (const centre of eyes) {
-        rel.copy(p).sub(centre);
-        const dist = rel.length();
-        // The lids: skin over the front of the eyeball, out to a few millimetres beyond it.
-        if (dist > f.eye.radius + 0.009 || rel.z < -f.eye.radius * 0.2 || Math.abs(rel.x) > f.eye.radius * 1.6) continue;
-        const upper = rel.y >= 0;
-        const angle = (upper ? def.lids.upper : -def.lids.lower) * amount * (Math.PI / 180);
-        if (!angle) continue;
-        // Most at the lid's edge (on the eyeball), less further out; none past the corners of the eye.
-        const edge = Math.exp(-(((dist - f.eye.radius) / 0.0045) ** 2));
-        const across = Math.max(0, 1 - (Math.abs(rel.x) / (f.eye.radius * 1.5)) ** 2);
-        const t = angle * edge * across;
-        if (Math.abs(t) < 1e-4) continue;
-        // About the eye's left-right axis: + turns the front of the lid down.
-        const moved = rel.clone().applyAxisAngle(axis, t);
-        dx += moved.x - rel.x;
-        dy += moved.y - rel.y;
-        dz += moved.z - rel.z;
-      }
+      // The lids turn over the eyeballs (shared with the Eyes open slider).
+      addLidTurn(p, f, def.lids.upper * amount * (Math.PI / 180), def.lids.lower * amount * (Math.PI / 180), rel.set(0, 0, 0));
+      dx += rel.x;
+      dy += rel.y;
+      dz += rel.z;
     }
     dx *= h;
     dy *= h;
@@ -336,7 +321,7 @@ export function addFaceMorphs(body: SkinnedMesh, brows: SkinnedMesh | null, eyes
     const bh = headWeights(brows, binding);
     // The brow mesh (which carries the lashes too) rides on the skin: the same pushes and lids.
     addMorphs(brows, toFigure, (e, a) => expressionDisplacements(e, face, bp, bh, true, a));
-    addFeatureMorphs(brows, toFigure, face, bp, bh);
+    addFeatureMorphs(brows, toFigure, face, bp, bh, 'brows');
   }
   return face;
 }

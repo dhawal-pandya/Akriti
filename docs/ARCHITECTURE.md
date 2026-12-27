@@ -573,6 +573,19 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   above the brows to under the chin. Its fur-stroke paint is in vertex
   colours, which the merge keeps (`userData.akritiKeepAttributes`), and its
   colour in the item's settings. A worn mask hides the body's brows.
+- **The soft face** (`rigging/faceFeatures.ts`, Roadmap 2, Phase 13.7) is
+  four more face features:
+  - *Soft face* smooths the face with the same Taubin smoothing as the
+    body's soft morph (`engine/geometry/smoothing.ts`), kept along the
+    normals and masked off the eyes, lids, nose, lips and ears. Pushes fill
+    the jaw line and the lower cheeks and ease the chin, so the lower face
+    narrows as a U, not a V.
+  - *Eyes open* turns the upper lids with the expressions' lid turning
+    (`addLidTurn`, now shared).
+  - *Brow thickness* and *Lashes* reshape the brow mesh only. Its pieces
+    (two brows, two lash lines) are told apart by height. A brow thins about
+    its middle line, sliver by sliver; a lash line thins towards the lid's
+    edge, and its wing past the eye's corner shortens.
 - **Face cuts** (`rigging/faceFeatures.ts`): *Nose cut off* and *Ears cut
   off* are face features like the others (morphs on the head, sliders in
   Body → Face). They are not built from pushes. The nose is flattened onto

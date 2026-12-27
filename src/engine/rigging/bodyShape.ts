@@ -5,6 +5,7 @@ import type { CanonicalJointId } from './canonicalRig';
 import { lowestSkinnedPoint } from './grounding';
 import { applyPose, type RigBinding } from './rigBinding';
 import { FACE_FEATURES, FEATURE_MORPHS, featureMorph, type FeatureMorph } from './faceFeatures';
+import { taubin } from '../geometry/smoothing';
 
 /**
  * The shape engine (Phase 5.5, ADR 0012). A body shape never touches the rig
@@ -366,40 +367,6 @@ function smoothField(field: Float32Array, weld: Int32Array, neighbours: Set<numb
 /** Taubin passes for the soft body: enough to take out the sculpt's muscle lines, not the body's forms. */
 const SOFT_PASSES = 24;
 
-/** Taubin smoothing of welded positions in place: each pass pulls towards the neighbours' mean, then pushes back out. */
-function taubin(at: Float32Array, neighbours: Set<number>[], passes: number): void {
-  const n = neighbours.length;
-  const next = new Float32Array(n * 3);
-  const step = (f: number) => {
-    for (let v = 0; v < n; v++) {
-      const ns = neighbours[v]!;
-      if (!ns.size) {
-        next[v * 3] = at[v * 3]!;
-        next[v * 3 + 1] = at[v * 3 + 1]!;
-        next[v * 3 + 2] = at[v * 3 + 2]!;
-        continue;
-      }
-      let x = 0;
-      let y = 0;
-      let z = 0;
-      for (const u of ns) {
-        x += at[u * 3]!;
-        y += at[u * 3 + 1]!;
-        z += at[u * 3 + 2]!;
-      }
-      const k = 1 / ns.size;
-      next[v * 3] = at[v * 3]! + f * (x * k - at[v * 3]!);
-      next[v * 3 + 1] = at[v * 3 + 1]! + f * (y * k - at[v * 3 + 1]!);
-      next[v * 3 + 2] = at[v * 3 + 2]! + f * (z * k - at[v * 3 + 2]!);
-    }
-    at.set(next);
-  };
-  for (let i = 0; i < passes; i++) {
-    step(0.5);
-    step(-0.53);
-  }
-}
-
 function addShapeMorphs(mesh: SkinnedMesh, binding: RigBinding, toFigure: Matrix4): void {
   const geo = mesh.geometry;
   if (geo.userData.akritiShapeMorphs) {
@@ -633,6 +600,6 @@ export const SHAPE_OPERATIONS = {
   sizes: ['height', 'headSize', 'handSize', 'footSize'],
   lengths: ['neckLength', 'shoulderWidth', 'armLength', 'legLength', 'hipWidth'],
   mass: ['muscleArms', 'muscleTorso', 'muscleLegs', 'weight', 'belly', 'chest', 'waist', 'muscleShoulders', 'muscleUpperArms', 'muscleForearms', 'muscleThighs', 'muscleCalves', 'neckThickness', 'bust', 'glutes'],
-  features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut'],
+  features: ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut', 'softFace', 'eyesOpen', 'browThickness', 'lashes'],
   soft: ['definition'],
 } as const;

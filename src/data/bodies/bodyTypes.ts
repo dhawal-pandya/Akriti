@@ -38,6 +38,18 @@ export const BODY_TYPES: readonly BodyType[] = [
     feminine: { hipWidth: 1.05, belly: 0.1 },
   },
   {
+    id: 'soft',
+    name: 'Soft',
+    description: 'Soft: the muscles smoothed away, a gentle face (rounder jaw, open eyes, finer brows)',
+    // Phase 13.7 (your request: the goddesses in soft forms; "most of the softness comes from the facial
+    // features … for the body we can just smoothen the muscles"; "let go of this instinct to make the hips
+    // too wide"): the body's muscles eased and their lines gone, a woman's hips a touch narrower than the
+    // stock body's; the face soft (its planes smoothed, the jaw rounder, the eyes a little more open, the
+    // brows and the lash line finer).
+    common: { definition: -1, muscleArms: -0.5, muscleTorso: -0.5, muscleLegs: -0.4, muscleShoulders: -0.5, muscleUpperArms: -0.4, muscleForearms: -0.3, muscleThighs: -0.2, muscleCalves: -0.3, neckThickness: -0.3, softFace: 0.7, eyesOpen: 0.2, browThickness: -0.3 },
+    feminine: { hipWidth: 0.95, softFace: 1, eyesOpen: 0.35, browThickness: -0.8, lashes: -0.6 },
+  },
+  {
     id: 'athletic',
     name: 'Athletic',
     description: 'A runner or dancer: toned, light',

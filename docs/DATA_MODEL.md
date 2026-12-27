@@ -330,11 +330,11 @@ figures "Figure 1…" and keeps the v6 look (`studio` at 1, theme background,
 shadow floor). `transform.scale` and the camera's `projection` are optional.
 
 **Figures** (Phase 6, [ADR 0014](decisions/0014-multi-figure-composition.md)):
-a composition holds up to three figures on a laptop or desktop and one on a
-phone. Files hold up to five, for gallery pieces with more figures (Roadmap 2
-Phase 11; the first such piece, Nataraja with Shivakami, a devotee and
-Apasmara, was later taken down); any device opens a file whole and only stops
-adding.
+a user adds up to three figures on a laptop or desktop and one on a phone.
+Preset scenes have as many figures as they need (your decision, 27 Dec 2026):
+a laptop lists every preset, a phone the one-figure ones. Files hold up to
+24 figures, a bound against corrupt files rather than a design limit; any
+device opens a file whole and only stops adding.
 At run time the figure being edited lives in the figure store and the others
 are plain `FigureData` records in the composition store; which figure is being
 edited is not saved (a project opens on its first figure).
@@ -410,6 +410,9 @@ from (`null` for a custom or saved shape; informational only). Sliders
 | `muzzle`, `brow`, `jaw` | 0–1 | 0 | the face pushed forward at the mouth, the brow ridge, the jaw (Roadmap 2, Phase 13.5) |
 | `nose`, `cheeks` | −0.5–1 | 0 | narrower ↔ broader nose, hollower ↔ fuller cheeks (Phase 13.5) |
 | `noseCut`, `earsCut` | 0–1 | 0 | the nose pressed back to a stump, the ears flat to the head (Phase 13.5: Shurpanakha) |
+| `softFace` | 0–1 | 0 | the face's hard planes smoothed and the lower face rounded: the jaw line filled, the chin broader and shorter, the cheeks fuller (Roadmap 2, Phase 13.7) |
+| `eyesOpen` | −0.5–1 | 0 | heavier lids ↔ the upper lids raised (Phase 13.7) |
+| `browThickness`, `lashes` | −1–0.5 | 0 | thinner ↔ heavier brows; a lighter ↔ heavier lash line, its wing shorter ↔ longer. They reshape the brow mesh (which carries the lashes), not the skin (Phase 13.7) |
 
 Values are clamped and rounded to 0.001 on every write, and values at their
 default are dropped, so equal shapes compare equal. A shape is plain data:
@@ -418,7 +421,9 @@ figure.
 
 **Body types** (`src/data/bodies/bodyTypes.ts`) are bundled shapes, with
 common values and per-gender overrides (masculine for `ubc-male`, feminine for
-`ubc-female`). **Iconographic proportions** (`iconographic.ts`) are values
+`ubc-female`). A type sets every slider, the face's too: *Soft* (Phase 13.7)
+smooths the muscles away and gives a soft face, and narrows a woman's hips a
+touch. **Iconographic proportions** (`iconographic.ts`) are values
 added on top of the current shape, each with its source.
 
 ## Pose document (`akriti.pose`, version 3)

@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3, type SkinnedMesh } from 'three';
 import type { FaceLandmarks } from './faceExpressions';
+import { taubin, weldedNeighbours } from '../geometry/smoothing';
 
 /**
  * Face features (Roadmap 2, Phase 13.5): the muzzle, brow ridge, jaw, nose
@@ -22,8 +23,22 @@ import type { FaceLandmarks } from './faceExpressions';
  *   flat against the head, as Lakshmana cut Shurpanakha's (Valmiki, Aranya
  *   Kanda 18). The ears are found on the mesh itself: their outermost point,
  *   and the side of the head in front of them and behind.
+ *
+ * A soft face (Phase 13.7, your note: "most of the softness comes from the
+ * facial features"):
+ * - softFace (0 … 1): the hard planes of the stock face smoothed (the cheek
+ *   hollows, the folds beside the nose and mouth, the cheekbone's edge, the
+ *   jaw line) and the lower face filled out round the chin, so a V of a jaw
+ *   becomes a rounder one. The eyes, lids, brows, nose, lips and ears keep
+ *   their shape. The skin moves only in and out, so its texture stays put;
+ * - eyesOpen: the upper lids raised off the eyes (− heavier lids), turned as
+ *   the expressions turn them;
+ * - browThickness: the brows thinner about their own middle line (+ heavier);
+ * - lashes: the lash line thinner towards the lid and its wing shorter
+ *   (+ heavier). These two reshape the brow mesh (which carries the lashes)
+ *   and not the skin.
  */
-export const FACE_FEATURES = ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut'] as const;
+export const FACE_FEATURES = ['muzzle', 'brow', 'jaw', 'nose', 'cheeks', 'noseCut', 'earsCut', 'softFace', 'eyesOpen', 'browThickness', 'lashes'] as const;
 export type FaceFeature = (typeof FACE_FEATURES)[number];
 /** Morph names (`akriti:feat-<feature>`), set with the body's shape morphs. */
 export const featureMorph = (f: FaceFeature) => `feat-${f}` as const;
@@ -97,9 +112,23 @@ function pushes(f: FaceLandmarks, feature: FaceFeature): Push[] {
     case 'cheeks':
       cheeks(1);
       break;
+    case 'softFace':
+      // Beside the smoothing (`softFaceDisplacements`): the lower cheeks filled out; the jaw line between its
+      // angle and the chin filled, so the face narrows to the chin as a U, not a V; the chin a little broader,
+      // its point eased.
+      both([eyeX * 0.95, f.mouth[1] - 0.012 * s, f.mouth[2] - 0.03 * s], k([0.02, 0.022, 0.026]), k([0.005, 0, 0.003]));
+      both([0.033 * s, f.mouth[1] - 0.028 * s, f.mouth[2] - 0.04 * s], k([0.016, 0.014, 0.03]), k([0.007, -0.001, 0.001]));
+      both([0.016 * s, f.mouth[1] - 0.04 * s, f.mouth[2] - 0.005 * s], k([0.012, 0.012, 0.02]), k([0.004, 0, 0]));
+      // The chin a little shorter and less jutting.
+      out.push({ at: [0, f.mouth[1] - 0.046 * s, f.mouth[2]], r: k([0.02, 0.012, 0.025]), d: k([0, 0.004, -0.0015]) });
+      cheeks(0.6);
+      break;
     case 'noseCut':
     case 'earsCut':
-      // Not pushes: worked out on the mesh (`cutDisplacements`).
+    case 'eyesOpen':
+    case 'browThickness':
+    case 'lashes':
+      // Not pushes: worked out on the mesh (`cutDisplacements`, `browDisplacements`) or by turning the lids.
       break;
   }
   return out;
@@ -178,12 +207,190 @@ function cutDisplacements(feature: 'noseCut' | 'earsCut', f: FaceLandmarks, posi
   return out;
 }
 
+/** The eyelids at Eyes open 1 (radians; − opens the upper lid, lowers the lower one). */
+const EYES_OPEN = { upper: (-14 * Math.PI) / 180, lower: (-4 * Math.PI) / 180 };
+const X_AXIS = new Vector3(1, 0, 0);
+
+/**
+ * Adds to `out` how the eyelids move a point `p` when they turn over their
+ * eyeballs (radians; + closes the upper lid and raises the lower one): skin
+ * over the front of the eyeball out to a few millimetres beyond it, most at
+ * the lid's edge, none past the corners of the eye.
+ */
+export function addLidTurn(p: Vector3, f: FaceLandmarks, upper: number, lower: number, out: Vector3): Vector3 {
+  const rel = new Vector3();
+  for (const c of [f.eye.L, f.eye.R]) {
+    rel.set(p.x - c[0], p.y - c[1], p.z - c[2]);
+    const dist = rel.length();
+    if (dist > f.eye.radius + 0.009 || rel.z < -f.eye.radius * 0.2 || Math.abs(rel.x) > f.eye.radius * 1.6) continue;
+    const angle = rel.y >= 0 ? upper : -lower;
+    if (!angle) continue;
+    const edge = Math.exp(-(((dist - f.eye.radius) / 0.0045) ** 2));
+    const across = Math.max(0, 1 - (Math.abs(rel.x) / (f.eye.radius * 1.5)) ** 2);
+    const t = angle * edge * across;
+    if (Math.abs(t) < 1e-4) continue;
+    // About the eye's left-right axis: + turns the front of the lid down.
+    const moved = rel.clone().applyAxisAngle(X_AXIS, t);
+    out.x += moved.x - rel.x;
+    out.y += moved.y - rel.y;
+    out.z += moved.z - rel.z;
+  }
+  return out;
+}
+
+/** Smoothing passes for the soft face (each a shrink and an inflate). */
+const SOFT_FACE_PASSES = 30;
+
+/**
+ * The soft face's smoothing, at strength 1: the face's surface smoothed
+ * (Taubin, so its volume stays) and the change kept only along the normal,
+ * masked to the cheeks, jaw, chin, temples and forehead: off the eyes and
+ * lids, the nose, the lips and the ears.
+ */
+function softFaceDisplacements(f: FaceLandmarks, positions: Float32Array, head: Float32Array, index: ArrayLike<number> | null): Float32Array {
+  const s = (f.eye.L[0] - f.eye.R[0]) / 0.0676;
+  const count = positions.length / 3;
+  const out = new Float32Array(count * 3);
+  const { weld, neighbours } = weldedNeighbours(positions, index);
+  const nw = neighbours.length;
+  const at = new Float32Array(nw * 3);
+  for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) at[weld[i]! * 3 + k] = positions[i * 3 + k]!;
+  // Normals of the welded surface (area-weighted).
+  const normals = new Float32Array(nw * 3);
+  const a = new Vector3();
+  const b = new Vector3();
+  const c = new Vector3();
+  const corners = index ? index.length : count;
+  for (let t = 0; t + 2 < corners; t += 3) {
+    const ids = [0, 1, 2].map((k) => weld[index ? index[t + k]! : t + k]!);
+    a.fromArray(at, ids[0]! * 3);
+    b.fromArray(at, ids[1]! * 3).sub(a);
+    c.fromArray(at, ids[2]! * 3).sub(a);
+    b.cross(c);
+    for (const id of ids) for (let k = 0; k < 3; k++) normals[id * 3 + k] = normals[id * 3 + k]! + b.getComponent(k);
+  }
+  const rest = at.slice();
+  taubin(at, neighbours, SOFT_FACE_PASSES);
+  const [eyeX, eyeY, eyeZ] = f.eye.L;
+  const r = f.eye.radius;
+  const cornerX = Math.abs(f.corner.L[0]);
+  const n = new Vector3();
+  for (let i = 0; i < count; i++) {
+    const h = head[i]!;
+    if (h <= 0.3) continue;
+    const x = positions[i * 3]!;
+    const y = positions[i * 3 + 1]!;
+    const z = positions[i * 3 + 2]!;
+    const ax = Math.abs(x);
+    let m = smooth(0.4, 0.9, h);
+    // The face, not the back of the head; the ears out.
+    m *= smooth(eyeZ - 0.09 * s, eyeZ - 0.06 * s, z);
+    m *= 1 - smooth(eyeX + 0.024 * s, eyeX + 0.032 * s, ax) * (1 - smooth(eyeZ - 0.05 * s, eyeZ - 0.035 * s, z));
+    // The eyes, their lids and the brows over them.
+    for (const e of [f.eye.L, f.eye.R]) m *= smooth(r + 0.005 * s, r + 0.014 * s, Math.hypot(x - e[0], y - e[1], z - e[2]));
+    // The lips.
+    const u = (x / (cornerX + 0.003 * s)) ** 2 + ((y - f.mouth[1]) / (0.0095 * s)) ** 2;
+    m *= smooth(1, 1.7, u);
+    // The nose, from its root between the eyes to under its wings.
+    m *= 1 - (1 - smooth(0.015 * s, 0.023 * s, ax)) * smooth(f.noseTip[1] - 0.019 * s, f.noseTip[1] - 0.011 * s, y) * (1 - smooth(eyeY + 0.004 * s, eyeY + 0.014 * s, y));
+    if (m <= 1e-3) continue;
+    const id = weld[i]! * 3;
+    n.fromArray(normals, id).normalize();
+    const along = ((at[id]! - rest[id]!) * n.x + (at[id + 1]! - rest[id + 1]!) * n.y + (at[id + 2]! - rest[id + 2]!) * n.z) * m;
+    out[i * 3] = n.x * along;
+    out[i * 3 + 1] = n.y * along;
+    out[i * 3 + 2] = n.z * along;
+  }
+  return out;
+}
+
+/**
+ * The brow mesh's own features, at strength 1 (heavier; the sliders' −
+ * thins them): its pieces are the two brows and the two lash lines, told
+ * apart by height (a brow sits well above its eye).
+ * - browThickness: each brow 60% thicker about its middle line, found per
+ *   sliver across it;
+ * - lashes: each lash line 65% thicker away from the lid's edge (the lowest
+ *   point of the upper line per sliver, the highest of the lower), and the
+ *   wing past the eye's outer corner half as long again.
+ */
+function browDisplacements(feature: 'browThickness' | 'lashes', f: FaceLandmarks, positions: Float32Array, index: ArrayLike<number> | null): Float32Array {
+  const s = (f.eye.L[0] - f.eye.R[0]) / 0.0676;
+  const count = positions.length / 3;
+  const out = new Float32Array(count * 3);
+  const { weld, neighbours } = weldedNeighbours(positions, index);
+  // The pieces: connected parts of the welded mesh.
+  const piece = new Int32Array(neighbours.length).fill(-1);
+  let pieces = 0;
+  for (let v = 0; v < neighbours.length; v++) {
+    if (piece[v]! >= 0) continue;
+    const stack = [v];
+    piece[v] = pieces;
+    while (stack.length) for (const u of neighbours[stack.pop()!]!) if (piece[u]! < 0) (piece[u] = pieces), stack.push(u);
+    pieces++;
+  }
+  const members: number[][] = Array.from({ length: pieces }, () => []);
+  for (let i = 0; i < count; i++) members[piece[weld[i]!]!]!.push(i);
+  const bin = 0.0015 * s;
+  for (const list of members) {
+    if (!list.length) continue;
+    const meanX = list.reduce((acc, i) => acc + positions[i * 3]!, 0) / list.length;
+    const meanY = list.reduce((acc, i) => acc + positions[i * 3 + 1]!, 0) / list.length;
+    const eye = meanX >= 0 ? f.eye.L : f.eye.R;
+    const isBrow = meanY > eye[1] + 0.009 * s;
+    if ((feature === 'browThickness') !== isBrow) continue;
+    // Per sliver across the piece (by x): the lowest and highest point, of the upper and lower parts apart.
+    const lows = new Map<string, number>();
+    const highs = new Map<string, number>();
+    const key = (i: number) => {
+      const part = feature === 'lashes' && positions[i * 3 + 1]! < eye[1] ? 'lo' : 'up';
+      return `${part}:${Math.round(positions[i * 3]! / bin)}`;
+    };
+    for (const i of list) {
+      const k = key(i);
+      const y = positions[i * 3 + 1]!;
+      lows.set(k, Math.min(lows.get(k) ?? Infinity, y));
+      highs.set(k, Math.max(highs.get(k) ?? -Infinity, y));
+    }
+    const side = Math.sign(eye[0]) || 1;
+    const wingStart = Math.abs(eye[0]) + f.eye.radius * 0.8;
+    const root = eye[1] + f.eye.radius * 0.25;
+    for (const i of list) {
+      const k = key(i);
+      const x = positions[i * 3]!;
+      const y = positions[i * 3 + 1]!;
+      if (feature === 'browThickness') {
+        out[i * 3 + 1] = (y - (lows.get(k)! + highs.get(k)!) / 2) * 0.6;
+        continue;
+      }
+      const edge = k.startsWith('lo') ? highs.get(k)! : lows.get(k)!;
+      out[i * 3 + 1] = (y - edge) * 0.65;
+      const o = Math.abs(x) - wingStart;
+      if (o > 0) {
+        const w = smooth(0, 0.004 * s, o);
+        out[i * 3] = side * o * 0.5 * w;
+        out[i * 3 + 1] = out[i * 3 + 1]! + (y - root) * 0.5 * w;
+      }
+    }
+  }
+  return out;
+}
+
+/** The mesh a feature reshapes: the body's skin, or the brow mesh (the brows and the lash lines); its triangles. */
+export interface FeatureMesh {
+  part: 'skin' | 'brows';
+  index: ArrayLike<number> | null;
+}
+
 /**
  * Figure-space displacements (metres) of every vertex for a feature at
  * strength 1. Nothing that starts outside an eyeball ends up inside it.
  */
-export function featureDisplacements(feature: FaceFeature, f: FaceLandmarks, positions: Float32Array, head: Float32Array): Float32Array {
+export function featureDisplacements(feature: FaceFeature, f: FaceLandmarks, positions: Float32Array, head: Float32Array, mesh: FeatureMesh = { part: 'skin', index: null }): Float32Array {
   if (feature === 'noseCut' || feature === 'earsCut') return cutDisplacements(feature, f, positions, head);
+  if (feature === 'browThickness' || feature === 'lashes') return mesh.part === 'brows' ? browDisplacements(feature, f, positions, mesh.index) : new Float32Array(positions.length);
+  const smoothed = feature === 'softFace' && mesh.part === 'skin' ? softFaceDisplacements(f, positions, head, mesh.index) : null;
+  const lid = new Vector3();
   const list = pushes(f, feature);
   const count = positions.length / 3;
   const out = new Float32Array(count * 3);
@@ -207,7 +414,15 @@ export function featureDisplacements(feature: FaceFeature, f: FaceLandmarks, pos
       dy += push.d[1] * w;
       dz += push.d[2] * w;
     }
+    if (feature === 'eyesOpen') {
+      addLidTurn(p, f, EYES_OPEN.upper, EYES_OPEN.lower, lid.set(0, 0, 0));
+      dx += lid.x;
+      dy += lid.y;
+      dz += lid.z;
+    }
     q.set(p.x + dx * h, p.y + dy * h, p.z + dz * h);
+    // The smoothing is masked already (and by the head's weight).
+    if (smoothed) q.add(lid.fromArray(smoothed, i * 3));
     for (const centre of eyes) {
       const before = p.distanceTo(centre);
       const floor = Math.min(before, clearance);
@@ -223,7 +438,7 @@ export function featureDisplacements(feature: FaceFeature, f: FaceLandmarks, pos
 }
 
 /** Adds the feature morphs to a mesh (once per geometry). `positions` and `head`: its vertices in figure space at rest and their head weights. */
-export function addFeatureMorphs(mesh: SkinnedMesh, toFigure: Matrix4, f: FaceLandmarks, positions: Float32Array, head: Float32Array): void {
+export function addFeatureMorphs(mesh: SkinnedMesh, toFigure: Matrix4, f: FaceLandmarks, positions: Float32Array, head: Float32Array, part: FeatureMesh['part'] = 'skin'): void {
   const geo = mesh.geometry;
   if (geo.userData.akritiFeatureMorphs) {
     mesh.updateMorphTargets();
@@ -247,7 +462,7 @@ export function addFeatureMorphs(mesh: SkinnedMesh, toFigure: Matrix4, f: FaceLa
   while (morphNormals.length < morphPositions.length) morphNormals.unshift(new Float32BufferAttribute(new Float32Array(count * 3), 3));
   const d = new Vector3();
   for (const feature of FACE_FEATURES) {
-    const fig = featureDisplacements(feature, f, positions, head);
+    const fig = featureDisplacements(feature, f, positions, head, { part, index: geo.index ? (geo.index.array as ArrayLike<number>) : null });
     const local = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) d.fromArray(fig, i * 3).applyMatrix3(toGeo).toArray(local, i * 3);
     const shaped = normalsWith(local);

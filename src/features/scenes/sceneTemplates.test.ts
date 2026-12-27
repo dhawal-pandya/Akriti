@@ -36,11 +36,11 @@ const DEG = Math.PI / 180;
 /** Ravana's heart: the skin of the chest left of the breastbone, a little below its top. */
 const HEART: LinkGoal = { kind: 'skin', joint: 'spine3', dir: [0.35, -0.3, 1] };
 describe('starter scenes', () => {
-  it('have unique ids, poses that exist, three figures at most (a gallery piece up to a file’s five)', () => {
+  it('have unique ids, poses that exist, and as many figures as they need (up to what a file holds)', () => {
     expect(new Set(SCENE_TEMPLATES.map((t) => t.id)).size).toBe(SCENE_TEMPLATES.length);
     for (const t of SCENE_TEMPLATES) {
       expect(t.figures.length, t.id).toBeGreaterThan(0);
-      expect(t.figures.length, t.id).toBeLessThanOrEqual(t.gallery ? MAX_FIGURES_IN_FILE : MAX_FIGURES);
+      expect(t.figures.length, t.id).toBeLessThanOrEqual(MAX_FIGURES_IN_FILE);
       for (const f of t.figures) expect(POSE_PRESET_MAP.has(f.pose), `${t.id}: ${f.pose}`).toBe(true);
       for (const l of t.links ?? []) {
         expect(t.figures[l.from], t.id).toBeDefined();
@@ -105,7 +105,11 @@ describe('starter scenes', () => {
     const phone = scenesFor(1, SCENE_TEMPLATES);
     expect(phone.length).toBeGreaterThanOrEqual(5);
     expect(phone.every((t) => t.figures.length === 1)).toBe(true);
-    expect(scenesFor(MAX_FIGURES, PRESET_SCENES)).toHaveLength(PRESET_SCENES.length);
+    // A laptop lists every preset, however many figures it has (2026-12-27); adding figures by hand stays at three.
+    expect(scenesFor(Infinity, PRESET_SCENES)).toHaveLength(PRESET_SCENES.length);
+    const crowd = { ...PRESET_SCENES[0]!, figures: Array.from({ length: MAX_FIGURES + 2 }, () => PRESET_SCENES[0]!.figures[0]!) };
+    expect(scenesFor(Infinity, [crowd])).toEqual([crowd]);
+    expect(scenesFor(1, [crowd])).toEqual([]);
   });
 
   describe('contacts between figures are made on the real meshes', () => {

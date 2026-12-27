@@ -53,6 +53,11 @@ export const SHAPE_PARAMS: readonly ShapeParam[] = [
   { id: 'jaw', label: 'Jaw', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Finer ← → broader and heavier' },
   { id: 'nose', label: 'Nose', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Narrower ← → broader' },
   { id: 'cheeks', label: 'Cheeks', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Hollower ← → fuller' },
+  // A soft face (Phase 13.7): the face's hard planes smoothed, the eyes opened, the brows and lashes thinned.
+  { id: 'softFace', label: 'Soft face', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'Sharper planes ← → smoothed, a rounder chin' },
+  { id: 'eyesOpen', label: 'Eyes open', group: 'face', min: -0.5, max: 1, default: 0, unit: 'amount', hint: 'Heavier lids ← → wider open' },
+  { id: 'browThickness', label: 'Brow thickness', group: 'face', min: -1, max: 0.5, default: 0, unit: 'amount', hint: 'Thinner ← → heavier' },
+  { id: 'lashes', label: 'Lashes', group: 'face', min: -1, max: 0.5, default: 0, unit: 'amount', hint: 'Lighter ← → heavier, the wing shorter or longer' },
   { id: 'noseCut', label: 'Nose cut off', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
   { id: 'earsCut', label: 'Ears cut off', group: 'face', min: 0, max: 1, default: 0, unit: 'amount', hint: 'As Lakshmana cut Shurpanakha’s; the wounds are a mark (Items)' },
 ];

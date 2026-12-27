@@ -19,7 +19,8 @@ export const PROJECT_VERSION = 9;
  * Figures in one project file. The studio adds up to three on a laptop (Phase 6), but a gallery
  * piece may hold more (Nataraja with Shivakami, a devotee and Apasmara), and opens whole.
  */
-export const MAX_FIGURES_IN_FILE = 5;
+/** A sanity bound on figures in a file: preset scenes have as many as they need (2026-12-27); a user adds up to three. */
+export const MAX_FIGURES_IN_FILE = 24;
 export const POSE_VERSION = 3;
 /**
  * Identifies the joint vocabulary and axis semantics pose values are written

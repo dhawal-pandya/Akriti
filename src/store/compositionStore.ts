@@ -65,3 +65,12 @@ export function isPhone(): boolean {
 export function figureLimit(): number {
   return isPhone() ? MAX_FIGURES_PHONE : MAX_FIGURES;
 }
+
+/**
+ * How many figures a preset scene this device lists may have (user decision
+ * 2026-12-27): as many as the scene needs on a laptop or desktop; a phone
+ * still lists only one-figure scenes.
+ */
+export function presetLimit(): number {
+  return isPhone() ? MAX_FIGURES_PHONE : Infinity;
+}

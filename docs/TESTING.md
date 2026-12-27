@@ -29,6 +29,19 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
     shared ones.
 - `src/engine/rigging/bodyShape.test.ts` runs Muscle definition at both ends
   on both bodies. On the masculine body +1 is the sculpt he already has.
+  Brow thickness and Lashes leave the skin (they reshape the brow mesh).
+- `src/engine/rigging/softFace.test.ts`, on both bodies:
+  - *Soft face* widens the face 2.5 cm below the mouth by more than 2 mm.
+    The nose tip and lips move less than 0.8 mm. The eyes move less than
+    1.2 mm (the fuller cheeks lift the lower lid);
+  - *Eyes open* raises the upper lids and keeps the skin off the eyeballs;
+  - *Brow thickness* −1 thins each brow below 60% and *Lashes* −1 each lash
+    line below 70%, and the wing comes in by more than 1 mm. The mesh's
+    pieces are found as the code finds them, and each slider leaves the
+    other's piece.
+- `src/features/scenes/sceneTemplates.test.ts`: a laptop lists a preset
+  however many figures it has; a phone only one-figure presets.
+- `src/persistence/documents.test.ts`: files hold up to 24 figures.
 
 ## Phase 13.5 coverage (Roadmap 2: character classes)
 
@@ -194,11 +207,11 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   right, with the foot linked to his back and Nataraja raised by it; lying
   at full length, low on the floor, the head raised.
 - `src/features/scenes/sceneTemplates.test.ts`: the foot reaches his back
-  (1 mm) and no figure passes through another; presets have at most three
-  figures, gallery pieces up to a file's five; a giant (1.35×) makes its
+  (1 mm) and no figure passes through another; presets hold as many
+  figures as a file does (since Phase 13.7); a giant (1.35×) makes its
   contact, the blessing reaching a man's head.
 - `src/persistence/documents.test.ts`: files hold up to five figures, not
-  six.
+  six (raised to 24 in Phase 13.7).
 
 ## Phase 12 coverage (Roadmap 2: Rama and Ravana)
 
