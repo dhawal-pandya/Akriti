@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { captureFrame, canvasToPng } from '../../engine/rendering/capture';
 import { viewportHandle } from '../../engine/scene/ExportBridge';
 import { downloadBlob, fileStem } from '../../export/download';
-import { bakeScene, toGlb } from '../../export/modelExport';
+import { bakeScene, rigScene, toGlb } from '../../export/modelExport';
 import { useCompositionStore } from '../../store/compositionStore';
 import { showNotice, useProjectStore } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -77,7 +77,11 @@ export async function exportImage(): Promise<boolean> {
   }
 }
 
-/** Saves the composition as a GLB: figures posed, extra arms, hair and items, as static meshes. */
+/**
+ * Saves the composition as a GLB: figures posed, extra arms, hair and items,
+ * as static meshes; or, rigged (Settings → Export), each figure with its
+ * skeleton, to pose again in Blender.
+ */
 export async function exportModel(): Promise<boolean> {
   const handle = viewportHandle();
   if (!handle) {
@@ -88,17 +92,18 @@ export async function exportModel(): Promise<boolean> {
   busy = true;
   try {
     const names = new Map(useCompositionStore.getState().figures.map((f) => [f.id, f.name]));
+    const rigged = useExportSettings.getState().settings.model === 'rigged';
     const baked = await withCapture(() => {
       const { scene, camera } = viewportHandle() ?? handle;
-      return bakeScene(scene, { viewFrom: camera.getWorldPosition(new Vector3()), figureName: (id) => names.get(id) });
+      return (rigged ? rigScene : bakeScene)(scene, { viewFrom: camera.getWorldPosition(new Vector3()), figureName: (id) => names.get(id) });
     });
     if (baked.meshes === 0) {
       showNotice('error', 'There is nothing in the scene to save as a model yet.');
       return false;
     }
     const glb = await toGlb(baked.root);
-    downloadBlob(`${projectStem()}.glb`, new Blob([glb], { type: 'model/gltf-binary' }));
-    showNotice('info', `Saved the 3D model (${baked.meshes} parts).`);
+    downloadBlob(`${projectStem()}${rigged ? '-rigged' : ''}.glb`, new Blob([glb], { type: 'model/gltf-binary' }));
+    showNotice('info', `Saved the ${rigged ? 'rigged ' : ''}3D model (${baked.meshes} parts).`);
     return true;
   } catch (e) {
     showNotice('error', `Couldn't save the 3D model. ${e instanceof Error ? e.message : String(e)}`);

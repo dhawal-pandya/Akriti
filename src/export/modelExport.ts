@@ -1,4 +1,5 @@
 import {
+  Bone,
   BufferAttribute,
   BufferGeometry,
   ClampToEdgeWrapping,
@@ -19,6 +20,7 @@ import {
   RGBAFormat,
   SRGBColorSpace,
   ShaderMaterial,
+  Skeleton,
   SkinnedMesh,
   Vector3,
   type Material,
@@ -35,7 +37,8 @@ import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../engine/rigging/bodyR
  * morphs, extra arms and the hair's camera-facing ribbons applied, so any
  * glTF viewer shows exactly the posed composition. Cloth keeps its borders
  * (baked into textures) and the give where the body presses on it. Helpers (floor, grid,
- * gizmos, guides) are left out. The rig itself is not exported.
+ * gizmos, guides) are left out. The rig itself is not exported here; the
+ * rigged export (`rigScene`) keeps it.
  */
 
 export interface BakeOptions {
@@ -87,33 +90,21 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     }
     return g;
   };
-  const materials = new Map<Material, Material>();
-  const partMaterials = new Map<Material, Material>();
-  const textiles = new Map<Material, Material>();
+  const looks = newLooks();
   let meshes = 0;
   let vertices = 0;
 
   scene.traverse((o) => {
     if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o)) return;
     const source = o.material as Material | Material[];
-    const strand = !Array.isArray(source) && source instanceof ShaderMaterial && source.name === 'strand-hair';
+    const strand = isStrand(source);
     // Other shader materials are helpers (the grid) or screen effects.
     if (!strand && (Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial)) return;
     if (!(o.geometry as BufferGeometry).getAttribute('position')) return;
 
     const baked = strand ? bakeStrands(o, options.viewFrom) : bakeMesh(o);
     if (!baked || baked.getAttribute('position').count === 0) return;
-    let material = strand ? strandExportMaterial(source as ShaderMaterial) : Array.isArray(source) ? source.map((m) => exportMaterial(m, materials)) : exportMaterial(source, materials);
-    // Face and body colours (Phase 9.5) on plain-colour skin: written into the vertex colours.
-    const parts = !Array.isArray(source) ? (source.userData.akritiParts as BodyColourUniforms | undefined) : undefined;
-    const region = baked.getAttribute(REGION_ATTRIBUTE);
-    if (parts && region && source instanceof MeshStandardMaterial && !source.map && bakePartColours(baked, source.color, parts)) material = partColourMaterial(material as MeshStandardMaterial, partMaterials, source);
-    baked.deleteAttribute(REGION_ATTRIBUTE);
-    baked.deleteAttribute(FACE_REGION_ATTRIBUTE);
-    // Cloth (Roadmap 2, Phase 10): its border painted into a texture, placed by the distance to each edge.
-    if (!Array.isArray(source) && source instanceof MeshPhysicalMaterial && source.userData.textile && baked.getAttribute(GARMENT_ATTRIBUTE)) material = textileExport(baked, source, textiles);
-    baked.deleteAttribute(GARMENT_ATTRIBUTE);
-    baked.deleteAttribute(REST_ATTRIBUTE);
+    const material = lookOf(source, baked, looks);
     const mesh = new Mesh(baked, material);
     mesh.name = o.name || (Array.isArray(source) ? source[0]?.name : source.name) || 'mesh';
     groupFor(o).add(mesh);
@@ -121,6 +112,223 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     vertices += baked.getAttribute('position').count;
   });
   return { root, meshes, vertices };
+}
+
+/** The materials made for an export (shared between meshes that share a source). */
+interface Looks {
+  materials: Map<Material, Material>;
+  parts: Map<Material, Material>;
+  textiles: Map<Material, Material>;
+}
+
+const newLooks = (): Looks => ({ materials: new Map(), parts: new Map(), textiles: new Map() });
+
+const isStrand = (source: Material | Material[]) => !Array.isArray(source) && source instanceof ShaderMaterial && source.name === 'strand-hair';
+
+/**
+ * The exported material of a mesh, from its geometry as written (face and
+ * body colours into its vertex colours, cloth borders into a texture); the
+ * app's own attributes are then taken off the geometry.
+ */
+function lookOf(source: Material | Material[], geo: BufferGeometry, looks: Looks): Material | Material[] {
+  if (isStrand(source)) return strandExportMaterial(source as ShaderMaterial);
+  let material = Array.isArray(source) ? source.map((m) => exportMaterial(m, looks.materials)) : exportMaterial(source, looks.materials);
+  // Face and body colours (Phase 9.5) on plain-colour skin: written into the vertex colours.
+  const parts = !Array.isArray(source) ? (source.userData.akritiParts as BodyColourUniforms | undefined) : undefined;
+  const region = geo.getAttribute(REGION_ATTRIBUTE);
+  if (parts && region && source instanceof MeshStandardMaterial && !source.map && bakePartColours(geo, source.color, parts)) material = partColourMaterial(material as MeshStandardMaterial, looks.parts, source);
+  geo.deleteAttribute(REGION_ATTRIBUTE);
+  geo.deleteAttribute(FACE_REGION_ATTRIBUTE);
+  // Cloth (Roadmap 2, Phase 10): its border painted into a texture, placed by the distance to each edge.
+  if (!Array.isArray(source) && source instanceof MeshPhysicalMaterial && source.userData.textile && geo.getAttribute(GARMENT_ATTRIBUTE)) material = textileExport(geo, source, looks.textiles);
+  geo.deleteAttribute(GARMENT_ATTRIBUTE);
+  geo.deleteAttribute(REST_ATTRIBUTE);
+  return material;
+}
+
+/**
+ * The rigged export (post-roadmap review #14): each figure keeps its
+ * skeleton, posed as shown, so it can be posed again in Blender. Its skinned
+ * meshes (the body, fitted cloth, extra arms and heads, the eyes) stay
+ * skinned to a copy of its bones: body shape, face and the cloth's give
+ * baked in (no morph targets), only the vertices each draws. Everything else
+ * (items, hair, hanging cloth, the fur) is baked as shown and hung from the
+ * nearest bone, so it follows that bone when the figure is posed again.
+ * Free-standing items are baked as in `bakeScene`.
+ */
+export function rigScene(scene: Object3D, options: BakeOptions): BakeResult {
+  scene.updateMatrixWorld(true);
+  const root = new Group();
+  root.name = 'akriti-composition';
+  const looks = newLooks();
+  let meshes = 0;
+  let vertices = 0;
+  let free: Group | null = null;
+  const add = (mesh: Mesh, to: Object3D) => {
+    to.add(mesh);
+    meshes++;
+    vertices += (mesh.geometry as BufferGeometry).getAttribute('position').count;
+  };
+
+  const figures: Object3D[] = [];
+  const findFigures = (o: Object3D) => {
+    if (typeof o.userData.figureId === 'string' && o.name.startsWith('figure:')) figures.push(o);
+    else for (const c of o.children) findFigures(c);
+  };
+  findFigures(scene);
+  for (const figure of figures) {
+    if (!shown(figure)) continue;
+    const figureId = figure.userData.figureId as string;
+    // The figure's frame: its bones and what holds them, copied with their transforms as posed.
+    const mirror = new Map<Object3D, Object3D>();
+    const mirrorOf = (o: Object3D): Object3D => {
+      const known = mirror.get(o);
+      if (known) return known;
+      const copy = o instanceof Bone ? new Bone() : new Group();
+      copy.name = o.name;
+      if (o === figure) {
+        o.matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
+        copy.name = options.figureName?.(figureId) ?? 'Figure';
+        root.add(copy);
+      } else {
+        // Its local matrix as drawn (some nodes set the matrix itself, not position, rotation and scale).
+        o.matrix.decompose(copy.position, copy.quaternion, copy.scale);
+        mirrorOf(o.parent!).add(copy);
+      }
+      mirror.set(o, copy);
+      return copy;
+    };
+    /** The nearest bone above an object (else the figure itself): what a baked part hangs from. */
+    const holder = (o: Object3D): Object3D => {
+      for (let p = o.parent; p && p !== figure; p = p.parent) if (p instanceof Bone) return p;
+      return figure;
+    };
+    mirrorOf(figure);
+    figure.traverse((o) => {
+      if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o)) return;
+      const source = o.material as Material | Material[];
+      const strand = isStrand(source);
+      if (!strand && (Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial)) return;
+      if (!(o.geometry as BufferGeometry).getAttribute('position')) return;
+      if (o instanceof SkinnedMesh && !strand && o.geometry.getAttribute('skinIndex')) {
+        const geo = rigGeometry(o);
+        if (!geo) return;
+        const mesh = new SkinnedMesh(geo, lookOf(source, geo, looks));
+        mesh.name = o.name || 'skin';
+        o.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+        mesh.bindMode = o.bindMode;
+        add(mesh, mirrorOf(o.parent!));
+        mesh.bind(new Skeleton(o.skeleton.bones.map((b) => mirrorOf(b) as Bone), o.skeleton.boneInverses.map((m) => m.clone())), o.bindMatrix.clone());
+        return;
+      }
+      const baked = strand ? bakeStrands(o, options.viewFrom) : bakeMesh(o);
+      if (!baked || baked.getAttribute('position').count === 0) return;
+      const at = holder(o);
+      baked.applyMatrix4(at.matrixWorld.clone().invert());
+      const mesh = new Mesh(baked, lookOf(source, baked, looks));
+      // Named after the item it belongs to (trishul, trishul:shaft), so it can be found in Blender.
+      const asset = itemOf(o, figure);
+      mesh.name = asset ? (o.name && !o.name.startsWith('attachment:') ? `${asset}:${o.name}` : asset) : o.name || 'mesh';
+      add(mesh, mirrorOf(at));
+    });
+  }
+
+  // Items standing on their own in the scene, as in the posed export.
+  scene.traverse((o) => {
+    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || figureOf(o)) return;
+    const source = o.material as Material | Material[];
+    if ((Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial) && !isStrand(source)) return;
+    if (!(o.geometry as BufferGeometry).getAttribute('position')) return;
+    const baked = isStrand(source) ? bakeStrands(o, options.viewFrom) : bakeMesh(o);
+    if (!baked || baked.getAttribute('position').count === 0) return;
+    if (!free) {
+      free = new Group();
+      free.name = 'Scene items';
+      root.add(free);
+    }
+    const mesh = new Mesh(baked, lookOf(source, baked, looks));
+    mesh.name = o.name || 'mesh';
+    add(mesh, free);
+  });
+  root.updateMatrixWorld(true);
+  return { root, meshes, vertices };
+}
+
+/** The asset an item's part belongs to (its object carries `assetId`), if any, below `figure`. */
+function itemOf(o: Object3D, figure: Object3D): string | undefined {
+  for (let p: Object3D | null = o; p && p !== figure; p = p.parent) if (typeof p.userData.assetId === 'string') return p.userData.assetId as string;
+  return undefined;
+}
+
+/**
+ * A skinned mesh's geometry for the rigged export: only the vertices its
+ * triangles use; morphs (body shape, face) and the cloth's give applied, but
+ * not the skinning, which the copied skeleton does.
+ */
+function rigGeometry(mesh: SkinnedMesh): BufferGeometry | null {
+  const g = mesh.geometry as BufferGeometry;
+  const total = g.getAttribute('position').count;
+  const index = g.getIndex();
+  const remap = new Int32Array(total).fill(-1);
+  const used: number[] = [];
+  const use = (v: number) => {
+    if (remap[v] === -1) {
+      remap[v] = used.length;
+      used.push(v);
+    }
+  };
+  if (index) for (let j = 0; j < index.count; j++) use(index.getX(j));
+  else for (let v = 0; v < total; v++) use(v);
+  const count = used.length;
+  if (count === 0) return null;
+  // Mesh's own vertex reading: morphs, not the SkinnedMesh override, which skins.
+  const read = (Mesh.prototype as unknown as { getVertexAttribute(this: Mesh, name: string, i: number, out: Vector3): Vector3 }).getVertexAttribute;
+  const push = g.getAttribute(PUSH_ATTRIBUTE);
+  const normals = g.getAttribute('normal');
+  const P = new Float32Array(count * 3);
+  const N = normals ? new Float32Array(count * 3) : null;
+  for (let i = 0; i < count; i++) {
+    read.call(mesh, 'position', used[i]!, _p);
+    if (push) _p.add(_n.fromBufferAttribute(push, used[i]!));
+    _p.toArray(P, i * 3);
+    if (N) {
+      read.call(mesh, 'normal', used[i]!, _n);
+      _n.normalize().toArray(N, i * 3);
+    }
+  }
+  const out = new BufferGeometry();
+  out.setAttribute('position', new BufferAttribute(P, 3));
+  if (N) out.setAttribute('normal', new BufferAttribute(N, 3));
+  else out.computeVertexNormals();
+  const keep = (name: string) => {
+    const a = g.getAttribute(name);
+    // Joint indices as glTF wants them: unsigned integers (a loaded body may hold them as floats).
+    if (a) out.setAttribute(name, pickTyped(a, used, name === 'skinIndex' ? Uint16Array : undefined));
+  };
+  keep('uv');
+  keep('skinIndex');
+  keep('skinWeight');
+  if ((Array.isArray(mesh.material) ? mesh.material : [mesh.material]).some((m) => m.vertexColors)) keep('color');
+  keep(REGION_ATTRIBUTE);
+  keep(FACE_REGION_ATTRIBUTE);
+  keep(GARMENT_ATTRIBUTE);
+  if (g.getAttribute(GARMENT_ATTRIBUTE)) keep(REST_ATTRIBUTE);
+  if (index) {
+    const I = new Uint32Array(index.count);
+    for (let j = 0; j < index.count; j++) I[j] = remap[index.getX(j)]!;
+    out.setIndex(new BufferAttribute(I, 1));
+  }
+  for (const group of g.groups) out.addGroup(group.start, group.count, group.materialIndex);
+  return out;
+}
+
+/** An attribute's values for the vertices in use, in the attribute's own number type unless `as` is given. */
+function pickTyped(attr: BufferGeometry['attributes'][string], used: readonly number[], as?: new (n: number) => Uint16Array): BufferAttribute {
+  const size = attr.itemSize;
+  const Type = as ?? (attr.array as unknown as { constructor: new (n: number) => Float32Array | Uint16Array | Uint8Array | Uint32Array }).constructor;
+  const out = new Type(used.length * size);
+  for (let i = 0; i < used.length; i++) for (let c = 0; c < size; c++) out[i * size + c] = attr.getComponent(used[i]!, c);
+  return new BufferAttribute(out, size, attr.normalized);
 }
 
 /**

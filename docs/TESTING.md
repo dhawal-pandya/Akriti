@@ -37,12 +37,26 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   not on it stays put.
 - `src/features/scenes/sceneTemplates.test.ts` (#15): the overlap test
   mounts every visible extra arm and head, and checks each is included.
+  The five-figure battles (#16) go through it and the contact tests.
+- `src/features/figures/composition.test.ts` (#16): five figures added by
+  hand, all apart; a sixth refused with a notice.
+- `src/export/modelExport.test.ts` (#14): the rigged export of the real body
+  in a preset pose, with a morph set and an item in the hand: every skinned
+  mesh has its own copy of the bones inside the export, no morph targets,
+  integer joint indices, only its used vertices; skinned again by three from
+  the copied bones, every vertex is within 0.1 mm of where it was shown; the
+  item hangs from the copy of the hand bone, in place.
+- `e2e/phase7.spec.ts` (#14): *Durga and Mahishasura* saved rigged: a
+  `-rigged.glb` with a skin for each body and each extra arm, integer
+  joints, no morph targets, the trishul under a joint, and less than 1.6×
+  the posed file.
 - `e2e/review.spec.ts`: a tap just beside a thin arm picks it (mouse,
   zoomed out, and a fingertip on the phone), one well away deselects (#2);
   a scene's figures join the one here and the notice's Undo takes them
   away (#8); the search applies a gesture and an item, Esc brings the tabs
   back (#10); Light drawing draws at one pixel per screen pixel with no
-  shadow-casting light, kept after a reload (#13).
+  shadow-casting light, kept after a reload (#13); five figures added by
+  hand, then *The melee* loading whole (#16).
 - Browser tests that assumed the T-pose start now begin from rest
   (`startFromRest` in `e2e/helpers.ts`) or compare with the relaxed start;
   camera checks read a settled camera (`settledCamera`).

@@ -186,6 +186,8 @@ export class FigureParts {
         anchor.name = `attachment-anchor:${a.id}`;
         object.name = `attachment:${a.id}`;
         object.userData.attachmentId = a.id;
+        // What it is, for exports (a rigged GLB names an item's parts after it).
+        object.userData.assetId = a.assetId;
         anchor.add(object);
         item = { anchor, object, assetId: a.assetId, missing, soft: instance };
         this.items.set(a.id, item);

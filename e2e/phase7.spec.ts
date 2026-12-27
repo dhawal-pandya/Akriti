@@ -56,9 +56,10 @@ function glbJson(bytes: Buffer) {
   const length = bytes.readUInt32LE(12);
   expect(bytes.readUInt32LE(16)).toBe(0x4e4f534a); // "JSON"
   return JSON.parse(bytes.subarray(20, 20 + length).toString('utf8')) as {
-    nodes: { name?: string; children?: number[]; mesh?: number }[];
-    meshes: { primitives: { attributes: Record<string, number> }[] }[];
-    accessors: { min?: number[]; max?: number[]; type: string }[];
+    nodes: { name?: string; children?: number[]; mesh?: number; skin?: number }[];
+    meshes: { primitives: { attributes: Record<string, number>; targets?: unknown[] }[] }[];
+    accessors: { min?: number[]; max?: number[]; type: string; componentType: number; count: number }[];
+    skins?: { joints: number[]; inverseBindMatrices?: number }[];
   };
 }
 
@@ -134,6 +135,48 @@ test('a two-figure scene saves as a GLB with both figures, their arms and items'
   expect(minY).toBeGreaterThan(-0.2);
   expect(maxY).toBeLessThan(3.2);
   expect(maxY).toBeGreaterThan(1.4);
+  expect(errors).toEqual([]);
+});
+
+test('rigged (post-roadmap review #14): each figure keeps its skeleton, its items hanging from bones', async ({ page }) => {
+  const errors = await open(page, '&scene=deity.durga-mahishasura');
+  await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(2);
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  await openSettings(page, 'export');
+  const posed = (await save(page, 'export-model')).bytes;
+  await page.getByTestId('export-model-rigged').click();
+  await expect(page.getByTestId('export-model-hint')).toContainText('skeleton');
+  const { download, bytes } = await save(page, 'export-model');
+  expect(download.suggestedFilename()).toMatch(/-rigged\.glb$/);
+  const gltf = glbJson(bytes);
+  const names = gltf.nodes.map((n) => n.name);
+  expect(names).toContain('Durga');
+  expect(names).toContain('Mahishasura');
+  // Skins: a body each, and Durga's extra arms, each with its own bones.
+  expect(gltf.skins!.length).toBeGreaterThanOrEqual(2 + 6);
+  for (const skin of gltf.skins!) {
+    expect(skin.joints.length).toBeGreaterThan(0);
+    expect(skin.inverseBindMatrices).toBeDefined();
+  }
+  const skinned = gltf.nodes.filter((n) => n.skin !== undefined);
+  expect(skinned.length).toBeGreaterThanOrEqual(gltf.skins!.length);
+  // Joint indices as integers; no morph targets (body shape and face baked in).
+  for (const n of skinned)
+    for (const p of gltf.meshes[n.mesh!]!.primitives) {
+      expect([5121, 5123]).toContain(gltf.accessors[p.attributes.JOINTS_0!]!.componentType);
+      expect(p.targets).toBeUndefined();
+    }
+  // Items hang from bones: the trishul's mesh is under a joint node.
+  const parentOf = new Map<number, number>();
+  gltf.nodes.forEach((n, i) => n.children?.forEach((c) => parentOf.set(c, i)));
+  const joints = new Set(gltf.skins!.flatMap((s) => s.joints));
+  const trishul = gltf.nodes.findIndex((n) => /trishul/i.test(n.name ?? ''));
+  expect(trishul).toBeGreaterThanOrEqual(0);
+  let up = parentOf.get(trishul);
+  while (up !== undefined && !joints.has(up)) up = parentOf.get(up);
+  expect(up).toBeDefined();
+  // Not much bigger than the posed model (each extra arm keeps only its own vertices).
+  expect(bytes.length).toBeLessThan(posed.length * 1.6);
   expect(errors).toEqual([]);
 });
 

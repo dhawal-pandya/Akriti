@@ -8,6 +8,8 @@ import { create } from 'zustand';
 export type ImageSize = 'x1' | 'x2' | 'x4' | '1080' | '4k';
 export type ImageShape = 'screen' | 'square' | 'portrait' | 'landscape';
 export type ImageBackground = 'scene' | 'transparent';
+/** The 3D model: fixed shapes as posed, or the figures with their skeletons (post-roadmap review #14). */
+export type ModelKind = 'posed' | 'rigged';
 
 export interface ExportSettings {
   size: ImageSize;
@@ -15,9 +17,10 @@ export interface ExportSettings {
   background: ImageBackground;
   /** With a transparent background: keep the figures' shadows on the floor. */
   shadows: boolean;
+  model: ModelKind;
 }
 
-export const DEFAULT_EXPORT: ExportSettings = { size: 'x2', shape: 'screen', background: 'scene', shadows: true };
+export const DEFAULT_EXPORT: ExportSettings = { size: 'x2', shape: 'screen', background: 'scene', shadows: true, model: 'posed' };
 
 export const IMAGE_SIZES: { id: ImageSize; label: string }[] = [
   { id: 'x1', label: 'Screen' },
@@ -86,6 +89,7 @@ function read(): ExportSettings {
       shape: raw.shape && SHAPES.includes(raw.shape) ? raw.shape : DEFAULT_EXPORT.shape,
       background: raw.background === 'transparent' ? 'transparent' : 'scene',
       shadows: raw.shadows !== false,
+      model: raw.model === 'rigged' ? 'rigged' : 'posed',
     };
   } catch {
     return { ...DEFAULT_EXPORT };

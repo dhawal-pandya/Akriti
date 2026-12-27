@@ -85,9 +85,19 @@ export function ExportSection() {
 
       <section className="space-y-3 border-t border-line pt-4">
         <h3 className={HEAD}>3D model</h3>
-        <p className={HINT}>
-          A GLB file of the composition as posed: every figure with its extra arms, hair and items, for Blender or any glTF viewer. The figures are
-          saved as fixed shapes, without their skeletons.
+        <Segmented
+          label="3D model"
+          value={settings.model}
+          onChange={(v) => set('model', v)}
+          options={[
+            { value: 'posed', label: 'As posed', testId: 'export-model-posed' },
+            { value: 'rigged', label: 'Rigged', testId: 'export-model-rigged' },
+          ]}
+        />
+        <p className={HINT} data-testid="export-model-hint">
+          {settings.model === 'rigged'
+            ? 'A GLB file with each figure’s skeleton, posed as shown, to pose again in Blender or another 3D program. Body, fitted cloth and extra arms bend with the bones; items, hair and hanging cloth follow the bone they hang from, as they are now.'
+            : 'A GLB file of the composition as posed: every figure with its extra arms, hair and items, for Blender or any glTF viewer. The figures are saved as fixed shapes, without their skeletons.'}
         </p>
         <button type="button" className={BUTTON} data-testid="export-model" disabled={working !== null || !dims} onClick={() => void run('model')}>
           {working === 'model' ? 'Saving model…' : 'Save 3D model (GLB)'}

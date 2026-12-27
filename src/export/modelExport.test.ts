@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, SkinnedMesh, Vector3, type Object3D } from 'three';
+import { Bone, BoxGeometry, BufferAttribute, BufferGeometry, Color, DataTexture, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, SkinnedMesh, Vector3, type Object3D } from 'three';
 import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileMaterial, type TextileLook } from '../engine/garments/textiles';
 import { loadLab } from '../test/rigLab';
 import { POSE_PRESET_MAP, presetPoseData } from '../data/presets/poses';
 import { SCENERY_BUILDERS } from '../engine/attachments/sceneryBuilders';
-import { bakeScene } from './modelExport';
+import { bakeScene, rigScene } from './modelExport';
 
 const skinned = (root: Object3D) => {
   const out: SkinnedMesh[] = [];
@@ -209,6 +209,81 @@ describe('3D model export keeps the cloth as shown', () => {
     } finally {
       body.geometry.deleteAttribute(PUSH_ATTRIBUTE);
       lab.set({}, [0, 0, 0]);
+    }
+  });
+});
+
+describe('the rigged 3D model export (post-roadmap review #14)', () => {
+  it('keeps the skeleton, posed as shown: skinned again from it, every part is where it was; items hang from their bones', { timeout: 120_000 }, async () => {
+    const lab = await loadLab('ubc-male');
+    const data = presetPoseData(POSE_PRESET_MAP.get('deity.mahisha')!, 'ubc-male');
+    lab.set(data.joints, data.hips);
+    // A morph in use (a body-shape or face target), baked into the exported skin.
+    const body = skinned(lab.root).sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0]!;
+    const influences = body.morphTargetInfluences ? [...body.morphTargetInfluences] : null;
+    if (body.morphTargetInfluences?.length) body.morphTargetInfluences[0] = 0.7;
+    // An item held in the right hand (as items hang from their joints in the app).
+    const hand = lab.binding.bones.get('hand.R')!;
+    const item = new Mesh(new BoxGeometry(0.05, 0.3, 0.05), new MeshStandardMaterial());
+    item.name = 'held-item';
+    item.position.set(0.02, 0.1, 0);
+    hand.add(item);
+    const figure = new Group();
+    figure.name = 'figure:f1';
+    figure.userData.figureId = 'f1';
+    figure.position.set(1, 0, -0.5);
+    figure.rotation.y = 0.6;
+    figure.add(lab.root);
+    const scene = new Group().add(figure);
+    scene.updateMatrixWorld(true);
+    try {
+      const { root, meshes } = rigScene(scene, { viewFrom: new Vector3(0, 1.5, 3), figureName: () => 'Hero' });
+      expect(meshes).toBeGreaterThan(1);
+      root.updateMatrixWorld(true);
+      const out = new Map<string, SkinnedMesh>();
+      root.traverse((o) => o instanceof SkinnedMesh && out.set(o.name, o));
+      expect(root.children[0]!.name).toBe('Hero');
+      for (const src of skinned(lab.root)) {
+        const m = out.get(src.name)!;
+        expect(m, src.name).toBeTruthy();
+        // Its own copy of the bones, inside the export; no morph targets; joint indices stay integers.
+        expect(m.skeleton.bones.every((b) => b instanceof Bone && !src.skeleton.bones.includes(b))).toBe(true);
+        let top: Object3D = m.skeleton.bones[0]!;
+        while (top.parent) top = top.parent;
+        expect(top).toBe(root);
+        expect(Object.keys(m.geometry.morphAttributes)).toHaveLength(0);
+        expect(m.geometry.getAttribute('skinIndex').array).not.toBeInstanceOf(Float32Array);
+        // Only the vertices its triangles use, in order of first use; skinned by three from the copied bones, each where it was.
+        const index = src.geometry.getIndex();
+        const used: number[] = [];
+        const seen = new Set<number>();
+        for (let j = 0; index && j < index.count; j++) if (!seen.has(index.getX(j))) seen.add(index.getX(j)) && used.push(index.getX(j));
+        if (!index) for (let i = 0; i < src.geometry.getAttribute('position').count; i++) used.push(i);
+        expect(m.geometry.getAttribute('position').count).toBe(used.length);
+        const a = new Vector3();
+        const b = new Vector3();
+        let worst = 0;
+        for (let k = 0; k < used.length; k += 7) {
+          src.getVertexPosition(used[k]!, a).applyMatrix4(src.matrixWorld);
+          m.getVertexPosition(k, b).applyMatrix4(m.matrixWorld);
+          worst = Math.max(worst, a.distanceTo(b));
+        }
+        expect(worst, src.name).toBeLessThan(1e-4);
+      }
+      // The item hangs from the copy of the hand's bone, where it was.
+      let held: Mesh | undefined;
+      root.traverse((o) => o instanceof Mesh && o.name === 'held-item' && (held = o));
+      expect(held!.parent!.name).toBe(hand.name);
+      expect(held!.parent).toBeInstanceOf(Bone);
+      const p0 = new Vector3().fromBufferAttribute(item.geometry.getAttribute('position'), 0).applyMatrix4(item.matrixWorld);
+      const p1 = new Vector3().fromBufferAttribute(held!.geometry.getAttribute('position'), 0).applyMatrix4(held!.matrixWorld);
+      expect(p0.distanceTo(p1)).toBeLessThan(1e-5);
+    } finally {
+      hand.remove(item);
+      figure.remove(lab.root);
+      if (influences && body.morphTargetInfluences) influences.forEach((v, i) => (body.morphTargetInfluences![i] = v));
+      lab.set({}, 'ground');
+      lab.root.updateMatrixWorld(true);
     }
   });
 });

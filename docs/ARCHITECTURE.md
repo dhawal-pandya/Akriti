@@ -825,6 +825,16 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   ends, holding nothing itself), and after the solve brings that palm back
   to the same place on the item, facing as it did, or slid up to 24 cm along
   it if the arm can't reach; kept only if it lands within 3 cm.
+- **The rigged GLB** (`rigScene`, `export/modelExport.ts`): per figure, a
+  copy of its frame (its bones and the nodes holding them, local matrices as
+  drawn). Skinned meshes are rebuilt on it (`rigGeometry`: the vertices the
+  triangles use, morphs and the cloth's push applied, joint indices as
+  16-bit integers) and bound to the copied bones with the same inverses and
+  bind matrix, so GLTFExporter writes skins that pose exactly as shown. Any
+  other mesh is baked as in `bakeScene` and hung, in its local space, from
+  the copy of its nearest bone. The materials go through the same steps as
+  the posed export (`lookOf`). Item objects carry `userData.assetId`, which
+  names their parts.
 
 ## Source layout
 
