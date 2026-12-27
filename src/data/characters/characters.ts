@@ -226,7 +226,7 @@ export const CHARACTERS: readonly Character[] = [
       skin: { mode: 'custom', rgb: '#3a3540' },
       face: { expression: 'fierce', amount: 0.4 },
       worn: ['fangs', 'kantha', 'kankana'],
-      garments: [{ id: 'lehenga', colours: { base: '#5b1d1a' } }, 'kuchabandha'],
+      garments: [{ id: 'lehenga', colours: { base: '#5b1d1a' } }, 'stanapatta'],
     },
   },
   {
@@ -275,7 +275,7 @@ export const CHARACTERS: readonly Character[] = [
       skin: { mode: 'custom', rgb: '#3a3540' },
       face: { expression: 'fierce', amount: 0.8 },
       worn: ['fangs', 'wounds-nose-ears', 'kantha', 'kankana'],
-      garments: [{ id: 'lehenga', colours: { base: '#5b1d1a' } }, 'kuchabandha'],
+      garments: [{ id: 'lehenga', colours: { base: '#5b1d1a' } }, 'stanapatta'],
     },
   },
   {
@@ -293,7 +293,7 @@ export const CHARACTERS: readonly Character[] = [
       skin: { mode: 'custom', rgb: '#4a3b35' },
       face: { expression: 'fierce', amount: 0.6 },
       worn: ['fangs', 'kankana'],
-      garments: [{ id: 'dhoti-kaccha', colours: { base: '#3d3a2a' } }, 'kuchabandha'],
+      garments: [{ id: 'dhoti-kaccha', colours: { base: '#3d3a2a' } }, 'stanapatta'],
     },
   },
 

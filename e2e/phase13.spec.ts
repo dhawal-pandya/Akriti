@@ -22,7 +22,8 @@ const fulls = (page: Page) => page.evaluate(() => window.__akritiE2E!.drapeStats
 const fill = (page: Page, id: string, value: number) => page.getByTestId(id).getByRole('spinbutton').fill(String(value));
 const waitSaved = (page: Page) => expect(page.getByTestId('save-status').first()).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
 
-const SAREE = ['garment:kuchabandha/fitted', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu/sheet'];
+// The breast band's knot behind is two hanging ends and a loop (Phase 13.8).
+const SAREE = ['garment:kuchabandha/fitted', 'garment:kuchabandha/sheet', 'garment:kuchabandha/sheet', 'garment:kuchabandha/sheet', 'garment:saree-nivi/fitted', 'garment:saree-nivi/sheet', 'garment:saree-pallu/fitted', 'garment:saree-pallu/sheet'];
 
 async function openStudy(page: Page) {
   await libraryTab(page, 'scene');

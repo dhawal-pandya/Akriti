@@ -434,6 +434,16 @@ The decision is in [ADR 0018](decisions/0018-garments-fitted-and-hanging.md).
   5. its edges turned into rolls: a waistband with its border on top, and
      hems.
 
+  A **wrapped** garment (a breast band, a pallu) goes round the body as a
+  length of cloth does. It is pushed outwards from the body's middle, not
+  along the skin's normals, which would push it sideways into the cleavage
+  and down under the bust. After each round of smoothing, every height is
+  pulled out to its outline seen from above (a convex hull), then each
+  sector round the body to its profile seen from the side, so the cloth
+  spans the cleavage and the crease under the bust. The moves are smoothed
+  over the mesh and made in the bind pose, and the wrap fades out above the
+  armpits.
+
   The borders are measured on the finished cloth. The result is a
   `SkinnedMesh` on the body's skeleton, with the skin weights of the skin it
   grew from, so it follows every pose, body type and sculpt like the skin.

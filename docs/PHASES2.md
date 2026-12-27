@@ -21,8 +21,8 @@ and the live site stay as they are until then. The deploy runs only from
 | 12 | First piece: Rama and Ravana | ✅ complete ([report](phase-reports/phase-12.md)) |
 | 13 | Clothing engine II: full drape (saree, skirts, wind, animal skins) | ✅ approved 27 Dec, with 13.5 ([report](phase-reports/phase-13.md)) |
 | 13.5 | Character classes: rakshasas, vanaras (monkey-faced or masked), devas | ✅ approved 27 Dec, with 13, after the mask and Shurpanakha follow-ups ([report](phase-reports/phase-13.5.md)) |
-| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress: the softer default woman (row 0); the first face sliders and the Soft build (rows 2 and 6, in part) |
-| 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ⏸ not started (planned, your request) |
+| 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | 🟡 in progress, set aside while 13.8 runs: the softer default woman (row 0); the first face sliders and the Soft build (rows 2 and 6, in part) |
+| 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | 🟡 in progress (your request): the reference board; the breast band wrapped round the body and knotted; softer silk |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
 | 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -44,8 +44,9 @@ and the live site stay as they are until then. The deploy runs only from
     the fighter's loincloth;
   - **Vali and Sugriva are one look,** masks and all; only Sugriva's garland
     tells them apart. **Hanuman stands taller** than both, in every form.
-- **Now: Phase 13.7, faces and builds.** Row 0 is done: **the default woman
-  is soft** (your note: she was too muscular). Her drawn abs, shoulder and arm
+- **Phase 13.7, faces and builds** (set aside while 13.8 runs). Row 0 is
+  done: **the default woman is soft** (your note: she was too muscular).
+  Her drawn abs, shoulder and arm
   lines fade, and her face keeps its detail. A new slider, Body → Shape →
   *Muscle definition*, runs from softer to sharper. The defined builds
   (Athletic, Superhero, Muscular, Mighty) bring the sculpt back.
@@ -59,12 +60,23 @@ and the live site stay as they are until then. The deploy runs only from
   - **Preset scenes may have any number of figures** (your decision, 27
     Dec). Adding figures by hand stays at three, and a phone still lists
     one-figure scenes.
+- **Now: Phase 13.8, the saree** (your request: "start the saree phase").
+  - **The reference board** is written (docs/SAREE.md): the cloth and its
+    parts, the blouse and the older breast bands, the nivi's steps and
+    measurements, the regional drapes and the weaves, with sources.
+  - **The breast band goes round the body as cloth does.** It spans the
+    cleavage and the crease under the bust instead of hugging each breast,
+    and the pallu laid over it lies smooth. Under a saree it is the
+    *kuchabandha*, knotted behind; worn alone (Shurpanakha, the rakshasi) it
+    is the *stanapatta*, knotted in front, with two ends and a loop.
+  - **The silk is softer:** less shine, more sheen.
 
-  Next in 13.7: references, more face sliders (eyes, lips, chin, face
-  length), face types for women and men, more builds (petite, curvy,
-  full-figured; portly, slight). Then Phase 13.8, the saree done properly,
-  fitted on the softer bodies. Then Phase 14, the vahanas (horse, lion,
-  bull, elephant).
+  Next in 13.8: the petticoat and the blouse, then the nivi drape as one
+  cloth (the pleats fanning open, the pallu in real folds). Then back to
+  13.7: references, more face sliders (eyes, lips, chin, face length), face
+  types for women and men, more builds (petite, curvy, full-figured;
+  portly, slight). Then Phase 14, the vahanas (horse, lion, bull,
+  elephant).
 
 ---
 
@@ -510,7 +522,7 @@ soft bodies read as soft.
 | **10. Tests, docs and report** | ⏸ |
 | **11. The vanaras' polish, carried from Phase 13.5:** the ape head's softer muzzle, a crease below the cheekbone, the place where its collar crosses into the body; its fur standing up on the crown seen from above, the skin under dark fur taking the fur's colour; fur along the tail; and building the ape head (about 1.7 s a body) and the mask (about 0.9 s) off the main thread | ⏸ |
 
-## Phase 13.8 — The saree, properly ⏸
+## Phase 13.8 — The saree, properly 🟡
 
 **Goal (your request):** a saree that looks like a saree. It is worn over a
 blouse or a breast band, draped as one length of cloth as a woman actually
@@ -543,15 +555,15 @@ needs no new code.
 
 | Task | Status |
 |------|--------|
-| **1. Reference board** (docs/SAREE.md). It covers:<br>• the drapes: nivi; Bengali *athpourey*; the Gujarati *seedha pallu*; the Maharashtrian *nauvari*; the Tamil *madisar*; the Kodava, pleated at the back and knotted on the shoulder; Kerala's two-piece *mundum neriyathum*;<br>• the blouse and the older breast bands (*stanapatta*, *kanchuki*, *kurpasaka*);<br>• the weaves;<br>• the measurements: the saree's length and width, 5–7 pleats about 12 cm wide, the pallu falling to the back of the knee | ⏸ |
+| **1. Reference board** (docs/SAREE.md). It covers:<br>• the drapes: nivi; Bengali *athpourey*; the Gujarati *seedha pallu*; the Maharashtrian *nauvari*; the Tamil *madisar*; the Kodava, pleated at the back and knotted on the shoulder; Kerala's two-piece *mundum neriyathum*;<br>• the blouse and the older breast bands (*stanapatta*, *kanchuki*, *kurpasaka*);<br>• the weaves;<br>• the measurements: the saree's length and width, 5–7 pleats about 12 cm wide, the pallu falling to the back of the knee | ✅ [docs/SAREE.md](SAREE.md): the cloth (about 5.5 m by 1.1 m; the plain end, the body, the borders, the pallu); the petticoat, the blouse and the older breast bands; the nivi in steps (5–7 pleats of 10–13 cm tucked just left of the navel, facing left; the pallu to the back of the knee); a table of drapes (nivi, seedha pallu, athpourey and nauvari first; Kodava, madisar, mundum neriyathum after) and of weaves (Kanjeevaram, Banarasi, Paithani, Patola, Bandhani, Kasavu, Bengal tant); fabrics; what each means for the build; sources |
 | **2. The petticoat:** the underskirt with a drawstring at or just below the navel, which the saree is tucked into and which gives the skirt its shape. It is hidden under the saree, and can be worn on its own | ⏸ |
 | **3. The blouse (choli):** fitted, but bridging the breasts instead of hugging each one. It has:<br>• a neckline: round, sweetheart or boat;<br>• sleeves: none, cap, short or to the elbow;<br>• a back: closed, or a deep U;<br>• a hem just below the bust, and a colour of its own (matching or contrasting) | ⏸ |
-| **4. The breast band of the older images** (*stanapatta*, *kanchuki*): a band of cloth wrapped round the chest and knotted at the front or back, bridging the breasts; for Sita, Parvati and the gallery's goddesses, where a stitched blouse would be out of time. It replaces today's breast band | ⏸ |
+| **4. The breast band of the older images** (*stanapatta*, *kanchuki*): a band of cloth wrapped round the chest and knotted at the front or back, bridging the breasts; for Sita, Parvati and the gallery's goddesses, where a stitched blouse would be out of time. It replaces today's breast band | ✅ A fitted garment can now be **wrapped**: it goes round the body as cloth does instead of following the skin into every hollow. At each height it takes the body's outline seen from above (so it spans the cleavage), then bridges up and down (so it spans the crease under the bust); it is pushed outwards from the body's middle, not along the skin, and fades out above the armpits where cloth goes over a shoulder. Two bands: the **kuchabandha**, knotted behind, worn under the saree (Sita, Lakshmi, Parvati, Durga, the lovely Shurpanakha); and the **stanapatta**, knotted in front with two ends and a loop, worn alone (Shurpanakha as a rakshasi, with her nose and ears cut, and the rakshasi). The pallu is wrapped too, and lies smooth over the band. Tested: the band stands over 1 cm forward of a hugging one at the cleavage, is convex across the front at every height, stays off the skin, and has no spikes; the pallu over it neither |
 | **5. The nivi drape as one cloth,** solved like the draped dhoti:<br>• the strip is tucked round the waist once, right to left;<br>• then 5–7 pleats are tucked at the navel, facing left, and fan open to the hem;<br>• it wraps round the hips again and rises across the front to the left shoulder;<br>• the pallu falls behind to the back of the knee | ⏸ |
 | **6. The pallu as cloth:** pleated and pinned at the shoulder, or open and spread across the back. It hangs in real folds and swings in the wind. Options: over the head (*ghunghat*), over the arm, or tucked in at the waist (for work or dance) | ⏸ |
 | **7. Regional drapes, as data:**<br>• *seedha pallu*: the pallu from behind over the right shoulder, spread across the front;<br>• Bengali *athpourey*: box pleats, the pallu over both shoulders;<br>• *nauvari*: nine yards, passed between the legs like a dhoti;<br>• Kodava: the pleats at the back, the end knotted on the right shoulder;<br>• *madisar*; *mundum neriyathum*.<br>Nivi, seedha pallu, athpourey and nauvari come first; the rest follow | ⏸ |
 | **8. Woven patterns, as data** (like the dhotis): each has a body, a border and a pallu of its own, with motifs, colours and widths:<br>• **Kanjeevaram:** heavy silk, a contrasting temple border, gold zari motifs (mango, peacock);<br>• **Banarasi:** brocade *butas* and *jaal* (net), a pallu in rows;<br>• **Paithani:** a peacock-and-lotus pallu;<br>• **Patola:** a double-ikat grid in five colours, the same on both sides;<br>• **Bandhani:** tie-dyed dots;<br>• **Kasavu:** cream cotton with a broad gold border;<br>• **Bengal tant:** cotton, a striped border;<br>• **Sambalpuri ikat**, **Chanderi** (sheer, small *butis*) and **Jamdani** to follow | ⏸ |
-| **9. Fabrics:** silk with a soft sheen, matte cotton, sheer chiffon and Chanderi, metallic zari only where the pattern is woven in gold. The fabric changes the drape too: silk stands stiffer, chiffon flows | ⏸ |
+| **9. Fabrics:** silk with a soft sheen, matte cotton, sheer chiffon and Chanderi, metallic zari only where the pattern is woven in gold. The fabric changes the drape too: silk stands stiffer, chiffon flows | 🟡 Silk no longer shines like latex: rougher, with less specular and more sheen, its sheen a lighter shade of the cloth's own colour. Next: cotton, chiffon, zari only in the woven gold, and the fabric changing the drape |
 | **10. Fit on every body and pose:**<br>• the feminine body in each build (the softer default woman and the new builds of 13.7, heavy, youthful, elder);<br>• poses: standing, walking, seated, cross-legged, kneeling, the dance poses.<br>A stress bench as in Phase 13, with the share of cloth inside the body measured | ⏸ |
 | **11. The saree in the studio:** Body → Clothes → Saree, with the drape, the weave, the colours (body, border, pallu), the blouse or breast band and its style, and the pallu's options | ⏸ |
 | **12. Studies and the gallery:** a drapes study (nivi, seedha pallu, athpourey, nauvari side by side) and a weaves study; Sita, Lakshmi, Parvati and Durga redressed; the *Sarees* study updated | ⏸ |

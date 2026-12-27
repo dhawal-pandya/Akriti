@@ -331,6 +331,7 @@ export const GARMENTS: readonly GarmentDef[] = [
         [1, 0.007],
       ],
       drape: 30,
+      wrapped: true,
       minEase: 0.004,
       detail: 2,
       rolls: { top: 0.003, edge: 0.003 },
@@ -342,23 +343,57 @@ export const GARMENTS: readonly GarmentDef[] = [
   },
   {
     id: 'kuchabandha',
-    name: 'Breast band (kuchabandha)',
-    note: 'A band of cloth bound round the breast, as women are dressed in temple sculpture and painting (kuchabandha, stanapatta). Worn under the pallu.',
+    name: 'Breast band, knotted behind (kuchabandha)',
+    note: 'A band of cloth bound round the breast and knotted at the back, as women are dressed in temple sculpture and painting (kuchabandha, stanapatta): spanning the breasts, as cloth does. Worn under a saree’s pallu.',
     layer: 0,
     fitted: {
       top: { from: 'spine3', to: 'neck', t: 0.2 },
-      bottom: { from: 'spine1', to: 'spine2', t: 0.85 },
+      bottom: { from: 'spine2', to: 'spine3', t: 0.32 },
       region: ['spine1', 'spine2', 'spine3'],
       ease: [
         [0, 0.004],
         [1, 0.004],
       ],
       drape: 20,
+      wrapped: true,
       minEase: 0.003,
       detail: 2,
       rolls: { top: 0.004, edge: 0.004 },
     },
-    hanging: [],
+    // Tied at the back, to the right of the spine: clear of a pallu falling down the left of the back.
+    hanging: [
+      { kind: 'strip', from: { joint: 'spine3', offset: [-0.07, -0.05, -0.16] }, bone: 'spine3', across: [1, 0, 0.2], width: 0.03, widthEnd: 0.022, length: 0.12, spacing: 0.012, bend: 0.4 },
+      { kind: 'strip', from: { joint: 'spine3', offset: [-0.09, -0.05, -0.16] }, bone: 'spine3', across: [1, 0, -0.2], width: 0.028, widthEnd: 0.02, length: 0.09, spacing: 0.012, bend: 0.4 },
+      { kind: 'strip', from: { joint: 'spine3', offset: [-0.1, -0.045, -0.16] }, to: { joint: 'spine3', offset: [-0.06, -0.045, -0.16] }, bone: 'spine3', across: [0, 1, 0], width: 0.024, length: 0.055, spacing: 0.01, bend: 0.5 },
+    ],
+    look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.006, topBorder: 0.006, silk: 0.85 },
+  },
+  {
+    id: 'stanapatta',
+    name: 'Breast band, knotted in front (stanapatta)',
+    note: 'A band of cloth bound round the breast and knotted in front between the breasts, its ends hanging, as goddesses and women are carved in temple sculpture (stanapatta, kuchabandha): spanning the breasts, as cloth does. Worn on its own (under a saree’s pallu, the band knotted behind).',
+    layer: 0,
+    fitted: {
+      top: { from: 'spine3', to: 'neck', t: 0.2 },
+      bottom: { from: 'spine2', to: 'spine3', t: 0.32 },
+      region: ['spine1', 'spine2', 'spine3'],
+      ease: [
+        [0, 0.004],
+        [1, 0.004],
+      ],
+      drape: 20,
+      wrapped: true,
+      minEase: 0.003,
+      detail: 2,
+      rolls: { top: 0.004, edge: 0.004 },
+    },
+    // Tied at the front between the breasts: the knot's two short ends.
+    hanging: [
+      { kind: 'strip', from: { joint: 'spine3', offset: [0.008, -0.05, 0.16] }, bone: 'spine3', across: [1, 0, 0.15], width: 0.034, widthEnd: 0.026, length: 0.13, spacing: 0.012, bend: 0.4 },
+      { kind: 'strip', from: { joint: 'spine3', offset: [-0.01, -0.05, 0.16] }, bone: 'spine3', across: [1, 0, -0.15], width: 0.03, widthEnd: 0.022, length: 0.1, spacing: 0.012, bend: 0.4 },
+      // The knot: a short loop across the ends' tops.
+      { kind: 'strip', from: { joint: 'spine3', offset: [-0.02, -0.045, 0.16] }, to: { joint: 'spine3', offset: [0.02, -0.045, 0.16] }, bone: 'spine3', across: [0, 1, 0], width: 0.026, length: 0.06, spacing: 0.01, bend: 0.5 },
+    ],
     look: { base: '#a3161c', border: '#d8a23c', line: '#f0c45a', hemBorder: 0.006, topBorder: 0.006, silk: 0.85 },
   },
   {

@@ -488,6 +488,7 @@ the way from one joint to another; a spot is a joint plus an offset.
     gather: { count: 5, depth: 0.012, width: 0.12 },                      // creases up the back (the kaccha's tuck)
     drape: 40, minEase: 0.005, detail: 2,                                 // smoothing passes, closest to the skin, subdivisions
     rolls: { top: 0.011, edge: 0.0025 },                                  // the waistband and the hems turned over (radius)
+    wrapped?: true,                                                       // goes round the body (spans the cleavage), as a breast band or a pallu
   },
   hanging: [
     { kind: 'pleats', pleats: 7, widthTop: 0.08, widthBottom: 0.17, depth: 0.022,
@@ -532,7 +533,8 @@ hanging a hand's length in front; worn by the monkey-faced vanaras), and the niv
 together: `saree-nivi` (the skirt to the feet, a panel of pleats at the
 front), `saree-pallu` (from the right of the waist across the breast and over
 the left shoulder, falling down the back) and `kuchabandha` (a band bound
-round the breast); `tiger-skin` (round the hips, its paws and tail hanging),
+round the breast and knotted behind, under the pallu); `stanapatta` (the same
+band knotted in front, its ends and a loop hanging, worn without a saree); `tiger-skin` (round the hips, its paws and tail hanging),
 `deer-skin` (over the left shoulder, spotted), `valkala` (bark cloth wrapped
 to below the knee) and `valkala-uttariya` (bark over the left shoulder). A yoke that carries a skirt draws no border along its
 lower edge: the skirt hangs from there and covers it.

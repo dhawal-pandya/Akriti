@@ -42,11 +42,15 @@ export function textileMaterial(look: TextileLook, name = 'akriti-textile'): Mes
   const m = new MeshPhysicalMaterial({
     name,
     color: base,
-    roughness: 0.82 - look.silk * 0.3,
+    // Silk glows with a soft sheen across the folds rather than a sharp highlight (Phase 13.8: it shone
+    // like latex): rough, a weak specular, and the sheen carrying the lustre.
+    roughness: 0.86 - look.silk * 0.16,
+    specularIntensity: 0.55 - look.silk * 0.2,
     metalness: 0,
-    sheen: 0.4 + look.silk * 0.6,
-    sheenRoughness: 0.55 - look.silk * 0.2,
-    sheenColor: base.clone().lerp(new Color('#ffffff'), 0.35),
+    sheen: 0.3 + look.silk * 0.45,
+    sheenRoughness: 0.5 - look.silk * 0.15,
+    // The lustre in the cloth's own colour, a little lighter: silk glows in its colour, not white.
+    sheenColor: base.clone().lerp(new Color('#ffffff'), 0.18),
     side: DoubleSide,
   });
   const uniforms = {
@@ -232,7 +236,7 @@ export function hideAt(hide: NonNullable<TextileLook['hide']>, rest: ArrayLike<n
 export function recolour(m: MeshPhysicalMaterial, look: TextileLook): void {
   const base = new Color(look.base);
   m.color.copy(base);
-  m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.35));
+  m.sheenColor.copy(base.clone().lerp(new Color('#ffffff'), 0.18));
   const u = m.userData.textile as { uZari: { value: Color }; uLine: { value: Color }; uButiColour: { value: Color }; uHideColour: { value: Color } } | undefined;
   u?.uZari.value.set(look.border);
   u?.uLine.value.set(look.line);

@@ -10,6 +10,19 @@ First-time setup for e2e: `npx playwright install chromium`.
 
 Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
 
+## Phase 13.8 coverage (Roadmap 2: the saree)
+
+- `src/engine/garments/wrapped.test.ts`, on the feminine body:
+  - the wrapped breast band stands more than 1 cm in front of a hugging
+    band at the cleavage, and more than 1 cm off the skin there;
+  - it is convex across the front at every height: in no narrow sector does
+    the cloth lie more than 12 mm behind its furthest point;
+  - it stays off the skin, and has no spikes (no vertex over 8 mm from its
+    neighbours' average); the pallu built over it has none over 15 mm, as
+    every fitted garment is held.
+- `e2e/phase13.spec.ts`: the saree study's breast band carries its knot
+  behind (two ends and a loop).
+
 ## Phase 13.7 coverage (Roadmap 2: faces and builds)
 
 - `src/engine/rigging/softBody.test.ts`:

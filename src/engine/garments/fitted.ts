@@ -46,6 +46,13 @@ export interface FittedSpec {
   gather?: { count: number; depth: number; width: number };
   /** How far the cloth bridges over the body's hollows (smoothing passes: 0 hugs every muscle). */
   drape: number;
+  /**
+   * Wrapped round the body as a band of cloth is (a breast band, a blouse, the pallu across the chest;
+   * Phase 13.8): at each height the cloth goes round the outside of its own cross-section (seen from
+   * above, its convex hull), like a tape measure, so it spans the hollow between the breasts instead of
+   * dipping into it. Keep it to the torso (`region`): an arm in the same slice would be wrapped in too.
+   */
+  wrapped?: boolean;
   /** The closest the cloth comes to what it covers (m). */
   minEase: number;
   /** Subdivision levels (each splits triangles in four). */
@@ -192,14 +199,20 @@ export function buildFitted(body: GarmentBody, spec: FittedSpec): FittedBuild {
   //    spreads to its neighbours. Pushing the skin out first would inflate every bump instead (a kneecap
   //    pushed 4 cm out is a 6 cm bulge).
   let s: Surface = { ...bare, pos: bare.pos.slice() };
-  envelope(s, bare, clearOf(bare), spec.drape, 4);
+  const toRest = spec.wrapped ? restMap(bare) : null;
+  // A wrap goes round the torso: it fades out from the armpits up, where cloth goes over a shoulder.
+  const shoulders = Math.min(marks('upperArm.L')[1], marks('upperArm.R')[1]);
+  const round = (y: number) => 1 - Math.min(1, Math.max(0, (y - (shoulders - 0.09)) / 0.04));
+  envelope(s, bare, clearOf(bare), spec.drape, 4, toRest ? radialDirs(bare, toRest, round) : undefined);
+  if (toRest) wrapRound(s, toRest, round);
   // 2. Refined: garment and skin split the same way (the same vertices in the same order), then the
   //    envelope's facets rounded off.
   for (let k = 0; k < spec.detail; k++) {
     s = subdivide(s);
     bare = subdivide(bare);
   }
-  envelope(s, bare, clearOf(bare), 6, 2);
+  envelope(s, bare, clearOf(bare), 6, 2, toRest ? radialDirs(bare, toRest, round) : undefined);
+  if (toRest) wrapRound(s, toRest, round);
 
   const n = s.n;
   const normals = surfaceNormals(bare);
@@ -543,12 +556,314 @@ function restColliders(body: Surface, unitsPerMetre: number): PosedColliders {
 }
 
 /**
+ * For a wrapped garment, the way out from each skin point: level, away from the body's axis (the
+ * middle of the skin cut, seen from above), in bind space. Along the skin's own normals the cloth would
+ * be pushed sideways across the cleavage and down under the breasts, and fold over itself.
+ */
+function radialDirs(skin: Surface, map: RestMap, round: (y: number) => number): Float32Array {
+  const n = skin.n;
+  const normals = surfaceNormals(skin);
+  let cx = 0, cz = 0;
+  for (let i = 0; i < n; i++) {
+    cx += skin.rest[i * 3]!;
+    cz += skin.rest[i * 3 + 2]!;
+  }
+  cx /= n || 1;
+  cz /= n || 1;
+  const out = new Float32Array(n * 3);
+  const { inv } = map;
+  for (let i = 0; i < n; i++) {
+    const dx = skin.rest[i * 3]! - cx, dz = skin.rest[i * 3 + 2]! - cz;
+    const d = Math.hypot(dx, dz) || 1;
+    // A rest-space direction → bind space (the linear part's inverse), made unit length there.
+    let bx = 0, by = 0, bz = 0;
+    for (let k = 0; k < 3; k++) {
+      const v = inv[k * 3]! * (dx / d) + inv[k * 3 + 2]! * (dz / d);
+      if (k === 0) bx = v;
+      else if (k === 1) by = v;
+      else bz = v;
+    }
+    const l = Math.hypot(bx, by, bz) || 1;
+    // Where the wrap fades (over a shoulder), back towards the skin's own normal.
+    const w = round(skin.rest[i * 3 + 1]!);
+    const v = [0, 1, 2].map((k) => normals[i * 3 + k]! * (1 - w) + [bx, by, bz][k]! / l * w);
+    const lv = Math.hypot(v[0]!, v[1]!, v[2]!) || 1;
+    out[i * 3] = v[0]! / lv;
+    out[i * 3 + 1] = v[1]! / lv;
+    out[i * 3 + 2] = v[2]! / lv;
+  }
+  return out;
+}
+
+/** Bind space → rest space (root space, metres) and back: an affine map, fitted on the skin's own pairs. */
+interface RestMap {
+  /** 3 × 4, row by row: rest = M · [pos, 1]. */
+  m: Float64Array;
+  /** The linear part's inverse (3 × 3, row by row): a rest-space move → a bind-space move. */
+  inv: Float64Array;
+}
+
+function restMap(skin: Surface): RestMap {
+  // Least squares over the skin's vertices (rest is exactly an affine image of pos): normal equations.
+  const A = new Float64Array(16);
+  const B = new Float64Array(12);
+  for (let i = 0; i < skin.n; i++) {
+    const v = [skin.pos[i * 3]!, skin.pos[i * 3 + 1]!, skin.pos[i * 3 + 2]!, 1];
+    for (let a = 0; a < 4; a++) {
+      for (let b = 0; b < 4; b++) A[a * 4 + b] = A[a * 4 + b]! + v[a]! * v[b]!;
+      for (let k = 0; k < 3; k++) B[k * 4 + a] = B[k * 4 + a]! + v[a]! * skin.rest[i * 3 + k]!;
+    }
+  }
+  const Ai = invert4(A);
+  const m = new Float64Array(12);
+  for (let k = 0; k < 3; k++) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) m[k * 4 + b] = m[k * 4 + b]! + B[k * 4 + a]! * Ai[a * 4 + b]!;
+  const l = [m[0]!, m[1]!, m[2]!, m[4]!, m[5]!, m[6]!, m[8]!, m[9]!, m[10]!];
+  const det = l[0]! * (l[4]! * l[8]! - l[5]! * l[7]!) - l[1]! * (l[3]! * l[8]! - l[5]! * l[6]!) + l[2]! * (l[3]! * l[7]! - l[4]! * l[6]!);
+  const inv = Float64Array.from([
+    l[4]! * l[8]! - l[5]! * l[7]!, l[2]! * l[7]! - l[1]! * l[8]!, l[1]! * l[5]! - l[2]! * l[4]!,
+    l[5]! * l[6]! - l[3]! * l[8]!, l[0]! * l[8]! - l[2]! * l[6]!, l[2]! * l[3]! - l[0]! * l[5]!,
+    l[3]! * l[7]! - l[4]! * l[6]!, l[1]! * l[6]! - l[0]! * l[7]!, l[0]! * l[4]! - l[1]! * l[3]!,
+  ].map((v) => v / det));
+  return { m, inv };
+}
+
+/** The inverse of a 4 × 4 matrix (row by row), by Gauss–Jordan elimination. */
+function invert4(a: Float64Array): Float64Array {
+  const m = Array.from({ length: 4 }, (_, r) => [...a.subarray(r * 4, r * 4 + 4), ...[0, 1, 2, 3].map((c) => (c === r ? 1 : 0))]);
+  for (let c = 0; c < 4; c++) {
+    let pivot = c;
+    for (let r = c + 1; r < 4; r++) if (Math.abs(m[r]![c]!) > Math.abs(m[pivot]![c]!)) pivot = r;
+    [m[c], m[pivot]] = [m[pivot]!, m[c]!];
+    const d = m[c]![c]! || 1e-12;
+    for (let k = 0; k < 8; k++) m[c]![k] = m[c]![k]! / d;
+    for (let r = 0; r < 4; r++) {
+      if (r === c) continue;
+      const f = m[r]![c]!;
+      for (let k = 0; k < 8; k++) m[r]![k] = m[r]![k]! - f * m[c]![k]!;
+    }
+  }
+  return Float64Array.from(m.flatMap((row) => row.slice(4)));
+}
+
+/** Spacing of the levels a wrapped garment is measured at (m), and how far above and below each level its slice reaches. */
+const WRAP_LEVEL = 0.006;
+const WRAP_HALF = 0.009;
+/** Width of the sectors round the body its side profiles are measured in (rad). */
+const WRAP_SECTOR = (4 * Math.PI) / 180;
+
+/** The upper chain of a convex hull of (u, v) points: v's outer edge as u runs from its least to its most. */
+function upperChain(hull: [number, number][]): [number, number][] {
+  if (hull.length < 2) return hull;
+  const sorted = [...hull].sort((a, b) => a[0] - b[0]);
+  const chain: [number, number][] = [];
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  for (const q of sorted) {
+    while (chain.length >= 2 && cross(chain[chain.length - 2]!, chain[chain.length - 1]!, q) >= 0) chain.pop();
+    chain.push(q);
+  }
+  return chain;
+}
+
+/** The chain's v at u (linear between its points; its ends held beyond them). */
+function chainAt(chain: [number, number][], u: number): number {
+  if (!chain.length) return -Infinity;
+  if (u <= chain[0]![0]) return chain[0]![1];
+  for (let k = 1; k < chain.length; k++) {
+    const [u1, v1] = chain[k]!;
+    const [u0, v0] = chain[k - 1]!;
+    if (u <= u1) return v0 + ((v1 - v0) * (u - u0)) / (u1 - u0 || 1);
+  }
+  return chain[chain.length - 1]![1];
+}
+
+/**
+ * Wraps a garment round the body (`FittedSpec.wrapped`). At levels a few millimetres apart, the garment's
+ * slice (seen from above, at rest) is closed in its convex hull; each vertex goes out to the hull along
+ * the line from the hull's middle, blended between the levels above and below it so there are no steps,
+ * and the moves are then smoothed. The hollow between the breasts is spanned; what is already outermost
+ * does not move.
+ */
+function wrapRound(s: Surface, map: RestMap, round: (y: number) => number): void {
+  const { m, inv } = map;
+  const n = s.n;
+  const x = new Float64Array(n);
+  const y = new Float64Array(n);
+  const z = new Float64Array(n);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const p = [s.pos[i * 3]!, s.pos[i * 3 + 1]!, s.pos[i * 3 + 2]!];
+    x[i] = m[0]! * p[0]! + m[1]! * p[1]! + m[2]! * p[2]! + m[3]!;
+    y[i] = m[4]! * p[0]! + m[5]! * p[1]! + m[6]! * p[2]! + m[7]!;
+    z[i] = m[8]! * p[0]! + m[9]! * p[1]! + m[10]! * p[2]! + m[11]!;
+    lo = Math.min(lo, y[i]!);
+    hi = Math.max(hi, y[i]!);
+  }
+  // Each level's hull and its middle (null where the slice is too thin to close).
+  const first = Math.floor(lo / WRAP_LEVEL);
+  const count = Math.floor(hi / WRAP_LEVEL) - first + 2;
+  const byY = Array.from({ length: n }, (_, i) => i).sort((a, b) => y[a]! - y[b]!);
+  const hulls: ({ hull: [number, number][]; cx: number; cz: number } | null)[] = [];
+  let from = 0;
+  for (let l = 0; l < count; l++) {
+    const level = (first + l) * WRAP_LEVEL;
+    while (from < n && y[byY[from]!]! < level - WRAP_HALF) from++;
+    const pts: [number, number][] = [];
+    for (let j = from; j < n && y[byY[j]!]! <= level + WRAP_HALF; j++) pts.push([x[byY[j]!]!, z[byY[j]!]!]);
+    const hull = pts.length >= 3 ? convexHull(pts) : [];
+    hulls.push(hull.length >= 3 ? { hull, cx: hull.reduce((a, p) => a + p[0], 0) / hull.length, cz: hull.reduce((a, p) => a + p[1], 0) / hull.length } : null);
+  }
+  /** Where a point goes at a level: out to the level's hull, along the line from its middle (or nowhere). */
+  const target = (l: number, px: number, pz: number): [number, number] => {
+    const h = hulls[l];
+    if (!h) return [px, pz];
+    const dx = px - h.cx, dz = pz - h.cz;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-6) return [px, pz];
+    const ux = dx / d, uz = dz / d;
+    let reach = d;
+    for (let e = 0; e < h.hull.length; e++) {
+      const [ax, az] = h.hull[e]!;
+      const [bx, bz] = h.hull[(e + 1) % h.hull.length]!;
+      const ex = bx - ax, ez = bz - az;
+      const den = ux * ez - uz * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((ax - h.cx) * ez - (az - h.cz) * ex) / den;
+      const along = ((ax - h.cx) * uz - (az - h.cz) * ux) / den;
+      if (t > 0 && along >= -1e-9 && along <= 1 + 1e-9) reach = Math.max(reach, t);
+    }
+    return [h.cx + ux * reach, h.cz + uz * reach];
+  };
+  const moves = new Float64Array(n * 2);
+  const wx = Float64Array.from(x);
+  const wz = Float64Array.from(z);
+  for (let i = 0; i < n; i++) {
+    const f = y[i]! / WRAP_LEVEL - first;
+    const l0 = Math.min(count - 1, Math.max(0, Math.floor(f)));
+    const l1 = Math.min(count - 1, l0 + 1);
+    const t = Math.min(1, Math.max(0, f - l0));
+    const a = target(l0, x[i]!, z[i]!);
+    const b = target(l1, x[i]!, z[i]!);
+    wx[i] = a[0] + (b[0] - a[0]) * t;
+    wz[i] = a[1] + (b[1] - a[1]) * t;
+  }
+  // Then up and down: round the body's axis, each sector's side profile (height against distance out)
+  // closed on its outer side, so the cloth runs straight from the fullest point of the bust to the
+  // band's edge instead of into the crease beneath it.
+  let ax = 0, az = 0;
+  for (let i = 0; i < n; i++) {
+    ax += wx[i]!;
+    az += wz[i]!;
+  }
+  ax /= n;
+  az /= n;
+  const sectors = new Map<number, number[]>();
+  const angleOf = (i: number) => Math.atan2(wx[i]! - ax, wz[i]! - az);
+  const sectorOf = (a: number) => Math.round(a / WRAP_SECTOR);
+  for (let i = 0; i < n; i++) {
+    const k = sectorOf(angleOf(i));
+    (sectors.get(k) ?? sectors.set(k, []).get(k)!).push(i);
+  }
+  const wrapK = Math.round(Math.PI / WRAP_SECTOR);
+  const outer = new Map<number, [number, number][]>();
+  /** The outer side of a sector's profile: (height, distance out) points, by height, convex outwards. */
+  const profile = (k: number) => {
+    let got = outer.get(k);
+    if (got) return got;
+    const pts: [number, number][] = [];
+    for (let j = k - 1; j <= k + 1; j++) {
+      // Sectors wrap round at the back.
+      const jj = ((j + wrapK) % (2 * wrapK) + 2 * wrapK) % (2 * wrapK) - wrapK;
+      for (const i of sectors.get(jj) ?? []) pts.push([y[i]!, Math.hypot(wx[i]! - ax, wz[i]! - az)]);
+    }
+    const hull = pts.length >= 3 ? convexHull(pts) : pts;
+    // The part of the hull furthest out at each height: its upper chain in (height, out).
+    got = upperChain(hull);
+    outer.set(k, got);
+    return got;
+  };
+  for (let i = 0; i < n; i++) {
+    const a = angleOf(i);
+    const r = Math.hypot(wx[i]! - ax, wz[i]! - az);
+    if (r < 1e-6) continue;
+    const reach = chainAt(profile(sectorOf(a)), y[i]!);
+    if (reach > r) {
+      wx[i] = ax + ((wx[i]! - ax) / r) * reach;
+      wz[i] = az + ((wz[i]! - az) / r) * reach;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const w = round(y[i]!);
+    moves[i * 2] = (wx[i]! - x[i]!) * w;
+    moves[i * 2 + 1] = (wz[i]! - z[i]!) * w;
+  }
+  // Smoothed over the garment's own mesh, so neighbouring vertices move alike.
+  const weld = weldKeys(s);
+  const near = new Map<number, Set<number>>();
+  for (let t = 0; t < s.index.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = weld[s.index[t + k]!]!, b = weld[s.index[t + ((k + 1) % 3)]!]!;
+      if (a === b) continue;
+      (near.get(a) ?? near.set(a, new Set()).get(a)!).add(b);
+      (near.get(b) ?? near.set(b, new Set()).get(b)!).add(a);
+    }
+  const byKey = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) (byKey.get(weld[i]!) ?? byKey.set(weld[i]!, []).get(weld[i]!)!).push(i);
+  const keyMove = new Map<number, [number, number]>();
+  for (const [k, list] of byKey) keyMove.set(k, [list.reduce((a, i) => a + moves[i * 2]!, 0) / list.length, list.reduce((a, i) => a + moves[i * 2 + 1]!, 0) / list.length]);
+  for (let pass = 0; pass < 4; pass++) {
+    const next = new Map<number, [number, number]>();
+    for (const [k, mv] of keyMove) {
+      const ns = near.get(k);
+      if (!ns?.size) {
+        next.set(k, mv);
+        continue;
+      }
+      let sx = 0, sz = 0;
+      for (const j of ns) {
+        const o = keyMove.get(j)!;
+        sx += o[0];
+        sz += o[1];
+      }
+      next.set(k, [mv[0] * 0.5 + (sx / ns.size) * 0.5, mv[1] * 0.5 + (sz / ns.size) * 0.5]);
+    }
+    for (const [k, v] of next) keyMove.set(k, v);
+  }
+  // Rest-space moves (across, in x and z) back into bind space.
+  for (let i = 0; i < n; i++) {
+    const [mx, mz] = keyMove.get(weld[i]!)!;
+    if (!mx && !mz) continue;
+    for (let k = 0; k < 3; k++) s.pos[i * 3 + k] = s.pos[i * 3 + k]! + inv[k * 3]! * mx + inv[k * 3 + 2]! * mz;
+  }
+}
+
+/** The convex hull of points in a plane, anticlockwise (Andrew's monotone chain). */
+function convexHull(points: [number, number][]): [number, number][] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: [number, number][] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i]!;
+    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  upper.pop();
+  lower.pop();
+  return [...lower, ...upper];
+}
+
+/**
  * Makes `s` (the same mesh as `skin`) an envelope of the skin: pushed `clear`
  * out (per vertex), smoothed `passes` times in `rounds`, and after each round
  * pushed back out wherever it came closer than its `clear`.
  */
-function envelope(s: Surface, skin: Surface, clear: Float32Array, passes: number, rounds: number): void {
-  const normals = surfaceNormals(skin);
+function envelope(s: Surface, skin: Surface, clear: Float32Array, passes: number, rounds: number, dirs?: Float32Array): void {
+  const normals = dirs ?? surfaceNormals(skin);
   const n = s.n;
   const away = (i: number) => {
     let d = 0;
