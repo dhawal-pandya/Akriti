@@ -3,7 +3,7 @@ import { strandMesh } from '../attachments/strandHair';
 import { withCoatShading } from './coatShading';
 import type { MeshData, StrandData } from './creatureBuild';
 import { buildBones, type CreatureBoneDef, type CreaturePose, type P3 } from './creatureRig';
-import type { CreatureData } from './horseBuild';
+import { REGIONS, type CreatureData } from './horseBuild';
 
 /**
  * A creature in the scene (Phase 14): its skin bound to its skeleton, its
@@ -89,6 +89,7 @@ function coatColours(data: CreatureData['body'], coat: Coat, out: Float32Array):
   const points = c(coat.points);
   const muzzle = c(coat.muzzle);
   const hoof = c(coat.hoof);
+  const mane = c(coat.mane).multiplyScalar(0.7);
   const white = c('#efebe4');
   const dapple = coat.dapple ? c(coat.dapple) : null;
   const tmp = new Color();
@@ -97,7 +98,8 @@ function coatColours(data: CreatureData['body'], coat: Coat, out: Float32Array):
     const x = data.position[v * 3]!;
     const y = data.position[v * 3 + 1]!;
     const z = data.position[v * 3 + 2]!;
-    const [pts, hf, mz, st] = [data.regions[v * 4]!, data.regions[v * 4 + 1]!, data.regions[v * 4 + 2]!, data.regions[v * 4 + 3]!];
+    const r = v * REGIONS;
+    const [pts, hf, mz, st, dk] = [data.regions[r]!, data.regions[r + 1]!, data.regions[r + 2]!, data.regions[r + 3]!, data.regions[r + 4]!];
     tmp.copy(body);
     if (dapple) {
       // Round patches of lighter hair in a darker net, over the barrel and quarters; fewer down the legs and on the head.
@@ -114,6 +116,8 @@ function coatColours(data: CreatureData['body'], coat: Coat, out: Float32Array):
     tmp.lerp(muzzle, mz);
     if (coat.star) tmp.lerp(white, Math.min(1, st * 1.4));
     tmp.lerp(hoof, hf);
+    // The dock's skin in the tail's colour, so none shows through the hair.
+    tmp.lerp(mane, dk);
     out.set([tmp.r, tmp.g, tmp.b], v * 3);
   }
 }

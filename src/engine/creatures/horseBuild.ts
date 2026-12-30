@@ -11,7 +11,7 @@ import { EAR_LENGTH, HEAD_AXES, HORSE_BONES, HORSE_BOUNDS, HORSE_SHAPES, MANE_LI
 export interface CreatureData {
   species: string;
   body: MeshData & {
-    /** Per vertex, 4 channels: dark points (lower legs), hoof, muzzle (and the skin round the eyes), forehead star. */
+    /** Per vertex, 5 channels: dark points (lower legs), hoof, muzzle (and the skin round the eyes), forehead star, the tail's dock (under the tail hair). */
     regions: Float32Array;
   };
   ears: MeshData[];
@@ -20,6 +20,9 @@ export interface CreatureData {
 }
 
 export const HORSE_BONE_IDS = HORSE_BONES.map((b) => b.id);
+
+/** Channels in the skin's regions array. */
+export const REGIONS = 5;
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -33,7 +36,8 @@ export function horseData(cell = 0.011): CreatureData {
   const skin = buildSkin(HORSE_SHAPES, ids, { min: HORSE_BOUNDS.min, max: HORSE_BOUNDS.max, cell, smooth: 5 });
   const count = skin.position.length / 3;
   const head = ids.indexOf('head');
-  const regions = new Float32Array(count * 4);
+  const regions = new Float32Array(count * REGIONS);
+  const dock = ['tail1', 'tail2', 'tail3'].map((id) => ids.indexOf(id));
   for (let v = 0; v < count; v++) {
     const x = skin.position[v * 3]!;
     const y = skin.position[v * 3 + 1]!;
@@ -41,12 +45,14 @@ export function horseData(cell = 0.011): CreatureData {
     const top = z > 0 ? 0.52 : 0.62;
     const [a, b, c] = headLocal(x, y, z);
     const onHead = skin.dense[v * nb + head]!;
-    regions[v * 4] = smooth(top + 0.05, top - 0.05, y);
-    regions[v * 4 + 1] = smooth(0.085, 0.066, y);
+    const r = v * REGIONS;
+    regions[r] = smooth(top + 0.05, top - 0.05, y);
+    regions[r + 1] = smooth(0.085, 0.066, y);
     // The muzzle's soft skin, and the bare dark skin round each eye.
     const eyeRing = Math.exp(-(((a - 0.175) / 0.04) ** 2) - ((b - 0.04) / 0.036) ** 2) * smooth(0.06, 0.09, Math.abs(c));
-    regions[v * 4 + 2] = onHead * Math.max(smooth(0.43, 0.53, a), 0.8 * eyeRing);
-    regions[v * 4 + 3] = onHead * (b > 0 ? 1 : 0) * Math.exp(-(((a - 0.16) / 0.035) ** 2) - (c / 0.026) ** 2);
+    regions[r + 2] = onHead * Math.max(smooth(0.43, 0.53, a), 0.8 * eyeRing);
+    regions[r + 3] = onHead * (b > 0 ? 1 : 0) * Math.exp(-(((a - 0.16) / 0.035) ** 2) - (c / 0.026) ** 2);
+    regions[r + 4] = Math.min(1, dock.reduce((sum, i) => sum + skin.dense[v * nb + i]!, 0) * 1.5);
   }
   const { dense: _dense, ...body } = skin;
 
@@ -123,7 +129,10 @@ function horseStrands(): CreatureData['strands'] {
     const radial: P3 = [Math.sin(ang), up[1] * Math.cos(ang), up[2] * Math.cos(ang)];
     const c: P3 = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
     const root = ontoSurface(sdf, [c[0] + radial[0] * 0.06, c[1] + radial[1] * 0.06, c[2] + radial[2] * 0.06]);
-    const dir = normalise([radial[0] * 0.55, radial[1] * 0.55 + 0.15, radial[2] * 0.55 - 0.5]);
+    // Along the dock, back and down: the hair over the top of the dock lies down over it, so
+    // the tail falls as one mass, not parted; the hair from its sides fans out, giving it width.
+    const side = Math.sin(ang);
+    const dir = normalise([side * (0.3 + 0.25 * rand()) + (rand() - 0.5) * 0.18, axis[1] * 0.9 + radial[1] * 0.15, axis[2] * 0.9 + radial[2] * 0.15 - 0.3 - rand() * 0.25]);
     tail.push({ root, dir, length: 0.78 + (1 - t) * 0.18 + rand() * 0.1, width: 0.8 + rand() * 0.5, weights: weightsAt(root) });
   }
 

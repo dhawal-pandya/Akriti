@@ -276,14 +276,15 @@ export const HORSE_SHAPES: readonly Shape[] = [
   { d: (x, y, z) => capsule(x, y, z, [0, 1.47, 0.16], [0, 1.52, 0.48], 0.075, 0.07), k: 0.1, bones: spine },
   // --- the hindquarters ---
   // The croup: a mass of muscle each side of the spine, a groove between.
-  { d: ellS([0.11, 1.33, -0.6], [0.18, 0.26, 0.32]), k: 0.14, bones: one('pelvis') },
-  { d: ell([0, 1.37, -0.56], [0.2, 0.19, 0.34]), k: 0.12, bones: one('pelvis') },
+  { d: ellS([0.11, 1.34, -0.58], [0.18, 0.24, 0.29]), k: 0.14, bones: one('pelvis') },
+  { d: ell([0, 1.37, -0.55], [0.2, 0.19, 0.31]), k: 0.12, bones: one('pelvis') },
   // The point of the hip.
   { d: ellS([0.235, 1.36, -0.42], [0.06, 0.07, 0.07]), k: 0.08, bones: one('pelvis') },
   // The point of the buttock.
   { d: ellS([0.09, 1.25, -0.88], [0.05, 0.06, 0.05]), k: 0.06, bones: one('pelvis') },
-  // The hamstrings down the back of the thigh, from the point of the buttock.
-  { d: ellS([0.12, 1.1, -0.73], [0.14, 0.28, 0.16]), k: 0.14, bones: (x, y) => (y > 1.2 ? [['pelvis', 0.6], [`thigh.${x >= 0 ? 'L' : 'R'}`, 0.4]] : [[`thigh.${x >= 0 ? 'L' : 'R'}`, 1]]) },
+  // The hamstrings down the back of the thigh: full at the point of the buttock, tapering
+  // down and forward to the gaskin (a horse's quarters do not hang below the stifle).
+  { d: capS([0.11, 1.23, -0.79], [0.145, 0.92, -0.64], 0.11, 0.07), k: 0.13, bones: (x, y) => (y > 1.2 ? [['pelvis', 0.6], [`thigh.${x >= 0 ? 'L' : 'R'}`, 0.4]] : [[`thigh.${x >= 0 ? 'L' : 'R'}`, 1]]) },
   // The stifle and the muscles in front of the thigh.
   { d: ellS([0.18, 1.02, -0.41], [0.105, 0.2, 0.15]), k: 0.14, bones: side('thigh') },
   // The stifle joint, round under the skin of the flank.
