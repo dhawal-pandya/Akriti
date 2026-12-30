@@ -56,6 +56,7 @@ the board, after checking.
 | 10 | **Jatayu against Ravana** | The old vulture king attacks Ravana's chariot as he carries Sita away. | Aranya Kanda | The vulture (16). The chariot and its animals (14, 15). Sita's garments (13). | |
 | 11 | **The golden deer** | Sita sees Maricha, changed into a golden deer, and asks Rama to catch it. | Aranya Kanda | The deer (16). Sita's garments (13). | |
 | 12 | **Ram darbar** | The coronation: Rama and Sita enthroned, the brothers and Hanuman around them. | Yuddha Kanda, at its close | A throne (15). Sita's garments (13). Vanaras (13.5). More than five figures (15). | |
+| 20 | **The vanaras against the rakshasas before Lanka** | The battle at Lanka's gates: vanaras with stones, uprooted trees and mountain peaks against rakshasas with maces, iron bars and spears; the army behind them, Lanka's golden walls beyond, dust and smoke in the air. | Yuddha Kanda (the battles before the gates; the verses fixed on the board) | The field before Lanka (15). Stones, trees and peaks (15.3). Vanaras and rakshasas (13.5). A crowd (15.9). | Your idea (31 Dec) |
 
 ## Planned: Mahabharata
 

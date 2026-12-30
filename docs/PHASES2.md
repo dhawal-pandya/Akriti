@@ -24,14 +24,18 @@ and the live site stay as they are until then. The deploy runs only from
 | 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ✅ approved 28 Dec ([report](phase-reports/phase-13.7.md)); its follow-up, the vanaras' fur down the back and arms, ✅ done 28 Dec |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ✅ approved 27 Dec, "good enough for now"; the rest moved to Phase 18 ([report](phase-reports/phase-13.8.md)) |
 | 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | ✅ approved 27 Dec ([report](phase-reports/phase-13.9.md)) |
-| 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ⏸ not started |
-| 15 | Staging and props: stage, backdrops, chariots, thrones | ⏸ not started |
+| 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | 🟡 in progress (from 31 Dec): task 1, the horse spike |
+| 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ⏸ not started (planned 31 Dec) |
+| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ⏸ not started (planned 31 Dec) |
+| 15.5 | Trees, water and the forest sets | ⏸ not started |
+| 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
+| 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
 | 18 | The saree, further: the drape as one cloth, the pallu's options, regional drapes, fabrics, the saree in the studio (moved from 13.8; can come sooner if you like) | ⏸ not started |
 | Later | Clothes and creatures as studio features | ⏸ not started |
 
-**Where we are now (28 Dec 2026, paused):**
+**Where we are now (31 Dec 2026):**
 - **Phases 13 and 13.5 are approved** (27 Dec). Your follow-ups are done:
   - **the monkey mask** is now shaped on the ape head: a real muzzle, brow and
     lips, from above the brows to under the chin, with painted fur strokes;
@@ -141,9 +145,13 @@ and the live site stay as they are until then. The deploy runs only from
      two-handed weapon's second hand gripping again after a contact, and
      five figures on a laptop with two five-figure battles, and a rigged
      GLB export (each figure with its skeleton, to pose again in Blender).
-- **Every earlier phase is now complete.** Paused 28 Dec, at your call.
-- **Next:** Phase 14, the vahanas (horse, lion, bull, elephant). To
-  resume: run the tests, then start Phase 14's first step.
+- **Every earlier phase is complete** (the review approved 28 Dec).
+- **Sets and props planned in detail** (31 Dec, your note: a battlefield
+  behind a fight of vanaras and rakshasas, stones and uprooted trees for
+  the vanaras, "a painting come to life"). Phase 15 is now five steps,
+  15 to 15.9: see *Phase 15 — Sets and props: the plan* below.
+- **Now: 🟡 Phase 14, the vahanas** (horse, lion, bull, elephant), task 1:
+  the horse spike, the gate for building animals in-house.
 
 ---
 
@@ -662,7 +670,7 @@ come later (Phase 15).
 | **6. Tests, docs and the report** | ✅ [Report](phase-reports/phase-13.9.md). Unit 1001 passed (the one failure was the piece before publishing); the scenery and character browser tests pass |
 | **Review:** you approve Phase 13.9 | ✅ Approved 27 Dec |
 
-## Phase 14 — Creature kit I: the main vahanas ⏸
+## Phase 14 — Creature kit I: the main vahanas 🟡
 
 **Approach:**
 
@@ -674,7 +682,7 @@ come later (Phase 15).
 
 | Task | Status |
 |------|--------|
-| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | ⏸ |
+| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 started 31 Dec |
 | **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | ⏸ |
 | **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | ⏸ |
 | **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | ⏸ |
@@ -686,19 +694,143 @@ come later (Phase 15).
 | **10. Saved and exported:** creatures in the project file, pose-only files and the 3D model | ⏸ |
 | **11. Studies, tests, docs and report** | ⏸ |
 
-## Phase 15 — Staging and props ⏸
+## Phase 15 — Sets and props: the plan ⏸
+
+**Planned 31 Dec,** from your note: a fight between vanaras and rakshasas
+needs a battlefield behind it; the vanaras need stones and uprooted trees
+to fight with; and the whole should be "like a painting come to life".
+The figures keep getting more detailed, so the world around them has to
+catch up.
+
+The work is split into five steps, each with its own review: **15** sets
+(sky, ground, backdrop), **15.3** the vanaras' weapons and the battlefield's
+props, **15.5** trees, water and the forest sets, **15.7** built props and
+courts, and **15.9** the battle piece itself.
+
+### How a set is made
+
+A **set** is everything behind and under the figures. Like the scenes, it
+is **data** saved in the project, drawn in code (nothing downloaded), and
+the same on every load (each set has a seed; *Vary* picks a new one). It is
+built in five layers, near to far:
+
+1. **The ground the figures stand on.** A level stage round the figures, so
+   every pose, contact and foot on the floor stays exactly as it is now.
+   Beyond the stage the ground rolls away in low relief to the horizon. It
+   is one large surface, its look drawn on the graphics card: earth,
+   trampled earth, grass, sand, stone, a shore. Noise adds scuffs,
+   footprints, cracks and damp patches. Small things in 3D (pebbles, tufts
+   of grass, spent arrows) are scattered near the figures, many copies in
+   one draw.
+2. **The mid-ground,** in 3D but simpler than the figures: rocks, trees,
+   fallen trunks, a broken chariot, banners in the wind (the cloth engine),
+   and a **crowd**. Distant fighters are our own figures, posed, then drawn
+   as light copies far away, so a battle can hold an army without slowing
+   the studio.
+3. **The backdrop: the painting.** Distant scenery as a few curved panels
+   round the scene, like a theatre's painted flats:
+   - far hills, then Trikuta with Lanka's golden walls and towers on it,
+     then nearer ridges and tree lines;
+   - each panel's outline and shading drawn in code: ridges from noise;
+     walls, gates, towers and domes from a small builder;
+   - farther panels paler and nearer the sky's colour, as distance does to
+     real hills;
+   - the panels slide against each other as the camera turns, so the depth
+     reads, at a few draws each;
+   - the far layers are painted, not modelled: brushy texture, soft edges
+     and less detail than the figures, so the eye goes to the figures. The
+     model is Raja Ravi Varma's work, sharp figures before a painted world.
+4. **The sky.** A dome shaded by the hour (dawn, morning, noon, afternoon,
+   dusk, night). One setting drives both the sky and the light, so the sun
+   seen in the sky is the sun lighting the figures. It has painted clouds,
+   the sun's glow, and the moon and stars at night. A battle can tint the
+   sky with dust and smoke.
+5. **The air.** Haze that thickens with distance; dust hanging low over a
+   battlefield; smoke rising from Lanka; rays of light at dusk.
+
+**In the studio** a set is opt-in. *Studio grey* stays first and the
+default, so the studio keeps its plain, neutral background:
+
+- Library → Scene gets a third tab, **Set**: choose a set, then its hour,
+  ground, haze and amount of detail, and *Vary*.
+- On phones and with *Light drawing*, a set is drawn lighter: sky, ground
+  and two panels, with nothing scattered.
+- A PNG includes the set; a transparent PNG leaves it out.
+- A 3D model includes the ground, props and backdrop panels, and the sky
+  if you choose.
+- **In the gallery,** a set is baked when its piece is published: ground
+  and props go into the model, the panels into compressed pictures, all
+  within the piece's download budget.
+
+**A gate first, as with the horse.** One set, the field before Lanka
+(ground, sky and three panels), is built and shown to you on a real scene
+before anything else. If painted panels do not read as "a painting come to
+life", the near hills are modelled in 3D instead, and you choose.
+
+## Phase 15 — Sets: the sky, the ground and the painted backdrop ⏸
 
 | Task | Status |
 |------|--------|
-| **1. Stage:** a plinth; a pandal-style arched backdrop (chalchitra) | ⏸ |
-| **2. Sky and ground:** a sky by time of day; earth, grass, sand, stone floors drawn in code | ⏸ |
-| **3. Trees and plants:** a tree builder (ashoka, banyan, kadamba, sal), lotus ponds, grasses; a forest from a few trees | ⏸ |
-| **4. Water:** a river bank, the Yamuna, the ocean of milk (waves under Vishnu's serpent) | ⏸ |
-| **5. Sets:** the Lanka battlefield, Kurukshetra, a forest hermitage, a court (Janaka's, Ayodhya's) | ⏸ |
-| **6. Props:** chariot (ratha), throne (simhasana), lotus pedestal (padmapitha), bed of arrows, Shiva's bow (Pinaka), the mountain of herbs, padukas, a boat, lamps | ⏸ |
-| **7. Props in the studio library:** placed, moved, scaled and saved like items | ⏸ |
-| **8. Pieces with more figures** (five and more, baked), within the download budget | ⏸ |
-| **9. Tests, docs and report** | ⏸ |
+| **1. The set as data:** in the project file with its seed; Studio grey as the default set; saved, undone, imported and exported like the rest of the scene | ⏸ |
+| **2. The gate: the field before Lanka,** ground, sky and three panels on one scene, for your review | ⏸ |
+| **3. The sky by the hour,** matched to the light: the sun's direction and colour, painted clouds, the moon and stars, dust and smoke | ⏸ |
+| **4. The ground:** the level stage and the relief beyond it; earth, trampled earth, grass, sand, stone and shore; scuffs, cracks and footprints; contact shadows kept | ⏸ |
+| **5. The backdrop:** the panel builder (ridges, tree lines, walls, gates, towers), distance colour, the painted finish | ⏸ |
+| **6. The air:** distance haze, low dust, smoke | ⏸ |
+| **7. Scatter:** pebbles, grass and spent arrows near the figures, in one draw each | ⏸ |
+| **8. Library → Scene → Set:** the sets, the hour, ground, haze, detail, *Vary*; phones and *Light drawing* lighter | ⏸ |
+| **9. Exports and the gallery:** PNG (transparent without the set), the 3D model with the set, sets baked into published pieces | ⏸ |
+| **10. Speed:** a set costs under about 2 ms a frame on a laptop and keeps a phone smooth | ⏸ |
+| **11. Tests, docs and the report; your review** | ⏸ |
+
+## Phase 15.3 — The vanaras' weapons and the battlefield's props ⏸
+
+In Valmiki the vanaras fight with trees, rocks and mountain peaks, and with
+their nails and teeth. The rakshasas fight with maces, iron bars, spears,
+swords and bows, which the studio has already. The verses are checked and
+noted on the reference board first.
+
+| Task | Status |
+|------|--------|
+| **1. Reference board:** the Yuddha Kanda's battles: what the vanaras throw and swing, what the rakshasas carry, the field after a battle | ⏸ |
+| **2. Stones:** a rock builder (chipped faces, lichen, the colours of stone): a hand stone (one hand, to throw), a boulder (both hands, overhead), a slab | ⏸ |
+| **3. Uprooted trees:** a sal tree torn out with its roots and clods of earth. Held near the roots as a club, in both hands, or on the shoulder; from a sapling to a whole tree. Its leaves and branches swing in the wind | ⏸ |
+| **4. A mountain peak:** a crag with its trees, held overhead. The same build later makes Hanuman's mountain of herbs | ⏸ |
+| **5. New holds:** in both hands (one hand holds, the other reaches it, with the contact system); overhead; on the shoulder; thrown, hanging in the air with a trail of dust | ⏸ |
+| **6. The field after a battle,** as scenery and as a set's scatter: scattered stones, broken trees, arrows in the ground, fallen banners and shields, a broken chariot wheel | ⏸ |
+| **7. More rakshasa arms where Valmiki names one we lack** (the *shataghni*, a spiked log, for one) | ⏸ |
+| **8. The overlap test** covers the new holds: a boulder or tree does not pass into the body | ⏸ |
+| **9. A study scene:** vanaras with stones, a boulder, a tree and a peak against rakshasas, on the field before Lanka | ⏸ |
+| **10. Tests, docs and the report; your review** | ⏸ |
+
+## Phase 15.5 — Trees, water and the forest sets ⏸
+
+| Task | Status |
+|------|--------|
+| **1. A tree builder:** sal, ashoka, banyan, kadamba, palm, from a few settings; a forest from a few trees; grasses and lotus ponds | ⏸ |
+| **2. Water:** a river bank, the Yamuna, the sea's shore, the ocean of milk (waves under Vishnu's serpent) | ⏸ |
+| **3. Sets:** the Kishkindha forest (for *Rama shoots Vali*), Chitrakuta's hermitage, Panchavati, the shore of the sea | ⏸ |
+| **4. Tests, docs and the report; your review** | ⏸ |
+
+## Phase 15.7 — Built props and courts ⏸
+
+| Task | Status |
+|------|--------|
+| **1. Stage:** a plinth; a pandal-style arched backdrop (*chalchitra*) | ⏸ |
+| **2. Props:** chariot (*ratha*), throne (*simhasana*), lotus pedestal (*padmapitha*), bed of arrows, Shiva's bow (*Pinaka*), padukas, a boat, lamps | ⏸ |
+| **3. Sets:** a court (Janaka's, Ayodhya's); Kurukshetra | ⏸ |
+| **4. Props in the studio library:** placed, moved, scaled and saved like items | ⏸ |
+| **5. Tests, docs and the report; your review** | ⏸ |
+
+## Phase 15.9 — The piece: the vanaras against the rakshasas before Lanka ⏸
+
+| Task | Status |
+|------|--------|
+| **1. The moment** from the reference board, for your approval (in [GALLERY_PIECES.md](GALLERY_PIECES.md), row 20) | ⏸ |
+| **2. The near fighters** in full detail: vanaras with stones, trees and a peak; rakshasas with maces, iron bars and spears | ⏸ |
+| **3. The army behind them** as a crowd of light copies, and Lanka's walls on the backdrop | ⏸ |
+| **4. Its light and hour,** dust and smoke; published within the download budget | ⏸ |
+| **5. Your review** | ⏸ |
 
 ## Phase 16 — Creature kit II ⏸
 
@@ -761,6 +893,8 @@ come sooner whenever you like. The row numbers are 13.8's.
 ## Later
 
 - A Clothes tab in the studio.
+- Feet that follow uneven ground: a figure standing on a rock, a slope or
+  a step (sets keep a level stage until then).
 - Creatures in the studio.
 - Code that loads only when used, as these reach the studio.
 
