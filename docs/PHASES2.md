@@ -153,8 +153,13 @@ and the live site stay as they are until then. The deploy runs only from
 - **Now: 🟡 Phase 14, the vahanas** (horse, lion, bull, elephant), task 1:
   the horse spike, the gate for building animals in-house. **Built, for
   your look** (31 Dec): a horse made entirely in code, in five coats,
-  standing, walking, rearing and grazing. My read: it passes the gate, so
-  the animals stay in-house. Next is task 2, the four-legged rig as data.
+  standing, walking, rearing and grazing. You liked it (31 Dec), so the
+  animals stay in-house; the hanging hindquarters and the tail's middle
+  parting you saw are fixed. **Now: tasks 2 and 3 together,** your way
+  (31 Dec): the horse is a **Body** choice. The Body section's first row
+  becomes *Man, Woman, Vanara, Deva, Devi, Horse*, and the library hides
+  whatever a horse can't use (face, hair, extra arms, hands, held items,
+  the human poses).
 
 ---
 
@@ -685,9 +690,9 @@ come later (Phase 15).
 
 | Task | Status |
 |------|--------|
-| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 built 31 Dec, for your look. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address) |
-| **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | ⏸ |
-| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | ⏸ |
+| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 built 31 Dec, for your look. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address). **Passed** (your "looks great", 31 Dec); then fixed, from your look: the hindquarters hung low (a tapering hamstring, the croup trimmed), and the tail parted down the middle (now it falls from the dock as one mass, the dock's skin in the tail's colour) |
+| **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | 🟡 started 31 Dec, with task 3. Each animal's joints have their own names (`horse.neck1`, `horse.cannon.L`…), labels a rider would use (withers, knee, hock, fetlock) and limits, read by the same joint frames as the figures' |
+| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | 🟡 started 31 Dec, your way: **the horse is a Body choice.** The Body section's first row: *Man, Woman, Vanara, Deva, Devi, Horse*. A horse figure is posed, moved, saved, undone and mirrored like any other, with its own joint list and poses; its coat is chosen where a figure's skin is. The library hides what a horse can't use: Shape, Face, Hair, Arms, Heads and Hands, the items, and the human poses |
 | **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | ⏸ |
 | **5. Horse:** bridle and reins; chariot harness (Rama's, Arjuna's, Surya's seven) | ⏸ |
 | **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | ⏸ |
