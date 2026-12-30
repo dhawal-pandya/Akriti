@@ -149,7 +149,7 @@ export interface SceneObject {
  * 1 = pale), or any sRGB colour. `null` (in the store and files) means none
  * chosen: neutral clay, or the body's own texture.
  */
-export type SkinColour = { mode: 'natural'; tone: number } | { mode: 'custom'; rgb: string };
+export type SkinColour = { mode: 'natural'; tone: number } | { mode: 'custom'; rgb: string } | { mode: 'coat'; coat: string };
 
 export const refKey = (ref: JointRef) => (ref.limbId ? `${ref.limbId}/${ref.jointId}` : ref.jointId);
 export const sameRef = (a: JointRef, b: JointRef) => a.jointId === b.jointId && (a.limbId ?? null) === (b.limbId ?? null);

@@ -7,7 +7,7 @@ import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { FigureParts } from './figureParts';
 import { sceneObjectNodes } from './SceneObjects';
-import { getFigureRuntime } from './figureRuntime';
+import { getFigureRuntime, hasProbe } from './figureRuntime';
 import { FACE_STEPS, faceMorphName } from '../rigging/faceExpressions';
 import { solveTiming } from '../../features/posing/contactActions';
 import { HAND_POINTS } from '../../data/assets/catalogue';
@@ -262,7 +262,7 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       },
       garmentClipping: (where = false) => {
         const runtime = getFigureRuntime();
-        if (!bodyMesh || !runtime) return [];
+        if (!bodyMesh || !hasProbe(runtime)) return [];
         let root: Object3D = bodyMesh;
         while (root.parent && !root.name.startsWith('figure:')) root = root.parent;
         root.updateMatrixWorld(true);

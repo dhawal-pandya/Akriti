@@ -4,6 +4,7 @@ import type { ShapeParamId } from '../types/bodyShape';
 import { HAIR_RANGES } from '../data/assets/hairStyles';
 import { isCanonicalJointId, limbChainIds } from '../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../engine/rigging/jointFrames';
+import { CREATURE_RIG_IDS, isCreatureBody, isCreatureJointId, jointSpecies, speciesOfRig } from '../engine/creatures/creatureJoints';
 import { ITEM_METALS } from '../types/figure';
 
 /**
@@ -40,7 +41,8 @@ const angle = finite(-360, 360, 'Angle');
 export const jointRotationSchema = z.strictObject({ x: angle, y: angle, z: angle });
 
 export const poseSchema = z.record(
-  z.string().refine((id) => isCanonicalJointId(id) && hasJointFrame(id), { error: (i) => `Unknown joint "${String(i.input)}"` }),
+  // The human rig's joints, or a creature's (`horse.neck1`, Phase 14); the figure checks they are its own.
+  z.string().refine((id) => (isCanonicalJointId(id) || isCreatureJointId(id)) && hasJointFrame(id), { error: (i) => `Unknown joint "${String(i.input)}"` }),
   jointRotationSchema,
 );
 
@@ -150,6 +152,8 @@ export const windSchema = z.strictObject({ direction: finite(0, 360, 'Wind direc
 export const skinColourSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('natural'), tone: finite(0, 1, 'Skin tone') }),
   z.strictObject({ mode: z.literal('custom'), rgb: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Skin colour must be #rrggbb') }),
+  /** A creature's coat by name (Phase 14: the horse's bay, grey…). */
+  z.strictObject({ mode: z.literal('coat'), coat: z.string().regex(/^[a-z-]{1,30}$/, 'Unknown coat') }),
 ]);
 
 /** One face or body colour: #rrggbb, or null (as modelled). */
@@ -197,6 +201,10 @@ export const figureDocumentSchema = z
     attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS_IN_FILE),
   })
   .superRefine((figure, ctx) => {
+    // A pose turns the joints of the figure's own body: a horse's are its species', a human's the human rig's.
+    const species = isCreatureBody(figure.bodyModelId) ? figure.bodyModelId : null;
+    for (const joint of Object.keys(figure.pose.joints))
+      if (jointSpecies(joint) !== species) ctx.addIssue({ code: 'custom', path: ['pose', 'joints', joint], message: `"${joint}" is not a joint of this body` });
     // Every reference must resolve: unique ids, attachment targets exist.
     const limbIds = new Set<string>();
     figure.limbs.forEach((l, i) => {
@@ -318,7 +326,8 @@ export const contactSchema = z.discriminatedUnion('kind', [
 export const poseDocumentSchema = z.strictObject({
   format: z.literal(POSE_FORMAT),
   version: z.literal(POSE_VERSION),
-  rig: z.literal(CANONICAL_RIG_ID, { error: 'This pose was written for a different rig' }),
+  /** The human rig, or a creature's (`akriti.horse.v1`, Phase 14): its joints are that body's. */
+  rig: z.string().refine((rig) => rig === CANONICAL_RIG_ID || CREATURE_RIG_IDS.includes(rig), { error: 'This pose was written for a different rig' }),
   name: z.string().max(200).optional(),
   /** Body model the pose was made on (informational — poses apply to any canonical body). */
   sourceBodyModelId: z.string().max(100).optional(),
@@ -329,6 +338,11 @@ export const poseDocumentSchema = z.strictObject({
   contacts: z.array(contactSchema).max(32).optional(),
   /** v3: the figure stood on the floor (applied grounded). */
   grounded: z.boolean().optional(),
+}).superRefine((doc, ctx) => {
+  // A pose's joints are its rig's: a horse's for a horse's rig, the human rig's otherwise.
+  const species = speciesOfRig(doc.rig);
+  for (const joint of Object.keys(doc.pose.joints))
+    if (jointSpecies(joint) !== species) ctx.addIssue({ code: 'custom', path: ['pose', 'joints', joint], message: `"${joint}" is not a joint of this pose's rig` });
 });
 
 export type ProjectDocument = z.infer<typeof projectDocumentSchema>;

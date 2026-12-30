@@ -12,6 +12,8 @@ import { HAIR_STYLES } from '../../data/assets/hairStyles';
 import { addAttachment, removeFacialHair, removeHair, removeSlot, toggleBodyItem } from '../../features/accessories/attachmentActions';
 import { useWorkspaceStore, type BodySection } from '../../store/workspaceStore';
 import { BodyModelSelect } from '../controls/BodyModelSelect';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
+import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
 import { Segmented } from '../controls/Segmented';
 import { SkinColourControl } from '../controls/SkinColourControl';
 import { SubTabs } from '../controls/SubTabs';
@@ -54,11 +56,24 @@ function ShapeSlider({ param }: { param: ShapeParam }) {
  * (sliders, My bodies), Face (expression), Hair, Arms, Heads, Hands (mudras, hastas, fingers) and Skin. Sculpting never changes the pose.
  */
 export function BodyTab() {
-  const section = useWorkspaceStore((s) => s.bodySection);
+  const chosen = useWorkspaceStore((s) => s.bodySection);
   const setSection = useWorkspaceStore((s) => s.setBodySection);
+  // A creature (Phase 14) has its type and its coat; the human body's other sections aren't shown.
+  const creature = useFigureStore((s) => isCreatureBody(s.bodyModelId));
+  const sections = creature ? CREATURE_SECTIONS : SECTIONS;
+  const section = sections.some((s) => s.id === chosen) ? chosen : 'type';
+  if (creature)
+    return (
+      <>
+        <SubTabs label="Body sections" value={section} options={sections} onChange={setSection} testIdPrefix="body-section" />
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="body-tab">
+          {section === 'type' ? <CreatureTypeSection /> : <CoatSection />}
+        </div>
+      </>
+    );
   return (
     <>
-      <SubTabs label="Body sections" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="body-section" />
+      <SubTabs label="Body sections" value={section} options={sections} onChange={setSection} testIdPrefix="body-section" />
       {section === 'arms' ? (
         <ArmsTab />
       ) : section === 'heads' ? (
@@ -88,6 +103,58 @@ const SECTIONS: { id: BodySection; label: string }[] = [
   { id: 'hands', label: 'Hands' },
   { id: 'skin', label: 'Skin' },
 ];
+
+/** A creature's sections: its type, and its coat where a figure's skin is. */
+const CREATURE_SECTIONS: { id: BodySection; label: string }[] = [
+  { id: 'type', label: 'Type' },
+  { id: 'skin', label: 'Coat' },
+];
+
+/** A creature's Type: the base body row, and what a creature has. */
+function CreatureTypeSection() {
+  return (
+    <>
+      <section className="space-y-2">
+        <h3 className={heading}>Base body</h3>
+        <BodyModelSelect />
+      </section>
+      <p className="text-xs text-fg-subtle" data-testid="creature-note">
+        A horse is posed, moved, mirrored and saved like a figure: tap a part (the neck, a knee, a hock) and turn it. Its poses are in Poses, its coat under Coat. The human body&rsquo;s shape,
+        face, hair, arms, hands and items aren&rsquo;t shown for a horse.
+      </p>
+    </>
+  );
+}
+
+/** A creature's coat (Phase 14): the horse's five. */
+function CoatSection() {
+  const body = useFigureStore((s) => s.bodyModelId);
+  const skin = useFigureStore((s) => s.skin);
+  const set = CREATURE_COATS[body];
+  if (!set) return null;
+  const current = skin?.mode === 'coat' && set.coats[skin.coat] ? skin.coat : set.default;
+  return (
+    <section className="space-y-2">
+      <h3 className={heading}>Coat</h3>
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Coat">
+        {Object.entries(set.coats).map(([id, coat]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={current === id}
+            data-testid={`coat-${id}`}
+            onClick={() => current !== id && asHistoryStep(() => useFigureStore.getState().setSkin({ mode: 'coat', coat: id }))}
+            className={`flex h-10 items-center gap-2 rounded-md border px-2 text-sm ${current === id ? 'border-accent bg-accent/10 text-fg' : 'border-line text-fg-muted hover:bg-surface-hover hover:text-fg'}`}
+          >
+            <span aria-hidden className="h-5 w-5 shrink-0 rounded-full border border-line" style={{ background: `linear-gradient(135deg, ${coat.body} 55%, ${coat.mane} 55%)` }} />
+            {set.names[id] ?? id}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 /** The base body (masculine or feminine), body types and iconographic proportions. */
 function TypeSection() {

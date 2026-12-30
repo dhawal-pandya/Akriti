@@ -58,8 +58,10 @@ export interface SceneFigure {
    * field the figure gives itself overrides the character's.
    */
   character?: string;
-  /** Body model (`ubc-male`, `ubc-female`); the character's when it names one. */
+  /** Body model (`ubc-male`, `ubc-female`, or a creature's: `horse`); the character's when it names one. */
   body?: string;
+  /** A creature's coat (`bay`, `grey`…); default: its species' default. Only for a creature body. */
+  coat?: string;
   /** Built-in body type (bodyTypes.ts), when not the stock build. */
   type?: string;
   /** Face type (faceTypes.ts, Phase 13.7), on top of the body type. */
@@ -68,7 +70,7 @@ export interface SceneFigure {
   shape?: Record<string, number>;
   /** The face varied (Phase 13.7, Vary) with this seed, last: so a crowd of one look is not cloned. */
   vary?: number;
-  /** Pose preset id. */
+  /** Pose preset id (for a creature, one of its poses: `horse-graze`). */
   pose: string;
   /** Use the pose left-right mirrored (its items swap hands too). */
   mirror?: boolean;
@@ -107,7 +109,7 @@ export interface SceneFigure {
 }
 
 /** What a figure looks like, apart from its pose and place: a character's look (Phase 13.5), or a scene figure's. */
-export type FigureLook = Omit<SceneFigure, 'name' | 'character' | 'body' | 'pose' | 'mirror' | 'at' | 'turn' | 'hands' | 'arms'> & { body: string };
+export type FigureLook = Omit<SceneFigure, 'name' | 'character' | 'body' | 'coat' | 'pose' | 'mirror' | 'at' | 'turn' | 'hands' | 'arms'> & { body: string };
 
 /** A scene figure with its character's look filled in (`withCharacter`). */
 export type ResolvedFigure = SceneFigure & { body: string };
@@ -843,6 +845,26 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   },
 
   // ---- gentle and affectionate ----------------------------------------------------------
+  {
+    id: 'gentle.pasture',
+    name: 'Horses at pasture',
+    description: 'Three horses in a field: a bay grazing, a dapple grey standing at rest and a chestnut walking past.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Bay', body: 'horse', coat: 'bay', pose: 'horse-graze', at: [0, 0, 0.2], turn: 25 },
+      { name: 'Grey', body: 'horse', coat: 'grey', pose: 'horse-stand', at: [-2.9, 0, -1.3], turn: 15 },
+      { name: 'Chestnut', body: 'horse', coat: 'chestnut', pose: 'horse-walk', at: [2.6, 0, -2.2], turn: -100 },
+    ],
+    camera: { position: [5.8, 2.6, 7.2], target: [0, 0.9, -0.6] },
+  },
+  {
+    id: 'gentle.rearing',
+    name: 'A stallion rears',
+    description: 'A black stallion up on his hocks, the forelegs folded, seen from the side.',
+    kind: 'gentle',
+    figures: [{ name: 'Stallion', body: 'horse', coat: 'black', pose: 'horse-rear', turn: -90 }],
+    camera: { position: [0.6, 1.5, 7.4], target: [0, 1.3, 0] },
+  },
   {
     id: 'gentle.ashirwad',
     name: 'Ashirwad: a blessing',

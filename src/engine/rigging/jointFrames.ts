@@ -1,6 +1,7 @@
 import { Euler, MathUtils, Quaternion, type EulerOrder } from 'three';
 import type { JointRotation } from '../../types/pose';
-import { CANONICAL_JOINT_MAP, type CanonicalJointId } from './canonicalRig';
+import { type CanonicalJointId } from './canonicalRig';
+import { creatureFrame } from '../creatures/creatureJoints';
 
 /**
  * Joint frames — how stored pose values become rotations (ADR 0005).
@@ -189,14 +190,17 @@ export function baseJointName(id: CanonicalJointId): string {
   return id.replace(/\.(L|R)$/, '');
 }
 
+/** A joint's frame: the human rig's, or a creature's (`horse.cannon.L`, Phase 14). */
 export function getJointFrame(id: CanonicalJointId): JointFrameDef {
-  const frame = BASE_FRAMES[baseJointName(id)];
+  const base = baseJointName(id);
+  const frame = BASE_FRAMES[base] ?? creatureFrame(base);
   if (!frame) throw new Error(`No joint frame for "${id}"`);
   return frame;
 }
 
 export function hasJointFrame(id: CanonicalJointId): boolean {
-  return baseJointName(id) in BASE_FRAMES;
+  const base = baseJointName(id);
+  return base in BASE_FRAMES || creatureFrame(base) !== undefined;
 }
 
 export function isSelectableJoint(id: CanonicalJointId): boolean {
@@ -215,8 +219,8 @@ export function clampRotation(id: CanonicalJointId, r: JointRotation): JointRota
 
 /** Per-axis factor turning an anatomical value into a figure-axis angle. */
 function axisFactor(id: CanonicalJointId, axis: Axis): number {
-  const side = CANONICAL_JOINT_MAP.get(id)?.side;
-  const mirror = side === 'R' && axis !== 'x' ? -1 : 1;
+  // Right-side joints (`….R`, the human rig's and the creatures') mirror Y and Z.
+  const mirror = id.endsWith('.R') && axis !== 'x' ? -1 : 1;
   return getJointFrame(id)[axis].sign * mirror;
 }
 

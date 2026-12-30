@@ -2,7 +2,7 @@ import { DEFAULT_SKIN } from '../data/defaults/skinTones';
 import { create } from 'zustand';
 import type { BodyShape } from '../types/bodyShape';
 import { normaliseShape, sameShape } from '../data/bodies/shapeParams';
-import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../data/models/bodyModels';
+import { DEFAULT_BODY_MODEL_ID, isKnownBody } from '../data/models/bodyModels';
 import type { CanonicalJointId } from '../engine/rigging/canonicalRig';
 import type { RigReport } from '../engine/rigging/rigBinding';
 import { isZeroRotation, type JointRotation, type Pose, type PoseData, type Vec3 } from '../types/pose';
@@ -128,7 +128,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
     set((s) => (s.wind.direction === next.direction && s.wind.strength === next.strength ? s : { wind: next }));
   },
   setBodyModel: (id) => {
-    if (!getBodyModel(id)) throw new Error(`Unknown body model: ${id}`);
+    if (!isKnownBody(id)) throw new Error(`Unknown body model: ${id}`);
     set((s) => (s.bodyModelId === id ? s : { bodyModelId: id, modelStatus: 'loading', modelError: null, rigReport: null }));
   },
   setPose: (pose) => set({ pose: structuredClone(pose) }),

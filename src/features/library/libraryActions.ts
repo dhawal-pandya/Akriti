@@ -4,7 +4,9 @@ import { POSE_PRESETS } from '../../data/presets/poses';
 import { useFigureStore } from '../../store/figureStore';
 import { isNarrow, useWorkspaceStore } from '../../store/workspaceStore';
 import { addAttachment, chooseTarget, holdInHand, placeInScene } from '../accessories/attachmentActions';
-import { applyCharacter } from '../figures/characterActions';
+import { characterOnAnyBody } from '../figures/baseBodyActions';
+import { CREATURE_POSES } from '../../data/presets/creaturePoses';
+import { applyPoseData } from '../posing/poseActions';
 import { applyPreset } from '../posing/contactActions';
 import { allHands, applyHandShape, applyMudra, handOfJoint } from '../posing/handActions';
 import { loadScene } from '../projects/projectService';
@@ -19,6 +21,12 @@ import type { LibraryResult } from './librarySearch';
 export function applyLibraryResult(r: LibraryResult): boolean {
   switch (r.kind) {
     case 'pose': {
+      const creaturePose = CREATURE_POSES.find((x) => x.id === r.id);
+      if (creaturePose) {
+        if (creaturePose.body !== useFigureStore.getState().bodyModelId) return false;
+        applyPoseData(creaturePose.pose, { ground: true });
+        return true;
+      }
       const p = POSE_PRESETS.find((x) => x.id === r.id);
       if (!p) return false;
       applyPreset(p);
@@ -46,7 +54,7 @@ export function applyLibraryResult(r: LibraryResult): boolean {
       return addAttachment(asset.id) !== null;
     }
     case 'character':
-      return applyCharacter(r.id);
+      return characterOnAnyBody(r.id);
     case 'scene': {
       if (!loadScene(r.id)) return false;
       const w = useWorkspaceStore.getState();

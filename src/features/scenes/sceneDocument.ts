@@ -11,6 +11,10 @@ import { bowHand, flatHand, holdingHand, pointingHand, relaxedHand } from '../..
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import type { FigureLook, SceneArm, SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { withCharacter } from '../../data/characters/characters';
+import { creaturePosesFor } from '../../data/presets/creaturePoses';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
+import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
+import { creatureGroundedHips } from '../../engine/creatures/creaturePose';
 import type { CanonicalJointId } from '../../engine/rigging/canonicalRig';
 import type { ProjectDocument } from '../../persistence/schemas';
 import { STILL_AIR, type Attachment, type LimbInstance } from '../../types/figure';
@@ -156,7 +160,32 @@ export function armsDocument(sceneArms: readonly SceneArm[], body: string, lookA
   return { limbs, attachments };
 }
 
+/** A creature of a scene (Phase 14): one of its poses, stood on the floor, in its coat; nothing worn. */
+function creatureFigureDocument(f: SceneFigure & { body: string }, id: string): FigureDoc {
+  const preset = creaturePosesFor(f.body).find((p) => p.id === f.pose);
+  if (!preset) throw new Error(`Scene pose “${f.pose}” is not a pose for a ${f.body}.`);
+  const coats = CREATURE_COATS[f.body]!;
+  const coat = f.coat ?? coats.default;
+  if (!coats.coats[coat]) throw new Error(`Scene coat “${coat}” is not a ${f.body}'s.`);
+  const data = f.mirror ? mirrorPoseData(preset.pose) : structuredClone(preset.pose);
+  return {
+    id,
+    name: f.name,
+    bodyModelId: f.body,
+    skin: { mode: 'coat', coat },
+    shape: null,
+    face: null,
+    colours: null,
+    garments: [],
+    transform: { position: [...(f.at ?? [0, 0, 0])], rotation: [0, f.turn ?? 0, 0], ...(f.scale && f.scale !== 1 ? { scale: f.scale } : {}) },
+    pose: { joints: plainPose(data.joints), hips: creatureGroundedHips(f.body, data.joints) },
+    limbs: [],
+    attachments: [],
+  };
+}
+
 function figureDocument(scene: SceneFigure, id: string): FigureDoc {
+  if (scene.body && isCreatureBody(scene.body)) return creatureFigureDocument(scene as SceneFigure & { body: string }, id);
   const f = withCharacter(scene);
   const preset = POSE_PRESET_MAP.get(f.pose);
   if (!preset) throw new Error(`Scene pose “${f.pose}” is not a pose preset.`);

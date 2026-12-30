@@ -155,11 +155,26 @@ and the live site stay as they are until then. The deploy runs only from
   your look** (31 Dec): a horse made entirely in code, in five coats,
   standing, walking, rearing and grazing. You liked it (31 Dec), so the
   animals stay in-house; the hanging hindquarters and the tail's middle
-  parting you saw are fixed. **Now: tasks 2 and 3 together,** your way
-  (31 Dec): the horse is a **Body** choice. The Body section's first row
-  becomes *Man, Woman, Vanara, Deva, Devi, Horse*, and the library hides
-  whatever a horse can't use (face, hair, extra arms, hands, held items,
-  the human poses).
+  parting you saw are fixed. **Tasks 2 and 3, built** (31 Dec), your way:
+  - the horse is a **Body** choice. The Body section's first row is
+    *Man, Woman, Vanara, Deva, Devi, Horse*, and the library hides
+    whatever a horse can't use (face, hair, extra arms, hands, held items,
+    the human poses);
+  - **adding a figure works for any body** (Scene → *Add a figure*: the
+    same six, a man by default), so a scene can be horses alone;
+  - **preset scenes can hold horses:** *Horses at pasture* (three horses,
+    no people) and *A stallion rears* (one, so a phone can open it);
+  - **grazing and rearing redone from photographs** (your note: the
+    grazing neck looked broken). The neck now has three joints, like a
+    real neck bending low, and the grazing bend is shared between the two
+    lowest, so the crest is one long curve from the withers to the poll.
+    The rear sits on the hocks with the forelegs folded tight;
+  - **the mane and tail hang under their own weight** in any pose: a
+    rearing horse's tail falls to the ground instead of swinging up with
+    the croup.
+
+  **Next: the other animals** (your call, 31 Dec: "we'll approve them
+  together"): the lion, the bull and the elephant, on the same kit.
 
 ---
 
@@ -691,9 +706,9 @@ come later (Phase 15).
 | Task | Status |
 |------|--------|
 | **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 built 31 Dec, for your look. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address). **Passed** (your "looks great", 31 Dec); then fixed, from your look: the hindquarters hung low (a tapering hamstring, the croup trimmed), and the tail parted down the middle (now it falls from the dock as one mass, the dock's skin in the tail's colour) |
-| **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | 🟡 started 31 Dec, with task 3. Each animal's joints have their own names (`horse.neck1`, `horse.cannon.L`…), labels a rider would use (withers, knee, hock, fetlock) and limits, read by the same joint frames as the figures' |
-| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | 🟡 started 31 Dec, your way: **the horse is a Body choice.** The Body section's first row: *Man, Woman, Vanara, Deva, Devi, Horse*. A horse figure is posed, moved, saved, undone and mirrored like any other, with its own joint list and poses; its coat is chosen where a figure's skin is. The library hides what a horse can't use: Shape, Face, Hair, Arms, Heads and Hands, the items, and the human poses |
-| **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | ⏸ |
+| **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | 🟡 built 31 Dec, for your look with the other animals. Each animal's joints have their own names (`horse.neck1`, `horse.cannon.L`…), labels a rider would use (withers, knee, hock, fetlock) and limits, read by the same joint frames as the figures'. The horse's neck has three joints, so a low bend (grazing) is shared and the skin stays full |
+| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | 🟡 started 31 Dec, your way: **the horse is a Body choice.** The Body section's first row: *Man, Woman, Vanara, Deva, Devi, Horse*. A horse figure is posed, moved, saved, undone and mirrored like any other, with its own joint list and poses; its coat is chosen where a figure's skin is. The library hides what a horse can't use: Shape, Face, Hair, Arms, Heads and Hands, the items, and the human poses. **Adding a figure works for any body** (Scene → *Add a figure*: Man, Woman, Vanara, Deva, Devi, Horse), and **preset scenes can hold horses** (*Horses at pasture*, *A stallion rears*); a scene's horses stand on the floor as built. Grazing and rearing redone from photographs |
+| **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | 🟡 five horse coats done (task 1); the mane, forelock and tail now hang under their own weight in any pose (near the root they follow the skin, farther out they fall). Swinging in the wind: to do |
 | **5. Horse:** bridle and reins; chariot harness (Rama's, Arjuna's, Surya's seven) | ⏸ |
 | **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | ⏸ |
 | **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | ⏸ |

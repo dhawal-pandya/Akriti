@@ -7,10 +7,10 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { bodyModelUrl, type BodyModelDef } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import { pickFigureData, useCompositionStore } from '../../store/compositionStore';
-import { useShallow } from 'zustand/react/shallow';
 import type { FigureData } from '../../types/figure';
 import { activateFigure, toggleInGroup } from '../../features/figures/compositionActions';
 import { AngleGuide, FigureGuides, SelectionRing } from './Guides';
+import { isInside, isShown, useFigureData } from './figureData';
 import { useWorkspaceStore, type MaterialMode } from '../../store/workspaceStore';
 import { clayFor, clayMaterial, SkinMaterials, texturedMaterial } from '../materials/figureMaterials';
 import { naturalMaterial } from '../materials/finishes';
@@ -61,15 +61,7 @@ interface FigureModelProps {
   showSkeleton: boolean;
 }
 
-const EMPTY = null;
 const NO_GARMENTS: never[] = [];
-
-/** A figure's data: live from the figure store when active, else its parked record. */
-function useFigureData(figureId: string, active: boolean): FigureData | null {
-  const live = useFigureStore(useShallow((s) => (active ? pickFigureData(s) : EMPTY)));
-  const parked = useCompositionStore((s) => (active ? EMPTY : (s.parked[figureId] ?? EMPTY)));
-  return live ?? parked;
-}
 
 /**
  * Renders one figure instance from store state. Reads pose and transform;
@@ -721,13 +713,3 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
 }
 
 const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
-
-function isInside(o: Object3D | null, ancestor: Object3D | null): boolean {
-  for (let p = o; p; p = p.parent) if (p === ancestor) return true;
-  return false;
-}
-
-function isShown(o: Object3D | null): boolean {
-  for (let p = o; p; p = p.parent) if (!p.visible) return false;
-  return true;
-}

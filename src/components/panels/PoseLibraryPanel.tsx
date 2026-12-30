@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { POSE_CATEGORIES, POSE_PRESETS, type PosePresetCategory } from '../../data/presets/poses';
-import { mirrorWholePose, resetWholePose } from '../../features/posing/poseActions';
+import { applyPoseData, mirrorWholePose, resetWholePose } from '../../features/posing/poseActions';
+import { creaturePosesFor } from '../../data/presets/creaturePoses';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
+import { useFigureStore } from '../../store/figureStore';
 import { applyPreset } from '../../features/posing/contactActions';
 import { Button } from '../common/Button';
 
@@ -9,22 +12,63 @@ import { Button } from '../common/Button';
  * its data into the figure (one undo step); it stays fully editable.
  */
 export function PosesTab() {
+  const body = useFigureStore((s) => s.bodyModelId);
+  if (isCreatureBody(body)) return <CreaturePosesTab body={body} />;
+  return <FigurePosesTab />;
+}
+
+/** The whole-pose actions: the same for a figure and a creature. */
+function PoseActions() {
+  return (
+    <div className="shrink-0 space-y-2 border-b border-line px-4 py-3">
+      <div className="flex flex-wrap gap-1.5">
+        <Button data-testid="reset-pose" onClick={resetWholePose} title="All joints and the hips back to rest">
+          Reset pose
+        </Button>
+        <Button data-testid="mirror-pose" onClick={mirrorWholePose} title="Swap left and right (arms and items too)">
+          Mirror
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** A creature's poses (Phase 14): grounded on its body, one undo step, editable after. */
+function CreaturePosesTab({ body }: { body: string }) {
+  const [lastApplied, setLastApplied] = useState<string | null>(null);
+  return (
+    <>
+      <PoseActions />
+      <ul data-testid="pose-list" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        {creaturePosesFor(body).map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              data-testid={`preset-${p.id}`}
+              onClick={() => {
+                applyPoseData(p.pose, { ground: true });
+                setLastApplied(p.id);
+              }}
+              className={`w-full rounded-md px-3 py-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent ${lastApplied === p.id ? 'bg-surface-active' : ''}`}
+            >
+              <span className="block text-sm font-medium text-fg">{p.name}</span>
+              <span className="block text-xs leading-snug text-fg-muted">{p.description}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function FigurePosesTab() {
   const [category, setCategory] = useState<PosePresetCategory>('basic');
   const [lastApplied, setLastApplied] = useState<string | null>(null);
   const presets = POSE_PRESETS.filter((p) => p.category === category);
 
   return (
     <>
-      <div className="shrink-0 space-y-2 border-b border-line px-4 py-3">
-        <div className="flex flex-wrap gap-1.5">
-          <Button data-testid="reset-pose" onClick={resetWholePose} title="All joints and the hips back to rest">
-            Reset pose
-          </Button>
-          <Button data-testid="mirror-pose" onClick={mirrorWholePose} title="Swap left and right (arms and items too)">
-            Mirror
-          </Button>
-        </div>
-      </div>
+      <PoseActions />
 
       <div role="tablist" aria-label="Pose categories" className="flex shrink-0 gap-1 touch-pan-y overflow-x-auto border-b border-line px-3 py-2 [scrollbar-width:none]">
         {POSE_CATEGORIES.map((c) => (

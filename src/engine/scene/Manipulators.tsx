@@ -46,7 +46,7 @@ export function jointFrameWorld(handle: JointHandle, target: Quaternion): Quater
  * as the sliders). The proxy is re-synced from the store every frame, so
  * limits are visible while dragging.
  */
-export function JointManipulator({ parts, version }: { parts: FigureParts; version: number }) {
+export function JointManipulator({ parts, version }: { parts: Pick<FigureParts, 'resolve'>; version: number }) {
   const selection = useWorkspaceStore((s) => s.selection);
   const mode = useWorkspaceStore((s) => s.mode);
   const space = useWorkspaceStore((s) => s.gizmoSpace);

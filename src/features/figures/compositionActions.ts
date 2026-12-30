@@ -1,6 +1,8 @@
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
+import { getCreatureBody } from '../../engine/creatures/creatureJoints';
+import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
 import { startingPose } from '../../data/presets/startingPose';
 import { figureLimit, figureSwap, pickFigureData, useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
@@ -95,9 +97,9 @@ export function freeSpot(figures: readonly FigureData[], near: readonly [number,
   return [near[0], 0, near[2] + 1.1];
 }
 
-function nextName(entries: readonly FigureEntry[]): string {
+function nextName(entries: readonly FigureEntry[], word = 'Figure'): string {
   const used = new Set(entries.map((e) => e.name));
-  for (let n = entries.length + 1; ; n++) if (!used.has(`Figure ${n}`)) return `Figure ${n}`;
+  for (let n = entries.length + 1; ; n++) if (!used.has(`${word} ${n}`)) return `${word} ${n}`;
 }
 
 function canAdd(): boolean {
@@ -133,12 +135,19 @@ export function addFigure(bodyModelId = DEFAULT_BODY_MODEL_ID): string | null {
   if (!canAdd()) return null;
   const all = allFigures();
   const active = figureData(useCompositionStore.getState().activeId);
+  const place = { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position) } as FigureTransform;
+  // A creature (Phase 14) stands at rest in its default coat, with nothing on it.
+  const creature = getCreatureBody(bodyModelId);
+  if (creature) {
+    const horse: FigureData = { bodyModelId, pose: {}, hips: [0, 0, 0], transform: place, limbs: [], attachments: [], skin: { mode: 'coat', coat: CREATURE_COATS[bodyModelId]?.default ?? 'bay' }, shape: null, face: null, colours: null, garments: [] };
+    return insert(horse, nextName(useCompositionStore.getState().figures, creature.name));
+  }
   const start = startingPose(bodyModelId);
   const data: FigureData = {
     bodyModelId,
     pose: start.joints,
     hips: start.hips,
-    transform: { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position) } as FigureTransform,
+    transform: place,
     limbs: [],
     attachments: [defaultHair(bodyModelId)],
     skin: { ...DEFAULT_SKIN },

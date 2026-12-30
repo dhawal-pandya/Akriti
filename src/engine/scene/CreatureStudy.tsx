@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Vector3 } from 'three';
 import { createCreature, HORSE_COATS, type CreatureModel } from '../creatures/creatureModel';
 import type { P3 } from '../creatures/creatureRig';
 import { HORSE_BONES } from '../creatures/horse';
 import type { CreatureData } from '../creatures/horseBuild';
-import { HORSE_STUDY_POSES } from '../creatures/horsePoses';
+import { CREATURE_POSES } from '../../data/presets/creaturePoses';
+import { lowestSkinnedPoint } from '../rigging/grounding';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
 /**
@@ -12,7 +12,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
  * `?study=horse` stands a horse beside the figure, built in a worker.
  *
  * - `coat`: white, grey, bay, chestnut or black (default bay);
- * - `pose`: stand, graze, walk or rear;
+ * - `pose`: stand, graze, walk or rear; `joints`: any pose as JSON (short ids);
  * - `at`: where it stands, `x,z` (default 1.7,0);
  * - `turn`: which way it faces, degrees round the vertical (default 0, facing the front);
  * - `cam`: the camera, `px,py,pz,tx,ty,tz`.
@@ -42,19 +42,15 @@ export default function CreatureStudy() {
       const turn = Number(params.get('turn') ?? 0) * (Math.PI / 180);
       for (let i = 0; i < Math.max(coats.length, poses.length); i++) {
         const coat = HORSE_COATS[coats[Math.min(i, coats.length - 1)]!] ?? HORSE_COATS.bay!;
-        const pose = HORSE_STUDY_POSES[poses[Math.min(i, poses.length - 1)]!] ?? {};
+        // `joints`: a pose as JSON, short ids (`{"neck1":{"x":60}}`), for trying poses out.
+        const raw = params.get('joints');
+        const pose = raw
+          ? Object.fromEntries(Object.entries(JSON.parse(raw) as Record<string, Partial<{ x: number; y: number; z: number }>>).map(([k, r]) => [`horse.${k}`, { x: r.x ?? 0, y: r.y ?? 0, z: r.z ?? 0 }]))
+          : (CREATURE_POSES.find((p) => p.id === `horse-${poses[Math.min(i, poses.length - 1)]}`)?.pose.joints ?? {});
         const m = createCreature(e.data.data, HORSE_BONES, coat);
-        m.setPose(pose);
-        // Stood on the ground: the lowest toe or sole on the floor.
-        const toe = new Vector3();
-        let low = Infinity;
-        for (const def of HORSE_BONES) {
-          if (!/^(hind)?[hH]oof\./.test(def.id) || !def.tail) continue;
-          const bone = m.bones.get(def.id)!;
-          toe.set(def.tail[0] - def.head[0], def.tail[1] - def.head[1], def.tail[2] - def.head[2]);
-          low = Math.min(low, bone.localToWorld(toe).y, bone.getWorldPosition(new Vector3()).y - 0.072);
-        }
-        m.setPose(pose, [0, -low, 0]);
+        m.setPose(pose, undefined, false);
+        // Stood on the ground: the lowest point on the floor.
+        m.setPose(pose, [0, -lowestSkinnedPoint(m.group, m.skinned), 0]);
         m.group.position.set((ax ?? 1.7) + i * (gx ?? 1.2), 0, (az ?? 0) + i * (gz ?? 0));
         m.group.rotation.y = turn;
         m.group.name = 'creature-study';

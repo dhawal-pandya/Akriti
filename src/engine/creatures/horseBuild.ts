@@ -1,6 +1,6 @@
 import { rng } from '../drape/hairGuides';
 import { buildPart, buildSkin, growStrands, normalise, ontoSurface, shapesSdf, shapeWeights, surfaceNormal, type MeshData, type StrandData, type StrandRoot } from './creatureBuild';
-import type { BoneWeights, P3 } from './creatureRig';
+import { REGIONS, type BoneWeights, type P3 } from './creatureRig';
 import { EAR_LENGTH, HEAD_AXES, HORSE_BONES, HORSE_BOUNDS, HORSE_SHAPES, MANE_LINE, earFrame, earSdf, eyes, headLocal, headPoint } from './horse';
 
 /**
@@ -21,8 +21,7 @@ export interface CreatureData {
 
 export const HORSE_BONE_IDS = HORSE_BONES.map((b) => b.id);
 
-/** Channels in the skin's regions array. */
-export const REGIONS = 5;
+export { REGIONS } from './creatureRig';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));

@@ -31,8 +31,9 @@ export function SkinColourControl() {
   const skin = useFigureStore((s) => s.skin);
   const setSkin = useFigureStore((s) => s.setSkin);
   const setColours = useFigureStore((s) => s.setColours);
-  const [tab, setTab] = useState<Mode>(skin?.mode ?? 'natural');
-  const skinMode = skin?.mode;
+  // A creature's coat isn't a skin colour: shown as the natural tab here.
+  const skinMode = skin && skin.mode !== 'coat' ? skin.mode : undefined;
+  const [tab, setTab] = useState<Mode>(skinMode ?? 'natural');
   useEffect(() => {
     if (skinMode) setTab(skinMode); // follow undo / load
   }, [skinMode]);

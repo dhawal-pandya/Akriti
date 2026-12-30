@@ -60,3 +60,6 @@ export function buildBones(defs: readonly CreatureBoneDef[]): { bones: Bone[]; b
 export function sided(base: string, x: number): string {
   return `${base}.${x >= 0 ? 'L' : 'R'}`;
 }
+
+/** Channels of a creature skin's per-vertex regions (coat markings): points, hoof, muzzle and eye ring, star, dock. */
+export const REGIONS = 5;

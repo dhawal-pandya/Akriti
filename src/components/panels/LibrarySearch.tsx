@@ -4,6 +4,7 @@ import { applyLibraryResult } from '../../features/library/libraryActions';
 import { LIBRARY_GROUPS, searchLibrary, type LibraryResult } from '../../features/library/librarySearch';
 import { scenesFor } from '../../features/scenes/sceneDocument';
 import { presetLimit } from '../../store/compositionStore';
+import { useFigureStore } from '../../store/figureStore';
 
 const key = (r: LibraryResult) => `${r.kind}:${r.id}`;
 
@@ -16,7 +17,8 @@ const key = (r: LibraryResult) => `${r.kind}:${r.id}`;
  */
 export function LibrarySearch({ query }: { query: string }) {
   const [applied, setApplied] = useState<string | null>(null);
-  const results = useMemo(() => searchLibrary(query, scenesFor(presetLimit(), PRESET_SCENES)), [query]);
+  const body = useFigureStore((s) => s.bodyModelId);
+  const results = useMemo(() => searchLibrary(query, scenesFor(presetLimit(), PRESET_SCENES), body), [query, body]);
   if (!query.trim()) {
     return <p className="px-4 py-3 text-xs text-fg-subtle">Search poses, hand gestures, items, hair, characters and scenes: a name, a Sanskrit name or a word from a description.</p>;
   }

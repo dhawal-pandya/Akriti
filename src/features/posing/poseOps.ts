@@ -1,4 +1,5 @@
 import { jointAndDescendants, mirrorJointId, type CanonicalJointId } from '../../engine/rigging/canonicalRig';
+import { creatureJointAndDescendants, isCreatureJointId } from '../../engine/creatures/creatureJoints';
 import type { Attachment, LimbInstance } from '../../types/figure';
 import type { JointRotation, Pose, PoseData } from '../../types/pose';
 
@@ -31,8 +32,8 @@ export function mirrorPoseData(data: PoseData): PoseData {
   return { joints: mirrorPose(data.joints), hips: [x === 0 ? 0 : -x, y, z] };
 }
 
-/** The joint and every canonical descendant (e.g. shoulder → elbow, wrist, fingers). */
-export const limbJointIds = jointAndDescendants;
+/** The joint and every descendant (e.g. shoulder → elbow, wrist, fingers; a horse's knee → fetlock, hoof). */
+export const limbJointIds = (id: CanonicalJointId): CanonicalJointId[] => (isCreatureJointId(id) ? creatureJointAndDescendants(id) : jointAndDescendants(id));
 
 /**
  * Copies one side's limb (the joint and its descendants) onto the other side,

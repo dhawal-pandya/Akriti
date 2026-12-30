@@ -310,3 +310,24 @@ describe('framing, projection and guides', () => {
     expect(lightingPreset('nope' as never).id).toBe('studio');
   });
 });
+
+describe('horses in a composition (Phase 14)', () => {
+  it('adds a horse beside the figure; a scene can be horses alone; it saves and loads', () => {
+    const first = comp().activeId;
+    const h = addFigure('horse')!;
+    expect(comp().figures.map((f) => f.name)).toEqual(['Figure 1', 'Horse 2']);
+    expect(fig().bodyModelId).toBe('horse');
+    expect(fig().pose).toEqual({});
+    expect(fig().attachments).toEqual([]);
+    expect(fig().skin).toEqual({ mode: 'coat', coat: 'bay' });
+    setJointAxis('horse.neck1', 'x', 40);
+    // The man goes: only the horse is left, and it is kept through a save and load.
+    removeFigure(first);
+    expect(comp().figures.map((f) => f.id)).toEqual([h]);
+    const doc = parseProjectDocument(parseJsonText(JSON.stringify(captureProject())));
+    expect(doc.figures.map((f) => f.bodyModelId)).toEqual(['horse']);
+    expect(doc.figures[0]!.pose.joints['horse.neck1']).toEqual({ x: 40, y: 0, z: 0 });
+    undo();
+    expect(comp().figures).toHaveLength(2);
+  });
+});

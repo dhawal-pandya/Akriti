@@ -114,3 +114,36 @@ describe('pose documents', () => {
     expect(project().format).toBe(PROJECT_FORMAT);
   });
 });
+
+describe('creature figures (Phase 14)', () => {
+  const horseProject = () => {
+    const doc = blankProject('Horse');
+    const f = doc.figures[0]!;
+    f.bodyModelId = 'horse';
+    f.attachments = [];
+    f.skin = { mode: 'coat', coat: 'grey' };
+    f.pose = { joints: { 'horse.neck1': { x: 98, y: 0, z: 0 }, 'horse.cannon.L': { x: 62, y: 0, z: 0 } }, hips: [0, -0.1, 0] };
+    return doc;
+  };
+
+  it('a horse figure, its pose and its coat round-trip through JSON', () => {
+    const doc = horseProject();
+    expect(parseProjectDocument(parseJsonText(JSON.stringify(doc)))).toEqual(doc);
+  });
+
+  it("refuse a pose with another body's joints", () => {
+    const horse = horseProject();
+    horse.figures[0]!.pose.joints['upperArm.L'] = { x: 0, y: 10, z: -60 };
+    expect(kindOf(() => parseProjectDocument(horse)).message).toMatch(/not a joint of this body/);
+    const human = project();
+    human.figures[0]!.pose.joints['horse.neck1'] = { x: 10, y: 0, z: 0 };
+    expect(kindOf(() => parseProjectDocument(human)).message).toMatch(/not a joint of this body/);
+  });
+
+  it('pose files name the horse rig, and hold only its joints', () => {
+    const doc = { ...pose(), rig: 'akriti.horse.v1', pose: { joints: { 'horse.head': { x: 5, y: 0, z: 0 } }, hips: [0, 0, 0] } };
+    expect(parsePoseDocument(doc).rig).toBe('akriti.horse.v1');
+    expect(kindOf(() => parsePoseDocument({ ...doc, pose: { joints: { head: { x: 5, y: 0, z: 0 } }, hips: [0, 0, 0] } })).message).toMatch(/not a joint of this pose's rig/);
+    expect(kindOf(() => parsePoseDocument({ ...doc, rig: 'akriti.dragon.v1' })).message).toMatch(/different rig/);
+  });
+});

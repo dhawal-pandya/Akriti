@@ -1,5 +1,7 @@
 import { useRef, useState, type TouchEvent } from 'react';
 import { useWorkspaceStore, type LibraryTab } from '../../store/workspaceStore';
+import { useFigureStore } from '../../store/figureStore';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { IconButton } from '../common/IconButton';
 import { BodyTab } from './BodyTab';
 import { ItemsTab } from './ItemsTab';
@@ -7,7 +9,7 @@ import { LibrarySearch } from './LibrarySearch';
 import { PosesTab } from './PoseLibraryPanel';
 import { SceneTab } from './SceneTab';
 
-const TABS: { id: LibraryTab; label: string }[] = [
+const ALL_TABS: { id: LibraryTab; label: string }[] = [
   { id: 'body', label: 'Body' },
   { id: 'poses', label: 'Poses' },
   { id: 'items', label: 'Items' },
@@ -22,8 +24,12 @@ const TABS: { id: LibraryTab; label: string }[] = [
 export function LibraryPanel() {
   const open = useWorkspaceStore((s) => s.libraryOpen);
   const setOpen = useWorkspaceStore((s) => s.setLibraryOpen);
-  const tab = useWorkspaceStore((s) => s.libraryTab);
+  const chosen = useWorkspaceStore((s) => s.libraryTab);
   const setTab = useWorkspaceStore((s) => s.setLibraryTab);
+  // A creature (Phase 14) holds and wears nothing yet: no Items tab for it.
+  const creature = useFigureStore((s) => isCreatureBody(s.bodyModelId));
+  const TABS = creature ? ALL_TABS.filter((t) => t.id !== 'items') : ALL_TABS;
+  const tab = TABS.some((t) => t.id === chosen) ? chosen : 'body';
 
   const swipe = useRef<{ x: number; y: number; t: number; row: HTMLElement | null } | null>(null);
   const content = useRef<HTMLDivElement>(null);

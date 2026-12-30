@@ -3,6 +3,8 @@ import { CHARACTERS } from '../../data/characters/characters';
 import { MUDRAS } from '../../data/mudras/mudras';
 import { POSE_CATEGORIES, POSE_PRESETS } from '../../data/presets/poses';
 import type { SceneTemplate } from '../../data/scenes/sceneTemplates';
+import { creaturePosesFor } from '../../data/presets/creaturePoses';
+import { getCreatureBody, isCreatureBody } from '../../engine/creatures/creatureJoints';
 
 /** What a search result is, and so what tapping it does. */
 export type LibraryKind = 'pose' | 'gesture' | 'item' | 'body' | 'character' | 'scene';
@@ -39,16 +41,21 @@ interface Entry extends LibraryResult {
   hay: string;
 }
 
-function entries(scenes: readonly SceneTemplate[]): Entry[] {
+function entries(scenes: readonly SceneTemplate[], bodyModelId?: string): Entry[] {
   const out: Entry[] = [];
   const add = (r: LibraryResult, extra: (string | undefined)[]) =>
     out.push({ ...r, title: norm(r.name), hay: norm([r.name, r.note, ...extra].filter(Boolean).join(' ')) });
-  for (const p of POSE_PRESETS) {
-    const category = POSE_CATEGORIES.find((c) => c.id === p.category)?.label ?? p.category;
-    add({ kind: 'pose', id: p.id, name: p.name, note: category }, [p.description, p.id]);
-  }
-  for (const m of MUDRAS) add({ kind: 'gesture', id: m.id, name: m.name, note: GESTURE_GROUP[m.group] ?? m.group }, [m.sanskrit, m.description, m.id]);
+  // A creature (Phase 14) finds its own poses, scenery, characters (it becomes one) and scenes; nothing it can't use.
+  const creature = bodyModelId !== undefined && isCreatureBody(bodyModelId);
+  if (creature) for (const p of creaturePosesFor(bodyModelId)) add({ kind: 'pose', id: p.id, name: p.name, note: getCreatureBody(bodyModelId)?.name ?? '' }, [p.description, p.id]);
+  else
+    for (const p of POSE_PRESETS) {
+      const category = POSE_CATEGORIES.find((c) => c.id === p.category)?.label ?? p.category;
+      add({ kind: 'pose', id: p.id, name: p.name, note: category }, [p.description, p.id]);
+    }
+  if (!creature) for (const m of MUDRAS) add({ kind: 'gesture', id: m.id, name: m.name, note: GESTURE_GROUP[m.group] ?? m.group }, [m.sanskrit, m.description, m.id]);
   for (const a of ASSETS as readonly AssetDef[]) {
+    if (creature && a.category !== 'scenery') continue;
     const body = ON_BODY.has(a.category);
     add({ kind: body ? 'body' : 'item', id: a.id, name: a.name, note: firstLine(a.description) }, [a.description, a.category, a.id, ...(a.tags ?? [])]);
   }
@@ -64,12 +71,12 @@ function entries(scenes: readonly SceneTemplate[]): Entry[] {
  * query come first, then other name matches, then the rest. Accents and case
  * are ignored ("namaste" finds Añjali's “Namaste”).
  */
-export function searchLibrary(query: string, scenes: readonly SceneTemplate[]): LibraryResult[] {
+export function searchLibrary(query: string, scenes: readonly SceneTemplate[], bodyModelId?: string): LibraryResult[] {
   const q = norm(query).trim();
   const words = q.split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const rank = (e: Entry) => (e.title.startsWith(q) ? 0 : words.every((w) => e.title.includes(w)) ? 1 : 2);
-  const found = entries(scenes)
+  const found = entries(scenes, bodyModelId)
     .filter((e) => words.every((w) => e.hay.includes(w)))
     .map((e, i) => ({ e, r: rank(e), i }))
     .sort((a, b) => a.r - b.r || a.i - b.i);

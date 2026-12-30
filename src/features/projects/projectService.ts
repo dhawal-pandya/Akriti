@@ -1,3 +1,4 @@
+import { getCreatureBody, isCreatureBody, speciesOfRig } from '../../engine/creatures/creatureJoints';
 import { StorageUnavailableError } from '../../persistence/database';
 import { DocumentError, parseJsonText, parsePoseDocument, readProjectFile } from '../../persistence/migrations';
 import { projectRepository } from '../../persistence/repositories/projectRepository';
@@ -461,6 +462,14 @@ export async function importProjectText(text: string): Promise<boolean> {
 export function importPoseText(text: string): boolean {
   try {
     const doc = parsePoseDocument(parseJsonText(text));
+    // A pose is for one kind of body: a horse's on a horse, a human's on a man or woman (Phase 14).
+    const forSpecies = speciesOfRig(doc.rig);
+    const body = useFigureStore.getState().bodyModelId;
+    const here = isCreatureBody(body) ? body : null;
+    if (forSpecies !== here) {
+      const what = (s: string | null) => (s ? `a ${getCreatureBody(s)?.name.toLowerCase() ?? s}` : 'a human figure');
+      throw new DocumentError('invalid', `This pose is for ${what(forSpecies)}; the figure being edited is ${what(here)}.`);
+    }
     // Contacts the pose made on its source body are re-made on this figure's body.
     const joints = solveOnFigure(doc.pose.joints, doc.pose.hips, doc.contacts);
     const skipped = applyPoseData({ joints, hips: doc.pose.hips }, { limbPoses: doc.limbPoses, ground: doc.grounded });

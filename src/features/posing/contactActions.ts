@@ -1,6 +1,6 @@
 import { presetPoseData, type PosePreset } from '../../data/presets/poses';
 import { detectContacts, solveContacts, type Contact } from '../../engine/posing/contacts';
-import { getFigureRuntime, onFigureRuntime, type FigureRuntime } from '../../engine/scene/figureRuntime';
+import { getFigureRuntime, hasProbe, onFigureRuntime, type FigureRuntime, type ProbedRuntime } from '../../engine/scene/figureRuntime';
 import { useFigureStore } from '../../store/figureStore';
 import { amendLastStep } from '../../store/historyStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -37,9 +37,9 @@ export const currentBodyKey = (): string => {
 };
 
 /** The displayed body's runtime, if it is the one the store describes (not one still loading or reshaping). */
-const liveRuntime = (): FigureRuntime | null => {
+const liveRuntime = (): ProbedRuntime | null => {
   const runtime = getFigureRuntime();
-  return runtime && (runtime.bodyKey ?? runtime.bodyModelId) === currentBodyKey() ? runtime : null;
+  return hasProbe(runtime) && (runtime.bodyKey ?? runtime.bodyModelId) === currentBodyKey() ? runtime : null;
 };
 
 /** `joints` with `contacts` re-established on the figure's current body (unchanged when they already hold). */
@@ -135,7 +135,7 @@ export function cancelPendingContacts(): void {
 
 function resolvePending(runtime: FigureRuntime): void {
   const carry = pending;
-  if (!carry || (runtime.bodyKey ?? runtime.bodyModelId) !== carry.bodyKey) return;
+  if (!carry || !hasProbe(runtime) || (runtime.bodyKey ?? runtime.bodyModelId) !== carry.bodyKey) return;
   pending = null;
   const s = useFigureStore.getState();
   if (currentBodyKey() !== carry.bodyKey) return;

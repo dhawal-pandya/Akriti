@@ -1,4 +1,5 @@
 import { CANONICAL_JOINT_MAP, mirrorJointId } from '../../engine/rigging/canonicalRig';
+import { CREATURE_JOINT_MAP, creatureJointAndDescendants } from '../../engine/creatures/creatureJoints';
 import { getJointFrame } from '../../engine/rigging/jointFrames';
 import { copyLimbToOther, dropToFloor, resetHips, resetJoint, resetLimb, setHipsAxis, setJointAxis } from '../../features/posing/poseActions';
 import { useFigureStore } from '../../store/figureStore';
@@ -18,8 +19,11 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
   const limb = limbId ? limbs.find((l) => l.id === limbId) : undefined;
   const limitsEnabled = useWorkspaceStore((s) => s.limitsEnabled);
   const frame = getJointFrame(jointId);
-  const hasChildren = jointId !== 'head';
-  const otherSide = !limbId && mirrorJointId(jointId) !== jointId ? CANONICAL_JOINT_MAP.get(mirrorJointId(jointId)) : undefined;
+  const hasChildren = jointId !== 'head' && (CREATURE_JOINT_MAP.get(jointId) ? creatureJointAndDescendants(jointId).length > 1 : true);
+  const other = mirrorJointId(jointId);
+  const otherSide = !limbId && other !== jointId ? (CANONICAL_JOINT_MAP.get(other) ?? CREATURE_JOINT_MAP.get(other)) : undefined;
+  // A creature's hips are its pelvis (Phase 14): the same hips controls.
+  const hipsJoint = jointId === 'pelvis' || CREATURE_JOINT_MAP.get(jointId)?.boneId === 'pelvis';
   if (limbId && !limb) return null;
   const label = jointRefLabel({ jointId, limbId }, limbs);
   const rootJoint = limb ? limbRootJoint(limb) : null;
@@ -79,7 +83,7 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
         </button>
       )}
       {hand && <HandEditor key={`${hand.limbId ?? ''}/${hand.side}`} hand={hand} selectedJointId={jointId} />}
-      {jointId === 'pelvis' && !limbId && <HipsControls />}
+      {hipsJoint && !limbId && <HipsControls />}
       {limb && isArmRoot && <ArmMountControls limbId={limb.id} />}
       {limb && !isArmRoot && (
         <button

@@ -1,4 +1,4 @@
-import { getBodyModel } from '../../data/models/bodyModels';
+import { isKnownBody } from '../../data/models/bodyModels';
 import {
   describeIssues,
   POSE_FORMAT,
@@ -145,7 +145,7 @@ function validateProject(doc: Record<string, unknown>): ProjectDocument {
   const result = projectDocumentSchema.safeParse(doc);
   if (!result.success) throw new DocumentError('invalid', `The project file is damaged or invalid:\n${describeIssues(result.error)}`);
   for (const figure of result.data.figures) {
-    if (!getBodyModel(figure.bodyModelId)) {
+    if (!isKnownBody(figure.bodyModelId)) {
       throw new DocumentError('missing-asset', `The project uses a body model ("${figure.bodyModelId}") that this version of Akriti doesn't include.`);
     }
   }

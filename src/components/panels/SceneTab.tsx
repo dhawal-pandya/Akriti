@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ASSET_MAP } from '../../data/assets/catalogue';
-import { getBodyModel } from '../../data/models/bodyModels';
+import { bodyName } from '../../data/models/bodyModels';
 import { BACKGROUND_SWATCHES, LIGHTING_PRESETS } from '../../data/defaults/lighting';
-import { activateFigure, addFigure, duplicateFigure, removeFigure, renameFigure, selectAllFigures, toggleInGroup } from '../../features/figures/compositionActions';
+import { activateFigure, duplicateFigure, removeFigure, renameFigure, selectAllFigures, toggleInGroup } from '../../features/figures/compositionActions';
+import { addFigureOf, BASE_BODIES } from '../../features/figures/baseBodyActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { limbLabel } from '../../features/figures/limbActions';
 import { figureLimit, pickFigureData, useCompositionStore } from '../../store/compositionStore';
@@ -191,9 +192,27 @@ function FigureOutline() {
           );
         })}
       </ul>
-      <button type="button" data-testid="add-figure" disabled={full} onClick={() => addFigure()} className={`${SMALL_BUTTON} w-full`}>
-        + Add figure
-      </button>
+      <div role="group" aria-labelledby="add-figure-heading">
+        <h4 id="add-figure-heading" className="text-xs text-fg-muted">
+          Add a figure
+        </h4>
+        <div className="mt-1 grid grid-cols-3 gap-1.5">
+          {BASE_BODIES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              // The man (the default) keeps the plain id.
+              data-testid={b.id === 'man' ? 'add-figure' : `add-figure-${b.id}`}
+              disabled={full}
+              onClick={() => addFigureOf(b.id)}
+              title={b.hint}
+              className={`${SMALL_BUTTON} w-full`}
+            >
+              + {b.label}
+            </button>
+          ))}
+        </div>
+      </div>
       {full && limit === 1 && (
         <p className="text-xs text-fg-muted" data-testid="figure-limit-note">
           Phones edit one figure at a time. Projects made on a laptop keep all their figures here.
@@ -241,7 +260,7 @@ function FigureRow({ index, id, name, data, active, selected, grouped, canGroup,
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
-  const body = getBodyModel(data.bodyModelId)?.name ?? data.bodyModelId;
+  const body = bodyName(data.bodyModelId);
   const children = data.limbs.length + data.attachments.length;
 
   return (

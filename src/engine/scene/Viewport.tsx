@@ -1,3 +1,5 @@
+import { CreatureFigure } from './CreatureFigure';
+import { getCreatureBody } from '../creatures/creatureJoints';
 import { Grid } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
@@ -57,7 +59,18 @@ function FigureSlot({ id, active, reduced }: { id: string; active: boolean; redu
   const showSkeleton = useWorkspaceStore((s) => s.showSkeleton);
   const liveBody = useFigureStore((s) => s.bodyModelId);
   const parkedBody = useCompositionStore((s) => s.parked[id]?.bodyModelId);
-  const model = getBodyModel(active ? liveBody : (parkedBody ?? liveBody));
+  const bodyId = active ? liveBody : (parkedBody ?? liveBody);
+  // A creature's body (Phase 14): built in code, posed like the figures.
+  const creature = getCreatureBody(bodyId);
+  if (creature)
+    return (
+      <ModelErrorBoundary resetKey={creature.id} active={active}>
+        <Suspense fallback={active ? <LoadingReporter /> : null}>
+          <CreatureFigure key={creature.id} figureId={id} active={active} reduced={reduced} body={creature} showSkeleton={showSkeleton} />
+        </Suspense>
+      </ModelErrorBoundary>
+    );
+  const model = getBodyModel(bodyId);
   if (!model) return null;
   return (
     <ModelErrorBoundary resetKey={model.id} active={active}>

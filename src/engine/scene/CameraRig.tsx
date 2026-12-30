@@ -2,7 +2,7 @@ import { OrbitControls, OrthographicCamera } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Box3, MOUSE, TOUCH, Vector3, type Mesh, type Object3D, type OrthographicCamera as ThreeOrtho } from 'three';
-import { getBodyModel } from '../../data/models/bodyModels';
+import { bodyHeightM } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
 import {
   CAMERA_FOV_DEG,
@@ -86,7 +86,7 @@ export function CameraRig() {
     const bounds = shown ? boundsAlong(shown, direction) : compositionBounds(
       allFigures().map(({ data }) => {
         const scale = data.transform.scale ?? 1;
-        const h = (getBodyModel(data.bodyModelId)?.heightM ?? 1.8) * scale;
+        const h = bodyHeightM(data.bodyModelId) * scale;
         // Raised hips (jumps) lift the figure; crouches stay framed as standing height.
         return { x: data.transform.position[0], z: data.transform.position[2], baseY: data.transform.position[1] + Math.max(0, data.hips[1]) * scale, height: h };
       }),

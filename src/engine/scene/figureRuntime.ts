@@ -16,9 +16,10 @@ export interface FigureRuntime {
   bodyModelId: string;
   /**
    * Runs `fn` with a probe of the real skinned mesh (it may pose the skeleton
-   * freely), then puts the stored pose back on screen.
+   * freely), then puts the stored pose back on screen. Human bodies only (a
+   * creature has none: no contacts or fits are measured on it).
    */
-  withProbe<T>(fn: (probe: BodyProbe) => T): T;
+  withProbe?<T>(fn: (probe: BodyProbe) => T): T;
   /**
    * The hips height offset (Y) that puts the lowest point of `pose` exactly
    * on the floor, keeping the hips' X/Z offset.
@@ -42,6 +43,10 @@ export interface FigureRuntime {
   /** The joint whose bone runs nearest a point on the page (a tap that missed the body), within `maxPx` on screen. */
   nearestJoint?: (clientX: number, clientY: number, maxPx: number) => { jointId: string; limbId?: string; world: [number, number, number] } | null;
 }
+
+/** A runtime that can measure its body (every human body). */
+export type ProbedRuntime = FigureRuntime & Required<Pick<FigureRuntime, 'withProbe'>>;
+export const hasProbe = (runtime: FigureRuntime | null | undefined): runtime is ProbedRuntime => Boolean(runtime?.withProbe);
 
 let current: FigureRuntime | null = null;
 const listeners = new Set<(runtime: FigureRuntime) => void>();

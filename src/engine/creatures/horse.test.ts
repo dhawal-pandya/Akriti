@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createCreature, HORSE_COATS } from './creatureModel';
 import { HORSE_BONES } from './horse';
 import { horseData, type CreatureData } from './horseBuild';
-import { HORSE_STUDY_POSES } from './horsePoses';
+import { CREATURE_POSES } from '../../data/presets/creaturePoses';
 
 // A coarse build: the checks are about structure, not detail.
 let built: CreatureData | null = null;
@@ -66,7 +66,7 @@ describe('the horse (Phase 14 spike)', () => {
       const z = body.position[v * 3 + 2]!;
       const main = ids[body.skinIndex[v * 4]!]!;
       if (y < 0.03) expect(main).toMatch(/oof\.[LR]$/);
-      if (y > 1.75 && z > 1.0) expect(['head', 'neck2', 'ear.L', 'ear.R']).toContain(main);
+      if (y > 1.75 && z > 1.0) expect(['head', 'neck3', 'ear.L', 'ear.R']).toContain(main);
     }
   }, 120000);
 
@@ -88,7 +88,7 @@ describe('the horse (Phase 14 spike)', () => {
     const horse = createCreature(data(), HORSE_BONES, HORSE_COATS.bay!);
     const hoof = horse.bones.get('hoof.L')!;
     const stand = hoof.getWorldPosition(new Vector3()).y;
-    horse.setPose(HORSE_STUDY_POSES.walk!);
+    horse.setPose(CREATURE_POSES.find((p) => p.id === 'horse-walk')!.pose.joints);
     const walking = hoof.getWorldPosition(new Vector3()).y;
     expect(walking - stand).toBeGreaterThan(0.08);
     horse.setCoat(HORSE_COATS.grey!);

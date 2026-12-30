@@ -1,31 +1,32 @@
-import { BODY_MODELS } from '../../data/models/bodyModels';
-import { switchBodyModel } from '../../features/accessories/attachmentActions';
+import { BASE_BODIES, baseBodyOf, chooseBaseBody, type BaseBody } from '../../features/figures/baseBodyActions';
 import { useFigureStore } from '../../store/figureStore';
 
-const LABEL: Record<string, string> = { 'ubc-male': '♂ Masculine', 'ubc-female': '♀ Feminine' };
+/** Test ids kept from the two-body picker: the man and the woman by their body's id. */
+const TEST_ID: Partial<Record<BaseBody, string>> = { man: 'ubc-male', woman: 'ubc-female' };
 
 /**
- * The figure's base body, masculine or feminine (Body → Type). Part of the
- * composition, so undoable and saved; held items are refitted.
+ * The figure's base body (Body → Type): Man, Woman, Vanara, Deva, Devi or
+ * Horse (Phase 14). Part of the composition, so undoable and saved.
  */
 export function BodyModelSelect({ testId = 'body-model' }: { testId?: string }) {
   const bodyModelId = useFigureStore((s) => s.bodyModelId);
+  const current = useFigureStore((s) => baseBodyOf(s));
   return (
-    <div role="radiogroup" aria-label="Base body" data-testid={testId} data-value={bodyModelId} className="grid grid-cols-2 gap-1.5">
-      {BODY_MODELS.map((m) => {
-        const on = m.id === bodyModelId;
+    <div role="radiogroup" aria-label="Base body" data-testid={testId} data-value={bodyModelId} data-base={current} className="grid grid-cols-3 gap-1.5">
+      {BASE_BODIES.map((b) => {
+        const on = b.id === current;
         return (
           <button
-            key={m.id}
+            key={b.id}
             type="button"
             role="radio"
             aria-checked={on}
-            data-testid={`${testId}-${m.id}`}
-            title={m.name}
-            onClick={() => !on && switchBodyModel(m.id)}
+            data-testid={`${testId}-${TEST_ID[b.id] ?? b.id}`}
+            title={b.hint}
+            onClick={() => !on && chooseBaseBody(b.id)}
             className={`h-10 rounded-md border text-sm font-medium ${on ? 'border-accent bg-accent/10 text-fg' : 'border-line text-fg-muted hover:bg-surface-hover hover:text-fg'}`}
           >
-            {LABEL[m.id] ?? m.name}
+            {b.label}
           </button>
         );
       })}

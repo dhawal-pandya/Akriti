@@ -1,4 +1,5 @@
-import { DEFAULT_BODY_MODEL_ID, getBodyModel } from '../../data/models/bodyModels';
+import { DEFAULT_BODY_MODEL_ID, isKnownBody } from '../../data/models/bodyModels';
+import { isCreatureBody, jointSpecies } from '../../engine/creatures/creatureJoints';
 import { isCanonicalJointId, limbChainIds } from '../../engine/rigging/canonicalRig';
 import { hasJointFrame } from '../../engine/rigging/jointFrames';
 
@@ -70,11 +71,13 @@ export function repairProject(doc: Raw): string[] {
         renamed++;
       } else figureIds.add(f.id);
     }
-    if (typeof f.bodyModelId === 'string' && !getBodyModel(f.bodyModelId)) {
+    if (typeof f.bodyModelId === 'string' && !isKnownBody(f.bodyModelId)) {
       f.bodyModelId = DEFAULT_BODY_MODEL_ID;
       bodies++;
     }
-    if (isObject(f.pose)) joints += prunePose(f.pose.joints, knownJoint);
+    // A creature's pose keeps its own species' joints; a human's, the human rig's (Phase 14).
+    const species = typeof f.bodyModelId === 'string' && isCreatureBody(f.bodyModelId) ? f.bodyModelId : null;
+    if (isObject(f.pose)) joints += prunePose(f.pose.joints, (id) => (species ? jointSpecies(id) === species : knownJoint(id)));
 
     const limbIds = new Set<string>();
     const limbChain = new Map<string, Set<string>>();

@@ -1,3 +1,5 @@
+import { getCreatureBody, isCreatureBody } from '../../engine/creatures/creatureJoints';
+
 /**
  * Catalogue of bundled body models. Paths are relative to the app's base URL
  * so the app works when hosted under a subpath (GitHub Pages).
@@ -62,4 +64,19 @@ export function getBodyModel(id: string): BodyModelDef | undefined {
 export function bodyModelUrl(model: BodyModelDef, baseUrl: string = import.meta.env.BASE_URL): string {
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   return `${base}${model.path}`;
+}
+
+/** Any body a figure can have: a human model above, or a creature's (Phase 14: the horse). */
+export function isKnownBody(id: string): boolean {
+  return Boolean(getBodyModel(id)) || isCreatureBody(id);
+}
+
+/** A body's name, for the scene's list. */
+export function bodyName(id: string): string {
+  return getBodyModel(id)?.name ?? getCreatureBody(id)?.name ?? id;
+}
+
+/** A body's standing height in metres (to frame it). */
+export function bodyHeightM(id: string): number {
+  return getBodyModel(id)?.heightM ?? getCreatureBody(id)?.heightM ?? 1.8;
 }

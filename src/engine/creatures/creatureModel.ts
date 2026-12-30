@@ -2,8 +2,10 @@ import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, MeshPhysi
 import { strandMesh } from '../attachments/strandHair';
 import { withCoatShading } from './coatShading';
 import type { MeshData, StrandData } from './creatureBuild';
-import { buildBones, type CreatureBoneDef, type CreaturePose, type P3 } from './creatureRig';
-import { REGIONS, type CreatureData } from './horseBuild';
+import { jointRotationToQuaternion } from '../rigging/jointFrames';
+import type { Pose, Vec3 } from '../../types/pose';
+import { buildBones, REGIONS, type CreatureBoneDef } from './creatureRig';
+import type { CreatureData } from './horseBuild';
 
 /**
  * A creature in the scene (Phase 14): its skin bound to its skeleton, its
@@ -32,15 +34,22 @@ export const HORSE_COATS: Record<string, Coat> = {
   black: { body: '#221d1a', points: '#161312', muzzle: '#1d1716', hoof: '#1a1715', mane: '#100d0c' },
 };
 
+/** The coats of each species, the one a new figure has, and their names. */
+export const CREATURE_COATS: Record<string, { coats: Record<string, Coat>; default: string; names: Record<string, string> }> = {
+  horse: { coats: HORSE_COATS, default: 'bay', names: { bay: 'Bay', chestnut: 'Chestnut', black: 'Black', grey: 'Dapple grey', white: 'White' } },
+};
+
 export interface CreatureModel {
   group: Group;
+  /** By bone id (`cannon.L`). */
   bones: Map<string, Bone>;
-  setPose: (pose: CreaturePose, lift?: P3) => void;
+  /** The skinned skin and ears (what is measured and picked). */
+  skinned: SkinnedMesh[];
+  /** Poses it: joint ids of its species (`horse.cannon.L`, anatomical values), and the hips' offset from rest. `settle`: lay the hair for it (not for a pose only measured). */
+  setPose: (pose: Pose, hips?: Readonly<Vec3>, settle?: boolean) => void;
   setCoat: (coat: Coat) => void;
   dispose: () => void;
 }
-
-const DEG = Math.PI / 180;
 
 function meshGeometry(m: MeshData): BufferGeometry {
   const g = new BufferGeometry();
@@ -122,27 +131,109 @@ function coatColours(data: CreatureData['body'], coat: Coat, out: Float32Array):
   }
 }
 
-function strands(s: StrandData, colour: string, width: number, skeleton: Skeleton, gloss: number, taper = 0.8): SkinnedMesh {
+/**
+ * Hair that settles under its own weight. Near its root a strand is carried by
+ * the skin it grows from; farther out it falls as it falls at rest (where the
+ * strands were grown hanging). So a raised tail lifts at the dock and falls
+ * from there, a rearing horse's tail hangs instead of swinging up with the
+ * croup like a broom, and a grazing horse's mane hangs from the crest.
+ * Worked out on the CPU each time the pose changes.
+ */
+interface Hair {
+  mesh: Mesh;
+  data: StrandData;
+  /** Arc length (m) over which a strand goes from following its root to falling freely. */
+  stiff: readonly [number, number];
+  points: Float32Array;
+  update: (points: Float32Array) => void;
+}
+
+function hair(s: StrandData, colour: string, width: number, gloss: number, stiff: readonly [number, number], taper = 0.8): Hair {
   const m = strandMesh(s.count, s.n, width, s.widths, colour, gloss, 0.7);
   (m.mesh.material as ShaderMaterial).uniforms.uTaper!.value = taper;
-  m.update(s.points);
-  const verts = s.count * s.n * 2;
-  const skinIndex = new Uint16Array(verts * 4);
-  const skinWeight = new Float32Array(verts * 4);
-  for (let i = 0; i < s.count; i++)
-    for (let k = 0; k < s.n * 2; k++) {
-      const v = i * s.n * 2 + k;
-      for (let j = 0; j < 4; j++) {
-        skinIndex[v * 4 + j] = s.skinIndex[i * 4 + j]!;
-        skinWeight[v * 4 + j] = s.skinWeight[i * 4 + j]!;
-      }
+  // Strands are drawn by their shader, out of the mesh's place: never hit by a tap.
+  m.mesh.raycast = () => {};
+  m.mesh.castShadow = true;
+  return { mesh: m.mesh, data: s, stiff, points: new Float32Array(s.points.length), update: m.update };
+}
+
+/** Each bone's skinning matrix (posed × inverse rest), in the creature's space. */
+function skinMatrices(skeleton: Skeleton, group: Group): Matrix4[] {
+  const toGroup = new Matrix4().copy(group.matrixWorld).invert();
+  return skeleton.bones.map((b, i) => new Matrix4().multiplyMatrices(toGroup, b.matrixWorld).multiply(skeleton.boneInverses[i]!));
+}
+
+/** Lays the strands for the pose. `ground`: the floor's height in the creature's space. */
+function drape(h: Hair, mats: Matrix4[], ground: number): void {
+  const { count, n, points: rest, skinIndex, skinWeight } = h.data;
+  const out = h.points;
+  const [s0, s1] = h.stiff;
+  const M = new Float64Array(16);
+  for (let i = 0; i < count; i++) {
+    M.fill(0);
+    let wsum = 0;
+    for (let j = 0; j < 4; j++) {
+      const w = skinWeight[i * 4 + j]!;
+      if (w <= 0) continue;
+      const e = mats[skinIndex[i * 4 + j]!]!.elements;
+      for (let k = 0; k < 16; k++) M[k]! += e[k]! * w;
+      wsum += w;
     }
-  m.mesh.geometry.setAttribute('skinIndex', new BufferAttribute(skinIndex, 4));
-  m.mesh.geometry.setAttribute('skinWeight', new BufferAttribute(skinWeight, 4));
-  const mesh = new SkinnedMesh(m.mesh.geometry, m.mesh.material);
-  mesh.frustumCulled = false;
-  mesh.bind(skeleton, new Matrix4());
-  return mesh;
+    if (wsum > 0) for (let k = 0; k < 16; k++) M[k]! /= wsum;
+    const o = i * n * 3;
+    const rx = rest[o]!;
+    const ry = rest[o + 1]!;
+    const rz = rest[o + 2]!;
+    out[o] = M[0]! * rx + M[4]! * ry + M[8]! * rz + M[12]!;
+    out[o + 1] = Math.max(ground, M[1]! * rx + M[5]! * ry + M[9]! * rz + M[13]!);
+    out[o + 2] = M[2]! * rx + M[6]! * ry + M[10]! * rz + M[14]!;
+    let arc = 0;
+    for (let k = 1; k < n; k++) {
+      const a = o + (k - 1) * 3;
+      const b = a + 3;
+      const dx = rest[b]! - rest[a]!;
+      const dy = rest[b + 1]! - rest[a + 1]!;
+      const dz = rest[b + 2]! - rest[a + 2]!;
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 1e-9) {
+        out[b] = out[a]!;
+        out[b + 1] = out[a + 1]!;
+        out[b + 2] = out[a + 2]!;
+        continue;
+      }
+      // Carried by the root: the rest segment turned with it.
+      let cx = M[0]! * dx + M[4]! * dy + M[8]! * dz;
+      let cy = M[1]! * dx + M[5]! * dy + M[9]! * dz;
+      let cz = M[2]! * dx + M[6]! * dy + M[10]! * dz;
+      const cl = Math.hypot(cx, cy, cz) || 1;
+      cx /= cl;
+      cy /= cl;
+      cz /= cl;
+      arc += len / 2;
+      const t = Math.max(0, Math.min(1, (arc - s0) / (s1 - s0)));
+      const f = t * t * (3 - 2 * t);
+      arc += len / 2;
+      // Falling: the segment as it hangs at rest.
+      let x = cx + (dx / len - cx) * f;
+      let y = cy + (dy / len - cy) * f;
+      let z = cz + (dz / len - cz) * f;
+      const l = Math.hypot(x, y, z);
+      if (l < 1e-3) {
+        x = dx / len;
+        y = dy / len;
+        z = dz / len;
+      } else {
+        x /= l;
+        y /= l;
+        z /= l;
+      }
+      out[b] = out[a]! + x * len;
+      // On the ground it lies along the ground.
+      out[b + 1] = Math.max(ground, out[a + 1]! + y * len);
+      out[b + 2] = out[a + 2]! + z * len;
+    }
+  }
+  h.update(out);
 }
 
 /** The creature from its arrays and bones, in a coat. */
@@ -184,33 +275,51 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
     const eye = new Mesh(eyeGeo, eyeMaterial);
     eye.scale.setScalar(e.radius);
     eye.position.set(...e.centre).applyMatrix4(headWorld);
+    // A tap on an eye picks the head.
+    eye.userData.boneId = 'head';
     head.add(eye);
   }
 
-  let hair: SkinnedMesh[] = [];
+  let hairs: Hair[] = [];
+  /** The floor in the creature's space (where its hooves stand). */
+  const ground = 0;
+  const settleHair = () => {
+    const mats = skinMatrices(skeleton, group);
+    for (const h of hairs) drape(h, mats, ground);
+  };
   const setCoat = (c: Coat) => {
     coatColours(data.body, c, colours);
     bodyGeo.getAttribute('color').needsUpdate = true;
     earMaterial.color.set(new Color(c.body).lerp(new Color(c.points), 0.15));
-    for (const h of hair) {
-      h.removeFromParent();
-      h.geometry.dispose();
-      (h.material as ShaderMaterial).dispose();
+    for (const h of hairs) {
+      h.mesh.removeFromParent();
+      h.mesh.geometry.dispose();
+      (h.mesh.material as ShaderMaterial).dispose();
     }
     // Pale hair lets the light through its gaps, so it is drawn a little thicker to read as a mass.
     const pale = new Color(c.mane).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? 1.6 : 1;
-    hair = [strands(data.strands.mane, c.mane, 0.0016 * pale, skeleton, 0.6), strands(data.strands.forelock, c.mane, 0.0014 * pale, skeleton, 0.6), strands(data.strands.tail, c.mane, 0.0016 * pale, skeleton, 0.6, 0.45)];
-    for (const h of hair) group.add(h);
+    hairs = [
+      hair(data.strands.mane, c.mane, 0.0016 * pale, 0.6, [0.03, 0.2]),
+      hair(data.strands.forelock, c.mane, 0.0014 * pale, 0.6, [0.02, 0.12]),
+      // The tail's hair lies along the dock before it falls.
+      hair(data.strands.tail, c.mane, 0.0016 * pale, 0.6, [0.1, 0.45], 0.45),
+    ];
+    for (const h of hairs) group.add(h.mesh);
+    settleHair();
   };
   setCoat(coat);
 
-  const setPose = (pose: CreaturePose, lift: P3 = [0, 0, 0]) => {
+  const setPose = (pose: Pose, hips: Readonly<Vec3> = [0, 0, 0], settle = true) => {
     for (const [id, bone] of byId) {
-      const r = pose[id];
-      bone.rotation.set((r?.x ?? 0) * DEG, (r?.y ?? 0) * DEG, (r?.z ?? 0) * DEG);
+      if (id === 'root') continue;
+      const joint = `${data.species}.${id}`;
+      const r = pose[joint];
+      if (r) jointRotationToQuaternion(joint, r, bone.quaternion);
+      else bone.quaternion.identity();
     }
-    byId.get('root')!.position.set(...lift);
+    byId.get('root')!.position.set(hips[0], hips[1], hips[2]);
     group.updateMatrixWorld(true);
+    if (settle) settleHair();
   };
 
   const dispose = () => {
@@ -220,11 +329,11 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
     for (const m of earMeshes) m.geometry.dispose();
     eyeGeo.dispose();
     eyeMaterial.dispose();
-    for (const h of hair) {
-      h.geometry.dispose();
-      (h.material as ShaderMaterial).dispose();
+    for (const h of hairs) {
+      h.mesh.geometry.dispose();
+      (h.mesh.material as ShaderMaterial).dispose();
     }
   };
 
-  return { group, bones: byId, setPose, setCoat, dispose };
+  return { group, bones: byId, skinned: [body, ...earMeshes], setPose, setCoat, dispose };
 }

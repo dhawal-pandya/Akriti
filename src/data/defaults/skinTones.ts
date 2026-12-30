@@ -169,13 +169,15 @@ export function lightness(hex: string): number {
 /** The colour a skin choice shows, or null for no colour (neutral clay / the body's texture). */
 export function skinHex(skin: SkinColour | null): string | null {
   if (!skin) return null;
-  return skin.mode === 'natural' ? naturalSkinHex(skin.tone) : skin.rgb;
+  // A creature's coat is drawn by the creature (Phase 14): no skin colour.
+  return skin.mode === 'natural' ? naturalSkinHex(skin.tone) : skin.mode === 'coat' ? null : skin.rgb;
 }
 
 /** A tidy, valid skin value: tone clamped and rounded, colour lower-case. */
 export function normaliseSkin(skin: SkinColour | null): SkinColour | null {
   if (!skin) return null;
   if (skin.mode === 'natural') return { mode: 'natural', tone: Math.round(clampTone(skin.tone) * 1000) / 1000 };
+  if (skin.mode === 'coat') return { mode: 'coat', coat: skin.coat };
   const rgb = normaliseHex(skin.rgb);
   if (!rgb) throw new Error(`Not a colour: ${skin.rgb}`);
   return { mode: 'custom', rgb };

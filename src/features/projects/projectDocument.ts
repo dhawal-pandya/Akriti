@@ -1,3 +1,4 @@
+import { creatureRigId, isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
 import { startingPose } from '../../data/presets/startingPose';
@@ -191,7 +192,8 @@ export function capturePose(): PoseDocument {
   return {
     format: POSE_FORMAT,
     version: POSE_VERSION,
-    rig: CANONICAL_RIG_ID,
+    // A creature's pose is for its species (Phase 14).
+    rig: isCreatureBody(f.bodyModelId) ? creatureRigId(f.bodyModelId) : CANONICAL_RIG_ID,
     name: useProjectStore.getState().name,
     sourceBodyModelId: f.bodyModelId,
     pose: { joints: plainPose(f.pose), hips: [...f.hips] },

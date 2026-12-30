@@ -8,7 +8,10 @@
  * AKRITI_SCENE_REPORT=<file> writes how close each contact came.
  */
 import { writeFileSync } from 'node:fs';
-import { Group, MeshBasicMaterial, type SkinnedMesh, type Vector3 } from 'three';
+import { Group, MeshBasicMaterial, Vector3 as V3, type SkinnedMesh, type Vector3 } from 'three';
+import { getCreatureBody, isCreatureBody } from '../../engine/creatures/creatureJoints';
+import { buildBones } from '../../engine/creatures/creatureRig';
+import { jointRotationToQuaternion } from '../../engine/rigging/jointFrames';
 import { buildArmTemplate, buildHeadTemplate, LimbRig, type ArmTemplate } from '../../engine/rigging/limbRig';
 import { findSkinnedMeshes } from '../../test/glbSkeleton';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +23,7 @@ import { MAX_FIGURES_IN_FILE, projectDocumentSchema, type ProjectDocument } from
 import { MAX_FIGURES } from '../../store/compositionStore';
 import { buildShapedLab, loadLab, type Lab } from '../../test/rigLab';
 import { POSE_PRESET_MAP } from '../../data/presets/poses';
+import { creaturePosesFor } from '../../data/presets/creaturePoses';
 import { plainPose } from '../posing/poseOps';
 import { sceneDocument, scenesFor } from './sceneDocument';
 
@@ -43,7 +47,10 @@ describe('starter scenes', () => {
     for (const t of SCENE_TEMPLATES) {
       expect(t.figures.length, t.id).toBeGreaterThan(0);
       expect(t.figures.length, t.id).toBeLessThanOrEqual(MAX_FIGURES_IN_FILE);
-      for (const f of t.figures) expect(POSE_PRESET_MAP.has(f.pose), `${t.id}: ${f.pose}`).toBe(true);
+      for (const f of t.figures) {
+        const known = f.body && isCreatureBody(f.body) ? creaturePosesFor(f.body).some((p) => p.id === f.pose) : POSE_PRESET_MAP.has(f.pose);
+        expect(known, `${t.id}: ${f.pose}`).toBe(true);
+      }
       for (const l of t.links ?? []) {
         expect(t.figures[l.from], t.id).toBeDefined();
         expect(t.figures[l.to], t.id).toBeDefined();
@@ -369,7 +376,8 @@ describe('starter scenes', () => {
     };
     const limbMaterial = new MeshBasicMaterial();
     const overlapReport: string[] = [];
-    for (const t of SCENE_TEMPLATES.filter((s: SceneTemplate) => s.figures.length > 1)) {
+    // Human figures only here (their measured meshes); scenes of creatures have their own check below.
+    for (const t of SCENE_TEMPLATES.filter((s: SceneTemplate) => s.figures.length > 1 && !s.figures.some((f) => f.body && isCreatureBody(f.body)))) {
       it(`${t.id}: no figure passes through another`, { timeout: 300_000 }, async () => {
         const doc = await solveScene(t);
         const placed: { name: string; caps: Capsule[] }[] = [];
@@ -442,3 +450,80 @@ describe('starter scenes', () => {
     }
   });
 });
+
+describe('starter scenes with creatures (Phase 14)', () => {
+  const creatureScenes = SCENE_TEMPLATES.filter((t) => t.figures.some((f) => f.body && isCreatureBody(f.body)));
+
+  it('there is a scene of horses alone, and one a phone can open', () => {
+    expect(creatureScenes.some((t) => t.figures.length > 1 && t.figures.every((f) => f.body === 'horse'))).toBe(true);
+    expect(scenesFor(1, creatureScenes).length).toBeGreaterThan(0);
+  });
+
+  it('each creature stands on the floor in its pose and coat, with nothing worn', () => {
+    for (const t of creatureScenes) {
+      const doc = sceneDocument(t);
+      t.figures.forEach((f, i) => {
+        if (!f.body || !isCreatureBody(f.body)) return;
+        const fig = doc.figures[i]!;
+        expect(fig.bodyModelId).toBe(f.body);
+        expect(fig.skin).toEqual({ mode: 'coat', coat: f.coat ?? 'bay' });
+        expect(fig.attachments).toEqual([]);
+        // Its lowest foot on the floor (worked out from its bones).
+        const feet = footHeights(fig);
+        expect(Math.min(...feet), `${t.id}: ${f.name}`).toBeCloseTo(0, 3);
+      });
+    }
+  });
+
+  it('no creature passes through another (their bones at least a barrel apart)', () => {
+    for (const t of creatureScenes) {
+      const doc = sceneDocument(t);
+      const points = doc.figures.map((f) => (isCreatureBody(f.bodyModelId) ? bonePoints(f) : []));
+      for (let a = 0; a < points.length; a++)
+        for (let b = a + 1; b < points.length; b++) {
+          let min = Infinity;
+          for (const p of points[a]!) for (const q of points[b]!) min = Math.min(min, p.distanceTo(q));
+          expect(min, `${t.id}: ${doc.figures[a]!.name} and ${doc.figures[b]!.name}`).toBeGreaterThan(0.7);
+        }
+    }
+  });
+});
+
+/** A creature figure's bones posed and placed: every joint and bone tip, in the scene. */
+function posedBones(f: ProjectDocument['figures'][0]) {
+  const body = getCreatureBody(f.bodyModelId)!;
+  const { bones, byId } = buildBones(body.bones);
+  for (const d of body.bones) {
+    const r = f.pose.joints[`${f.bodyModelId}.${d.id}`];
+    if (d.parent && r) jointRotationToQuaternion(`${f.bodyModelId}.${d.id}`, r, byId.get(d.id)!.quaternion);
+  }
+  bones[0]!.position.set(...f.pose.hips);
+  const place = new Group();
+  place.position.set(...f.transform.position);
+  place.rotation.set(...(f.transform.rotation.map((r) => r * DEG) as [number, number, number]));
+  place.add(bones[0]!);
+  place.updateMatrixWorld(true);
+  return { body, byId };
+}
+
+function bonePoints(f: ProjectDocument['figures'][0]): Vector3[] {
+  const { body, byId } = posedBones(f);
+  return body.bones.flatMap((d) => {
+    const bone = byId.get(d.id)!;
+    const out = [bone.getWorldPosition(new V3())];
+    if (d.tail) out.push(bone.localToWorld(new V3(d.tail[0] - d.head[0], d.tail[1] - d.head[1], d.tail[2] - d.head[2])));
+    return out;
+  });
+}
+
+/** Each foot's toe and heel (its sole's ends), in the scene. */
+function footHeights(f: ProjectDocument['figures'][0]): number[] {
+  const { body, byId } = posedBones(f);
+  return body.bones
+    .filter((d) => d.tail && d.tail[1] < 0.02)
+    .flatMap((d) => {
+      const t = [d.tail![0] - d.head[0], d.tail![1] - d.head[1], d.tail![2] - d.head[2]] as const;
+      const bone = byId.get(d.id)!;
+      return [bone.localToWorld(new V3(...t)).y, bone.localToWorld(new V3(0, t[1], -0.5 * t[2])).y];
+    });
+}
