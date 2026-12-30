@@ -151,7 +151,10 @@ and the live site stay as they are until then. The deploy runs only from
   the vanaras, "a painting come to life"). Phase 15 is now five steps,
   15 to 15.9: see *Phase 15 — Sets and props: the plan* below.
 - **Now: 🟡 Phase 14, the vahanas** (horse, lion, bull, elephant), task 1:
-  the horse spike, the gate for building animals in-house.
+  the horse spike, the gate for building animals in-house. **Built, for
+  your look** (31 Dec): a horse made entirely in code, in five coats,
+  standing, walking, rearing and grazing. My read: it passes the gate, so
+  the animals stay in-house. Next is task 2, the four-legged rig as data.
 
 ---
 
@@ -682,7 +685,7 @@ come later (Phase 15).
 
 | Task | Status |
 |------|--------|
-| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 started 31 Dec |
+| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 built 31 Dec, for your look. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address) |
 | **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | ⏸ |
 | **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | ⏸ |
 | **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | ⏸ |

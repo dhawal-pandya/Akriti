@@ -1,6 +1,6 @@
 import { Grid } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import { Color, Object3D } from 'three';
 import { isPhone, useCompositionStore } from '../../store/compositionStore';
 import { lightingPreset } from '../../data/defaults/lighting';
@@ -17,6 +17,9 @@ import { Reflections } from './Reflections';
 import { getFigureRuntime } from './figureRuntime';
 import { ASSET_MATERIALS } from '../attachments/assetKit';
 import { applyFinish, finishMaterials, isCompositionRoot } from '../materials/finishes';
+
+/** The horse spike's study view (Phase 14): on the dev server only, never in a build. */
+const CreatureStudy = import.meta.env.DEV && new URLSearchParams(location.search).has('study') ? lazy(() => import('./CreatureStudy')) : null;
 
 const THEME_SCENE = {
   dark: { background: '#1f1e1d', cell: '#3a3734', section: '#57514b', shadow: 0.35 },
@@ -259,6 +262,11 @@ export function Viewport() {
         <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={light || (reduced && f.id !== activeId)} />
       ))}
       <SceneObjects />
+      {CreatureStudy && (
+        <Suspense fallback={null}>
+          <CreatureStudy />
+        </Suspense>
+      )}
       {!capturing && <MeasureGuide />}
       <ExportBridge />
 

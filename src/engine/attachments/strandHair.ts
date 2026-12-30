@@ -13,6 +13,7 @@ attribute float aSide;
 attribute float aT;
 attribute float aWidth;
 uniform float uWidth;
+uniform float uTaper;
 varying vec3 vT;
 varying vec3 vView;
 varying float vt;
@@ -33,7 +34,7 @@ void main() {
   vec3 side = cross(T, V);
   float sl = length(side);
   side = sl > 1e-4 ? side / sl : vec3(1.0, 0.0, 0.0);
-  wp.xyz += side * aSide * uWidth * aWidth * (1.0 - 0.8 * aT);
+  wp.xyz += side * aSide * uWidth * aWidth * (1.0 - uTaper * aT);
   vT = T;
   vView = V;
   vt = aT;
@@ -83,6 +84,8 @@ export function strandMaterial(colour: string): ShaderMaterial {
     uniforms: {
       uColor: { value: new Color(colour) },
       uWidth: { value: 1 },
+      // How much a strand thins to its tip (0.8: to a fifth of its width).
+      uTaper: { value: 0.8 },
       uGloss: { value: 1 },
       // How dark a strand is at its root (shade among the hair): 0.45 for hair; lighter for fur over skin of its colour.
       uRoot: { value: 0.45 },
