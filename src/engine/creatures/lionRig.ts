@@ -12,7 +12,7 @@ import { headFrame } from './shapeKit';
  */
 
 export const LION_POLL: P3 = [0, 1.2, 0.82];
-/** The face carried tilted down about 35° (as in photographs of lions standing and walking). */
+/** The face carried tilted down about 30° (as in photographs of lions standing and walking). */
 export const LION_NOSE: P3 = [0, 1.0, 1.17];
 export const LION_HEAD = headFrame(LION_POLL, LION_NOSE);
 /** The jaw's hinge and the chin. */

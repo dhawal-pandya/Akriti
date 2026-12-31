@@ -1,6 +1,7 @@
 import { buildPart, buildSkin, growStrands, normalise, ontoSurface, shapesSdf, shapeWeights, surfaceNormal, type CreatureData, type StrandRoot } from './creatureBuild';
 import { rng } from '../drape/hairGuides';
 import { REGIONS, type BoneWeights, type P3 } from './creatureRig';
+import type { Shape } from './shapeKit';
 import { BULL_BOUNDS, BULL_DEWCLAWS, BULL_SHAPES, bullEarSdf, bullEyes, bullHorn } from './bull';
 import { BULL_BONES, BULL_EAR_LENGTH, BULL_HEAD as H, BULL_TAIL, bullEarFrame } from './bullRig';
 import { smoothstep as smooth, tube } from './shapeKit';
@@ -14,11 +15,42 @@ import { smoothstep as smooth, tube } from './shapeKit';
 
 export const BULL_BONE_IDS = BULL_BONES.map((b) => b.id);
 
+/**
+ * What a bovine on the bull's skeleton is made of (the bull, the buffalo):
+ * its shapes, its box, its horns and eyes, and the first painted region
+ * (the bull's darker forehand; the buffalo's pale stockings).
+ */
+export interface BovineKit {
+  species: string;
+  shapes: readonly Shape[];
+  bounds: { min: P3; max: P3 };
+  horn: (s: number) => { path: P3[]; radius: (t: number) => number };
+  eyes: () => Array<{ centre: P3; radius: number }>;
+  /** The horns' detail (m): finer for the bull's, coarser for the buffalo's great ones. */
+  hornCell: number;
+  /** Region 0's weight at a skin point (`onHead`: how far it is the head's). */
+  shade: (x: number, y: number, z: number, onHead: number) => number;
+}
+
+const BULL_KIT: BovineKit = {
+  species: 'bull',
+  shapes: BULL_SHAPES,
+  bounds: BULL_BOUNDS,
+  horn: bullHorn,
+  hornCell: 0.0035,
+  eyes: bullEyes,
+  // The forehand: the hump, the neck and the shoulders, shading off down the forelegs and along the back.
+  shade: (_x, y, z, onHead) => smooth(0.1, 0.5, z) * smooth(0.8, 1.15, y) * (1 - onHead * 0.6),
+};
+
 /** The bull's arrays; `cell` sets the skin's detail (m). */
-export function bullData(cell = 0.011): CreatureData {
+export const bullData = (cell = 0.011): CreatureData => bovineData(BULL_KIT, cell);
+
+/** A bovine's arrays, on the bull's skeleton. */
+export function bovineData(kit: BovineKit, cell = 0.011): CreatureData {
   const ids = BULL_BONE_IDS;
   const nb = ids.length;
-  const skin = buildSkin(BULL_SHAPES, ids, { min: BULL_BOUNDS.min, max: BULL_BOUNDS.max, cell, smooth: 8 });
+  const skin = buildSkin(kit.shapes, ids, { min: kit.bounds.min, max: kit.bounds.max, cell, smooth: 8 });
   const count = skin.position.length / 3;
   const regions = new Float32Array(count * REGIONS);
   const head = ids.indexOf('head');
@@ -30,8 +62,7 @@ export function bullData(cell = 0.011): CreatureData {
     const [a, b, c] = H.local(x, y, z);
     const onHead = skin.dense[v * nb + head]!;
     const r = v * REGIONS;
-    // The forehand: the hump, the neck and the shoulders, shading off down the forelegs and along the back.
-    regions[r] = smooth(0.1, 0.5, z) * smooth(0.8, 1.15, y) * (1 - onHead * 0.6);
+    regions[r] = kit.shade(x, y, z, onHead);
     // The hooves and the dewclaws.
     const dew = Math.min(...BULL_DEWCLAWS.map((d) => Math.hypot(Math.abs(x) - d[0], y - d[1], z - d[2])));
     regions[r + 1] = Math.max(smooth(0.085, 0.07, y), smooth(0.022, 0.014, dew));
@@ -61,7 +92,7 @@ export function bullData(cell = 0.011): CreatureData {
   });
 
   const horns = [1, -1].map((s) => {
-    const { path, radius } = bullHorn(s);
+    const { path, radius } = kit.horn(s);
     const min: P3 = [Infinity, Infinity, Infinity];
     const max: P3 = [-Infinity, -Infinity, -Infinity];
     for (const p of path)
@@ -69,20 +100,20 @@ export function bullData(cell = 0.011): CreatureData {
         min[i] = Math.min(min[i]!, p[i]! - 0.08);
         max[i] = Math.max(max[i]!, p[i]! + 0.08);
       }
-    return { ...buildPart(tube(path, radius), min, max, 0.0035, (p) => p, () => [['head', 1]], ids), kind: 'horn' as const };
+    return { ...buildPart(tube(path, radius), min, max, kit.hornCell, (p) => p, () => [['head', 1]], ids), kind: 'horn' as const };
   });
 
-  return { species: 'bull', body: { ...body, regions }, parts: [...ears, ...horns], eyes: bullEyes(), strands: bullStrands() };
+  return { species: kit.species, body: { ...body, regions }, parts: [...ears, ...horns], eyes: kit.eyes(), strands: bovineStrands(kit.shapes) };
 }
 
 /** The switch: the long hair at the tail's end, falling past the hocks. */
-function bullStrands(): CreatureData['strands'] {
-  const sdf = shapesSdf(BULL_SHAPES);
+function bovineStrands(shapes: readonly Shape[]): CreatureData['strands'] {
+  const sdf = shapesSdf(shapes);
   const ids = BULL_BONE_IDS;
   const boneIndex = new Map(ids.map((id, i) => [id, i]));
   const dense = new Float32Array(ids.length);
   const weightsAt = (p: P3): BoneWeights => {
-    shapeWeights(BULL_SHAPES, boneIndex, p[0], p[1], p[2], dense);
+    shapeWeights(shapes, boneIndex, p[0], p[1], p[2], dense);
     const out: BoneWeights = [];
     dense.forEach((w, i) => w > 0.01 && out.push([ids[i]!, w]));
     return out;

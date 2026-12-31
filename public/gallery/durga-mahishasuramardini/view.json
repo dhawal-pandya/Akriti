@@ -1,20 +1,20 @@
 {
   "camera": {
     "position": [
-      -3.35,
-      1.75,
-      2.55
+      0.5,
+      2.3,
+      8.6
     ],
     "target": [
       0.1,
-      1,
-      0.5
+      2.15,
+      0
     ]
   },
   "fov": 35,
   "aspect": 1.77,
-  "lighting": "studio",
+  "lighting": "pandal",
   "lightIntensity": 1,
-  "background": "#5a2320",
+  "background": "#2a0d0b",
   "floor": "shadow"
 }

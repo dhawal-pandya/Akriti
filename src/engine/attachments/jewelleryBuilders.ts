@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { earFit, ringFit, ringNormal, ringPoint, type RingFit } from '../../data/assets/ringFits';
 import { faceFit, facePoint } from '../../data/assets/faceFits';
 import { garlandPath } from '../../data/assets/garlandFits';
+import { torsoFit, torsoNormal, torsoPoint, torsoTop } from '../../data/assets/torsoFits';
 import { ASSET_MATERIALS as M, DEG, group, part, spaced, taperedTube, tube } from './assetKit';
 
 /**
@@ -119,9 +120,10 @@ export function leafPlate(length: number, width: number, depth: number) {
  * along the scroll from the bulb, z out of its face), the bulb's centre at
  * the origin.
  */
-export function paisley(length: number, curl: number, stone = M.ruby): Group {
+export function paisley(length: number, curl: number, stone = M.ruby, detail = 1): Group {
+  // `detail` below 1 (scenery seen from metres away): fewer points along it, thinner wire tubes, no beads round the rim.
   const bulb = length * 0.36;
-  const N = 36;
+  const N = Math.max(12, Math.round(36 * detail));
   const L = length - bulb;
   const spine: [number, number][] = [];
   const normal: [number, number][] = [];
@@ -142,8 +144,9 @@ export function paisley(length: number, curl: number, stone = M.ruby): Group {
     const right = spine.map(([sx, sy], i) => [sx + normal[i]![0] * w(i / N), sy + normal[i]![1] * w(i / N)] as [number, number]);
     const left = spine.map(([sx, sy], i) => [sx - normal[i]![0] * w(i / N), sy - normal[i]![1] * w(i / N)] as [number, number]).reverse();
     const r = bulb * (1 - inset);
-    const cap = Array.from({ length: 17 }, (_, k) => {
-      const t = Math.PI + (k / 16) * Math.PI;
+    const capN = Math.max(8, Math.round(16 * detail));
+    const cap = Array.from({ length: capN + 1 }, (_, k) => {
+      const t = Math.PI + (k / capN) * Math.PI;
       return [Math.cos(t) * r, Math.sin(t) * r] as [number, number];
     });
     return [...right, ...left.slice(1), ...cap.slice(1, -1)];
@@ -154,28 +157,32 @@ export function paisley(length: number, curl: number, stone = M.ruby): Group {
   for (const q of edge.slice(1)) shape.lineTo(...q);
   shape.closePath();
   const depth = Math.max(0.0025, length * 0.018);
-  const plate = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.5, bevelSegments: 2, curveSegments: 8 });
+  const plate = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.5, bevelSegments: detail < 1 ? 1 : 2, curveSegments: 8 });
   plate.translate(0, 0, -depth / 2);
   const face = depth * 0.5 + 0.0008;
   const on = (pts: [number, number][], z = face): P3[] => pts.map(([px, py]) => [px, py, z]);
   const wire = length * 0.022;
   const rim = outline(0.16);
-  const spiral = Array.from({ length: 40 }, (_, k) => {
-    const t = (k / 39) * Math.PI * 2.6;
+  const spiralN = Math.max(16, Math.round(40 * detail));
+  const spiral = Array.from({ length: spiralN }, (_, k) => {
+    const t = (k / (spiralN - 1)) * Math.PI * 2.6;
     const r = bulb * 0.62 * (1 - t / (Math.PI * 3));
     return [Math.sin(t) * r * Math.sign(curl || 1), Math.cos(t) * r] as [number, number];
   });
-  const g = group(part(plate, M.gold), tube([...on(rim), on(rim)[0]!], wire, M.gold, false, 120, 5), tube(on(spiral), wire * 0.85, M.gold, false, 60, 5));
+  const radial = detail < 1 ? 4 : 5;
+  const g = group(part(plate, M.gold), tube([...on(rim), on(rim)[0]!], wire, M.gold, false, Math.round(120 * detail), radial), tube(on(spiral), wire * 0.85, M.gold, false, Math.round(60 * detail), radial));
   // Beads round the rim, and a stone in the bulb ringed with pearls.
-  const beadsAt: Vector3[] = [];
-  const step = Math.max(1, Math.round(rim.length / 26));
-  for (let i = 0; i < rim.length; i += step) {
-    const [px, py] = rim[i]!;
-    const [ex, ey] = edge[Math.min(edge.length - 1, i)]!;
-    beadsAt.push(new Vector3((px + ex) / 2, (py + ey) / 2, face + wire * 0.4));
+  if (detail >= 1) {
+    const beadsAt: Vector3[] = [];
+    const step = Math.max(1, Math.round(rim.length / 26));
+    for (let i = 0; i < rim.length; i += step) {
+      const [px, py] = rim[i]!;
+      const [ex, ey] = edge[Math.min(edge.length - 1, i)]!;
+      beadsAt.push(new Vector3((px + ex) / 2, (py + ey) / 2, face + wire * 0.4));
+    }
+    g.add(beads(beadsAt, wire * 0.75, M.gold));
   }
-  g.add(beads(beadsAt, wire * 0.75, M.gold));
-  g.add(part(new SphereGeometry(bulb * 0.2, 14, 10), stone, [0, 0, face + bulb * 0.06], [0, 0, 0], [1, 1, 0.55]));
+  g.add(part(new SphereGeometry(bulb * 0.2, detail < 1 ? 10 : 14, detail < 1 ? 7 : 10), stone, [0, 0, face + bulb * 0.06], [0, 0, 0], [1, 1, 0.55]));
   const ring: Vector3[] = [];
   for (let k = 0; k < 8; k++) ring.push(new Vector3(Math.sin((k / 8) * Math.PI * 2) * bulb * 0.3, Math.cos((k / 8) * Math.PI * 2) * bulb * 0.3, face + wire * 0.5));
   g.add(beads(ring, bulb * 0.065, M.pearl));
@@ -464,6 +471,93 @@ function tunira(body: string | undefined): Group {
   return group(mirrored);
 }
 
+/**
+ * The pandal asura's collar (Phase 14.5, after Ekdalia Evergreen's Mahisha,
+ * 2017): a cape of gold paisley scrolls lying over the shoulders and the top
+ * of the chest, in two rows round a beaded band at the base of the neck, and
+ * swags of gold chain across the chest below it. Fitted to the measured torso
+ * (chest mount, spine3's frame).
+ */
+function asuraCollar(body: string | undefined): Group {
+  const fit = torsoFit(body);
+  const top = torsoTop(fit);
+  const g = group();
+  /** A scroll lying on the skin at (depth below the top, azimuth), its tail running downhill. */
+  const lay = (depth: number, az: number, length: number, curl: number, stone: typeof M.ruby) => {
+    const y = top - depth;
+    const at = torsoPoint(fit, y, az, 0.006 + length * 0.04);
+    const below = torsoPoint(fit, y - 0.04, az, 0.006);
+    const n = torsoNormal(fit, y, az);
+    g.add(scrollAt(paisley(length, curl, stone), at, [below[0] - at[0], below[1] - at[1], below[2] - at[2]], n));
+  };
+  // The upper row round the neck, front and over the shoulders; the lower row over the chest, between them.
+  // (Past the shoulders' fronts the measured torso turns into the arm, so the rows stop there.)
+  for (let az = -72; az <= 72; az += 16) lay(0.03, az, 0.088, (az >= 0 ? 1 : -1) * 1.6, Math.abs(az) % 32 === 8 ? M.emerald : M.ruby);
+  for (let az = -64; az <= 64; az += 16) lay(0.082, az, 0.074, (az >= 0 ? -1 : 1) * 1.8, M.emerald);
+  // The beaded band at the base of the neck.
+  const band: P3[] = [];
+  for (let az = -180; az < 180; az += 6) band.push(torsoPoint(fit, top - 0.008, az, 0.007));
+  g.add(tube(band, 0.0045, M.gold, true, 120, 6));
+  g.add(beads(band.map((p) => v(p)), 0.004, M.pearl, [8, 6]));
+  // Swags of chain across the chest, each lower than the last, hanging from under the lower row.
+  for (const [sag, from] of [
+    [0.15, 0.11],
+    [0.185, 0.12],
+    [0.22, 0.13],
+  ] as const) {
+    const swag: P3[] = [];
+    for (let k = 0; k <= 24; k++) {
+      const t = k / 24;
+      const az = -75 + 150 * t;
+      const d = from + (sag - from) * Math.sin(Math.PI * t);
+      swag.push(torsoPoint(fit, top - d, az, 0.005));
+    }
+    g.add(beads(spaced(swag, 0.0075).map((p) => p.at), 0.0028, M.gold, [6, 4]));
+  }
+  return g;
+}
+
+/**
+ * The long gold panel down the front of Bengal's Durga (Phase 14.5, after
+ * Ekdalia Evergreen's, 2017): two great scrolls curling out under the bust,
+ * a jewelled boss between them, and below it a column of scrolls over a
+ * tapering gold plate, ending in a pearl fringe at the thighs. Hung from the
+ * front of the waist (spine1's measured ring), standing off the saree.
+ */
+function kalkaPanel(body: string | undefined): Group {
+  const fit = ringFit(body, 'waist');
+  const at = ringPoint(fit, 0, 0.028, 0.03);
+  const panel = group();
+  // Built flat: x across, y up, z out from the body; the waist ring's front at the origin.
+  for (const s of [1, -1]) panel.add(scrollAt(paisley(0.12, -s * 1.7, M.emerald), [s * 0.036, 0.008, 0.006], [s * 0.55, 1, 0], [0, 0, 1]));
+  const boss = group(part(new CylinderGeometry(0.022, 0.022, 0.006, 24), M.gold, [0, 0, 0], [90 * DEG, 0, 0]), part(new SphereGeometry(0.0095, 14, 10), M.ruby, [0, 0, 0.004], [0, 0, 0], [1, 1, 0.6]));
+  const pearls: Vector3[] = [];
+  for (let k = 0; k < 12; k++) pearls.push(new Vector3(Math.cos((k / 12) * Math.PI * 2) * 0.017, Math.sin((k / 12) * Math.PI * 2) * 0.017, 0.004));
+  boss.add(beads(pearls, 0.0032, M.pearl));
+  boss.position.set(0, -0.03, 0.01);
+  panel.add(boss);
+  // The tapering plate behind the column, its point at the bottom.
+  panel.add(part(leafPlate(0.36, 0.11, 0.003), M.gold, [0, -0.2, -0.004], [0, 0, Math.PI]));
+  [
+    [-0.085, 0.1, 1.3],
+    [-0.17, 0.09, -1.3],
+    [-0.25, 0.078, 1.3],
+    [-0.32, 0.062, -1.3],
+  ].forEach(([y, len, curl], k) => panel.add(scrollAt(paisley(len!, curl!, k % 2 ? M.ruby : M.emerald), [0, y!, 0.003], [0, -1, 0], [0, 0, 1])));
+  for (const s of [1, -1]) {
+    panel.add(scrollAt(paisley(0.055, s * 1.5), [s * 0.04, -0.14, 0.002], [s * 0.5, -1, 0], [0, 0, 1]));
+    panel.add(scrollAt(paisley(0.048, s * 1.5), [s * 0.034, -0.23, 0.002], [s * 0.5, -1, 0], [0, 0, 1]));
+  }
+  const fringe: Vector3[] = [];
+  for (let k = -4; k <= 4; k++) for (let j = 0; j < 3; j++) fringe.push(new Vector3(k * 0.007, -0.39 - j * 0.008 - (4 - Math.abs(k)) * 0.004, 0.002));
+  panel.add(beads(fringe, 0.0028, M.pearl, [8, 6]));
+  // Hung down the front, leaning out a little at the foot to clear the pleats.
+  const up = new Vector3(...fit.axis).normalize();
+  const out = new Vector3(...ringNormal(fit, 0)).addScaledVector(up, -new Vector3(...ringNormal(fit, 0)).dot(up)).normalize();
+  const hang = up.clone().multiplyScalar(0.985).addScaledVector(out, -0.17).normalize();
+  return group(seat(panel, at, out.clone().addScaledVector(hang, -out.dot(hang)).normalize().toArray() as P3, hang.toArray() as P3));
+}
+
 export const JEWELLERY_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
   yajnopavita,
   tunira,
@@ -477,4 +571,6 @@ export const JEWELLERY_BUILDERS: Record<string, (bodyModelId: string | undefined
   'kalka-jhumka': kalkaJhumka,
   nath,
   'haar-layered': haarLayered,
+  'asura-collar': asuraCollar,
+  'kalka-panel': kalkaPanel,
 };

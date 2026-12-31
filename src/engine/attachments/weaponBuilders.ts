@@ -5,13 +5,15 @@ import {
   ExtrudeGeometry,
   Group,
   LatheGeometry,
+  Matrix4,
   Shape,
   SphereGeometry,
   TorusGeometry,
   Vector2,
+  Vector3,
   type Group as GroupT,
 } from 'three';
-import { ASSET_MATERIALS as M, DEG, group, part, tube } from './assetKit';
+import { ASSET_MATERIALS as M, DEG, group, part, profiledTube, tube } from './assetKit';
 import { ARROW_REST } from '../../data/presets/handShapes';
 
 /**
@@ -598,5 +600,165 @@ Object.assign(WEAPON_BUILDERS, {
       g.add(part(new SphereGeometry(0.009, 10, 8), M.gold, [x, 0.85, z], [0, 0, 0], [1, 1.15, 1]));
     }
     return g;
+  },
+});
+
+/** How far below the fist the naga-pasha's coil hangs (m), along its +Y. */
+export const NAGA_PASHA_DROP = 1.0;
+/** How far below the Bengal trishul's middle the fist holds it (m). */
+export const TRISHUL_BENGAL_GRIP = 0.5;
+
+/** A cobra's hooded head at `at`, its hood facing `face` and its crown towards `up` (Phase 14.5's naga-pasha). */
+function cobraHead(at: [number, number, number], face: [number, number, number], up: [number, number, number]) {
+  const z = new Vector3(...face).normalize();
+  const x = new Vector3(...up).cross(z).normalize();
+  const y = z.clone().cross(x);
+  const head = group(
+    // The hood: a broad flat shield behind the head, the pale belly scales in front.
+    part(new SphereGeometry(1, 16, 10), M.serpent, [0, 0, 0], [0, 0, 0], [0.036, 0.05, 0.012]),
+    part(new SphereGeometry(1, 12, 8), M.serpentBelly, [0, -0.006, 0.008], [0, 0, 0], [0.02, 0.036, 0.006]),
+    // The head itself, out in front of the hood's top, the jaws a little open.
+    part(new SphereGeometry(1, 12, 8), M.serpent, [0, 0.042, 0.016], [-0.35, 0, 0], [0.014, 0.01, 0.024]),
+    part(new SphereGeometry(1, 10, 6), M.serpentBelly, [0, 0.034, 0.024], [0.25, 0, 0], [0.011, 0.004, 0.018]),
+    part(new SphereGeometry(0.0028, 8, 6), M.dark, [0.009, 0.047, 0.026]),
+    part(new SphereGeometry(0.0028, 8, 6), M.dark, [-0.009, 0.047, 0.026]),
+  );
+  head.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, z));
+  head.position.set(...at);
+  return head;
+}
+
+Object.assign(WEAPON_BUILDERS, {
+  /**
+   * Ghanta: a temple hand bell (Phase 14.5, for Durga's ten hands), held by
+   * its handle with the bell hanging below the fist, a lotus bud on top.
+   */
+  ghanta: () => {
+    const profile: [number, number][] = [
+      [0.0001, -0.047],
+      [0.013, -0.048],
+      [0.022, -0.054],
+      [0.029, -0.066],
+      [0.032, -0.085],
+      [0.035, -0.108],
+      [0.041, -0.128],
+      [0.05, -0.142],
+      [0.053, -0.147],
+      [0.049, -0.148],
+      [0.04, -0.137],
+      [0.033, -0.12],
+    ];
+    return group(
+      part(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 40), M.gold),
+      part(new TorusGeometry(0.05, 0.0035, 8, 40), M.gold, [0, -0.144, 0], [90 * DEG, 0, 0]),
+      part(new TorusGeometry(0.031, 0.0025, 8, 32), M.gold, [0, -0.083, 0], [90 * DEG, 0, 0]),
+      // The clapper inside.
+      part(new CylinderGeometry(0.002, 0.002, 0.07, 6), M.iron, [0, -0.09, 0]),
+      part(new SphereGeometry(0.009, 10, 8), M.iron, [0, -0.127, 0]),
+      // The handle through the fist, ringed, and the bud.
+      shaft(-0.046, 0.065, 0.0105, M.gold),
+      part(new TorusGeometry(0.012, 0.0028, 6, 16), M.gold, [0, -0.04, 0], [90 * DEG, 0, 0]),
+      part(new TorusGeometry(0.012, 0.0028, 6, 16), M.gold, [0, 0.058, 0], [90 * DEG, 0, 0]),
+      part(new SphereGeometry(0.017, 14, 10), M.gold, [0, 0.078, 0], [0, 0, 0], [1, 0.75, 1]),
+      part(new ConeGeometry(0.012, 0.038, 12), M.gold, [0, 0.106, 0]),
+      part(new SphereGeometry(0.004, 8, 6), M.ruby, [0, 0.127, 0]),
+    );
+  },
+
+  /**
+   * The trishul of Bengal's Durga images (Phase 14.5, after Ekdalia
+   * Evergreen's, 2017): a long gilt shaft banded in gold, the trident's head
+   * a flat gold plate with flame-shaped side prongs, and a spear blade at its
+   * foot, the end driven into Mahisha's chest.
+   */
+  trishulBengal: () => {
+    // Built about the shaft's middle, then held high on it (TRISHUL_BENGAL_GRIP below the head), as Bengal's Durga holds it,
+    // the long shaft reaching down to Mahisha's chest.
+    const g = group(shaft(-0.74, 0.74, 0.0105, M.gold));
+    for (let y = -0.6; y < 0.7; y += 0.2) g.add(part(new TorusGeometry(0.0112, 0.003, 6, 16), M.gold, [0, y, 0], [90 * DEG, 0, 0]));
+    // The head: a collar and a knob under the plate.
+    g.add(part(new CylinderGeometry(0.014, 0.017, 0.04, 14), M.gold, [0, 0.745, 0]));
+    g.add(part(new SphereGeometry(0.021, 14, 10), M.gold, [0, 0.776, 0], [0, 0, 0], [1, 0.8, 1]));
+    const right: [number, number][] = [
+      [0.012, 0.785],
+      [0.05, 0.79],
+      [0.08, 0.806],
+      [0.098, 0.838],
+      [0.104, 0.882],
+      [0.1, 0.932],
+      [0.09, 0.988],
+      [0.082, 0.936],
+      [0.078, 0.892],
+      [0.068, 0.864],
+      [0.046, 0.848],
+      [0.025, 0.852],
+      [0.022, 0.9],
+      [0.016, 0.962],
+    ];
+    const left = right.map(([x, y]) => [-x, y] as [number, number]).reverse();
+    g.add(blade([...right, [0, 1.045], ...left], 0.007, M.gold));
+    // A ruby on the plate where the prongs part, ringed with pearls.
+    g.add(part(new SphereGeometry(0.009, 12, 8), M.ruby, [0, 0.818, 0.006], [0, 0, 0], [1, 1, 0.6]));
+    g.add(part(new SphereGeometry(0.009, 12, 8), M.ruby, [0, 0.818, -0.006], [0, 0, 0], [1, 1, 0.6]));
+    // The foot: a gold collar and a steel spear blade pointing down.
+    g.add(part(new CylinderGeometry(0.016, 0.012, 0.035, 12), M.gold, [0, -0.752, 0]));
+    g.add(
+      blade(
+        [
+          [0.008, -0.765],
+          [0.03, -0.8],
+          [0.036, -0.84],
+          [0.024, -0.9],
+          [0, -0.97],
+          [-0.024, -0.9],
+          [-0.036, -0.84],
+          [-0.03, -0.8],
+          [-0.008, -0.765],
+        ],
+        0.007,
+      ),
+    );
+    g.position.y = -TRISHUL_BENGAL_GRIP;
+    return group(g);
+  },
+
+  /**
+   * Naga-pasha: the serpent noose (Phase 14.5). Held by the tail, the snake
+   * hangs from the fist along +Y and coils once round that axis a metre on, a
+   * noose wide enough for a man's neck, its hooded head rising out of the
+   * coil and turned in to face what it binds. Held with +Y down, the coil
+   * lies level round a neck below the hand.
+   */
+  nagaPasha: () => {
+    const R = 0.125;
+    const L = NAGA_PASHA_DROP;
+    const pts: [number, number, number][] = [
+      [0.012, -0.12, -0.008],
+      [-0.004, -0.06, 0],
+      [0, 0, 0],
+      [0.004, 0.09, 0.012],
+      [0.03, 0.2, 0.004],
+      [0.018, 0.32, -0.02],
+      [0.05, 0.45, -0.01],
+      [0.03, 0.6, 0.015],
+      [0.07, 0.75, -0.01],
+      [R * 0.9, L - 0.09, -0.01],
+    ];
+    // Once round and a half more, sinking a little as it goes so the coil never meets itself; the head rises on the far side
+    // from where the body comes in, beside the neck it binds, not in front of the face.
+    const turn = 1.5 * Math.PI * 2;
+    for (let i = 0; i <= 28; i++) {
+      const a = (i / 28) * turn;
+      pts.push([R * Math.cos(a), L + 0.04 * (a / (Math.PI * 2)), R * Math.sin(a)]);
+    }
+    const a = turn;
+    const end = pts[pts.length - 1]!;
+    // Inward, towards the coil's middle, and back up out of it.
+    const inward: [number, number, number] = [-Math.cos(a), 0, -Math.sin(a)];
+    const neck: [number, number, number] = [end[0] + inward[0] * 0.015, end[1] - 0.08, end[2] + inward[2] * 0.015];
+    const head: [number, number, number] = [end[0] + inward[0] * 0.03, end[1] - 0.16, end[2] + inward[2] * 0.03];
+    pts.push(neck);
+    const body = profiledTube([...pts, head], 0.0145, (u) => Math.min(1, 0.22 + u * 6) * (u > 0.94 ? 1 - (u - 0.94) * 4 : 1), M.serpent, 240, 10);
+    return group(body, cobraHead(head, inward, [0, -1, 0]));
   },
 });

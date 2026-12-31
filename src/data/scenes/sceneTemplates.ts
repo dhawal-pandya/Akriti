@@ -1,9 +1,12 @@
 import { pieceCredit } from '../gallery/pieces';
 import { HAIR_RANGES } from '../assets/hairStyles';
+import { ICONOGRAPHIC_MAP } from '../bodies/iconographic';
 import { ICONIC_SKINS } from '../defaults/skinTones';
 import { GARMENT_MAP } from '../garments/garments';
 import { RAVANA_FAN } from './ravanaArms';
 import { RAVANA_ARM_POSES } from './ravanaArms.data';
+import { DURGA_FAN } from './durgaArms';
+import { DURGA_ARM_POSES } from './durgaArms.data';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
 import type { BodyColours, FaceExpression, HairParams, HeadLayout, LimbAttach, SkinColour, Wind } from '../../types/figure';
@@ -210,6 +213,22 @@ export const RAVANA_ARMS: SceneArm[] = (() => {
 
 /** Where each of Ravana's arms hangs, from its shoulder (figure space at rest, as for a left arm): for the weapons' check. */
 export const RAVANA_ARM_OFFSETS = RAVANA_ARMS.map((a) => a.attach!.offset);
+
+/**
+ * Durga's other eight arms (Phase 14.5), a fan round each shoulder from above the head to the waist,
+ * each with a weapon (targets in `durgaArms.ts`, solved on her build and stance).
+ */
+export const DURGA_ARMS: SceneArm[] = (() => {
+  const k = { L: 0, R: 0 };
+  return DURGA_ARM_POSES.map((a, i) => ({ side: a.side, attach: BEHIND(k[a.side]++), pose: a.pose, item: a.item, ...(DURGA_FAN[i]?.spin ? { spin: true } : {}) }));
+})();
+
+/** Where each of Durga's arms hangs, from its shoulder (as for a left arm): for the weapons' check. */
+export const DURGA_ARM_OFFSETS = DURGA_ARMS.map((a) => a.attach!.offset);
+
+/** The pandal stage's height (m; `pandal-stage` in pandalBuilders.ts): the figures on it stand this much higher. */
+const PANDAL_STAGE = 0.3;
+const DASHATALA_VALUES = ICONOGRAPHIC_MAP.get('dashatala')!.values;
 
 const SHYAMA = ICONIC_SKINS.find((s) => s.id === 'shyama')!;
 
@@ -677,8 +696,15 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     name: 'Durga and Mahishasura',
     description: 'The eight-armed goddess springs at the buffalo demon, one foot lifted, and drives her trishul into his chest as he fights back, her left hand reaching for his hair; the weapons of the gods fan out in her other hands.',
     kind: 'deity',
-    gallery: 'durga-mahishasuramardini',
-    inspiredBy: pieceCredit('durga-mahishasuramardini'),
+    // The leaping composition (Phase 6.5); the gallery piece is now the puja image below (Phase 14.5).
+    inspiredBy: {
+      note: 'Inspired by Mahishasuramardini (“slayer of the buffalo demon”) images. Iconography varies between regions and periods (eight, ten or eighteen arms; the lion; the buffalo’s head); this is an approximation for reference, not a canonical depiction.',
+      sources: [
+        'Devi Mahatmya (Markandeya Purana, chapters 81–93), the battle with Mahishasura in chapters 2–3',
+        'Mahishasuramardini panel, Mahishasuramardini Mandapa, Mamallapuram (7th century)',
+        'Durga as Slayer of the Buffalo Demon Mahishasura, Pala period — Metropolitan Museum of Art, New York (1986.498)',
+      ],
+    },
     figures: [
       {
         name: 'Durga',
@@ -709,6 +735,62 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     // Kumkum red, as behind a pandal's image.
     background: '#5a2320',
     camera: { position: [-3.35, 1.75, 2.55], target: [0.1, 1.0, 0.5] },
+  },
+
+  {
+    id: 'deity.durga-pandal',
+    name: 'Mahishasuramardini, as a puja image',
+    description: 'As Kolkata’s Durga Puja images stand: the ten-armed goddess on her pandal’s stage before a gold chalchitra, her right foot on the back of her crouching lion, her left on the slain buffalo; she drives her trishul down into Mahisha, risen from it on one knee, his head thrown back, and binds him with the serpent.',
+    kind: 'deity',
+    gallery: 'durga-mahishasuramardini',
+    inspiredBy: pieceCredit('durga-mahishasuramardini'),
+    figures: [
+      {
+        name: 'Durga',
+        character: 'devi',
+        type: 'soft',
+        // The long eyes of Bengal's images, wide open, the outer corners up.
+        shape: { ...DASHATALA_VALUES, eyesOpen: 1, eyeSize: 0.45, eyeTilt: 0.45, lashes: 0.5 },
+        pose: 'deity.durga-pandal',
+        at: [0, PANDAL_STAGE + 0.69, -0.12],
+        scale: 1.15,
+        hair: 'hair-long',
+        // Black and loose to the waist and past it.
+        hairParams: { length: HAIR_RANGES.length[1], colour: '#151110' },
+        skin: { mode: 'custom', rgb: '#e7a66e' },
+        face: { expression: 'serene', amount: 0.3 },
+        worn: ['bengal-mukut', 'trinetra', 'kalka-jhumka', 'nath', 'kantha', 'haar-layered', 'kalka-panel', 'keyura', 'kankana', 'nupura'],
+        garments: sareeIn({ base: '#b0121e', border: '#e3ad26', motif: '#e3ad26' }, 'banarasi'),
+        arms: DURGA_ARMS,
+      },
+      { name: 'Lion', body: 'lion', pose: 'lion-pounce', at: [-0.388, PANDAL_STAGE, -0.022], turn: 55, scale: 1.12 },
+      {
+        name: 'Mahisha',
+        body: 'ubc-male',
+        type: 'muscular',
+        pose: 'deity.mahisha-pandal',
+        at: [0.79, PANDAL_STAGE, 0.59],
+        turn: -20,
+        hair: 'hair-curly',
+        // Thick black curls to the neck, as Ekdalia's Mahisha has.
+        hairParams: { colour: '#1a1412', length: 0.7, volume: 0.6, curl: 0.9 },
+        skin: { mode: 'natural', tone: 0.55 },
+        face: { expression: 'fierce', amount: 0.75 },
+        worn: ['buffalo-horns', 'moustache-twirled', 'asura-collar', 'rudraksha-mala', 'trishul-wound', 'makara-kundala', 'keyura', 'kankana'],
+        garments: [{ id: 'dhoti-kaccha', colours: { base: '#1f5a3a', border: '#e3ad26' } }],
+      },
+      { name: 'Buffalo', body: 'buffalo', pose: 'buffalo-slain', at: [1.117, PANDAL_STAGE, 0.056], turn: 75, scale: 0.823 },
+    ],
+    // The trishul's foot in the wound, on the right of his chest below the collarbone ('trishul-wound').
+    links: [{ from: 0, reach: ITEM_STRIKE('R'), to: 2, goal: { kind: 'skin', joint: 'spine3', dir: [-0.42, 0.05, 1] } }],
+    objects: [
+      { assetId: 'pandal-stage', at: [0, 0, 0] },
+      { assetId: 'chalchitra', at: [0, PANDAL_STAGE, -1.05], scale: 1.18 },
+    ],
+    lighting: 'pandal',
+    // Deep kumkum, as the dark behind a pandal's lit image.
+    background: '#2a0d0b',
+    camera: { position: [0.5, 2.3, 8.6], target: [0.1, 2.15, 0] },
   },
 
   {

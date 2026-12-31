@@ -3,7 +3,7 @@ import { faceFit, facePoint, type FaceFit } from '../../data/assets/faceFits';
 import { baseBodyId } from '../../data/assets/measuredFits';
 import { skullFit, skullPoint, type SkullFit } from '../../data/assets/skullFits';
 import { torsoFit, torsoNormal, torsoPoint, torsoTop, type TorsoFit } from '../../data/assets/torsoFits';
-import { ASSET_MATERIALS as M, taperedTube } from './assetKit';
+import { ASSET_MATERIALS as M, mat, taperedTube } from './assetKit';
 
 /**
  * Marks on the skin and the face (Roadmap 2, Phase 11), fitted to each body:
@@ -161,6 +161,57 @@ function bindi(body: string | undefined): Group {
   const fit = skullFit(body);
   const y = browRidge(body) + 0.003;
   return new Group().add(spot(skullAtHeight(fit, y, 0, 0.0009), skullNormalAt(fit, y, 0), 0.0045, M.kumkum));
+}
+
+/** Painted eye work (Phase 14.5): kohl and the white of a painted eye, drawn over the skin. */
+const KOHL = Object.assign(mat('#141012', 0.6), { name: 'kohl', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+const PAINT_WHITE = Object.assign(mat('#f1ece2', 0.45), { name: 'eye-paint', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+
+/** An almond on the skin, its long axis along `up`: a fan of the lens outline round `centre`. */
+function almond(centre: P3, normal: P3, up: P3, length: number, width: number, material: Material, segments = 28): Mesh {
+  const n = norm(normal);
+  const across = norm(cross(up, n));
+  const along = cross(n, across);
+  const pos: number[] = [...centre];
+  const nor: number[] = [...n];
+  const index: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    // A lens: pointed at both ends, widest in the middle.
+    const y = Math.cos(a) * (length / 2);
+    const x = Math.sin(a) * (width / 2) * Math.abs(Math.sin(a)) ** 0.35;
+    const r2 = (x * x + y * y) / ((length / 2) ** 2);
+    pos.push(centre[0] + across[0] * x + along[0] * y - n[0] * r2 * 0.0006, centre[1] + across[1] * x + along[1] * y - n[1] * r2 * 0.0006, centre[2] + across[2] * x + along[2] * y - n[2] * r2 * 0.0006);
+    nor.push(...n);
+    // Wound to face out along the normal.
+    if (i > 0) index.push(0, i + 1, i);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  g.setIndex(index);
+  return new Mesh(g, material);
+}
+
+/**
+ * Trinetra: the goddess's third eye, as Bengal's Durga images paint it
+ * (Phase 14.5): an eye standing upright in the middle of the forehead, a line
+ * of sindoor rising from it to the hair, and a red dot between the brows.
+ */
+function trinetra(body: string | undefined): Group {
+  const fit = skullFit(body);
+  const g0 = browRidge(body);
+  const out = new Group();
+  const y = g0 + 0.026;
+  const c = skullAtHeight(fit, y, 0, 0.0008);
+  const n = skullNormalAt(fit, y, 0);
+  out.add(almond(c, n, [0, 1, 0], 0.021, 0.0105, KOHL));
+  out.add(almond(skullAtHeight(fit, y, 0, 0.0011), n, [0, 1, 0], 0.016, 0.0072, PAINT_WHITE));
+  out.add(spot(skullAtHeight(fit, y, 0, 0.0014), n, 0.0026, KOHL, 16));
+  out.add(foreheadRise(fit, () => 0, g0 + 0.041, g0 + 0.078, 0.0036, M.kumkum, 0.0009));
+  const yb = g0 + 0.006;
+  out.add(spot(skullAtHeight(fit, yb, 0, 0.0009), skullNormalAt(fit, yb, 0), 0.0036, M.kumkum));
+  return out;
 }
 
 // ---- fangs -----------------------------------------------------------------------
@@ -362,6 +413,40 @@ function battleScars(body: string | undefined): Group {
   return out;
 }
 
+/**
+ * The trishul's wound (Phase 14.5): where the blade went in on the right of
+ * the chest below the collarbone, a dark wound, and blood running from it
+ * down over the chest and belly in long trickles, as on Bengal's Mahisha
+ * images (Ekdalia Evergreen's, 2017).
+ */
+function trishulWound(body: string | undefined): Group {
+  const fit = torsoFit(body);
+  const top = torsoTop(fit);
+  const out = new Group();
+  const d0 = 0.105;
+  const a0 = -24;
+  out.add(spot(torsoPoint(fit, top - d0, a0, 0.0014), torsoNormal(fit, top - d0, a0), 0.0105, M.wound));
+  out.add(spot(torsoPoint(fit, top - d0 - 0.004, a0, 0.0011), torsoNormal(fit, top - d0 - 0.004, a0), 0.019, M.blood));
+  // Trickles from the wound's lower edge, the longest down past the navel, each wandering a little.
+  for (const [da, len, w, wander] of [
+    [-6, 0.33, 0.0055, 2],
+    [-1, 0.24, 0.0045, 3],
+    [4, 0.4, 0.006, 2.5],
+    [8, 0.18, 0.0035, 1.5],
+    [-10, 0.14, 0.003, 2],
+    [12, 0.28, 0.004, 3],
+  ] as const) {
+    const stations: [number, number][] = [];
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      stations.push([d0 + 0.012 + len * t, a0 + da + wander * (Math.sin(t * 4.1 + da) + 0.6 * Math.sin(t * 9.7 + da * 0.7)) + t * (da > 0 ? 5 : 2)]);
+    }
+    const { pts, nrm } = torsoPath(fit, stations, 0.0009, 26);
+    out.add(ribbon(pts, nrm, w, M.blood));
+  }
+  return out;
+}
+
 export const MARKING_BUILDERS: Record<string, (bodyModelId: string | undefined) => Group> = {
   tripundra,
   'urdhva-pundra': urdhvaPundra,
@@ -371,4 +456,6 @@ export const MARKING_BUILDERS: Record<string, (bodyModelId: string | undefined) 
   'vibhuti-chest': chestStripes(M.ash, null),
   'battle-scars': battleScars,
   'wounds-nose-ears': cutWounds,
+  trinetra,
+  'trishul-wound': trishulWound,
 };

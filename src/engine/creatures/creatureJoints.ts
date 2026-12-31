@@ -230,9 +230,22 @@ export const CREATURE_BODIES: readonly CreatureBody[] = [
       ...legs('elephant', COLUMN_FORE, PAW_HIND),
     ],
   },
+  {
+    // The water buffalo (Phase 14.5) stands on the bull's skeleton and moves as it does.
+    id: 'buffalo',
+    name: 'Buffalo',
+    heightM: 1.95,
+    halfWidthM: 0.55,
+    bones: BULL_BONES.map((b) => (b.id === 'root' ? { ...b, label: 'Whole buffalo' } : b.id === 'spine3' ? { ...b, label: 'Withers' } : b)),
+    regions: [
+      { label: 'Head & neck', joints: ids('buffalo', ['head', 'neck2', 'neck1', 'ear.L', 'ear.R']) },
+      { label: 'Back & tail', joints: ids('buffalo', ['spine3', 'spine2', 'spine1', 'pelvis', 'tail1', 'tail2', 'tail3', 'tail4']) },
+      ...legs('buffalo', FORE, HIND),
+    ],
+  },
 ];
 
-const FRAMES_BY_SPECIES: Record<string, Record<string, JointFrameDef>> = { horse: HORSE_FRAMES, lion: LION_FRAMES, bull: BULL_FRAMES, elephant: ELEPHANT_FRAMES };
+const FRAMES_BY_SPECIES: Record<string, Record<string, JointFrameDef>> = { horse: HORSE_FRAMES, lion: LION_FRAMES, bull: BULL_FRAMES, elephant: ELEPHANT_FRAMES, buffalo: BULL_FRAMES };
 
 export function getCreatureBody(id: string): CreatureBody | undefined {
   return CREATURE_BODIES.find((b) => b.id === id);

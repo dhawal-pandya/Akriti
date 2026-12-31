@@ -33,7 +33,7 @@ import { addFigure } from './compositionActions';
  */
 
 /** The human bodies, and the creatures' (their body ids). */
-export type BaseBody = 'man' | 'woman' | 'vanara' | 'deva' | 'devi' | 'horse' | 'lion' | 'bull' | 'elephant';
+export type BaseBody = 'man' | 'woman' | 'vanara' | 'deva' | 'devi' | 'horse' | 'lion' | 'bull' | 'elephant' | 'buffalo';
 
 export const BASE_BODIES: { id: BaseBody; label: string; hint: string }[] = [
   { id: 'man', label: 'Man', hint: 'The masculine body' },
@@ -45,6 +45,7 @@ export const BASE_BODIES: { id: BaseBody; label: string; hint: string }[] = [
   { id: 'lion', label: 'Lion', hint: 'A lion, Durga’s mount: posed, moved and saved like a figure' },
   { id: 'bull', label: 'Bull', hint: 'A bull, Nandi, Shiva’s mount: posed, moved and saved like a figure' },
   { id: 'elephant', label: 'Elephant', hint: 'An elephant, a tusker, Airavata: posed, moved and saved like a figure' },
+  { id: 'buffalo', label: 'Buffalo', hint: 'A water buffalo, Mahisha’s form: posed, moved and saved like a figure' },
 ];
 
 const HUMAN_BODY = { man: 'ubc-male', woman: 'ubc-female' } as const;

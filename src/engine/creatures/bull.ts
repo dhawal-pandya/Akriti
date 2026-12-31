@@ -17,10 +17,10 @@ const SPINE: Stops = [
   ['spine2', 0.0],
   ['spine3', 0.34],
 ];
-const spine = (_x: number, _y: number, z: number) => tent(z, SPINE);
+export const spine = (_x: number, _y: number, z: number) => tent(z, SPINE);
 
-const NECK_BASE: P3 = [0, 1.1, 0.6];
-const neck = alongLine(NECK_BASE, BULL_POLL, [
+export const NECK_BASE: P3 = [0, 1.1, 0.6];
+export const neck = alongLine(NECK_BASE, BULL_POLL, [
   ['spine3', -0.05],
   ['neck1', 0.22],
   ['neck2', 0.62],
@@ -60,18 +60,29 @@ function clovenFoot(cannon: string, pastern: string, hoofBone: string, hx: numbe
   ];
 }
 
-export const BULL_SHAPES: readonly Shape[] = [
-  // --- the trunk: long, deep and broad, a bull in his prime, the underline straight ---
+// --- the trunk: long, deep and broad, a bull in his prime, the underline straight ---
+const TRUNK: Shape[] = [
   { d: ell([0, 1.04, 0.0], [0.33, 0.37, 0.78]), k: 0.14, bones: spine },
   { d: ell([0, 0.92, 0.05], [0.3, 0.22, 0.45]), k: 0.15, bones: spine },
   { d: ell([0, 1.3, -0.15], [0.22, 0.1, 0.66]), k: 0.12, bones: spine },
+];
+
+const HUMP: Shape[] = [
   // The hump over the withers: a lump standing up, rounded on top, leaning back a little.
   { d: ell([0, 1.47, 0.4], [0.14, 0.15, 0.18]), k: 0.08, bones: one('spine3') },
   { d: ell([0, 1.56, 0.36], [0.12, 0.1, 0.13]), k: 0.07, bones: one('spine3') },
+];
+
+/** The brisket and the sheath (the buffalo's too). */
+export const BOVINE_UNDERLINE: Shape[] = [
   // The brisket, deep between the forelegs.
   { d: ell([0, 0.88, 0.58], [0.24, 0.28, 0.24]), k: 0.12, bones: one('spine3') },
   // The sheath under the belly.
   { d: ell([0, 0.67, 0.14], [0.04, 0.06, 0.12]), k: 0.07, bones: one('spine2') },
+];
+
+/** The hindquarters and hind legs (the buffalo's too, on the same skeleton). */
+export const BOVINE_HIND: Shape[] = [
   // --- the hindquarters: long, the hooks and pins showing, the rump sloping a little ---
   { d: ell([0, 1.27, -0.74], [0.25, 0.16, 0.28]), k: 0.12, bones: one('pelvis') },
   { d: ellS([0.23, 1.29, -0.54], [0.07, 0.065, 0.07]), k: 0.08, bones: one('pelvis') },
@@ -90,6 +101,10 @@ export const BULL_SHAPES: readonly Shape[] = [
   { d: ellS([HX, 0.5, -0.82], [0.05, 0.06, 0.056]), k: 0.04, bones: shared('shin', 'hindCannon') },
   { d: capS([HX, 0.48, -0.81], [HX, 0.17, -0.76], 0.046, 0.042), k: 0.04, bones: side('hindCannon') },
   ...clovenFoot('hindCannon', 'hindPastern', 'hindHoof', HX, BULL_HIND_HOOF_Z, -0.76),
+];
+
+/** The forehand and forelegs (the buffalo's too). */
+export const BOVINE_FORE: Shape[] = [
   // --- the forehand ---
   { d: capS([0.16, 1.32, 0.4], [0.21, 1.02, 0.72], 0.13, 0.12), k: 0.18, bones: side('scapula') },
   // The muscle over the shoulder blade, under the hump.
@@ -101,13 +116,22 @@ export const BULL_SHAPES: readonly Shape[] = [
   { d: ellS([FX, 0.42, 0.56], [0.052, 0.06, 0.054]), k: 0.035, bones: shared('forearm', 'cannon') },
   { d: capS([FX, 0.4, 0.56], [FX, 0.17, 0.57], 0.046, 0.042), k: 0.04, bones: side('cannon') },
   ...clovenFoot('cannon', 'pastern', 'hoof', FX, BULL_FRONT_HOOF_Z, 0.57),
+];
+
+const NECK: Shape[] = [
   // --- the neck, short and deep, its crest rising into the hump ---
   { d: capFlat(NECK_BASE, [0, 1.3, 0.92], 0.26, 0.16, 0.72), k: 0.14, bones: neck },
   { d: capFlat([0, 1.12, 0.52], [0, 1.2, 0.76], 0.27, 0.22, 0.92), k: 0.15, bones: neck },
   { d: capFlat([0, 1.4, 0.5], [0, 1.4, 0.88], 0.1, 0.08, 0.7), k: 0.1, bones: neck },
+];
+
+const DEWLAP: Shape[] = [
   // The dewlap: a fold of skin from the throat to the brisket, hanging between the forelegs.
   { d: capFlat([0, 1.15, 0.99], [0, 0.68, 0.7], 0.1, 0.1, 0.34), k: 0.06, bones: neck },
   { d: capFlat([0, 0.98, 0.9], [0, 0.72, 0.76], 0.07, 0.06, 0.4), k: 0.05, bones: neck },
+];
+
+const HEAD: Shape[] = [
   // --- the head: a broad flat forehead, a long face, a wide flat muzzle ---
   { d: H.ell([0.11, 0.0, 0], [0.15, 0.085, 0.13]), k: 0.07, bones: one('head') },
   { d: H.ell([0.0, 0.03, 0], [0.065, 0.055, 0.115]), k: 0.05, bones: one('head') },
@@ -121,10 +145,16 @@ export const BULL_SHAPES: readonly Shape[] = [
   { d: H.ell([0.585, 0.025, 0.038], [0.014, 0.019, 0.012], true), k: 0.008, sub: true },
   { d: H.ell([0.55, -0.085, 0], [0.065, 0.006, 0.072]), k: 0.006, sub: true },
   { d: H.ell([0.21, 0.025, 0.116], [0.028, 0.028, 0.028], true), k: 0.01, sub: true },
+];
+
+/** The tail (the buffalo's too). */
+export const BOVINE_TAIL: Shape[] = [
   // --- the tail, long and thin: one smooth tube along its curve ---
   { d: cap([0, 1.36, -0.9], onCurve(BULL_TAIL, 0.08), 0.065, 0.042), k: 0.05, bones: tailBones },
   { d: tube(BULL_TAIL, (t) => 0.042 - 0.026 * Math.sqrt(t)), k: 0.03, bones: tailBones },
 ];
+
+export const BULL_SHAPES: readonly Shape[] = [...TRUNK, ...HUMP, ...BOVINE_UNDERLINE, ...BOVINE_HIND, ...BOVINE_FORE, ...NECK, ...DEWLAP, ...HEAD, ...BOVINE_TAIL];
 
 /** The bull's ear in its own frame (e along it, f to its hollow, g across): long, a rounded leaf. */
 export function bullEarSdf(e: number, f: number, g: number): number {

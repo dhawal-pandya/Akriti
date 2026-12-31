@@ -1056,6 +1056,72 @@ export const ACTION_SPECS: ActionSpec[] = [
     ],
     contacts: [...flat('R'), { kind: 'knee-down', side: 'L' }],
   },
+  // Phase 14.5: Mahishasuramardini as Bengal's Durga Puja images stand (Ekdalia Evergreen Club, Kolkata, 2017).
+  {
+    id: 'deity.durga-pandal',
+    category: 'deity',
+    name: 'Mahishasuramardini (puja image)',
+    description: 'As Bengal’s Durga Puja images stand: square to the front, the right foot up on the lion’s back, the left leg reaching down to the buffalo; the right hand crosses the body to drive the trishul down into the demon, the left holds the serpent noose that binds him. Add arms behind for the other weapons.',
+    note: 'After Kolkata puja images such as Ekdalia Evergreen Club’s (2017), and the Shilparatna: “the right leg of the Devi should be placed on the back of her lion and her left leg should touch the buffalo-body of Mahishasura” (Gopinatha Rao, vol. 1, pp. 345–347). An approximation for reference, not a canonical depiction.',
+    holds: [
+      { side: 'R', assetId: 'trishul-bengal' },
+      { side: 'L', assetId: 'naga-pasha' },
+    ],
+    grip: 'one',
+    body: {
+      pelvis: r({ y: 6 }),
+      spine1: r({ x: 2, y: 3 }),
+      spine2: r({ x: 2, y: 2 }),
+      neck: r({ x: 6, y: 8 }),
+      head: r({ x: 8, y: 10, z: -4 }),
+      // The right knee up and out to the lion's back; the left leg long, down to the buffalo.
+      'thigh.R': r({ x: 40, y: 18, z: 24 }),
+      'shin.R': r({ x: 52 }),
+      'foot.R': r({ x: 8 }),
+      'thigh.L': r({ x: 6, z: 16 }),
+      'shin.L': r({ x: 6 }),
+      'foot.L': r({ x: 22 }),
+    },
+    arms: [
+      { side: 'R', toward: [0.05, -0.8, 0.6], reach: 0.85, elbow: [-0.7, -0.3, -0.4], item: [-0.68, 0.69, -0.27] },
+      // The serpent hangs from the fist, down and forward to the demon's neck.
+      { side: 'L', toward: [0.5, -0.75, 0.42], reach: 0.93, elbow: [0.85, 0.5, -0.1], item: [0.3, -1, 0.22], itemFace: [0, 0.25, 1] },
+    ],
+  },
+  {
+    id: 'deity.mahisha-pandal',
+    category: 'deity',
+    name: 'Mahisha, pierced (puja image)',
+    description: 'Down on the left knee, the right foot planted forward, the body arched back and the head thrown back to look up at the goddess in his death agony; the sword still held out in the right hand, the shield sinking on the left.',
+    note: 'After Bengal’s Durga Puja images of Mahisha (Ekdalia Evergreen Club, Kolkata, 2017; College Square Sarbojanin), half risen from the buffalo, the trishul in his chest. An approximation for reference.',
+    holds: [
+      { side: 'R', assetId: 'sword' },
+      { side: 'L', assetId: 'shield' },
+    ],
+    grip: 'one',
+    body: {
+      pelvis: r({ x: -6, y: 18 }),
+      spine1: r({ x: -14, y: 4 }),
+      spine2: r({ x: -14, y: 4 }),
+      spine3: r({ x: -10, z: 4 }),
+      // Thrown back a little and turned up over the right shoulder, towards the goddess above him.
+      neck: r({ x: -12, y: -14 }),
+      head: r({ x: -10, y: -12, z: 8 }),
+      'thigh.R': r({ x: 100, y: -4, z: 3 }),
+      'shin.R': r({ x: 96 }),
+      'foot.R': r({ x: 2, y: -6, z: 2 }),
+      'thigh.L': r({ x: -7, z: 1 }),
+      'shin.L': r({ x: 94 }),
+      'foot.L': r({ x: 1, y: 1, z: -3 }),
+      'toes.L': r({ x: 1 }),
+    },
+    arms: [
+      // The sword raised over his head at the goddess; the shield flung up and out to his left.
+      { side: 'R', toward: [-0.45, 0.75, 0.3], reach: 0.9, elbow: [-0.6, -0.2, -0.7], item: [0.2, 0.6, -0.75] },
+      { side: 'L', toward: [0.8, 0.2, 0.15], reach: 0.85, elbow: [0.2, -1, -0.4], itemFace: [0.5, 0.2, 0.8] },
+    ],
+    contacts: [...flat('R'), { kind: 'knee-down', side: 'L' }],
+  },
   {
     id: 'deity.apasmara',
     category: 'deity',

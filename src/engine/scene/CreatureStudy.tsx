@@ -9,7 +9,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 
 /**
  * The creatures' study view (Phase 14), on the dev server only:
- * `?study=horse` (or `lion`, `bull`, `elephant`) stands one beside the
+ * `?study=horse` (or `lion`, `bull`, `elephant`, `buffalo`) stands one beside the
  * figure, built in a worker.
  *
  * - `coat`: one of the species' coats (default its own);
