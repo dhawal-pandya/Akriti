@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { earFit, ringFit, ringNormal, ringPoint, type RingFit } from '../../data/assets/ringFits';
+import { faceFit, facePoint } from '../../data/assets/faceFits';
 import { garlandPath } from '../../data/assets/garlandFits';
 import { ASSET_MATERIALS as M, DEG, group, part, spaced, taperedTube, tube } from './assetKit';
 
@@ -107,6 +108,86 @@ export function leafPlate(length: number, width: number, depth: number) {
   const g = new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: depth * 0.5, bevelSize: depth * 0.6, bevelSegments: 2, curveSegments: 16 });
   g.translate(0, 0, -depth / 2);
   return g;
+}
+
+/**
+ * A paisley scroll (*kalka*), as on the crowns of Bengal's Durga images: a
+ * round bulb at its base and a tail that tapers and curls over to one side
+ * (`curl` radians, positive to its right), a plate with raised gold work on
+ * its face: a rim inside the edge, a spiral in the bulb, a row of beads round
+ * the rim and a set stone in the bulb. Built in its own plane (x right, y
+ * along the scroll from the bulb, z out of its face), the bulb's centre at
+ * the origin.
+ */
+export function paisley(length: number, curl: number, stone = M.ruby): Group {
+  const bulb = length * 0.36;
+  const N = 36;
+  const L = length - bulb;
+  const spine: [number, number][] = [];
+  const normal: [number, number][] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    // Turning faster toward the tip, so the tail hooks over.
+    const a = curl * u ** 1.8;
+    spine.push([x, y]);
+    normal.push([Math.cos(a), -Math.sin(a)]);
+    x += (Math.sin(a) * L) / N;
+    y += (Math.cos(a) * L) / N;
+  }
+  /** The outline at `inset` of the bulb's radius in from the edge. */
+  const outline = (inset: number): [number, number][] => {
+    const w = (u: number) => bulb * (1 - inset) * (1 - u) ** 1.25;
+    const right = spine.map(([sx, sy], i) => [sx + normal[i]![0] * w(i / N), sy + normal[i]![1] * w(i / N)] as [number, number]);
+    const left = spine.map(([sx, sy], i) => [sx - normal[i]![0] * w(i / N), sy - normal[i]![1] * w(i / N)] as [number, number]).reverse();
+    const r = bulb * (1 - inset);
+    const cap = Array.from({ length: 17 }, (_, k) => {
+      const t = Math.PI + (k / 16) * Math.PI;
+      return [Math.cos(t) * r, Math.sin(t) * r] as [number, number];
+    });
+    return [...right, ...left.slice(1), ...cap.slice(1, -1)];
+  };
+  const edge = outline(0);
+  const shape = new Shape();
+  shape.moveTo(...edge[0]!);
+  for (const q of edge.slice(1)) shape.lineTo(...q);
+  shape.closePath();
+  const depth = Math.max(0.0025, length * 0.018);
+  const plate = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.5, bevelSegments: 2, curveSegments: 8 });
+  plate.translate(0, 0, -depth / 2);
+  const face = depth * 0.5 + 0.0008;
+  const on = (pts: [number, number][], z = face): P3[] => pts.map(([px, py]) => [px, py, z]);
+  const wire = length * 0.022;
+  const rim = outline(0.16);
+  const spiral = Array.from({ length: 40 }, (_, k) => {
+    const t = (k / 39) * Math.PI * 2.6;
+    const r = bulb * 0.62 * (1 - t / (Math.PI * 3));
+    return [Math.sin(t) * r * Math.sign(curl || 1), Math.cos(t) * r] as [number, number];
+  });
+  const g = group(part(plate, M.gold), tube([...on(rim), on(rim)[0]!], wire, M.gold, false, 120, 5), tube(on(spiral), wire * 0.85, M.gold, false, 60, 5));
+  // Beads round the rim, and a stone in the bulb ringed with pearls.
+  const beadsAt: Vector3[] = [];
+  const step = Math.max(1, Math.round(rim.length / 26));
+  for (let i = 0; i < rim.length; i += step) {
+    const [px, py] = rim[i]!;
+    const [ex, ey] = edge[Math.min(edge.length - 1, i)]!;
+    beadsAt.push(new Vector3((px + ex) / 2, (py + ey) / 2, face + wire * 0.4));
+  }
+  g.add(beads(beadsAt, wire * 0.75, M.gold));
+  g.add(part(new SphereGeometry(bulb * 0.2, 14, 10), stone, [0, 0, face + bulb * 0.06], [0, 0, 0], [1, 1, 0.55]));
+  const ring: Vector3[] = [];
+  for (let k = 0; k < 8; k++) ring.push(new Vector3(Math.sin((k / 8) * Math.PI * 2) * bulb * 0.3, Math.cos((k / 8) * Math.PI * 2) * bulb * 0.3, face + wire * 0.5));
+  g.add(beads(ring, bulb * 0.065, M.pearl));
+  return g;
+}
+
+/** A plate built in its own plane, seated at `at`, its scroll running along `along`, its face to `out`. */
+export function scrollAt(plate: Group, at: P3, along: P3, out: P3): Group {
+  const y = new Vector3(...along).normalize();
+  const z = new Vector3(...out);
+  z.addScaledVector(y, -z.dot(y)).normalize();
+  return seat(plate, at, z.toArray() as P3, y.toArray() as P3);
 }
 
 /** A crest on a ring: a leaf plate with a set stone and a pearl at its tip, standing `towards` the joint. */
@@ -241,6 +322,75 @@ function makaraKundala(body: string | undefined): Group {
 }
 
 /**
+ * Kalka jhumka: the earrings of Bengal's Durga images, a paisley scroll hanging
+ * from the lobe, curling out, a gold bell under it fringed with pearls.
+ */
+function kalkaJhumka(body: string | undefined): Group {
+  const ears = earFit(body);
+  const g = group();
+  for (const [s, lobe] of [
+    [1, ears.L],
+    [-1, ears.R],
+  ] as const) {
+    const at = (dx: number, dy: number, dz: number): P3 => [lobe[0] + s * (0.006 + dx), lobe[1] + dy, lobe[2] + dz];
+    g.add(part(new SphereGeometry(0.0045, 10, 8), M.gold, at(0, 0, 0)));
+    g.add(scrollAt(paisley(0.062, s * 1.9, M.ruby), at(0.002, -0.028, 0.002), [0, -1, 0.1], [s, 0, 0.35]));
+    // The bell: an open cup, its mouth down, a pearl at each of its scallops.
+    const bell = at(0.002, -0.064, 0.002);
+    g.add(part(new SphereGeometry(0.011, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.gold, bell, [0, 0, 0], [1, 1.1, 1]));
+    const fringe: Vector3[] = [];
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      fringe.push(new Vector3(bell[0] + Math.sin(a) * 0.011, bell[1] - 0.003, bell[2] + Math.cos(a) * 0.011));
+    }
+    g.add(beads(fringe, 0.0022, M.pearl));
+  }
+  return g;
+}
+
+/**
+ * Nath: the Bengali nose ring, a large thin hoop through the left nostril
+ * hanging past the lips, strung with pearls and a ruby, and a gold chain from
+ * it back to the hair above the left ear (Durga's, at Ekdalia Evergreen).
+ */
+function nath(body: string | undefined): Group {
+  const f = faceFit(body);
+  const ears = earFit(body);
+  // The nostril's wing, a little left of the middle just above the nose's base.
+  const top = facePoint(f, f.profile.noseBase + 5, 11, 0.003);
+  const r = 0.016;
+  // The hoop hangs from the nostril in a plane facing forward and out to the left.
+  const across = new Vector3(0.45, 0, -0.9).normalize();
+  const down = new Vector3(0, -1, 0);
+  const centre = new Vector3(...top).addScaledVector(down, r);
+  const hoop: P3[] = Array.from({ length: 48 }, (_, k) => {
+    const a = (k / 48) * Math.PI * 2;
+    return centre.clone().addScaledVector(across, Math.sin(a) * r).addScaledVector(down, -Math.cos(a) * r).toArray() as P3;
+  });
+  const g = group(tube([...hoop, hoop[0]!], 0.0009, M.gold, false, 96, 5));
+  // Pearls on the lower half of the hoop, a ruby at its foot.
+  const pearls = hoop.filter((_, k) => k >= 16 && k <= 32 && k % 2 === 0 && k !== 24).map((p) => new Vector3(...p));
+  g.add(beads(pearls, 0.0019, M.pearl));
+  g.add(part(new SphereGeometry(0.0034, 12, 8), M.ruby, hoop[24]!));
+  // The chain: from the hoop's outer side, sagging, to the hair above the left ear.
+  const from = new Vector3(...hoop[12]!);
+  const to = new Vector3(ears.L[0] + 0.006, ears.L[1] + 0.035, ears.L[2] + 0.004);
+  const links: Vector3[] = [];
+  const n = Math.round(from.distanceTo(to) / 0.0035);
+  for (let k = 0; k <= n; k++) {
+    const t = k / n;
+    const p = from.clone().lerp(to, t);
+    p.y -= Math.sin(Math.PI * t) * 0.018;
+    // Kept off the cheek: out along the face's side.
+    p.x += Math.sin(Math.PI * t) * 0.008;
+    links.push(p);
+  }
+  g.add(beads(links, 0.0011, M.gold));
+  g.add(part(new SphereGeometry(0.004, 10, 8), M.gold, to.toArray() as P3));
+  return g;
+}
+
+/**
  * Layered haar: three strands on the garland paths of the wearer — a strand of
  * pearls at the collarbones, a gold chain of beads on the chest with an
  * emerald pendant, and a long pearl strand to the belly with a ruby drop.
@@ -324,5 +474,7 @@ export const JEWELLERY_BUILDERS: Record<string, (bodyModelId: string | undefined
   kantha,
   'sarpa-valaya': sarpaValaya,
   'makara-kundala': makaraKundala,
+  'kalka-jhumka': kalkaJhumka,
+  nath,
   'haar-layered': haarLayered,
 };

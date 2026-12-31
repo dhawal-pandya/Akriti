@@ -1,7 +1,7 @@
 import { BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, SphereGeometry, Vector3, type Group } from 'three';
 import { bandLine, hairDepth, skullDirection, skullFit, skullPoint, skullRadius, type SkullFit } from '../../data/assets/skullFits';
 import { ASSET_MATERIALS as M, group, part, taperedTube, tube } from './assetKit';
-import { beads, leafPlate, seat } from './jewelleryBuilders';
+import { beads, leafPlate, paisley, scrollAt, seat } from './jewelleryBuilders';
 
 /**
  * Crowns and bands (Phase 5), fitted to each body's measured skull
@@ -221,6 +221,80 @@ export const HEADWEAR_BUILDERS: Record<string, (bodyModelId: string | undefined)
       for (let i = 1; i <= 4; i++) pearls.push(p.clone().addScaledVector(out, 0.004 + i * 0.0008).add(new Vector3(0, -0.0085 * i, 0)));
     }
     g.add(beads(pearls, 0.0032, M.pearl));
+    return g;
+  },
+
+  /**
+   * The crown of Bengal's Durga images (Phase 14.5), after the gold one at
+   * Ekdalia Evergreen (Kolkata, 2017): a jewelled band at the brow; a drum
+   * rising off it in banded tiers, strung with pearls, a lotus bud on top;
+   * behind the head a great fan of paisley scrolls in two rings, the outer
+   * one reaching a head's height above the crown and out past the shoulders'
+   * line, each scroll curling outward; and a scroll each side of the face,
+   * hanging from the temple to the jaw, curling out at its foot. Gold; as
+   * silver, it is College Square's white crown.
+   */
+  'bengal-mukut': (body) => {
+    const fit = skullFit(body);
+    const c = fit.centre;
+    const top = crownTop(fit);
+    const drumTop = top + 0.085;
+    const cz = c[2];
+    const wall = crownWall(fit, [0, drumTop, cz - 0.005], 0.072, 0.076, 0.006);
+    const g = group(part(wall.geometry, M.gold));
+    for (const t of [0, 0.34, 0.68, 1]) g.add(tube(wall.ring(t), t === 0 ? 0.0085 : 0.0055, M.gold, true, 120, 6));
+    for (const t of [0.17, 0.51, 0.84]) {
+      const r = wall.ring(t);
+      g.add(beads(r.filter((_, i) => i % 2 === 0).map((p) => v(p).add(new Vector3(p[0], 0, p[2] - cz).normalize().multiplyScalar(0.004))), 0.0034, M.pearl));
+    }
+    // The brow: a jewel over the forehead, and a fringe of gold drops along the band's front.
+    const band = wall.ring(0);
+    const f = front(band);
+    g.add(scrollAt(paisley(0.07, 0, M.emerald), [f[0], f[1] + 0.03, f[2] + 0.01], [0, 1, -0.15], [0, 0.15, 1]));
+    const drops: Vector3[] = [];
+    for (let k = 0; k < band.length; k++) {
+      const phi = (k / band.length) * 360;
+      if (phi > 70 && phi < 290) continue;
+      const p = v(band[k]!);
+      drops.push(p.clone().add(new Vector3(0, -0.009, 0)).addScaledVector(new Vector3(p.x, 0, p.z - cz).normalize(), 0.003));
+    }
+    g.add(beads(drops, 0.003, M.gold));
+    // Scrolls standing on the drum's front, a large one at the middle and one each side of it.
+    const mid = wall.ring(0.5);
+    for (const [phi, size, curl] of [[0, 0.075, 0], [28, 0.06, 1.8], [-28, 0.06, -1.8]] as const) {
+      const p = mid[Math.round(((phi + 360) % 360) / (360 / mid.length)) % mid.length]!;
+      const out: P3 = [p[0], 0, p[2] - cz];
+      g.add(scrollAt(paisley(size, curl, M.ruby), [p[0] + out[0] * 0.08, p[1] - 0.012, p[2] + out[2] * 0.08], [0, 1, 0], out));
+    }
+    // The lotus bud on the drum.
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      g.add(part(new SphereGeometry(0.016, 10, 8), M.gold, [Math.sin(a) * 0.024, drumTop + 0.012, cz - 0.005 + Math.cos(a) * 0.024], [0, 0, 0], [0.7, 1.5, 0.7]));
+    }
+    g.add(part(new SphereGeometry(0.02, 14, 10), M.gold, [0, drumTop + 0.025, cz - 0.005]));
+    g.add(part(new ConeGeometry(0.01, 0.05, 12), M.gold, [0, drumTop + 0.06, cz - 0.005]));
+    // The fan behind the head: scrolls set round a centre behind the skull, each pointing out, curling outward;
+    // leaning back a little, as the fan stands on the frame behind the image.
+    const F: P3 = [0, c[1] + 0.035, cz - 0.075];
+    const lean = 0.18;
+    const ringOf = (n: number, from: number, to: number, radius: number, length: number, stones: (k: number) => typeof M.ruby) => {
+      for (let k = 0; k < n; k++) {
+        const ang = ((from + ((to - from) * k) / (n - 1)) * Math.PI) / 180;
+        const dir: P3 = [Math.sin(ang), Math.cos(ang), -Math.cos(ang) * lean];
+        const at: P3 = [F[0] + dir[0] * radius, F[1] + dir[1] * radius, F[2] + dir[2] * radius];
+        // Curling away from the top: right of the crown to the right, left to the left (the top one plain).
+        const curl = Math.abs(ang) < 0.05 ? 0 : Math.sign(ang) * 2.4;
+        g.add(scrollAt(paisley(length, curl, stones(k)), at, dir, [0, lean, 1]));
+      }
+    };
+    ringOf(11, -132, 132, 0.14, 0.12, (k) => (k % 2 ? M.emerald : M.ruby));
+    ringOf(10, -124, 124, 0.225, 0.16, (k) => (k % 2 ? M.ruby : M.emerald));
+    ringOf(9, -112, 112, 0.325, 0.2, (k) => (k % 2 ? M.emerald : M.ruby));
+    // The scrolls framing the face, from the temples to the jaw, curling out at the foot.
+    for (const sx of [1, -1]) {
+      const temple = skullPoint(fit, 86, sx * 78, 0.035);
+      g.add(scrollAt(paisley(0.22, -sx * 2.2), [temple[0] + sx * 0.045, temple[1] + 0.005, temple[2] + 0.012], [sx * 0.22, -1, 0.08], [sx * 0.3, 0, 1]));
+    }
     return g;
   },
 
