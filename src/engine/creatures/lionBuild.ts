@@ -52,7 +52,9 @@ export function lionData(cell = 0.0085): CreatureData {
     // The white muzzle: the whisker pads, the upper lip and the chin.
     regions[r + 2] = head * Math.max(smooth(0.24, 0.3, a) * smooth(-0.02, -0.06, b), smooth(0.22, 0.28, a) * smooth(-0.1, -0.13, b));
     // Dark: the nose leather, the line of the lips, the inside of the mouth.
-    const nose = smooth(0.35, 0.37, a) * smooth(-0.05, -0.025, b) * smooth(0.04, 0.025, Math.abs(c));
+    // The nose leather: on the nose's front, a shield wide at the top, narrowing down to the lip.
+    const noseHalf = 0.014 + 0.62 * Math.max(0, b + 0.03);
+    const nose = smooth(0.37, 0.385, a) * smooth(-0.045, -0.03, b) * smooth(0.032, 0.02, b) * smooth(noseHalf + 0.004, noseHalf - 0.004, Math.abs(c));
     const lips = smooth(0.17, 0.22, a) * smooth(0.011, 0.004, Math.abs(b + 0.126)) * smooth(0.095, 0.075, Math.abs(c));
     regions[r + 3] = head * Math.max(nose, lips);
     // Inside the mouth (the walls of its cut, seen when the jaw opens).
@@ -116,8 +118,10 @@ function lionStrands(): CreatureData['strands'] {
 
   // The mane: behind the face and ears, all round the neck, to the shoulders and down the chest between the forelegs.
   const inMane = (p: P3) => {
-    const [a] = H.local(...p);
+    const [a, b] = H.local(...p);
     if (a > 0.07) return false;
+    // On the crown, only behind the ears (the ears stand clear in front of the mane).
+    if (b > 0.03 && a > -0.03) return false;
     if (p[2] < 0.24) return false;
     // The chest's long hair stops above the elbows.
     if (p[1] < 0.58) return false;
@@ -129,20 +133,26 @@ function lionStrands(): CreatureData['strands'] {
     const p = sample([-0.3, 0.55, 0.2], [0.3, 1.48, 0.98], inMane);
     if (!p) continue;
     const n = surfaceNormal(sdf, p);
-    const [a] = H.local(...p);
+    const [a, b] = H.local(...p);
     // Fullest round the neck and over the chest; shorter on the crown and toward the shoulders.
     const chest = smooth(0.95, 0.72, p[1]) * smooth(0.32, 0.45, p[2]);
     const length = 0.13 + 0.09 * smooth(0.24, 0.5, p[2]) + 0.06 * chest - 0.05 * smooth(-0.06, 0.06, a) + rand() * 0.06;
     // Out from the skin, back and down, in locks: the hairs of a lock (a few centimetres across) go one way together.
     const lock = lockTurn(p);
-    const dir = normalise([n[0] * 0.8 + lock[0] * 0.45 + (rand() - 0.5) * 0.08, n[1] * 0.6 - 0.2 + lock[1] * 0.45 + (rand() - 0.5) * 0.08, n[2] * 0.6 - 0.45 + lock[2] * 0.45 + (rand() - 0.5) * 0.08]);
+    // On the crown the hair lies back over the head instead of standing up.
+    const crown = smooth(0.0, 0.07, b) * smooth(-0.2, -0.05, a);
+    const dir = normalise([
+      n[0] * (0.8 - 0.5 * crown) + lock[0] * 0.45 + (rand() - 0.5) * 0.08 - H.U[0] * crown,
+      n[1] * (0.6 - 0.4 * crown) - 0.2 + lock[1] * 0.45 + (rand() - 0.5) * 0.08 - H.U[1] * crown,
+      n[2] * (0.6 - 0.4 * crown) - 0.45 + lock[2] * 0.45 + (rand() - 0.5) * 0.08 - H.U[2] * crown,
+    ]);
     mane.push({ root: p, dir, length, width: 0.9 + rand() * 0.7, weights: weightsAt(p) });
   }
 
   // The ruff: a lighter frame round the face, from the cheeks behind the eyes and under the jaw (the crown is the mane's).
   const inRuff = (p: P3) => {
     const [a, b, c] = H.local(...p);
-    return a > -0.01 && a < 0.13 && b < 0.06 && (Math.abs(c) > 0.07 || b < -0.1);
+    return a > -0.01 && a < 0.14 && b < 0.05 && (Math.abs(c) > 0.088 || b < -0.11);
   };
   const ruff: StrandRoot[] = [];
   for (let i = 0; i < 3200; i++) {

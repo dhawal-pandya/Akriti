@@ -201,10 +201,20 @@ and the live site stay as they are until then. The deploy runs only from
     freckled face. Three hides (grey, dusty, white for Airavata); the hide
     creases ring the trunk and legs. Standing, walking and trumpeting.
 
-  **Still rough, for polish later** (your note: "the ass part for all of
-  them is difficult"): the hindquarters of all four, a crease in the bull's
-  neck behind the horns when it lies, the lion's stifle showing under its
-  belly, the elephant's ears (flat at some angles).
+  **Not approved: a polish pass first** (your look, 31 Dec; Phase 14 task
+  8.5). **First pass done, for your look:** the poses aren't mirror images
+  any more. The lion sits leaning on one hip with its other hind leg
+  sprawled out, and lies on its right hip with one foreleg reaching. The
+  bull lies with one foreleg ahead and one tucked, both hind legs to one
+  side, and grazes with one forefoot ahead. Every tail swings off the
+  midline. The lion's face was rebuilt from photographs: a low cranium, a
+  long nose bridge, the face tilted down, small round ears clear of the
+  mane. Its hind legs are bulked to match the fore. The elephant's foot is
+  one smooth column, with flat nails and no ridge, and its lower lip is a
+  long pointed lobe. **Still to do:** more passes on the lion's face if you
+  want them, then the earlier list: the hindquarters of all four, a crease
+  in the bull's neck behind the horns when it lies, the lion's stifle
+  showing under its belly, and the elephant's ears (flat at some angles).
 
 ---
 
@@ -743,6 +753,14 @@ come later (Phase 15).
 | **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | 🟡 built 31 Dec, for your look: a Body choice; mane in locks (darker behind, a lighter ruff round the face), tail tuft, amber eyes, a jaw that opens; four coats; standing, walking, roaring, seated and lying (the last two solved on its bones). Durga's lion in *Mahishasuramardini*: to do |
 | **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | 🟡 built 31 Dec, for your look: an Ongole bull, heavily muscled, hump, dewlap, horns twice a working bull's, cloven hooves, a tail with a switch; four coats; standing, walking, grazing and couchant (after the granite Nandi in the British Museum). Bells and garlands: to do |
 | **8. Elephant:** trunk on a chain rig, ears, tusks; Airavata, Gajalakshmi; caparisons made like garments | 🟡 built 31 Dec, for your look: an Asian tusker, a six-joint trunk, ears, tusks, nails, a freckled face; three hides (white for Airavata); standing, walking, trumpeting. Caparisons and Gajalakshmi: to do |
+| **8.5 Polish, from your look (31 Dec): not approved yet** | 🟡 in progress, in this order: |
+| a. *Poses that aren't mirror images:* animals lie on one hip with one foreleg out, sit leaning to one side, and carry their tails curved off the midline. The bull's couchant (one foreleg ahead, one tucked, both hind legs to one side), the lion's sitting and lying, and every tail redone that way | 🟡 done, for your look. The lion lies on its right hip: its hips are rolled over and its chest stays upright (the pelvis can now lean 60°), one foreleg reaches ahead, and its tail lies curled on the ground. These were solved on its skin so that the belly, hip and elbow all touch the floor. The lion sits leaning onto its right hip, the left hind leg sprawled out to the side, its forefeet uneven and its head turned, with the tail curled round on the ground. The bull lies (couchant) with its right foreleg folded under and the left reaching ahead, its hips rolled to the right, both hind legs to its left, and its tail round its hip. It grazes with its left forefoot ahead, its weight on the right; its neck now bends from lower down, between the shoulders, so the muzzle reaches the grass. The spine can twist a little in both animals. Every tail on every walk and stand (horse, lion, bull, elephant) swings off the midline, and the elephant's trunk curls to one side and one ear is cocked |
+| b. *The lion's face* redone from photographs of real lions from the side, front and three-quarters, in several passes | 🟡 first pass, for your look: a low, broad cranium; a long, straight nose bridge; the face tilted about 35° down from the crown; cheekbones and whisker pads; a shield-shaped nose leather; heavy brows over level eyes; a deeper chin. The ears are small, round and set wide, and the mane stays behind them, its crown hair lying back. More passes if you want them |
+| c. *The lion's hind legs:* bigger, the hind paws nearer the fore paws in size | 🟡 done, for your look: the thigh, hamstring, gaskin, hock and metatarsus are all thicker, and the hind paw is nearly the size of the fore |
+| d. *The bull grazing and lying* (standing is good) | 🟡 done, for your look (see a.), after photographs of cattle lying and grazing |
+| e. *The elephant's feet:* no ridge where the leg meets the foot; one smooth column widening to the sole | 🟡 done, for your look: the foot narrows into the leg above and widens smoothly to a round sole, with no edge where the two meet. Its nails are flat plates set into the rim of the sole, in a horn colour a shade paler than the hide (five in front, four behind) |
+| e2. *The elephant's lower lip:* long and pointed, from photographs | 🟡 done, for your look: a long, tapering lobe hanging under the trunk's root, seen when it trumpets |
+| f. Then the earlier list: the hindquarters of all four, the bull's neck crease, the elephant's ears | ⏸ |
 | **9. Riders:** a figure seated on a creature (a seat on its back, a riding pose), moving with it | ⏸ |
 | **10. Saved and exported:** creatures in the project file, pose-only files and the 3D model | ⏸ |
 | **11. Studies, tests, docs and report** | ⏸ |

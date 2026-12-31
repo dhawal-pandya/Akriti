@@ -11,9 +11,9 @@ import { REGIONS } from './creatureRig';
  */
 
 export const ELEPHANT_COATS: Record<string, Coat> = {
-  grey: { body: '#6f6965', freckle: '#c9a596', nail: '#cfc3b0', sole: '#3e3935', tip: '#3a3532', mane: '#1d1a18' },
-  dusty: { body: '#5d4f48', freckle: '#b88f80', nail: '#c4b6a0', sole: '#352e2a', tip: '#2f2926', mane: '#1a1614' },
-  white: { body: '#e4e0d9', freckle: '#efd2c6', nail: '#f2ece2', sole: '#a8a29a', tip: '#c8c1b6', mane: '#d9d2c6' },
+  grey: { body: '#6f6965', freckle: '#c9a596', nail: '#b9ab96', sole: '#3e3935', tip: '#3a3532', mane: '#1d1a18' },
+  dusty: { body: '#5d4f48', freckle: '#b88f80', nail: '#ae9f89', sole: '#352e2a', tip: '#2f2926', mane: '#1a1614' },
+  white: { body: '#e4e0d9', freckle: '#efd2c6', nail: '#e8dccb', sole: '#a8a29a', tip: '#c8c1b6', mane: '#d9d2c6' },
 };
 
 function paint(data: CreatureData['body'], coat: Coat, out: Float32Array): void {

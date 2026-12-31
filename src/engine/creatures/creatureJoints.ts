@@ -89,10 +89,11 @@ const HORSE_FRAMES: Record<string, JointFrameDef> = {
  * and its jaw opens wide (the roar).
  */
 const LION_FRAMES: Record<string, JointFrameDef> = {
-  pelvis: frame('YXZ', ax('Rear up / dip', -25, 70, -1), ax('Turn left / right', -45, 45), ax('Lean left / right', -25, 25, -1)),
-  spine1: frame('YXZ', ax('Round / hollow', -25, 30), ax('Bend left / right', -25, 25), ax('Twist left / right', -15, 15, -1)),
-  spine2: frame('YXZ', ax('Round / hollow', -25, 30), ax('Bend left / right', -25, 25), ax('Twist left / right', -15, 15, -1)),
-  spine3: frame('YXZ', ax('Round / hollow', -25, 30), ax('Bend left / right', -25, 25), ax('Twist left / right', -15, 15, -1)),
+  // A cat lies with its chest upright and its hips rolled right over onto one side: the pelvis leans far, the back twists.
+  pelvis: frame('YXZ', ax('Rear up / dip', -25, 70, -1), ax('Turn left / right', -45, 45), ax('Lean left / right', -60, 60, -1)),
+  spine1: frame('YXZ', ax('Round / hollow', -25, 30), ax('Bend left / right', -25, 25), ax('Twist left / right', -25, 25, -1)),
+  spine2: frame('YXZ', ax('Round / hollow', -25, 30), ax('Bend left / right', -25, 25), ax('Twist left / right', -25, 25, -1)),
+  spine3: frame('YXZ', ax('Round / hollow', -25, 30), ax('Bend left / right', -25, 25), ax('Twist left / right', -25, 25, -1)),
   neck1: frame('YXZ', ax('Lower / raise', -45, 60), ax('Turn left / right', -50, 50), ax('Tilt left / right', -30, 30, -1)),
   neck2: frame('YXZ', ax('Lower / raise', -45, 60), ax('Turn left / right', -50, 50), ax('Tilt left / right', -30, 30, -1)),
   head: frame('YXZ', ax('Tuck in / stretch out', -60, 70), ax('Turn left / right', -45, 45), ax('Tilt left / right', -35, 35, -1)),
@@ -122,7 +123,10 @@ const LION_FRAMES: Record<string, JointFrameDef> = {
  */
 const BULL_FRAMES: Record<string, JointFrameDef> = {
   ...HORSE_FRAMES,
-  pelvis: frame('YXZ', ax('Rear up / dip', -25, 45, -1), ax('Turn left / right', -45, 45), ax('Lean left / right', -20, 20, -1)),
+  // Lying, a bull's hips roll onto one side while its chest stays upright.
+  pelvis: frame('YXZ', ax('Rear up / dip', -25, 45, -1), ax('Turn left / right', -45, 45), ax('Lean left / right', -40, 40, -1)),
+  spine1: frame('YXZ', ax('Round / hollow', -12, 18), ax('Bend left / right', -15, 15), ax('Twist left / right', -18, 18, -1)),
+  spine2: frame('YXZ', ax('Round / hollow', -12, 18), ax('Bend left / right', -15, 15), ax('Twist left / right', -18, 18, -1)),
   neck1: frame('YXZ', ax('Lower / raise', -35, 75), ax('Turn left / right', -40, 40), ax('Tilt left / right', -25, 25, -1)),
   neck2: frame('YXZ', ax('Lower / raise', -35, 65), ax('Turn left / right', -40, 40), ax('Tilt left / right', -25, 25, -1)),
   ear: frame('ZYX', ax('Twist', -20, 20), ax('Forward / back', -40, 40, -1), ax('Raise / droop', -25, 45), ['z', 'y', 'x']),

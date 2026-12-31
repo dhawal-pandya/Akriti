@@ -1,8 +1,8 @@
 import { rng } from '../drape/hairGuides';
 import { buildPart, buildSkin, growStrands, normalise, ontoSurface, shapesSdf, shapeWeights, surfaceNormal, type CreatureData, type StrandRoot } from './creatureBuild';
 import { REGIONS, type BoneWeights, type P3 } from './creatureRig';
-import { ELEPHANT_BOUNDS, ELEPHANT_SHAPES, elephantEarSdf, elephantEyes, elephantTusk } from './elephant';
-import { ELEPHANT_BONES, ELEPHANT_EAR_LENGTH, ELEPHANT_FRONT_X, ELEPHANT_FRONT_Z, ELEPHANT_HIND_X, ELEPHANT_HIND_Z, ELEPHANT_TAIL, elephantEarFrame } from './elephantRig';
+import { ELEPHANT_BOUNDS, ELEPHANT_NAILS, ELEPHANT_SHAPES, elephantEarSdf, elephantEyes, elephantTusk } from './elephant';
+import { ELEPHANT_BONES, ELEPHANT_EAR_LENGTH, ELEPHANT_TAIL, elephantEarFrame } from './elephantRig';
 import { smoothstep as smooth, tube } from './shapeKit';
 
 /**
@@ -29,10 +29,6 @@ export function elephantData(cell = 0.017): CreatureData {
   const count = skin.position.length / 3;
   const regions = new Float32Array(count * REGIONS);
   const weightOf = (v: number, names: string[]) => names.reduce((s, id) => s + skin.dense[v * nb + ids.indexOf(id)]!, 0);
-  const feet = [
-    { x: ELEPHANT_FRONT_X, z: ELEPHANT_FRONT_Z - 0.02, nails: [-0.95, -0.48, 0, 0.48, 0.95] },
-    { x: ELEPHANT_HIND_X, z: ELEPHANT_HIND_Z - 0.02, nails: [-0.75, -0.25, 0.25, 0.75] },
-  ];
   for (let v = 0; v < count; v++) {
     const x = skin.position[v * 3]!;
     const y = skin.position[v * 3 + 1]!;
@@ -41,17 +37,9 @@ export function elephantData(cell = 0.017): CreatureData {
     // The pale freckling of an old tusker: over the face below the eyes and the trunk's root, in patches.
     const face = weightOf(v, ['head', 'trunk1', 'trunk2']) * smooth(2.05, 1.75, y) * smooth(1.75, 1.95, z);
     regions[r] = face * smooth(0.62, 0.8, patches(x, y, z, 0.045)) * 0.85;
-    // The nails: round the front of each foot, just above the sole.
+    // The nails: the raised plates round the front of each foot.
     let nail = 0;
-    for (const f of feet) {
-      const dx = Math.abs(x) - f.x;
-      const dz = z - f.z;
-      if (Math.hypot(dx, dz) > 0.35) continue;
-      const a = Math.atan2(dx, dz);
-      let one = 0;
-      for (const n of f.nails) one = Math.max(one, Math.exp(-(((a - n) / 0.12) ** 2)));
-      nail = Math.max(nail, smooth(0.35, 0.6, one) * smooth(0.012, 0.03, y) * smooth(0.12, 0.08, y) * smooth(-0.05, 0.05, dz));
-    }
+    for (const n of ELEPHANT_NAILS) nail = Math.max(nail, smooth(0.052, 0.036, Math.hypot(Math.abs(x) - n.centre[0], (y - n.centre[1]) * 1.3, z - n.centre[2])));
     regions[r + 1] = nail;
     // The soles.
     regions[r + 2] = smooth(0.012, 0.004, y);

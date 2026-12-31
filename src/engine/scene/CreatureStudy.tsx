@@ -57,6 +57,8 @@ export default function CreatureStudy() {
         m.group.position.set((ax ?? 1.7) + i * (gx ?? 1.2), 0, (az ?? 0) + i * (gz ?? 0));
         m.group.rotation.y = turn;
         m.group.name = 'creature-study';
+        // `bare`: the hair hidden, to judge the shape under it.
+        if (params.has('bare')) for (const c of m.group.children) if (c.name === 'strand-hair') c.visible = false;
         made.push(m);
       }
       setModels(made);

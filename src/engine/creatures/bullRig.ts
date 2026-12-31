@@ -76,7 +76,7 @@ export const BULL_BONES: readonly CreatureBoneDef[] = [
   { id: 'spine1', label: 'Loins', parent: 'pelvis', head: [0, 1.33, -0.32] },
   { id: 'spine2', label: 'Back', parent: 'spine1', head: [0, 1.34, 0.0] },
   { id: 'spine3', label: 'Withers and hump', parent: 'spine2', head: [0, 1.36, 0.32] },
-  { id: 'neck1', label: 'Base of the neck', parent: 'spine3', head: [0, 1.18, 0.66] },
+  { id: 'neck1', label: 'Base of the neck', parent: 'spine3', head: [0, 1.04, 0.52] },
   { id: 'neck2', label: 'Neck', parent: 'neck1', head: [0, 1.3, 0.84] },
   { id: 'head', label: 'Head', parent: 'neck2', head: BULL_POLL, tail: BULL_MUZZLE },
   ...earBones(),

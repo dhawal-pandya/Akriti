@@ -65,17 +65,17 @@ export const LION_SHAPES: readonly Shape[] = [
   { d: ellS([0.075, 0.9, -0.6], [0.13, 0.14, 0.18]), k: 0.12, bones: one('pelvis') },
   { d: ellS([0.08, 0.81, -0.72], [0.1, 0.14, 0.1]), k: 0.1, bones: withSide('pelvis', 'thigh') },
   // The thigh, and the hamstrings behind it.
-  { d: capS([0.13, 0.86, -0.57], [0.15, 0.62, -0.44], 0.14, 0.095), k: 0.12, bones: side('thigh') },
-  { d: capS([0.1, 0.84, -0.72], [0.13, 0.56, -0.6], 0.11, 0.072), k: 0.1, bones: (x, y) => (y > 0.76 ? withSide('pelvis', 'thigh', 0.6)(x) : side('thigh')(x)) },
+  { d: capS([0.13, 0.86, -0.57], [0.15, 0.62, -0.44], 0.155, 0.105), k: 0.12, bones: side('thigh') },
+  { d: capS([0.1, 0.84, -0.72], [0.13, 0.56, -0.6], 0.12, 0.08), k: 0.1, bones: (x, y) => (y > 0.76 ? withSide('pelvis', 'thigh', 0.6)(x) : side('thigh')(x)) },
   { d: ellS([0.145, 0.6, -0.4], [0.05, 0.055, 0.05]), k: 0.05, bones: shared('thigh', 'shin') },
   // The gaskin to the hock, and the tendon to its point.
-  { d: capS([0.14, 0.6, -0.45], [0.12, 0.42, -0.68], 0.08, 0.048), k: 0.08, bones: side('shin') },
-  { d: capS([0.13, 0.54, -0.6], [HX, 0.4, -0.75], 0.03, 0.022), k: 0.05, bones: side('shin') },
-  { d: ellS([HX, 0.38, -0.72], [0.04, 0.045, 0.046]), k: 0.04, bones: shared('shin', 'hindFoot') },
+  { d: capS([0.14, 0.6, -0.45], [0.12, 0.42, -0.68], 0.095, 0.056), k: 0.08, bones: side('shin') },
+  { d: capS([0.13, 0.54, -0.6], [HX, 0.4, -0.75], 0.036, 0.027), k: 0.05, bones: side('shin') },
+  { d: ellS([HX, 0.38, -0.72], [0.048, 0.052, 0.052]), k: 0.04, bones: shared('shin', 'hindFoot') },
   // The hind foot, the hock down, to the paw.
-  { d: capS([HX, 0.36, -0.71], [HX, 0.09, -0.61], 0.046, 0.044), k: 0.05, bones: side('hindFoot') },
-  { d: ellS([HX, 0.045, -0.54], [0.056, 0.046, 0.078]), k: 0.03, bones: side('hindToes') },
-  ...toes(HX, 0.03, -0.49, 'hindToes', 0.92),
+  { d: capS([HX, 0.36, -0.71], [HX, 0.09, -0.61], 0.054, 0.05), k: 0.05, bones: side('hindFoot') },
+  { d: ellS([HX, 0.047, -0.535], [0.064, 0.049, 0.085]), k: 0.03, bones: side('hindToes') },
+  ...toes(HX, 0.031, -0.485, 'hindToes', 0.98),
   // --- the forehand: big shoulders and forearms ---
   { d: capS([0.1, 1.03, 0.25], [0.15, 0.8, 0.46], 0.1, 0.115), k: 0.14, bones: side('scapula') },
   { d: ellS([0.15, 0.78, 0.52], [0.09, 0.095, 0.085]), k: 0.08, bones: side('upperArm') },
@@ -89,29 +89,37 @@ export const LION_SHAPES: readonly Shape[] = [
   // --- the neck, short and thick (the mane hides most of it) ---
   { d: capFlat(NECK_BASE, [0, 1.1, 0.74], 0.21, 0.16, 0.82), k: 0.12, bones: neck },
   { d: capFlat([0, 1.02, 0.36], [0, 1.16, 0.7], 0.08, 0.07, 0.7), k: 0.1, bones: neck },
-  // --- the head: broad and deep, the face short ---
-  // The cranium and the crown; the forehead running down to the nose in one line.
-  { d: H.ell([0.06, 0.02, 0], [0.15, 0.125, 0.13]), k: 0.07, bones: one('head') },
-  { d: H.cap([0.1, 0.1, 0], [0.37, 0.028, 0], 0.055, 0.036), k: 0.06, bones: one('head') },
-  // The cheeks, wide below the eyes.
-  { d: H.ell([0.14, -0.03, 0.09], [0.085, 0.07, 0.055], true), k: 0.05, bones: one('head') },
+  // --- the head, after photographs of grown males from the side, front and three-quarters ---
+  // Long and broad: from the front a tall shield, widest at the cheekbones, the bridge of the
+  // nose a broad flat band from the forehead to the nose; from the side the forehead running
+  // to the nose in one long, slightly arched line, the muzzle's front nearly upright, the chin
+  // small and set back under the whisker pads. The ears sit at the skull's back corners, wide apart.
+  // The cranium, kept low (the crown is flat), and the temple muscles each side under the ears.
+  { d: H.ell([0.07, 0.0, 0], [0.14, 0.105, 0.118]), k: 0.07, bones: one('head') },
+  { d: H.ell([0.06, 0.035, 0.07], [0.1, 0.068, 0.06], true), k: 0.06, bones: one('head') },
+  // The forehead, broad and flat, and the bridge of the nose: a wide band, flat on top.
+  { d: H.ell([0.13, 0.055, 0], [0.1, 0.05, 0.095]), k: 0.06, bones: one('head') },
+  { d: H.ell([0.29, 0.032, 0], [0.12, 0.04, 0.056]), k: 0.05, bones: one('head') },
+  // The cheekbones, widest just behind and below the eyes.
+  { d: H.ell([0.15, -0.02, 0.085], [0.09, 0.072, 0.062], true), k: 0.05, bones: one('head') },
   // The jaw muscles behind the cheeks.
-  { d: H.ell([0.06, -0.08, 0.08], [0.08, 0.08, 0.05], true), k: 0.06, bones: jawShare(0.35) },
-  // The muzzle, deep, broad and blunt; the whisker pads full each side of the upper lip.
-  { d: H.ell([0.27, -0.035, 0], [0.12, 0.09, 0.085]), k: 0.06, bones: one('head') },
-  { d: H.ell([0.318, -0.08, 0.052], [0.074, 0.06, 0.06], true), k: 0.04, bones: one('head') },
-  // The nose.
-  { d: H.ell([0.376, 0.006, 0], [0.028, 0.03, 0.04]), k: 0.025, bones: one('head') },
+  { d: H.ell([0.06, -0.08, 0.075], [0.08, 0.075, 0.05], true), k: 0.06, bones: jawShare(0.35) },
+  // The muzzle, deep and square, and the whisker pads each side of the upper lip, their fronts
+  // level with the nose.
+  { d: H.ell([0.29, -0.058, 0], [0.11, 0.075, 0.074]), k: 0.05, bones: one('head') },
+  { d: H.ell([0.336, -0.078, 0.047], [0.06, 0.05, 0.05], true), k: 0.035, bones: one('head') },
+  // The nose leather: broad, its front flat.
+  { d: H.ell([0.386, 0.006, 0], [0.02, 0.028, 0.044]), k: 0.02, bones: one('head') },
   // The brows over the eyes.
-  { d: H.ell([0.2, 0.078, 0.062], [0.045, 0.026, 0.04], true), k: 0.035, bones: one('head') },
-  // The lower jaw and chin, and the throat under them.
-  { d: H.cap([0.1, -0.135, 0.055], [0.3, -0.148, 0.028], 0.042, 0.033, true), k: 0.04, bones: one('jaw') },
-  { d: H.ell([0.315, -0.152, 0], [0.045, 0.035, 0.048]), k: 0.035, bones: one('jaw') },
-  { d: H.ell([0.08, -0.16, 0], [0.1, 0.07, 0.075]), k: 0.06, bones: jawShare(0.5) },
+  { d: H.ell([0.2, 0.074, 0.062], [0.045, 0.022, 0.038], true), k: 0.035, bones: one('head') },
+  // The lower jaw and the chin, small and set back; the throat under them.
+  { d: H.cap([0.1, -0.13, 0.052], [0.29, -0.142, 0.026], 0.035, 0.024, true), k: 0.04, bones: one('jaw') },
+  { d: H.ell([0.29, -0.144, 0], [0.03, 0.025, 0.034]), k: 0.03, bones: one('jaw') },
+  { d: H.ell([0.08, -0.155, 0], [0.1, 0.065, 0.07]), k: 0.06, bones: jawShare(0.5) },
   // Carved: the mouth, its corners far back, so the jaw opens wide; the eyes' sockets; the nostrils.
   { d: H.ell([0.27, -0.126, 0], [0.12, 0.0045, 0.08]), k: 0.004, sub: true },
   { d: H.ell([0.215, 0.042, 0.068], [0.024, 0.022, 0.024], true), k: 0.008, sub: true },
-  { d: H.ell([0.398, -0.008, 0.018], [0.012, 0.01, 0.009], true), k: 0.006, sub: true },
+  { d: H.ell([0.402, -0.006, 0.019], [0.012, 0.01, 0.009], true), k: 0.006, sub: true },
   // --- the tail ---
   // One smooth tube along the tail's curve, tapering, its root flaring into the rump.
   { d: cap([0, 1.0, -0.78], onCurve(LION_TAIL, 0.1), 0.055, 0.036), k: 0.05, bones: tailBones },
@@ -131,7 +139,8 @@ export function lionEarSdf(e: number, f: number, g: number): number {
 export function lionEyes(): Array<{ centre: P3; radius: number; look: P3 }> {
   return [1, -1].map((s) => {
     const centre = H.point(0.212, 0.043, 0.069 * s);
-    const look: P3 = [H.U[0] * 0.85 + 0.32 * s + H.F[0] * 0.15, H.U[1] * 0.85 + H.F[1] * 0.15, H.U[2] * 0.85 + H.F[2] * 0.15];
+    // Level and a little out, whatever the face's tilt.
+    const look: P3 = [0.3 * s, -0.08, 0.95];
     return { centre, radius: 0.019, look };
   });
 }
