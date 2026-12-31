@@ -69,3 +69,28 @@ and parasu; the asura's "chest is pierced by the trisula".
 
 The composition (her spring with one foot lifted, the distance to Mahisha,
 his pose) stays as you approved it.
+
+## The pandal images and artworks (Phase 14.5)
+
+Durga Puja images in Kolkata and artworks, on Wikimedia Commons (links
+only; each file's page gives its author and licence). About seventy were
+compared (31 Dec); you asked for the most lifelike and best-looking. The
+piece follows Ekdalia Evergreen Club's image of 2017, with College Square's
+for the lion.
+
+| Image | What it shows |
+|-------|---------------|
+| [Durga - Ekdalia Evergreen - Ekdalia Road - Kolkata 2017-09-27 4112.JPG](https://commons.wikimedia.org/wiki/File:Durga_-_Ekdalia_Evergreen_-_Ekdalia_Road_-_Kolkata_2017-09-27_4112.JPG) | **The reference** (Ekdalia Evergreen Club, 2017): Durga's face, crown, hair and jewellery, the trishul |
+| [Asura - Durga Puja Pandal - Ekdalia Evergreen - Ekdalia Road - Kolkata 2017-09-26 4116.JPG](https://commons.wikimedia.org/wiki/File:Asura_-_Durga_Puja_Pandal_-_Ekdalia_Evergreen_-_Ekdalia_Road_-_Kolkata_2017-09-26_4116.JPG) | **The reference** for Mahisha: head thrown back, the wound, his collar and rudraksha |
+| [DurgaPuja2017 - Durga Idol of Ekdalia Evergreen Club 01.jpg](https://commons.wikimedia.org/wiki/File:DurgaPuja2017_-_Durga_Idol_of_Ekdalia_Evergreen_Club_01.jpg) | the whole Ekdalia image: the lion crouched, Mahisha below her, her children in their own arches |
+| [College Square Sarbojanin Durga.JPG](https://commons.wikimedia.org/wiki/File:College_Square_Sarbojanin_Durga.JPG) | the lion crouched under her right foot, Mahisha on one knee with sword and shield, the snake round him; her crown in white pith and silver |
+| [Devi Durga 2015.jpg](https://commons.wikimedia.org/wiki/File:Devi_Durga_2015.jpg) | modelled in one ivory-and-gold tone, full of movement |
+| [Durga Puja 2024.jpg](https://commons.wikimedia.org/wiki/File:Durga_Puja_2024.jpg) | a snarling lion with its jaws at Mahisha |
+| [Mahishasura-Mardini Durga.jpg](https://commons.wikimedia.org/wiki/File:Mahishasura-Mardini_Durga.jpg) | a naturalistic painting: Durga standing on the buffalo, the lion beside her |
+| [Durga by Raja Ravi Varma.jpg](https://commons.wikimedia.org/wiki/File:Durga_by_Raja_Ravi_Varma.jpg) | Ravi Varma: Durga standing between two lions |
+| [Bagbazar sarbojonin Durgapuja.jpg](https://commons.wikimedia.org/wiki/File:Bagbazar_sarbojonin_Durgapuja.jpg) | the *ekchala*: Durga, the lion, a green Mahisha and her four children under one arch, in white pith (*daker saaj*) |
+| [Bagbazar Sarbojanin Close up 2 Arnab Dutta 2010.JPG](https://commons.wikimedia.org/wiki/File:Bagbazar_Sarbojanin_Close_up_2_Arnab_Dutta_2010.JPG) | the crown up close: the band, the crest and the wings |
+| [Barisha Netaji Sangha Durga Parivar 2010 Arnab Dutta.JPG](https://commons.wikimedia.org/wiki/File:Barisha_Netaji_Sangha_Durga_Parivar_2010_Arnab_Dutta.JPG) | the family in three arched frames |
+| [Ashtadashbhuja Mahishasuramardini Behala Srisangha Arnab Dutta 2011.jpg](https://commons.wikimedia.org/wiki/File:Ashtadashbhuja_Mahishasuramardini_Behala_Srisangha_Arnab_Dutta_2011.jpg) | eighteen arms; a roaring lion and a lifelike Mahisha |
+| [Chlorite sculpture of Mahishasuramardini, 12th century, Mandabhum. Pala School of Art. Indian Museum, Kolkata.jpg](https://commons.wikimedia.org/wiki/File:Chlorite_sculpture_of_Mahishasuramardini%2C_12th_century%2C_Mandabhum._Pala_School_of_Art._Indian_Museum%2C_Kolkata.jpg) | Pala chlorite, 12th century: the stance in stone |
+| [Clevelandart 1982.45.jpg](https://commons.wikimedia.org/wiki/File:Clevelandart_1982.45.jpg) | Kashmir or Himachal, 800s–900s |

@@ -27,6 +27,9 @@ function spike(root: P3, tip: P3, r0: number, r1: number, bone: string, ids: rea
 }
 
 /** The lion's arrays; `cell` sets the skin's detail (m). */
+/** How far forward the hair comes over the crown, along the head (0 is level with the ears; the brows are at 0.2). */
+const LION_CROWN_FRONT = 0.14;
+
 export function lionData(cell = 0.0085): CreatureData {
   const ids = LION_BONE_IDS;
   const nb = ids.length;
@@ -50,17 +53,25 @@ export function lionData(cell = 0.0085): CreatureData {
     // The pads under the paws.
     regions[r + 1] = smooth(0.016, 0.004, y);
     // The white muzzle: the whisker pads, the upper lip and the chin.
-    regions[r + 2] = head * Math.max(smooth(0.24, 0.3, a) * smooth(-0.02, -0.06, b), smooth(0.22, 0.28, a) * smooth(-0.1, -0.13, b));
+    // A pale patch under each eye, as a lion has.
+    const underEye = smooth(0.026, 0.012, Math.hypot(a - 0.22, (b - 0.014) * 1.4, Math.abs(c) - 0.076));
+    regions[r + 2] = head * Math.max(smooth(0.25, 0.31, a) * smooth(-0.03, -0.065, b), smooth(0.22, 0.28, a) * smooth(-0.1, -0.13, b), 0.8 * underEye);
     // Dark: the nose leather, the line of the lips, the inside of the mouth.
     // The nose leather: on the nose's front, a shield wide at the top, narrowing down to the lip.
     const noseHalf = 0.014 + 0.62 * Math.max(0, b + 0.03);
     const nose = smooth(0.37, 0.385, a) * smooth(-0.045, -0.03, b) * smooth(0.032, 0.02, b) * smooth(noseHalf + 0.004, noseHalf - 0.004, Math.abs(c));
     const lips = smooth(0.17, 0.22, a) * smooth(0.011, 0.004, Math.abs(b + 0.126)) * smooth(0.095, 0.075, Math.abs(c));
-    regions[r + 3] = head * Math.max(nose, lips);
+    // The dark rim round each eye, drawn out a little at the front corner toward the nose.
+    const rim = smooth(0.006, 0.002, Math.abs(Math.hypot((a - 0.214) * 0.5, (b - 0.042) * 1.0, (Math.abs(c) - 0.075) * 0.55) - 0.0145));
+    regions[r + 3] = head * Math.max(nose, lips, rim);
     // Inside the mouth (the walls of its cut, seen when the jaw opens).
     regions[r + 5] = head * smooth(0.16, 0.2, a) * smooth(0.0065, 0.002, Math.abs(b + 0.126)) * smooth(0.08, 0.06, Math.abs(c));
     // The tail's tip, under its tuft.
     regions[r + 4] = Math.min(1, tip.reduce((s, i) => s + skin.dense[v * nb + i]!, 0) * smooth(0.3, 0.2, y) * 1.4);
+    // Under the crown's hair the skin takes the hair's colour, so it doesn't show between the locks.
+    // The bridge of the nose, from the forehead to the nose leather, a shade darker and redder too.
+    const bridge = smooth(0.1, 0.16, a) * smooth(0.39, 0.36, a) * smooth(-0.005, 0.02, b) * smooth(0.04, 0.02, Math.abs(c));
+    regions[r + 6] = head * Math.max(smooth(0.02, 0.05, b) * smooth(LION_CROWN_FRONT + 0.01, LION_CROWN_FRONT - 0.03, a + 0.45 * Math.abs(c)), 0.45 * bridge);
   }
   const { dense: _dense, ...body } = skin;
 
@@ -83,7 +94,7 @@ export function lionData(cell = 0.0085): CreatureData {
   return { species: 'lion', body: { ...body, regions }, parts: [...ears, ...fangs], eyes: lionEyes(), strands: lionStrands() };
 }
 
-/** The mane over the neck, shoulders and chest; the ruff round the face; the tuft at the tail's tip. */
+/** The mane over the neck, shoulders and chest; the ruff round the face and the crown's hair; the tuft at the tail's tip; the whiskers. */
 function lionStrands(): CreatureData['strands'] {
   const sdf = shapesSdf(LION_SHAPES);
   const ids = LION_BONE_IDS;
@@ -120,7 +131,7 @@ function lionStrands(): CreatureData['strands'] {
   const inMane = (p: P3) => {
     const [a, b] = H.local(...p);
     if (a > 0.07) return false;
-    // On the crown, only behind the ears (the ears stand clear in front of the mane).
+    // On the crown, the mane starts behind the ears; in front of them the crown has its own, lighter hair.
     if (b > 0.03 && a > -0.03) return false;
     if (p[2] < 0.24) return false;
     // The chest's long hair stops above the elbows.
@@ -134,7 +145,8 @@ function lionStrands(): CreatureData['strands'] {
     if (!p) continue;
     const n = surfaceNormal(sdf, p);
     const [a, b] = H.local(...p);
-    // Fullest round the neck and over the chest; shorter on the crown and toward the shoulders.
+    // Fullest round the neck and over the chest; shorter on the crown and toward the shoulders. Over the
+    // forehead it is a short fringe, lengthening back to the ears.
     const chest = smooth(0.95, 0.72, p[1]) * smooth(0.32, 0.45, p[2]);
     const length = 0.13 + 0.09 * smooth(0.24, 0.5, p[2]) + 0.06 * chest - 0.05 * smooth(-0.06, 0.06, a) + rand() * 0.06;
     // Out from the skin, back and down, in locks: the hairs of a lock (a few centimetres across) go one way together.
@@ -149,10 +161,10 @@ function lionStrands(): CreatureData['strands'] {
     mane.push({ root: p, dir, length, width: 0.9 + rand() * 0.7, weights: weightsAt(p) });
   }
 
-  // The ruff: a lighter frame round the face, from the cheeks behind the eyes and under the jaw (the crown is the mane's).
+  // The ruff: a lighter frame round the face, from the cheeks behind the eyes and under the jaw (the crown has its own hair, below).
   const inRuff = (p: P3) => {
     const [a, b, c] = H.local(...p);
-    return a > -0.01 && a < 0.14 && b < 0.05 && (Math.abs(c) > 0.088 || b < -0.11);
+    return a > -0.01 && a < 0.085 && b < 0.05 && (Math.abs(c) > 0.095 || b < -0.11);
   };
   const ruff: StrandRoot[] = [];
   for (let i = 0; i < 3200; i++) {
@@ -164,6 +176,30 @@ function lionStrands(): CreatureData['strands'] {
     // Out and back from the face, framing it.
     const dir = normalise([n[0] - H.U[0] * 0.6 + (rand() - 0.5) * 0.3, n[1] - H.U[1] * 0.6 - 0.05 + (rand() - 0.5) * 0.3, n[2] - H.U[2] * 0.6]);
     ruff.push({ root: p, dir, length, width: 0.8 + rand() * 0.5, weights: weightsAt(p) });
+  }
+
+  // The crown: from just above the brows back to the ears, its front edge curving back at the sides, a thick
+  // short fringe lengthening toward the mane. It lifts off the skull and lies back, so the head's top is the
+  // hair's, as a grown male's is; the ears are set in it.
+  const inCrown = (p: P3) => {
+    const [a, b, c] = H.local(...p);
+    return b > 0.03 && a > -0.05 && a < LION_CROWN_FRONT - 0.45 * Math.abs(c);
+  };
+  for (let i = 0; i < 3600; i++) {
+    const p = sample([-0.2, 1.12, 0.82], [0.2, 1.42, 1.12], inCrown);
+    if (!p) continue;
+    const n = surfaceNormal(sdf, p);
+    const [a, , c] = H.local(...p);
+    const back = smooth(LION_CROWN_FRONT, -0.05, a + 0.45 * Math.abs(c));
+    const length = 0.05 + 0.09 * back + rand() * 0.035;
+    const lock = lockTurn(p);
+    const lift = 0.75 - 0.25 * back;
+    const dir = normalise([
+      n[0] * lift - H.U[0] + lock[0] * 0.4 + (rand() - 0.5) * 0.1,
+      n[1] * lift - H.U[1] + lock[1] * 0.4 + (rand() - 0.5) * 0.1,
+      n[2] * lift - H.U[2] + lock[2] * 0.4 + (rand() - 0.5) * 0.1,
+    ]);
+    ruff.push({ root: p, dir, length, width: 0.9 + rand() * 0.6, weights: weightsAt(p) });
   }
 
   // The tuft at the tail's tip.
@@ -179,6 +215,20 @@ function lionStrands(): CreatureData['strands'] {
     tuft.push({ root: p, dir: normalise([along[0] * 0.7 + n[0] * 0.5, along[1] * 0.7 + n[1] * 0.5, along[2] * 0.7 + n[2] * 0.5]), length: 0.1 + rand() * 0.07, width: 0.9 + rand() * 0.5, weights: weightsAt(p) });
   }
 
+  // The whiskers: rows on each whisker pad, long and white, out to the side and back, a little down.
+  const whiskers: StrandRoot[] = [];
+  for (const side of [1, -1]) {
+    for (let row = 0; row < 5; row++) {
+      for (let k = 0; k < 6; k++) {
+        const guess = H.point(0.315 + k * 0.011 + rand() * 0.004, -0.062 - row * 0.009 - rand() * 0.003, 0.09 * side);
+        const p = ontoSurface(sdf, guess);
+        const n = surfaceNormal(sdf, p);
+        const dir = normalise([n[0] - H.U[0] * 0.7 + (rand() - 0.5) * 0.2, n[1] - H.U[1] * 0.7 - 0.12 - row * 0.05, n[2] - H.U[2] * 0.7 + (rand() - 0.5) * 0.2]);
+        whiskers.push({ root: p, dir, length: 0.06 + 0.05 * (1 - row / 4) * rand() + 0.03 * (1 - k / 5), width: 0.7 + rand() * 0.3, weights: weightsAt(p) });
+      }
+    }
+  }
+
   // A guard: the sampler found the skin it was looking for.
   if (mane.length < 1000 || ruff.length < 300) throw new Error(`The lion's mane came out thin (${mane.length}, ${ruff.length})`);
 
@@ -186,5 +236,6 @@ function lionStrands(): CreatureData['strands'] {
     mane: growStrands(sdf, mane, 9, 0.6, ids, 0.008),
     ruff: growStrands(sdf, ruff, 7, 0.8, ids, 0.006),
     tuft: growStrands(sdf, tuft, 6, 0.4, ids, 0.004),
+    whiskers: growStrands(sdf, whiskers, 5, 0.95, ids, 0.002),
   };
 }

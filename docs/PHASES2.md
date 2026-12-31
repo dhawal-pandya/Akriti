@@ -24,7 +24,8 @@ and the live site stay as they are until then. The deploy runs only from
 | 13.7 | Faces and builds: a softer default woman; more kinds of women and men (cute, motherly, sultry; boyish, rugged, elder…) | ✅ approved 28 Dec ([report](phase-reports/phase-13.7.md)); its follow-up, the vanaras' fur down the back and arms, ✅ done 28 Dec |
 | 13.8 | The saree, properly: blouse and breast band, the drape as one cloth, regional drapes, woven patterns | ✅ approved 27 Dec, "good enough for now"; the rest moved to Phase 18 ([report](phase-reports/phase-13.8.md)) |
 | 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | ✅ approved 27 Dec ([report](phase-reports/phase-13.9.md)) |
-| 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | 🟡 in progress (from 31 Dec): task 1, the horse spike |
+| 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | 🟡 in progress: the horse, bull and elephant ✅ approved 31 Dec ("good enough for now"); the lion 🟡 more passes; tasks 5, 9–11 to do |
+| 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | 🟡 in progress (from 31 Dec): step 1, the lion |
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ⏸ not started (planned 31 Dec) |
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ⏸ not started (planned 31 Dec) |
 | 15.5 | Trees, water and the forest sets | ⏸ not started |
@@ -201,20 +202,22 @@ and the live site stay as they are until then. The deploy runs only from
     freckled face. Three hides (grey, dusty, white for Airavata); the hide
     creases ring the trunk and legs. Standing, walking and trumpeting.
 
-  **Not approved: a polish pass first** (your look, 31 Dec; Phase 14 task
-  8.5). **First pass done, for your look:** the poses aren't mirror images
-  any more. The lion sits leaning on one hip with its other hind leg
-  sprawled out, and lies on its right hip with one foreleg reaching. The
-  bull lies with one foreleg ahead and one tucked, both hind legs to one
-  side, and grazes with one forefoot ahead. Every tail swings off the
-  midline. The lion's face was rebuilt from photographs: a low cranium, a
-  long nose bridge, the face tilted down, small round ears clear of the
-  mane. Its hind legs are bulked to match the fore. The elephant's foot is
-  one smooth column, with flat nails and no ridge, and its lower lip is a
-  long pointed lobe. **Still to do:** more passes on the lion's face if you
-  want them, then the earlier list: the hindquarters of all four, a crease
-  in the bull's neck behind the horns when it lies, the lion's stifle
-  showing under its belly, and the elephant's ears (flat at some angles).
+  **The horse, the bull and the elephant are approved** (your look, 31 Dec:
+  "good enough for now"), after the polish pass (Phase 14 task 8.5): poses
+  that aren't mirror images, every tail off the midline, the bull grazing
+  and lying redone, the elephant's foot one smooth column and its lower lip
+  a long lobe. **The lion is not, yet** (your note: "he looks like a bald
+  lion"): more passes on its face and mane, because it is the next piece's
+  lion.
+- **Next: 🟡 Phase 14.5, Mahishasuramardini as a Durga Puja pandal** (your
+  call, 31 Dec), after the most lifelike, best-looking image of about
+  seventy pandals and artworks compared: **Ekdalia Evergreen Club's, 2017**
+  (Kolkata). She stands ten-armed at the centre, her right foot on the
+  crouching lion and her left on Mahisha, a real man on one knee with sword
+  and shield, head thrown back, her trishul in his chest and her snake round
+  him. New for her: the Bengal crown with its paisley scrolls, and the
+  pandal's jewellery. Step 1 now: the lion (its crown mane,
+  its face, its pose). See *Phase 14.5* below.
 
 ---
 
@@ -745,25 +748,91 @@ come later (Phase 15).
 
 | Task | Status |
 |------|--------|
-| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 built 31 Dec, for your look. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address). **Passed** (your "looks great", 31 Dec); then fixed, from your look: the hindquarters hung low (a tapering hamstring, the croup trimmed), and the tail parted down the middle (now it falls from the dock as one mass, the dock's skin in the tail's colour) |
+| **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | ✅ approved 31 Dec, with the bull and the elephant. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address). **Passed** (your "looks great", 31 Dec); then fixed, from your look: the hindquarters hung low (a tapering hamstring, the croup trimmed), and the tail parted down the middle (now it falls from the dock as one mass, the dock's skin in the tail's colour) |
 | **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | 🟡 built 31 Dec, for your look with the other animals. Each animal's joints have their own names (`horse.neck1`, `horse.cannon.L`…), labels a rider would use (withers, knee, hock, fetlock) and limits, read by the same joint frames as the figures'. The horse's neck has three joints, so a low bend (grazing) is shared and the skin stays full |
 | **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | 🟡 started 31 Dec, your way: **every animal is a Body choice** (*Man, Woman, Vanara, Deva, Devi, Horse, Lion, Bull, Elephant*), framed whole when chosen and spaced by its width when added. A horse figure is posed, moved, saved, undone and mirrored like any other, with its own joint list and poses; its coat is chosen where a figure's skin is. The library hides what a horse can't use: Shape, Face, Hair, Arms, Heads and Hands, the items, and the human poses. **Adding a figure works for any body** (Scene → *Add a figure*: Man, Woman, Vanara, Deva, Devi, Horse), and **preset scenes can hold horses** (*Horses at pasture*, *A stallion rears*); a scene's horses stand on the floor as built. Grazing and rearing redone from photographs |
 | **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | 🟡 five horse coats done (task 1); the mane, forelock and tail now hang under their own weight in any pose (near the root they follow the skin, farther out they fall). Swinging in the wind: to do |
 | **5. Horse:** bridle and reins; chariot harness (Rama's, Arjuna's, Surya's seven) | ⏸ |
-| **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | 🟡 built 31 Dec, for your look: a Body choice; mane in locks (darker behind, a lighter ruff round the face), tail tuft, amber eyes, a jaw that opens; four coats; standing, walking, roaring, seated and lying (the last two solved on its bones). Durga's lion in *Mahishasuramardini*: to do |
-| **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | 🟡 built 31 Dec, for your look: an Ongole bull, heavily muscled, hump, dewlap, horns twice a working bull's, cloven hooves, a tail with a switch; four coats; standing, walking, grazing and couchant (after the granite Nandi in the British Museum). Bells and garlands: to do |
-| **8. Elephant:** trunk on a chain rig, ears, tusks; Airavata, Gajalakshmi; caparisons made like garments | 🟡 built 31 Dec, for your look: an Asian tusker, a six-joint trunk, ears, tusks, nails, a freckled face; three hides (white for Airavata); standing, walking, trumpeting. Caparisons and Gajalakshmi: to do |
-| **8.5 Polish, from your look (31 Dec): not approved yet** | 🟡 in progress, in this order: |
-| a. *Poses that aren't mirror images:* animals lie on one hip with one foreleg out, sit leaning to one side, and carry their tails curved off the midline. The bull's couchant (one foreleg ahead, one tucked, both hind legs to one side), the lion's sitting and lying, and every tail redone that way | 🟡 done, for your look. The lion lies on its right hip: its hips are rolled over and its chest stays upright (the pelvis can now lean 60°), one foreleg reaches ahead, and its tail lies curled on the ground. These were solved on its skin so that the belly, hip and elbow all touch the floor. The lion sits leaning onto its right hip, the left hind leg sprawled out to the side, its forefeet uneven and its head turned, with the tail curled round on the ground. The bull lies (couchant) with its right foreleg folded under and the left reaching ahead, its hips rolled to the right, both hind legs to its left, and its tail round its hip. It grazes with its left forefoot ahead, its weight on the right; its neck now bends from lower down, between the shoulders, so the muzzle reaches the grass. The spine can twist a little in both animals. Every tail on every walk and stand (horse, lion, bull, elephant) swings off the midline, and the elephant's trunk curls to one side and one ear is cocked |
-| b. *The lion's face* redone from photographs of real lions from the side, front and three-quarters, in several passes | 🟡 first pass, for your look: a low, broad cranium; a long, straight nose bridge; the face tilted about 35° down from the crown; cheekbones and whisker pads; a shield-shaped nose leather; heavy brows over level eyes; a deeper chin. The ears are small, round and set wide, and the mane stays behind them, its crown hair lying back. More passes if you want them |
-| c. *The lion's hind legs:* bigger, the hind paws nearer the fore paws in size | 🟡 done, for your look: the thigh, hamstring, gaskin, hock and metatarsus are all thicker, and the hind paw is nearly the size of the fore |
-| d. *The bull grazing and lying* (standing is good) | 🟡 done, for your look (see a.), after photographs of cattle lying and grazing |
-| e. *The elephant's feet:* no ridge where the leg meets the foot; one smooth column widening to the sole | 🟡 done, for your look: the foot narrows into the leg above and widens smoothly to a round sole, with no edge where the two meet. Its nails are flat plates set into the rim of the sole, in a horn colour a shade paler than the hide (five in front, four behind) |
-| e2. *The elephant's lower lip:* long and pointed, from photographs | 🟡 done, for your look: a long, tapering lobe hanging under the trunk's root, seen when it trumpets |
-| f. Then the earlier list: the hindquarters of all four, the bull's neck crease, the elephant's ears | ⏸ |
+| **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | 🟡 not approved yet (your note, 31 Dec: "he looks like a bald lion"): more passes on its face and the mane over its crown, in Phase 14.5 step 1. Built 31 Dec: a Body choice; mane in locks (darker behind, a lighter ruff round the face), tail tuft, amber eyes, a jaw that opens; four coats; standing, walking, roaring, seated and lying (the last two solved on its bones). Durga's lion in *Mahishasuramardini*: to do |
+| **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | ✅ approved 31 Dec ("good enough for now"): an Ongole bull, heavily muscled, hump, dewlap, horns twice a working bull's, cloven hooves, a tail with a switch; four coats; standing, walking, grazing and couchant (after the granite Nandi in the British Museum). Bells and garlands: to do |
+| **8. Elephant:** trunk on a chain rig, ears, tusks; Airavata, Gajalakshmi; caparisons made like garments | ✅ approved 31 Dec ("the elephant now looks very good"): an Asian tusker, a six-joint trunk, ears, tusks, nails, a freckled face; three hides (white for Airavata); standing, walking, trumpeting. Caparisons and Gajalakshmi: to do |
+| **8.5 Polish, from your look (31 Dec)** | ✅ the horse, bull and elephant approved 31 Dec ("within reason… good enough for now"); the lion's face and mane go on in Phase 14.5 step 1 |
+| a. *Poses that aren't mirror images:* animals lie on one hip with one foreleg out, sit leaning to one side, and carry their tails curved off the midline. The bull's couchant (one foreleg ahead, one tucked, both hind legs to one side), the lion's sitting and lying, and every tail redone that way | ✅ approved 31 Dec. The lion lies on its right hip: its hips are rolled over and its chest stays upright (the pelvis can now lean 60°), one foreleg reaches ahead, and its tail lies curled on the ground. These were solved on its skin so that the belly, hip and elbow all touch the floor. The lion sits leaning onto its right hip, the left hind leg sprawled out to the side, its forefeet uneven and its head turned, with the tail curled round on the ground. The bull lies (couchant) with its right foreleg folded under and the left reaching ahead, its hips rolled to the right, both hind legs to its left, and its tail round its hip. It grazes with its left forefoot ahead, its weight on the right; its neck now bends from lower down, between the shoulders, so the muzzle reaches the grass. The spine can twist a little in both animals. Every tail on every walk and stand (horse, lion, bull, elephant) swings off the midline, and the elephant's trunk curls to one side and one ear is cocked |
+| b. *The lion's face* redone from photographs of real lions from the side, front and three-quarters, in several passes | 🟡 more passes (Phase 14.5 step 1). First pass: a low, broad cranium; a long, straight nose bridge; the face tilted about 35° down from the crown; cheekbones and whisker pads; a shield-shaped nose leather; heavy brows over level eyes; a deeper chin. The ears are small, round and set wide, and the mane stays behind them, its crown hair lying back. More passes if you want them |
+| c. *The lion's hind legs:* bigger, the hind paws nearer the fore paws in size | ✅ done: the thigh, hamstring, gaskin, hock and metatarsus are all thicker, and the hind paw is nearly the size of the fore |
+| d. *The bull grazing and lying* (standing is good) | ✅ approved 31 Dec (see a.), after photographs of cattle lying and grazing |
+| e. *The elephant's feet:* no ridge where the leg meets the foot; one smooth column widening to the sole | ✅ approved 31 Dec: the foot narrows into the leg above and widens smoothly to a round sole, with no edge where the two meet. Its nails are flat plates set into the rim of the sole, in a horn colour a shade paler than the hide (five in front, four behind) |
+| e2. *The elephant's lower lip:* long and pointed, from photographs | ✅ approved 31 Dec: a long, tapering lobe hanging under the trunk's root, seen when it trumpets |
+| f. Then the earlier list: the hindquarters of all four, the bull's neck crease, the elephant's ears | ⏸ later, "it can be done better" (your note); the lion's in Phase 14.5 |
 | **9. Riders:** a figure seated on a creature (a seat on its back, a riding pose), moving with it | ⏸ |
 | **10. Saved and exported:** creatures in the project file, pose-only files and the 3D model | ⏸ |
 | **11. Studies, tests, docs and report** | ⏸ |
+
+## Phase 14.5 — Third piece: Mahishasuramardini as a Durga Puja pandal 🟡
+
+**Your call (31 Dec):** "the next is Mahishasura Mardini, and it should look
+really good. Look up the durga pandal references and start building that."
+The gallery piece is restaged as a Kolkata puja image. The leaping composition you
+approved stays as a studio scene (Library → Scene → Presets → *Durga and
+Mahishasura*).
+
+**The reference** (your note, 31 Dec: look at artworks as well as pandals
+and choose the most lifelike, best-looking one). I compared about seventy
+images on Wikimedia Commons: temple and museum sculpture (Mamallapuram,
+Ellora, Pala chlorite, Chola-era bronzes), paintings (Ravi Varma's prints,
+Kalighat, Pahari folios) and Kolkata pandals from 2009 to 2024. Listed in
+`docs/references/durga.md`. **Chosen: Ekdalia Evergreen Club's image, 2017**
+([Durga](https://commons.wikimedia.org/wiki/File:Durga_-_Ekdalia_Evergreen_-_Ekdalia_Road_-_Kolkata_2017-09-27_4112.JPG),
+[Mahisha](https://commons.wikimedia.org/wiki/File:Asura_-_Durga_Puja_Pandal_-_Ekdalia_Evergreen_-_Ekdalia_Road_-_Kolkata_2017-09-26_4116.JPG),
+[the whole](https://commons.wikimedia.org/wiki/File:DurgaPuja2017_-_Durga_Idol_of_Ekdalia_Evergreen_Club_01.jpg)).
+It is the most lifelike of them. Mahisha is a real man in his death agony,
+head thrown back, blood running from the trishul. Durga's face is modelled
+like a living woman's, in the Bengal manner (long eyes, the third eye, black
+hair loose to the waist). The ornament is gold, which our gold material can
+carry. Two others help: **College Square Sarbojanin**
+([image](https://commons.wikimedia.org/wiki/File:College_Square_Sarbojanin_Durga.JPG)) for the lion crouched
+under her foot and Mahisha on one knee; **Devi Durga 2015**
+([image](https://commons.wikimedia.org/wiki/File:Devi_Durga_2015.jpg)), modelled in one ivory-and-gold tone,
+for the movement. The *Shilparatna* (Gopinatha Rao, pp. 345–347) agrees on
+the stance: "the right leg of the Devi should be placed on the back of her
+lion and her left leg should touch the buffalo-body of Mahishasura".
+
+What these images show:
+
+- **Durga** stands square at the centre, ten arms fanned out on both sides,
+  her right foot on the lion's back and her left on Mahisha. Her trishul's
+  long shaft crosses her body from above her right shoulder down into his
+  chest; her lower left hand holds the snake that binds him. Her hair falls
+  loose and black to the waist.
+- **Her crown (*mukut*)**, about one and a half times her head's height: a
+  jewelled band and a tall crest, and great paisley scrolls (*kalka*)
+  framing her face down to the jaw and fanning out behind her head. At
+  Ekdalia it is gold; at College Square, white pith (*shola*) and silver.
+- **Her jewellery:** a choker and layered necklaces; a long gold panel down
+  the front over a red Banarasi saree; on every one of the ten arms, an
+  armlet above the elbow and bracelets at the forearm and wrist; large ear
+  ornaments.
+- **The lion**, on her right, crouched low, its forelegs flat out in front,
+  its head up and turned, jaws wide.
+- **Mahisha**, on her left, below her, on one knee, sword in his right hand
+  and shield in his left, his head thrown back. Black curls, a moustache, a
+  gold collar over the shoulders, a rudraksha chain, armlets, a dhoti. The
+  wound bleeds; the snake is wound round him. The buffalo's body is under
+  him.
+- **The chalchitra**: an arch of gold behind her; at Ekdalia her children
+  stand in arches of their own on either side.
+
+| Step | Status |
+|------|--------|
+| **1. The lion, finished:** the mane over the crown from just above the brows (your note: "a bald lion"), the ears set in it; more passes on the face from photographs; the College Square pose, crouched low and snarling, its back taking Durga's foot | 🟡 **the head, for your look** (31 Dec), four passes against photographs from the side, front and three-quarters: **the crown has hair** (your note), a thick golden fringe from just above the brows, lying back and lengthening into the darker mane behind the ears, the skin under it in the hair's colour so it never shows through; **a broader skull**, as wide across the cheekbones as a lion's (it was narrow, like a dog's from above), a flatter forehead, a straight, wide bridge and the face filled out under the eyes into one broad plane; the face tilted 30° down, not 35°; **almond eyes** with a dark rim and a pale patch under each; a darker bridge; **white whiskers**, in five rows on each whisker pad; the ears lower and wider apart, at the skull's corners, set into the mane; the ruff kept behind the cheeks so the face shows its width. **The pose** comes in step 4, with Durga's foot on its back |
+| **2. Maa's crown, new:** the Bengal *mukut*: the jewelled band, the tall crest, the paisley scrolls framing the face and fanning out behind the head; in gold, as at Ekdalia (white pith and silver as a second finish, as at College Square) | ⏸ |
+| **3. Maa's jewellery, new:** the choker and layered necklaces, the long gold panel down the front, large ear ornaments, an armlet and bracelets on all ten arms; her hair loose and black to the waist; the red Banarasi saree | ⏸ |
+| **4. Durga, ten-armed (*Dashabhuja*):** standing square, right foot on the lion, left on Mahisha. The ten hands: trishul, sword, chakra, arrow and spear on the right; snake, shield, bow, goad and bell on the left (the *Shilparatna*'s set, with the pandals' arrow and bow). A bell (*ghanta*) is the one new item | ⏸ |
+| **5. Mahisha:** on one knee, head thrown back in his death agony, sword and shield; curls, moustache, a gold collar over the shoulders, a rudraksha chain, dhoti; the trishul in his chest, the wound bleeding, the snake round him | ⏸ |
+| **6. The buffalo:** a water buffalo built on the bull's kit (heavy, dark, the horns sweeping back), lying beheaded under him | ⏸ |
+| **7. The chalchitra and the stage:** the gold arch, the platform, the pandal's light, on the piece's dark ground | ⏸ |
+| **8. Published:** the gallery piece replaced, its story, sources and notes; tests, docs and report | ⏸ |
+| *Later:* her children (Lakshmi, Saraswati, Kartikeya, Ganesha with an elephant's head) and their vahanas, in frames of their own, as many pandals have them | ⏸ |
 
 ## Phase 15 — Sets and props: the plan ⏸
 

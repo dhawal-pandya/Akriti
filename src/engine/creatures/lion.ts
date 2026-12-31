@@ -95,30 +95,33 @@ export const LION_SHAPES: readonly Shape[] = [
   // to the nose in one long, slightly arched line, the muzzle's front nearly upright, the chin
   // small and set back under the whisker pads. The ears sit at the skull's back corners, wide apart.
   // The cranium, kept low (the crown is flat), and the temple muscles each side under the ears.
-  { d: H.ell([0.07, 0.0, 0], [0.14, 0.105, 0.118]), k: 0.07, bones: one('head') },
-  { d: H.ell([0.06, 0.035, 0.07], [0.1, 0.068, 0.06], true), k: 0.06, bones: one('head') },
+  { d: H.ell([0.07, 0.0, 0], [0.14, 0.105, 0.126]), k: 0.07, bones: one('head') },
+  { d: H.ell([0.06, 0.035, 0.085], [0.1, 0.068, 0.06], true), k: 0.06, bones: one('head') },
   // The forehead, broad and flat, and the bridge of the nose: a wide band, flat on top.
-  { d: H.ell([0.13, 0.055, 0], [0.1, 0.05, 0.095]), k: 0.06, bones: one('head') },
-  { d: H.ell([0.29, 0.032, 0], [0.12, 0.04, 0.056]), k: 0.05, bones: one('head') },
+  { d: H.ell([0.13, 0.045, 0], [0.11, 0.046, 0.11]), k: 0.06, bones: one('head') },
+  { d: H.ell([0.28, 0.028, 0], [0.13, 0.04, 0.072]), k: 0.05, bones: one('head') },
+  // Under the eyes, either side of the bridge: the upper jaw, filling the face out to one broad plane
+  // from eye to eye (a lion's bridge hardly stands out from it).
+  { d: H.ell([0.26, -0.012, 0], [0.1, 0.058, 0.098]), k: 0.05, bones: one('head') },
   // The cheekbones, widest just behind and below the eyes.
-  { d: H.ell([0.15, -0.02, 0.085], [0.09, 0.072, 0.062], true), k: 0.05, bones: one('head') },
+  { d: H.ell([0.14, -0.015, 0.105], [0.09, 0.07, 0.07], true), k: 0.05, bones: one('head') },
   // The jaw muscles behind the cheeks.
-  { d: H.ell([0.06, -0.08, 0.075], [0.08, 0.075, 0.05], true), k: 0.06, bones: jawShare(0.35) },
+  { d: H.ell([0.06, -0.08, 0.085], [0.08, 0.075, 0.052], true), k: 0.06, bones: jawShare(0.35) },
   // The muzzle, deep and square, and the whisker pads each side of the upper lip, their fronts
   // level with the nose.
-  { d: H.ell([0.29, -0.058, 0], [0.11, 0.075, 0.074]), k: 0.05, bones: one('head') },
-  { d: H.ell([0.336, -0.078, 0.047], [0.06, 0.05, 0.05], true), k: 0.035, bones: one('head') },
+  { d: H.ell([0.29, -0.056, 0], [0.11, 0.074, 0.072]), k: 0.05, bones: one('head') },
+  { d: H.ell([0.338, -0.074, 0.045], [0.056, 0.048, 0.048], true), k: 0.035, bones: one('head') },
   // The nose leather: broad, its front flat.
-  { d: H.ell([0.386, 0.006, 0], [0.02, 0.028, 0.044]), k: 0.02, bones: one('head') },
+  { d: H.ell([0.39, 0.004, 0], [0.022, 0.03, 0.055]), k: 0.02, bones: one('head') },
   // The brows over the eyes.
-  { d: H.ell([0.2, 0.074, 0.062], [0.045, 0.022, 0.038], true), k: 0.035, bones: one('head') },
+  { d: H.ell([0.19, 0.084, 0.072], [0.036, 0.016, 0.034], true), k: 0.03, bones: one('head') },
   // The lower jaw and the chin, small and set back; the throat under them.
   { d: H.cap([0.1, -0.13, 0.052], [0.29, -0.142, 0.026], 0.035, 0.024, true), k: 0.04, bones: one('jaw') },
-  { d: H.ell([0.29, -0.144, 0], [0.03, 0.025, 0.034]), k: 0.03, bones: one('jaw') },
+  { d: H.ell([0.29, -0.142, 0], [0.028, 0.024, 0.032]), k: 0.03, bones: one('jaw') },
   { d: H.ell([0.08, -0.155, 0], [0.1, 0.065, 0.07]), k: 0.06, bones: jawShare(0.5) },
-  // Carved: the mouth, its corners far back, so the jaw opens wide; the eyes' sockets; the nostrils.
+  // Carved: the mouth, its corners far back, so the jaw opens wide; the eyes' openings, almonds wider than they are tall; the nostrils.
   { d: H.ell([0.27, -0.126, 0], [0.12, 0.0045, 0.08]), k: 0.004, sub: true },
-  { d: H.ell([0.215, 0.042, 0.068], [0.024, 0.022, 0.024], true), k: 0.008, sub: true },
+  { d: H.ell([0.215, 0.042, 0.075], [0.029, 0.0145, 0.026], true), k: 0.006, sub: true },
   { d: H.ell([0.402, -0.006, 0.019], [0.012, 0.01, 0.009], true), k: 0.006, sub: true },
   // --- the tail ---
   // One smooth tube along the tail's curve, tapering, its root flaring into the rump.
@@ -138,10 +141,10 @@ export function lionEarSdf(e: number, f: number, g: number): number {
 /** Each eye: its centre, radius, and the way it looks (forward and a little out). */
 export function lionEyes(): Array<{ centre: P3; radius: number; look: P3 }> {
   return [1, -1].map((s) => {
-    const centre = H.point(0.212, 0.043, 0.069 * s);
+    const centre = H.point(0.212, 0.043, 0.075 * s);
     // Level and a little out, whatever the face's tilt.
     const look: P3 = [0.3 * s, -0.08, 0.95];
-    return { centre, radius: 0.019, look };
+    return { centre, radius: 0.02, look };
   });
 }
 

@@ -13,7 +13,7 @@ import { headFrame } from './shapeKit';
 
 export const LION_POLL: P3 = [0, 1.2, 0.82];
 /** The face carried tilted down about 35° (as in photographs of lions standing and walking). */
-export const LION_NOSE: P3 = [0, 0.97, 1.15];
+export const LION_NOSE: P3 = [0, 1.0, 1.17];
 export const LION_HEAD = headFrame(LION_POLL, LION_NOSE);
 /** The jaw's hinge and the chin. */
 export const LION_JAW: P3 = LION_HEAD.point(0.12, -0.1, 0);
@@ -43,9 +43,9 @@ function sidedBones(side: 'L' | 'R'): CreatureBoneDef[] {
 /** An ear's base, its line (base → tip) and the way its hollow faces. */
 export function lionEarFrame(s: number): { base: P3; dir: P3; open: P3 } {
   const { U, point } = LION_HEAD;
-  const base = point(0.015, 0.08, 0.1 * s);
+  const base = point(0.005, 0.07, 0.114 * s);
   // Up and out from the skull's back corners, a little back.
-  const dir: P3 = norm([0.5 * s - U[0] * 0.1, 0.85 - U[1] * 0.1, -0.05 - U[2] * 0.1]);
+  const dir: P3 = norm([0.66 * s - U[0] * 0.1, 0.74 - U[1] * 0.1, -0.05 - U[2] * 0.1]);
   const want: P3 = norm([0.2 * s, 0.15, 1]);
   const along = want[0] * dir[0] + want[1] * dir[1] + want[2] * dir[2];
   const open = norm([want[0] - dir[0] * along, want[1] - dir[1] * along, want[2] - dir[2] * along]);
