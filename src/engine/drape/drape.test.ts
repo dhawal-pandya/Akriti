@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadLab } from '../../test/rigLab';
 import { POSE_PRESETS, presetPoseData } from '../../data/presets/poses';
-import { buildColliders, extractColliders, gapPosed, poseColliders, skinMatrices, type Colliders } from './bodyColliders';
+import { buildColliders, coverPosed, extractColliders, gapPosed, poseColliders, pushOutPosed, skinMatrices, type Colliders } from './bodyColliders';
 import { anchorMatrix, capsuleData } from './drapeFrames';
 import { fitCollisionModel, placeCapsules, type CollisionModel } from '../posing/bodyCollision';
 import { solveDrape, type DrapeRequest } from './drapeSolve';
@@ -121,6 +121,40 @@ describe.each(['ubc-male', 'ubc-female'])('drape on %s', (body) => {
       // Lying face down (gravity along the figure's -Z): hair falls forward.
       const prone = tip(solveDrape(request(lab, hair, { gravity: [0, 0, 1] }), colliders)[0]!);
       expect(prone[2]! - still[2]!, 'gravity along +Z').toBeGreaterThan(0.05);
+    } finally {
+      lab.set({}, [0, 0, 0]);
+    }
+  }, 120_000);
+
+  it('keeps soft items on cloth as it is posed, even where it stands far off (a bunched pallu, Phase 14.5)', async () => {
+    await setup();
+    lab.set({}, 'ground');
+    try {
+      const req = request(lab, []);
+      const body = poseColliders(colliders, req.skin, req.capsules);
+      const P = body.points;
+      const N = body.normals;
+      // A patch of skin on the front of the chest, and cloth standing 7 cm off it.
+      const ys = Array.from({ length: P.length / 3 }, (_, i) => P[i * 3 + 1]!);
+      const top = Math.max(...ys);
+      const chest = ys.map((_, i) => i).filter((i) => N[i * 3 + 2]! > 0.85 && P[i * 3 + 1]! < top - 0.33 && P[i * 3 + 1]! > top - 0.45 && Math.abs(P[i * 3]!) < 0.08);
+      expect(chest.length).toBeGreaterThan(10);
+      const cloth = new Float32Array(chest.flatMap((i) => [0, 1, 2].map((k) => P[i * 3 + k]! + N[i * 3 + k]! * 0.07)));
+      const clear = new Float32Array(P.length / 3);
+      const most = coverPosed(body, cloth, clear);
+      expect(most).toBeGreaterThan(0.06);
+      expect(most).toBeLessThan(0.1);
+      // The patch is covered by about the cloth's standing off (on a curved chest a cloth point's nearest skin can be a neighbour).
+      expect(chest.filter((i) => clear[i]! > 0.05).length / chest.length).toBeGreaterThan(0.5);
+      // A bead 4 cm out from the patch, under the cloth: bare skin lets it be; the posed cover lifts it onto the cloth.
+      const i = chest.filter((k) => clear[k]! > 0.06).sort((a, b) => Math.abs(P[a * 3]!) - Math.abs(P[b * 3]!))[0]!;
+      const bead = () => new Float64Array([0, 1, 2].map((k) => P[i * 3 + k]! + N[i * 3 + k]! * 0.04));
+      const bare = bead();
+      pushOutPosed({ ...body, clear: new Float32Array(clear.length) }, bare, 0, 0.006);
+      expect(bare[2]! - P[i * 3 + 2]!).toBeLessThan(0.045);
+      const dressed = bead();
+      pushOutPosed({ ...body, clear, far: true }, dressed, 0, 0.006);
+      expect((dressed[0]! - P[i * 3]!) * N[i * 3]! + (dressed[1]! - P[i * 3 + 1]!) * N[i * 3 + 1]! + (dressed[2]! - P[i * 3 + 2]!) * N[i * 3 + 2]!).toBeGreaterThan(0.06);
     } finally {
       lab.set({}, [0, 0, 0]);
     }

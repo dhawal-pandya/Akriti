@@ -49,6 +49,8 @@ export interface PosedColliders {
   capsules: CapsuleData;
   /** Garment cover per point (m), or null: kept clear of as well as the skin. */
   clear: Float32Array | null;
+  /** Some cloth stands further off than one search reaches (a bunched pallu): points with no skin near look further. */
+  far?: boolean;
 }
 
 const SPACING = 0.011;
@@ -214,6 +216,8 @@ export function poseColliders(colliders: Colliders, skin: ArrayLike<number>, cap
 export function pushOutPosed(body: PosedColliders, p: Float32Array | Float64Array, o: number, radius: number): number {
   const x = p[o]!, y = p[o + 1]!, z = p[o + 2]!;
   let best = nearestSkin(body, x, y, z, 1);
+  // Over cloth that stands far off, the skin under it is further than one search reaches.
+  if (best < 0 && body.far && radius !== -Infinity) best = nearestSkin(body, x, y, z, FAR_CELLS);
   if (best < 0) {
     // No skin close by: outside, unless a capsule holds the point (deep inside). Then look further.
     const deep = capsuleDepth(body, x, y, z);
@@ -326,6 +330,41 @@ function capsuleDepth(body: PosedColliders, x: number, y: number, z: number): [n
   }
   return out;
 }
+
+/** Furthest a garment's posed cloth is counted as covering the skin (m): beyond it, cloth hangs free. */
+const COVER_MOST = 0.1;
+/** The longer search under far-standing cloth (cells each way: at least 7.5 cm, as the capsule fallback looks). */
+const FAR_CELLS = 3;
+/** Skin points this close beside a cloth point's nearest share its cover (the points are ~1.1 cm apart). */
+const COVER_SPREAD = 0.016;
+
+/**
+ * The cover as the garments are posed (Phase 14.5): `into` (one per skin
+ * point, the rest cover to start with) raised wherever posed cloth (figure
+ * space, n × 3) stands further off the skin, as a pleated pallu does across
+ * the chest or a band lifted by a raised arm. Necklaces and hair then lie on
+ * the cloth as it is, not on where it was fitted. Returns the most cover.
+ */
+export function coverPosed(body: PosedColliders, cloth: ArrayLike<number>, into: Float32Array, stride = 1): number {
+  const P = body.points;
+  const N = body.normals;
+  let most = 0;
+  for (let o = 0; o < cloth.length; o += 3 * stride) {
+    const x = cloth[o]!, y = cloth[o + 1]!, z = cloth[o + 2]!;
+    if (nearestSkin(body, x, y, z, 1) < 0 && nearestSkin(body, x, y, z, FAR_CELLS) < 0) continue;
+    for (let k = 0; k < K; k++) {
+      const i = near[k]!;
+      if (i < 0 || (k > 0 && nearD[k]! > (COVER_SPREAD + Math.sqrt(nearD[0]!)) ** 2)) break;
+      const gap = (x - P[i * 3]!) * N[i * 3]! + (y - P[i * 3 + 1]!) * N[i * 3 + 1]! + (z - P[i * 3 + 2]!) * N[i * 3 + 2]!;
+      if (gap > into[i]! && gap < COVER_MOST) into[i] = gap;
+      if (into[i]! > most) most = into[i]!;
+    }
+  }
+  return most;
+}
+
+/** Cover beyond this needs the longer search (m): one search reaches REACH, less the clearance kept. */
+export const FAR_COVER = REACH - 0.015;
 
 /** The skin gap of a point (figure space), without moving it. */
 export function gapPosed(body: PosedColliders, x: number, y: number, z: number): number {

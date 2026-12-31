@@ -47,9 +47,9 @@ function aim(assetId: string, toward: Vec3, out: number): Pick<FanArm, 'item' | 
     // The shield faces forward, a little out.
     case 'shield':
       return { item: [0, 1, 0], itemFace: r2(unit([out * 0.3, 0, 1])) };
-    // The chakra on a raised finger, upright.
+    // The Sudarshana chakra spinning flat on the raised forefinger (your note): the finger its axle, upright, the wheel level.
     case 'chakra':
-      return { item: r2(unit([out * 0.2, 1, 0.1])) };
+      return { item: r2(unit([out, 0, 0.6])), itemFace: [0, 1, 0] };
     // The rest point outward and up, along the spoke.
     default:
       return { item: r2(unit([toward[0], toward[1] + 1, toward[2] * 0.5])) };

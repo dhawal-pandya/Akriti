@@ -2,7 +2,7 @@
 import type { Pose } from '../../types/pose';
 
 export const DURGA_ARM_POSES: { side: 'L' | 'R'; item: string; pose: Pose }[] = [
-  { side: 'R', item: 'chakra', pose: { 'upperArm.R': { x: -63.9, y: -28.4, z: 47.7 }, 'forearm.R': { x: -27.5, y: 34.5, z: 0 }, 'hand.R': { x: 0.5, y: 0.1, z: 80 } } },
+  { side: 'R', item: 'chakra', pose: { 'upperArm.R': { x: -78.3, y: -17.5, z: 45.3 }, 'forearm.R': { x: -90, y: 36.2, z: 0 }, 'hand.R': { x: -45, y: 10.5, z: 7.5 } } },
   { side: 'R', item: 'sword', pose: { 'upperArm.R': { x: -68.1, y: -31.1, z: 20.7 }, 'forearm.R': { x: -25.6, y: 31.5, z: 0 }, 'hand.R': { x: -45, y: -30, z: 80 } } },
   { side: 'R', item: 'spear', pose: { 'upperArm.R': { x: -71.5, y: -10.3, z: -4.5 }, 'forearm.R': { x: -1.5, y: 33.2, z: 0 }, 'hand.R': { x: -41.7, y: -30, z: 65.6 } } },
   { side: 'R', item: 'arrow', pose: { 'upperArm.R': { x: -69, y: -22.2, z: -30.8 }, 'forearm.R': { x: 6.8, y: 33.2, z: 0 }, 'hand.R': { x: -32.9, y: -30, z: 52.8 } } },

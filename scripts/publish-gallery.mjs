@@ -3,7 +3,7 @@
  * the studio and frozen into files under public/gallery/<id>/:
  *
  *   piece.glb   the composition baked as it is shown (Phase 7 model export),
- *               compressed with meshopt and quantised;
+ *               dense solid meshes simplified, compressed with meshopt and quantised;
  *   cover.webp  the piece's image (1600 × 900), card.webp (800 × 450);
  *   share.jpg   the link-preview image (1200 × 630);
  *   view.json   the view it is shown from: camera, light, background, floor.
@@ -17,8 +17,8 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, quantize, weld } from '@gltf-transform/functions';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { dedup, meshopt, prune, quantize, simplifyPrimitive, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:5173/';
 const only = process.argv[3]?.split(',');
@@ -34,6 +34,7 @@ await page0.close();
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
+await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
 async function download(page, testId) {
@@ -86,7 +87,16 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
 
   // The model: welded, quantised and meshopt-compressed with its filters for normals and rotations (decoded by three's MeshoptDecoder in the viewer).
   const doc = await io.readBinary(new Uint8Array(glb));
-  await doc.transform(dedup(), prune(), weld(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+  await doc.transform(dedup(), prune(), weld());
+  // Dense solid meshes (a creature's body, a crown's filigree) simplified where no one would see it: within
+  // 0.04% of each mesh's size, its open edges and seams kept. Hair is left as baked (thinning ribbons ruins them).
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh || /strand-hair/.test(node.getName())) continue;
+    for (const prim of mesh.listPrimitives())
+      if ((prim.getAttribute('POSITION')?.getCount() ?? 0) > 20000) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0, error: 0.0004, lockBorder: true });
+  }
+  await doc.transform(prune(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const packed = await io.writeBinary(doc);
   writeFileSync(`${out}/piece.glb`, packed);
 

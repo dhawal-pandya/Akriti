@@ -264,8 +264,8 @@ export const CREATURE_POSES: readonly CreaturePosePreset[] = [
     body: 'lion',
     name: 'Crouched to spring',
     // Solved on its skin (Phase 14.5), after the lions under Durga's foot at Kolkata's puja images (College Square
-    // Sarbojanin, Ekdalia Evergreen): low on its folded haunches, the chest down, one forepaw up to strike.
-    description: 'Crouched low on its folded haunches, the chest down between the elbows, the left forepaw planted and the right raised to strike, the head up and the jaws wide, the tail lashing up: the lion under Durga\'s foot.',
+    // Sarbojanin, Ekdalia Evergreen): low on its folded haunches, the chest down, the forepaws out flat in front.
+    description: 'Crouched low on its folded haunches, the chest down between the elbows, both forepaws planted out in front, the right a step ahead, the head up and the jaws wide, the tail lashing up: the lion under Durga\'s foot.',
     pose: grounded(
       lion({
         pelvis: xyz(10, -10, -8),
@@ -283,11 +283,11 @@ export const CREATURE_POSES: readonly CreaturePosePreset[] = [
         'forearm.L': xyz(60, -20),
         'paw.L': xyz(-8, 8),
         'toes.L': x(41),
-        'scapula.R': x(17),
-        'upperArm.R': xyz(26, 0, -20),
-        'forearm.R': xyz(60, 19),
-        'paw.R': xyz(-32, 1),
-        'toes.R': x(-2),
+        'scapula.R': xyz(6, 0, -10),
+        'upperArm.R': xyz(-7, 17, 13),
+        'forearm.R': xyz(63, 20),
+        'paw.R': x(-36),
+        'toes.R': x(75),
         'thigh.L': xyz(-2, 1, -5),
         'shin.L': xyz(36, 6),
         'hindFoot.L': xyz(95, 6),

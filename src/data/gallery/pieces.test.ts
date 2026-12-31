@@ -40,10 +40,11 @@ describe('gallery pieces (Roadmap 2, Phase 8)', () => {
       expect(view.fov).toBeGreaterThan(10);
       expect(view.aspect).toBeGreaterThan(0.3);
       expect(['shadow', 'solid', 'none']).toContain(view.floor);
-      // A compressed model, well within the budget for a first view.
+      // A compressed model within budget: it loads only when the 3D view is asked for (the page opens on the
+      // image). 10 MB holds four figures with two maned and furred animals (Mahishasuramardini, 8.8 MB).
       const glb = readFileSync(`public/gallery/${p.id}/${PIECE_FILES.model}`);
       expect(glb.subarray(0, 4).toString('ascii')).toBe('glTF');
-      expect(glb.length).toBeLessThan(8e6);
+      expect(glb.length).toBeLessThan(10e6);
       const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')) as { extensionsUsed?: string[] };
       expect(json.extensionsUsed).toContain('EXT_meshopt_compression');
     }

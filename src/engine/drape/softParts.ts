@@ -7,6 +7,7 @@ import type { HairParams } from '../../types/figure';
 import { ASSET_MATERIALS as M, hairMaterial, part, profiledTube, spaced, taperedTube, tube } from '../attachments/assetKit';
 import { jataTopknot, scalp } from '../attachments/hairBuilders';
 import { GARLAND_OBJECTS } from '../attachments/ornamentBuilders';
+import { haarFromLoops } from '../attachments/jewelleryBuilders';
 import { strandMesh } from '../attachments/strandHair';
 import { FUR_GLOSS, FUR_ROOT, FUR_WIDTH } from '../attachments/apeHead';
 import { TAIL_FUR_COUNT, TAIL_FUR_POINTS, growTailFur, tailFurLayout } from './tailFur';
@@ -96,25 +97,38 @@ function resample(ps: P3[], n: number): P3[] {
 
 // ---- garlands ---------------------------------------------------------------
 
+/** A garland path's chain: what rests on the neck and shoulders stays with the chest; the rest hangs. */
+function garlandChain(bodyKey: string, kind: GarlandKind, radius = GARLAND_SPEC[kind].radius): SoftChainSpec {
+  const loop = garlandPath(bodyKey, kind);
+  const rest = flat(loop);
+  const top = loop[0]![1];
+  const n = loop.length;
+  const pins: SoftChainSpec['pins'] = [];
+  loop.forEach((p, i) => {
+    const restsOnShoulders = p[2] < 0.02 && p[1] > top - 0.06;
+    const serpentBody = kind === 'serpent' && !(i > n * 0.25 && i < n * 0.44);
+    if (restsOnShoulders || serpentBody) pins.push(pin(rest, i));
+  });
+  return { rest, closed: true, radius, bend: kind === 'serpent' ? 0.6 : 0.15, pins, pinsOutside: true };
+}
+
 function garland(kind: GarlandKind): SoftDef {
   return {
-    plan: ({ bodyKey }) => {
-      const loop = garlandPath(bodyKey, kind);
-      const rest = flat(loop);
-      const top = loop[0]![1];
-      const n = loop.length;
-      // What rests on the neck and shoulders stays with the chest; the rest hangs.
-      const pins: SoftChainSpec['pins'] = [];
-      loop.forEach((p, i) => {
-        const restsOnShoulders = p[2] < 0.02 && p[1] > top - 0.06;
-        const serpentBody = kind === 'serpent' && !(i > n * 0.25 && i < n * 0.44);
-        if (restsOnShoulders || serpentBody) pins.push(pin(rest, i));
-      });
-      return { chains: [{ rest, closed: true, radius: GARLAND_SPEC[kind].radius, bend: kind === 'serpent' ? 0.6 : 0.15, pins, pinsOutside: true }], strands: null };
-    },
+    plan: ({ bodyKey }) => ({ chains: [garlandChain(bodyKey, kind)], strands: null }),
     render: (_ctx, plan) => rebuilt(([loop]) => [GARLAND_OBJECTS[kind](loop!)], plan),
   };
 }
+
+/**
+ * The layered haar (Phase 14.5): its three strands (pearls at the collarbones,
+ * the gold chain, the long pearl rope) settled as garlands are, each kept just
+ * clear of the skin and of whatever is worn over it.
+ */
+const HAAR_STRANDS: readonly GarlandKind[] = ['necklace', 'rudraksha', 'flowers'];
+const haarLayered: SoftDef = {
+  plan: ({ bodyKey }) => ({ chains: HAAR_STRANDS.map((kind) => garlandChain(bodyKey, kind, 0.006)), strands: null }),
+  render: (_ctx, plan) => rebuilt(([upper, middle, long]) => [haarFromLoops(upper!, middle!, long!)], plan),
+};
 
 // ---- hair -------------------------------------------------------------------
 
@@ -498,6 +512,7 @@ export const SOFT_DEFS: Record<string, SoftDef> = {
   damaru,
   'japa-mala': japaMala,
   'held-garland': heldGarland,
+  'haar-layered': haarLayered,
   ...FACIAL_HAIR_SOFT,
 };
 

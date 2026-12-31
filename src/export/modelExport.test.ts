@@ -6,6 +6,7 @@ import { loadLab } from '../test/rigLab';
 import { POSE_PRESET_MAP, presetPoseData } from '../data/presets/poses';
 import { SCENERY_BUILDERS } from '../engine/attachments/sceneryBuilders';
 import { bakeScene, rigScene } from './modelExport';
+import { strandMesh } from '../engine/attachments/strandHair';
 
 const skinned = (root: Object3D) => {
   const out: SkinnedMesh[] = [];
@@ -68,6 +69,36 @@ describe('3D model export bakes the posed figure', () => {
     for (let c = 0; c < 3; c++) expect(col.getComponent(0, c)).toBeCloseTo(was.getComponent(first, c), 5);
     expect(col.getY(0)).toBeGreaterThan(col.getX(0));
     expect(out.get('plain')!.geometry.getAttribute('color')).toBeUndefined();
+  });
+
+  it('thins hair ribbons where they run straight, never at a strand\'s ends or in a curl (Phase 14.5)', () => {
+    // Two strands of 13 points 1.5 cm apart: one hanging straight down, one a tight curl (a turn every 6 points).
+    const n = 13;
+    const { mesh, update } = strandMesh(2, n, 0.0004, new Float32Array([1, 1]), '#222');
+    const points = new Float32Array(2 * n * 3);
+    for (let k = 0; k < n; k++) {
+      points.set([0, -0.015 * k, 0], k * 3);
+      const a = (k / 6) * Math.PI * 2;
+      points.set([0.2 + 0.01 * Math.cos(a), -0.004 * k, 0.01 * Math.sin(a)], (n + k) * 3);
+    }
+    update(points);
+    const scene = new Group().add(mesh);
+    const { root } = bakeScene(scene, { viewFrom: new Vector3(0, 0, 3) });
+    let hair: Mesh | undefined;
+    root.traverse((o) => o instanceof Mesh && (hair = o));
+    const pos = hair!.geometry.getAttribute('position');
+    const index = hair!.geometry.getIndex()!;
+    // Pairs kept: the straight strand keeps its ends and every fourth point (1, 5, 9, 13); the curl keeps all 13.
+    expect(pos.count).toBe((4 + n) * 2);
+    expect(index.count).toBe((3 + (n - 1)) * 6);
+    const ys = Array.from({ length: 4 }, (_, i) => (pos.getY(i * 2) + pos.getY(i * 2 + 1)) / 2);
+    ys.forEach((y, i) => expect(y).toBeCloseTo(-0.015 * 4 * i, 4));
+    // Every triangle joins neighbouring pairs of one strand.
+    for (let q = 0; q < index.count; q += 3) {
+      const pairs = [index.getX(q), index.getX(q + 1), index.getX(q + 2)].map((v) => v >> 1);
+      expect(Math.max(...pairs) - Math.min(...pairs)).toBe(1);
+      expect(Math.min(...pairs) === 3 && Math.max(...pairs) === 4).toBe(false);
+    }
   });
 });
 

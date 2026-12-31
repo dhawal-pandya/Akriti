@@ -496,12 +496,81 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
     C[i * 3 + 1] = colour.g * shade;
     C[i * 3 + 2] = colour.b * shade;
   }
+  const ribbons = g.userData.ribbons as { count: number; n: number } | undefined;
+  if (ribbons && ribbons.count * ribbons.n * 2 === count) return thinRibbons(P, N, C, ribbons.count, ribbons.n);
   const out = new BufferGeometry();
   out.setAttribute('position', new BufferAttribute(P, 3));
   out.setAttribute('normal', new BufferAttribute(N, 3));
   out.setAttribute('color', new BufferAttribute(C, 3));
   const index = g.getIndex();
   if (index) out.setIndex(new BufferAttribute(Uint32Array.from(index.array as ArrayLike<number>), 1));
+  return out;
+}
+
+/** A ribbon point this close to the line between the points kept either side of it is left out of the export (m). */
+const RIBBON_STRAIGHT = 0.0012;
+/** At most this many points left out in a row. */
+const RIBBON_SKIP = 3;
+
+/**
+ * Baked ribbons (`count` strands of `n` point pairs) with the points left out
+ * where a strand runs straight: from each point kept, the next kept is the
+ * furthest (up to RIBBON_SKIP + 1 on) with every point between within
+ * RIBBON_STRAIGHT of the line to it; a strand's ends are always kept. Long
+ * hair is drawn in short segments for the drape and mostly hangs in gentle
+ * curves, so the file is far smaller for the same look (curls keep their
+ * points: they bend at every one).
+ */
+function thinRibbons(P: Float32Array, N: Float32Array, C: Float32Array, count: number, n: number): BufferGeometry {
+  const keep: number[] = [];
+  const index: number[] = [];
+  const a = new Vector3();
+  const b = new Vector3();
+  const p = new Vector3();
+  const ab = new Vector3();
+  // The middle of a pair (both sides of the ribbon), point k of strand s.
+  const centre = (s: number, k: number, into: Vector3) => {
+    const v = (s * n + k) * 2;
+    return into.set((P[v * 3]! + P[v * 3 + 3]!) / 2, (P[v * 3 + 1]! + P[v * 3 + 4]!) / 2, (P[v * 3 + 2]! + P[v * 3 + 5]!) / 2);
+  };
+  const straight = (s: number, from: number, to: number) => {
+    centre(s, from, a);
+    ab.subVectors(centre(s, to, b), a);
+    const len2 = Math.max(ab.lengthSq(), 1e-12);
+    for (let k = from + 1; k < to; k++) {
+      centre(s, k, p).sub(a);
+      const t = Math.max(0, Math.min(1, p.dot(ab) / len2));
+      if (p.addScaledVector(ab, -t).length() >= RIBBON_STRAIGHT) return false;
+    }
+    return true;
+  };
+  for (let s = 0; s < count; s++) {
+    let last = -1;
+    for (let k = 0; k < n; ) {
+      const at = keep.length;
+      keep.push((s * n + k) * 2);
+      if (last >= 0) index.push(last, last + 1, at * 2, last + 1, at * 2 + 1, at * 2);
+      last = at * 2;
+      if (k === n - 1) break;
+      let next = k + 1;
+      for (let j = Math.min(n - 1, k + RIBBON_SKIP + 1); j > k + 1; j--)
+        if (straight(s, k, j)) {
+          next = j;
+          break;
+        }
+      k = next;
+    }
+  }
+  const pick = (src: Float32Array) => {
+    const out = new Float32Array(keep.length * 6);
+    keep.forEach((v, i) => out.set(src.subarray(v * 3, v * 3 + 6), i * 6));
+    return out;
+  };
+  const out = new BufferGeometry();
+  out.setAttribute('position', new BufferAttribute(pick(P), 3));
+  out.setAttribute('normal', new BufferAttribute(pick(N), 3));
+  out.setAttribute('color', new BufferAttribute(pick(C), 3));
+  out.setIndex(new BufferAttribute(Uint32Array.from(index), 1));
   return out;
 }
 

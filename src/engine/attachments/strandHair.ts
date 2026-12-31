@@ -131,6 +131,8 @@ export function strandMesh(count: number, n: number, width: number, widths: Floa
   g.setAttribute('aT', new BufferAttribute(t, 1));
   g.setAttribute('aWidth', new BufferAttribute(w, 1));
   g.setIndex(new BufferAttribute(index, 1));
+  // The layout, for the model export (which thins the ribbons' points where they run straight).
+  g.userData.ribbons = { count, n };
   const material = strandMaterial(colour);
   material.uniforms.uWidth!.value = width;
   material.uniforms.uGloss!.value = gloss;

@@ -403,9 +403,15 @@ function nath(body: string | undefined): Group {
  * emerald pendant, and a long pearl strand to the belly with a ruby drop.
  */
 function haarLayered(body: string | undefined): Group {
-  const upper = garlandPath(body, 'necklace');
-  const middle = garlandPath(body, 'rudraksha');
-  const long = garlandPath(body, 'flowers');
+  return haarFromLoops(garlandPath(body, 'necklace'), garlandPath(body, 'rudraksha'), garlandPath(body, 'flowers'));
+}
+
+/**
+ * The layered haar drawn on its three strands' loops: at rest on the garland
+ * paths, or as the drape engine settles them over the body and its clothes
+ * (softParts.ts), so the long strand lies on a blouse and never through it.
+ */
+export function haarFromLoops(upper: P3[], middle: P3[], long: P3[]): Group {
   const at = (loop: P3[], spacing: number) => spaced(loop, spacing, true).map((p) => p.at);
   const lowest = (loop: P3[]) => loop.slice(Math.floor(loop.length * 0.3), Math.ceil(loop.length * 0.7)).reduce((a, b) => (b[1] < a[1] ? b : a));
   const g = group(beads(at(upper, 0.0072), 0.0034, M.pearl), tube(middle, 0.0018, M.gold, true, 160), beads(at(middle, 0.016), 0.0042, M.gold), beads(at(long, 0.008), 0.0036, M.pearl));
