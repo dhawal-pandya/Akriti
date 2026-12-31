@@ -9,6 +9,7 @@ import { DURGA_FAN } from './durgaArms';
 import { DURGA_ARM_POSES } from './durgaArms.data';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
+import type { RidingStyle } from '../../features/figures/riderActions';
 import type { BodyColours, FaceExpression, HairParams, HeadLayout, ItemMetal, LimbAttach, SkinColour, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { Pose, Vec3 } from '../../types/pose';
@@ -112,6 +113,13 @@ export interface SceneFigure {
    * or in silver. Each must be made for the creature's species.
    */
   trappings?: (string | SceneTrapping)[];
+  /**
+   * Rides the creature figure at this index (Phase 14, task 9), sitting `seat`
+   * (astride by default) in that way's pose (given `pose` is then ignored). `at` and
+   * `turn` are then on the seat (a shift and a turn from sitting square), not on the floor.
+   */
+  rides?: number;
+  seat?: RidingStyle;
   /** Settings for worn hair, by catalogue id: a beard's length, colour or curl (`{ 'beard-full': { length: 0.6 } }`). */
   wornHair?: Partial<Record<string, HairParams>>;
   arms?: SceneArm[];
@@ -941,13 +949,15 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'gentle.pasture',
     name: 'Horses at pasture',
-    description: 'Three horses in a field: a bay grazing, a dapple grey standing at rest and a chestnut walking past.',
+    description: 'Three horses in a field in a breeze: a bay grazing, a dapple grey standing at rest and a chestnut walking past.',
     kind: 'gentle',
     figures: [
       { name: 'Bay', body: 'horse', coat: 'bay', pose: 'horse-graze', at: [0, 0, 0.2], turn: 25 },
       { name: 'Grey', body: 'horse', coat: 'grey', pose: 'horse-stand', at: [-2.9, 0, -1.3], turn: 15 },
       { name: 'Chestnut', body: 'horse', coat: 'chestnut', pose: 'horse-walk', at: [2.6, 0, -2.2], turn: -100 },
     ],
+    // A breeze across the field from the left: tails and manes lean with it.
+    wind: breeze(80, 0.45),
     camera: { position: [5.8, 2.6, 7.2], target: [0, 0.9, -0.6] },
   },
   {
@@ -986,6 +996,23 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     lighting: 'sun',
     background: '#1f1e1d',
     camera: { position: [1.2, 3.1, 10.8], target: [0, 1.3, -0.3] },
+  },
+  {
+    id: 'gentle.riders',
+    name: 'Riders',
+    description: 'A horseman astride a saddled bay, a mahout on the neck of a caparisoned elephant, and a woman riding side-saddle on a white bull.',
+    kind: 'gentle',
+    figures: [
+      { name: 'Horse', body: 'horse', coat: 'bay', pose: 'horse-walk', at: [-2.9, 0, 0.5], turn: 25, trappings: ['horse-bridle', { id: 'horse-saddle', colour: '#8e1b1b' }] },
+      { name: 'Horseman', body: 'ubc-male', pose: 'riding.astride', hair: 'hair-short', garments: ['dhoti-kaccha', 'uttariya'], rides: 0 },
+      { name: 'Elephant', body: 'elephant', pose: 'elephant-stand', at: [0, 0, -1.4], turn: 15, trappings: [{ id: 'elephant-caparison', colour: '#1f5fa8' }, { id: 'elephant-headcloth', colour: '#1f5fa8' }, 'neck-bells'] },
+      { name: 'Mahout', body: 'ubc-male', pose: 'riding.neck', hair: 'hair-short', garments: ['dhoti-kaccha'], rides: 2 },
+      { name: 'Bull', body: 'bull', pose: 'bull-stand', at: [3.0, 0, 0.6], turn: -30, trappings: ['neck-bells', { id: 'back-cloth', colour: '#d8a521' }, 'horn-caps'] },
+      { name: 'Rider', body: 'ubc-female', pose: 'riding.side', hair: 'hair-braid', garments: ['choli', 'saree-nivi'], rides: 4, seat: 'side' },
+    ],
+    lighting: 'sun',
+    background: '#1f1e1d',
+    camera: { position: [1.2, 3.1, 10.8], target: [0, 1.5, -0.3] },
   },
   {
     id: 'gentle.rearing',

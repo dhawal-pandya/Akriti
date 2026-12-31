@@ -53,8 +53,8 @@ export const LION_LOOK: SpeciesLook = {
   names: { tawny: 'Tawny', golden: 'Golden', 'black-maned': 'Black-maned', white: 'White' },
   paint,
   hair: {
-    mane: { width: 0.0023, stiff: [0.06, 0.3], taper: 0.5 },
-    ruff: { width: 0.0018, stiff: [0.08, 0.3], taper: 0.55, colour: (c) => c.ruff ?? c.mane },
+    mane: { width: 0.0023, stiff: [0.06, 0.3], taper: 0.5, wind: 0.3 },
+    ruff: { width: 0.0018, stiff: [0.08, 0.3], taper: 0.55, colour: (c) => c.ruff ?? c.mane, wind: 0.25 },
     tuft: { width: 0.0017, stiff: [0.02, 0.1], taper: 0.5, colour: (c) => c.tip ?? c.mane },
     // Stiff: carried by the face whatever the pose.
     whiskers: { width: 0.0006, stiff: [0.5, 1], taper: 0.9, colour: () => '#f4f0e8' },

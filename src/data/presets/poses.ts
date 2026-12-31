@@ -24,7 +24,7 @@ import { ACTION_POSE_DATA } from './actionPoses.data';
  * canonical depictions.
  */
 
-export type PosePresetCategory = 'basic' | 'everyday' | 'athletic' | 'yoga' | 'dance' | 'martial' | 'action' | 'together' | 'deity';
+export type PosePresetCategory = 'basic' | 'everyday' | 'athletic' | 'yoga' | 'dance' | 'martial' | 'action' | 'together' | 'deity' | 'riding';
 
 export interface PosePreset {
   id: string;
@@ -66,6 +66,7 @@ export const POSE_CATEGORIES: { id: PosePresetCategory; label: string }[] = [
   { id: 'action', label: 'Action' },
   { id: 'together', label: 'Together' },
   { id: 'deity', label: 'Iconography' },
+  { id: 'riding', label: 'Riding' },
 ];
 
 // ---- authoring helpers (pure; output is plain data) ------------------------
@@ -944,6 +945,65 @@ const AUTHORED_PRESETS: PosePreset[] = [
     },
     ground: true,
   },
+
+  // ---- riding (Phase 14, task 9): on a creature's seat (Body → the rider's "Rides") ----------
+  {
+    id: 'riding.astride',
+    name: 'Astride',
+    category: 'riding',
+    description: 'Sitting tall astride a horse, a bull or a lion: thighs round its barrel, heels down, hands low in front holding the reins.',
+    pose: pose({
+      spine1: r({ x: 3 }),
+      spine2: r({ x: 2 }),
+      head: r({ x: 4 }),
+      ...both('upperArm', { x: 25, y: 22, z: -70 }),
+      ...both('forearm', { x: 20, y: 80 }),
+      ...both('hand', { x: 10, y: -10, z: -30 }),
+      ...both('thigh', { x: 38, y: 8, z: 32 }),
+      ...both('shin', { x: 72 }),
+      ...both('foot', { x: -12 }),
+      ...hands(fist),
+    }),
+    ground: true,
+  },
+  {
+    id: 'riding.neck',
+    name: 'On an elephant’s neck',
+    category: 'riding',
+    description: 'Astride an elephant’s neck as a mahout sits: knees wide, feet tucked behind its ears, hands resting on its head.',
+    pose: pose({
+      spine1: r({ x: 6 }),
+      spine2: r({ x: 4 }),
+      head: r({ x: 6 }),
+      ...both('upperArm', { x: 30, y: 25, z: -62 }),
+      ...both('forearm', { x: 15, y: 60 }),
+      ...both('hand', { x: 15, y: -10, z: -20 }),
+      ...both('thigh', { x: 30, y: 5, z: 68 }),
+      ...both('shin', { x: 70 }),
+      ...both('foot', { x: 15 }),
+      ...hands(relaxedHand),
+    }),
+    ground: true,
+  },
+  {
+    id: 'riding.side',
+    name: 'Side-saddle',
+    category: 'riding',
+    description: 'Sitting sideways on a creature’s back, both legs down its left side, hands resting in the lap.',
+    pose: pose({
+      spine1: r({ x: 2 }),
+      spine2: r({ x: 2 }),
+      head: r({ x: 3 }),
+      ...both('upperArm', { x: 15, y: 33, z: -72 }),
+      ...both('forearm', { x: 29, y: 65 }),
+      ...both('hand', { x: 22, y: -19, z: -47 }),
+      ...both('thigh', { x: 62, y: 0, z: 4 }),
+      ...both('shin', { x: 70 }),
+      ...both('foot', { x: 10 }),
+      ...hands(relaxedHand),
+    }),
+    ground: true,
+  },
 ];
 
 /**
@@ -963,6 +1023,9 @@ const FALLBACK_HIPS_Y: Record<string, Record<string, number>> = {
   'everyday.kneeling': { 'ubc-male': -0.479, 'ubc-female': -0.495 },
   'everyday.kneeling-one-knee': { 'ubc-male': -0.485, 'ubc-female': -0.496 },
   'everyday.bending': { 'ubc-male': 0.025, 'ubc-female': 0.005 },
+  'riding.astride': { 'ubc-male': -0.184, 'ubc-female': -0.19 },
+  'riding.neck': { 'ubc-male': -0.416, 'ubc-female': -0.407 },
+  'riding.side': { 'ubc-male': -0.176, 'ubc-female': -0.186 },
   'athletic.running': { 'ubc-male': -0.045, 'ubc-female': -0.039 },
   'athletic.squat': { 'ubc-male': -0.411, 'ubc-female': -0.403 },
   'athletic.lunge': { 'ubc-male': -0.439, 'ubc-female': -0.457 },

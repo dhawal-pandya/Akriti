@@ -61,6 +61,8 @@ export const figureTransformSchema = z.strictObject({
   rotation: vec3(-360, 360, 'Rotation'),
   /** Uniform figure size (since version 7); absent = 1. */
   scale: finite(0.25, 4, 'Figure scale').optional(),
+  /** The creature figure it rides (Phase 14): its placement is then on the creature's seat. */
+  rides: z.string().min(1).max(100).optional(),
 });
 
 export const cameraStateSchema = z.strictObject({
@@ -313,6 +315,16 @@ export const projectDocumentSchema = z.strictObject({
   // Contacts join figures of this project.
   doc.scene.links.forEach((l, i) => {
     if (!figureIds.has(l.from) || !figureIds.has(l.to)) ctx.addIssue({ code: 'custom', path: ['scene', 'links', i], message: 'A contact names a figure that is not in the project' });
+  });
+  // A rider is a person on a creature of this project; nobody rides a rider.
+  doc.figures.forEach((f, i) => {
+    const rides = f.transform.rides;
+    if (rides === undefined) return;
+    const mount = doc.figures.find((m) => m.id === rides);
+    const path = ['figures', i, 'transform', 'rides'];
+    if (!mount) ctx.addIssue({ code: 'custom', path, message: 'Rides a figure that is not in the project' });
+    else if (!isCreatureBody(mount.bodyModelId) || mount.transform.rides !== undefined) ctx.addIssue({ code: 'custom', path, message: 'Rides a figure that is not a creature' });
+    else if (isCreatureBody(f.bodyModelId)) ctx.addIssue({ code: 'custom', path, message: 'A creature cannot ride' });
   });
 });
 

@@ -6,8 +6,53 @@ import { asHistoryStep } from '../../store/historyStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
+import { dismount, mountableCreatures, rideCreature, RIDING_STYLES, ridingStyleOf, type RidingStyle } from '../../features/figures/riderActions';
 
 const AXES = ['X', 'Y', 'Z'] as const;
+
+/**
+ * Riding (Phase 14, task 9): a person can sit on any creature in the composition, astride
+ * or side-saddle; its placement is then on the creature's seat. Shown only when there is a
+ * creature to ride.
+ */
+function RidesControl() {
+  const bodyModelId = useFigureStore((s) => s.bodyModelId);
+  const transform = useFigureStore((s) => s.transform);
+  // Re-read when figures come and go or are renamed.
+  useCompositionStore((s) => s.figures);
+  const creatures = mountableCreatures();
+  if (isCreatureBody(bodyModelId) || (creatures.length === 0 && !transform.rides)) return null;
+  const style = ridingStyleOf(transform);
+  return (
+    <div className="mb-3 space-y-2 border-b border-line pb-3">
+      <label className="flex items-center justify-between gap-2 text-xs text-fg-muted">
+        Rides
+        <select
+          data-testid="figure-rides"
+          value={transform.rides ?? ''}
+          onChange={(e) => (e.target.value ? rideCreature(e.target.value, style) : dismount())}
+          className="h-8 max-w-[11rem] rounded-md border border-line bg-surface px-2 text-xs text-fg"
+        >
+          <option value="">Nothing (stands)</option>
+          {creatures.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {transform.rides && (
+        <Segmented
+          label="Seat"
+          value={style}
+          onChange={(s: RidingStyle) => rideCreature(transform.rides!, s)}
+          options={(Object.keys(RIDING_STYLES) as RidingStyle[]).map((s) => ({ value: s, label: RIDING_STYLES[s].label, testId: `figure-seat-${s}` }))}
+        />
+      )}
+    </div>
+  );
+}
 
 /** Whole-figure placement. Separate from joint rotations by design. */
 export function FigureInspector() {
@@ -25,8 +70,10 @@ export function FigureInspector() {
     setTransform({ [key]: next });
   };
 
+  const riding = transform.rides !== undefined;
   return (
     <section aria-label="Whole figure controls" data-testid="figure-inspector">
+      <RidesControl />
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-base font-semibold text-fg" data-testid="figure-inspector-title">
           {group.length ? `${group.length + 1} figures` : figureName}
@@ -56,11 +103,11 @@ export function FigureInspector() {
           <AxisSlider
             key={`p${a}`}
             testId={`figure-position-${a.toLowerCase()}`}
-            label={`Position ${a}`}
+            label={riding ? `On the seat ${a}` : `Position ${a}`}
             unit="m"
             step={0.01}
-            min={-5}
-            max={5}
+            min={riding ? -1 : -5}
+            max={riding ? 1 : 5}
             value={transform.position[i]!}
             onChange={(v) => setAxis('position', i, v)}
           />

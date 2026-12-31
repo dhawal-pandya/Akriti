@@ -86,7 +86,8 @@ export function cloneFigureData(d: FigureData): FigureData {
 
 /** A place on the floor beside the other figures, not overlapping any. */
 export function freeSpot(figures: readonly FigureData[], near: readonly [number, number, number] = [0, 0, 0], bodyModelId = DEFAULT_BODY_MODEL_ID): [number, number, number] {
-  const taken = figures.map((f) => ({ at: f.transform.position, w: halfWidth(f.bodyModelId) }));
+  // Riders sit on their creatures: they take no room on the floor of their own.
+  const taken = figures.filter((f) => !f.transform.rides).map((f) => ({ at: f.transform.position, w: halfWidth(f.bodyModelId) }));
   const w = halfWidth(bodyModelId);
   for (let k = 2; k < 40; k++) {
     for (const dir of [1, -1]) {
@@ -171,7 +172,10 @@ export function duplicateFigure(id: string): string | null {
   const entry = useCompositionStore.getState().figures.find((f) => f.id === id);
   if (!source || !entry || !canAdd()) return null;
   const copy = cloneFigureData(source);
-  copy.transform = { ...copy.transform, position: freeSpot(allFigures().map((f) => f.data), source.transform.position, source.bodyModelId) };
+  // A rider's copy stands beside the creature its original rides.
+  const near = source.transform.rides ? (figureData(source.transform.rides)?.transform.position ?? [0, 0, 0]) : source.transform.position;
+  const { rides: _rides, ...placement } = copy.transform;
+  copy.transform = { ...placement, position: freeSpot(allFigures().map((f) => f.data), near, source.bodyModelId) };
   return insert(copy, `${entry.name} copy`.slice(0, 60));
 }
 
@@ -181,6 +185,8 @@ export function removeFigure(id: string): boolean {
   if (c.figures.length <= 1 || !c.figures.some((f) => f.id === id)) return false;
   cancelPendingContacts();
   asHistoryStep(() => {
+    // Its riders get down first and stand beside where it stood.
+    dismountRidersOf(id);
     const figures = c.figures.filter((f) => f.id !== id);
     if (id === c.activeId) {
       const index = c.figures.findIndex((f) => f.id === id);
@@ -209,6 +215,29 @@ export function renameFigure(id: string, name: string): void {
   const c = useCompositionStore.getState();
   if (c.figures.find((f) => f.id === id)?.name === clean) return;
   asHistoryStep(() => useCompositionStore.setState({ figures: c.figures.map((f) => (f.id === id ? { ...f, name: clean } : f)) }));
+}
+
+/**
+ * Every rider of a creature gets down: it stands on the floor beside the creature, a pace to its
+ * left, facing the way it faces (its pose is kept). Part of the caller's undo step.
+ */
+export function dismountRidersOf(creatureId: string): void {
+  const creature = figureData(creatureId);
+  if (!creature) return;
+  allFigures()
+    .filter((f) => f.data.transform.rides === creatureId)
+    .forEach((f, k) => {
+      const t = creature.transform;
+      const yaw = MathUtils.degToRad(t.rotation[1]);
+      const out = 0.9 * (t.scale ?? 1) + 0.5 * k;
+      const transform: FigureTransform = {
+        position: [r3(t.position[0] + Math.cos(yaw) * out), r3(t.position[1]), r3(t.position[2] - Math.sin(yaw) * out)],
+        rotation: [0, t.rotation[1], 0],
+        ...(f.data.transform.scale !== undefined ? { scale: f.data.transform.scale } : {}),
+      };
+      if (f.id === useCompositionStore.getState().activeId) useFigureStore.setState({ transform });
+      else updateParked(f.id, (d) => ({ ...d, transform }));
+    });
 }
 
 /** Changes a parked figure's data (whole-figure placement of a group, mainly). */
@@ -274,6 +303,8 @@ export function setFigureTransform(patch: Partial<FigureTransform>): void {
     const placement = (t: FigureTransform) => ({ position: t.position, rotation: t.rotation });
     const delta = transformMatrix(placement(next)).multiply(transformMatrix(placement(before)).invert());
     for (const id of group) {
+      // A rider follows its creature's seat, wherever it is moved.
+      if (figureData(id)?.transform.rides) continue;
       updateParked(id, (d) => {
         const moved = matrixTransform(delta.clone().multiply(transformMatrix(placement(d.transform))));
         const scale = patch.scale !== undefined ? next.scale : d.transform.scale;

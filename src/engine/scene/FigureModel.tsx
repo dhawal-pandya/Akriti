@@ -41,6 +41,7 @@ import { registerFigureRuntime } from './figureRuntime';
 import { registerFigureProbe } from './figureProbes';
 import { RIG_MAPPINGS } from '../rigging/rigMappings';
 import { AttachmentManipulator, FigureManipulator, JointManipulator } from './Manipulators';
+import { RiderSeat } from './RiderSeat';
 import { FigureParts, findBodyMesh } from './figureParts';
 import { TestHooks } from './TestHooks';
 import { extractColliders, skinMatrices } from '../drape/bodyColliders';
@@ -683,20 +684,31 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
 
   const [rx, ry, rz] = transform.rotation;
   const scale = transform.scale ?? 1;
+  // A rider (task 9) sits on its creature's seat: its placement is on the seat, about its pelvis.
+  const rides = transform.rides;
+  const gizmo = active && !capturing ? <FigureManipulator figure={groupRef} /> : null;
   return (
     <>
-      <group
-        ref={groupRef}
-        name={`figure:${figureId}`}
-        userData={{ figureId, bodyModelId: model.id }}
-        position={transform.position}
-        rotation={[MathUtils.degToRad(rx), MathUtils.degToRad(ry), MathUtils.degToRad(rz)]}
-        scale={scale}
-        onClick={handleClick}
-      >
-        <primitive object={root} />
-      </group>
-      {!capturing && <SelectionRing figureId={figureId} active={active} position={transform.position} scale={scale} />}
+      {rides ? (
+        <RiderSeat creatureId={rides} transform={transform} figure={groupRef} pelvis={binding.hips?.bone} hips={hips} gizmo={gizmo}>
+          <group ref={groupRef} name={`figure:${figureId}`} userData={{ figureId, bodyModelId: model.id }} onClick={handleClick}>
+            <primitive object={root} />
+          </group>
+        </RiderSeat>
+      ) : (
+        <group
+          ref={groupRef}
+          name={`figure:${figureId}`}
+          userData={{ figureId, bodyModelId: model.id }}
+          position={transform.position}
+          rotation={[MathUtils.degToRad(rx), MathUtils.degToRad(ry), MathUtils.degToRad(rz)]}
+          scale={scale}
+          onClick={handleClick}
+        >
+          <primitive object={root} />
+        </group>
+      )}
+      {!capturing && !rides && <SelectionRing figureId={figureId} active={active} position={transform.position} scale={scale} />}
       {!capturing && <FigureGuides figureId={figureId} root={root} meshes={skinnedMeshes} pose={pose} hips={hips} transform={transform} shapeStamp={appliedShape} />}
       {active && showSkeleton && !capturing && <primitive object={skeletonHelper} />}
       {active && !capturing && (
@@ -704,7 +716,7 @@ export function FigureModel({ figureId, active, reduced, model, materialMode, sh
           <JointManipulator parts={parts} version={partsVersion} />
           <AngleGuide parts={parts} binding={binding} />
           <AttachmentManipulator parts={parts} />
-          <FigureManipulator figure={groupRef} />
+          {!rides && gizmo}
           <TestHooks parts={parts} bodyMesh={bodyMesh} />
         </>
       )}

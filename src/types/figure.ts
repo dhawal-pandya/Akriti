@@ -8,6 +8,12 @@ export interface FigureTransform {
   rotation: [number, number, number];
   /** Uniform size of the whole figure (Phase 6); absent = 1. Joint data is unaffected. */
   scale?: number;
+  /**
+   * The creature figure this one rides (Phase 14, task 9). Its position and rotation
+   * are then on the creature's seat, about the rider's pelvis: zero sits it in the
+   * saddle, and it moves as the creature moves.
+   */
+  rides?: string;
 }
 
 /** Whole-figure size limits (a giant deity beside small attendants). */

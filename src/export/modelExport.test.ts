@@ -7,6 +7,11 @@ import { POSE_PRESET_MAP, presetPoseData } from '../data/presets/poses';
 import { SCENERY_BUILDERS } from '../engine/attachments/sceneryBuilders';
 import { bakeScene, rigScene } from './modelExport';
 import { strandMesh } from '../engine/attachments/strandHair';
+import { CREATURE_BUILDERS } from '../engine/creatures/creatureSpecies';
+import { getCreatureBody } from '../engine/creatures/creatureJoints';
+import { CREATURE_COATS, createCreature } from '../engine/creatures/creatureModel';
+import { buildTrapping } from '../engine/creatures/trappings';
+import { creaturePosesFor } from '../data/presets/creaturePoses';
 
 const skinned = (root: Object3D) => {
   const out: SkinnedMesh[] = [];
@@ -315,6 +320,82 @@ describe('the rigged 3D model export (post-roadmap review #14)', () => {
       if (influences && body.morphTargetInfluences) influences.forEach((v, i) => (body.morphTargetInfluences![i] = v));
       lab.set({}, 'ground');
       lab.root.updateMatrixWorld(true);
+    }
+  });
+  it('exports a creature with its trappings skinned to its bones, and its rider on its seat, each where it was shown (Phase 14)', { timeout: 120_000 }, async () => {
+    const data = CREATURE_BUILDERS.horse!(0.026);
+    const body = getCreatureBody('horse')!;
+    const coats = CREATURE_COATS.horse!;
+    const model = createCreature(data, body.bones, coats.coats[coats.default]!);
+    const walk = creaturePosesFor('horse').find((p) => p.id === 'horse-walk')!;
+    model.setPose(walk.pose.joints, [0, 0, 0]);
+    const bridle = buildTrapping('procedural:horse-bridle', { species: 'horse', data, bones: body.bones, skeleton: model.skeleton, colour: '#8e1b1b' })!;
+    bridle.object.userData.assetId = 'horse-bridle';
+    model.group.add(bridle.object);
+    const horse = new Group();
+    horse.name = 'figure:h';
+    horse.userData.figureId = 'h';
+    horse.position.set(-1, 0, 0.5);
+    horse.rotation.y = 0.4;
+    horse.add(model.group);
+    // A rider as the renderer seats one: a seat group whose matrix is set, a placement, then the figure.
+    const lab = await loadLab('ubc-male');
+    const seatGroup = new Group();
+    seatGroup.matrixAutoUpdate = false;
+    seatGroup.matrix.makeRotationY(0.4).setPosition(-1, 1.5, 0.6);
+    const rider = new Group();
+    rider.name = 'figure:r';
+    rider.userData.figureId = 'r';
+    rider.position.set(0, -0.9, 0);
+    rider.add(lab.root);
+    seatGroup.add(new Group().add(rider));
+    const scene = new Group().add(horse, seatGroup);
+    scene.updateMatrixWorld(true);
+    try {
+      const { root } = rigScene(scene, { viewFrom: new Vector3(0, 1.5, 3), figureName: (id) => (id === 'h' ? 'Horse' : 'Rider') });
+      root.updateMatrixWorld(true);
+      const out: SkinnedMesh[] = [];
+      root.traverse((o) => o instanceof SkinnedMesh && out.push(o));
+      // The export keeps the vertices its triangles use, in order of first use.
+      const used = (src: SkinnedMesh) => {
+        const index = src.geometry.getIndex();
+        const order: number[] = [];
+        const seen = new Set<number>();
+        for (let j = 0; index && j < index.count; j++) if (!seen.has(index.getX(j))) seen.add(index.getX(j)) && order.push(index.getX(j));
+        if (!index) for (let i = 0; i < src.geometry.getAttribute('position').count; i++) order.push(i);
+        return order;
+      };
+      const worstOf = (src: SkinnedMesh, m: SkinnedMesh) => {
+        const a = new Vector3();
+        const b = new Vector3();
+        const order = used(src);
+        expect(m.geometry.getAttribute('position').count).toBe(order.length);
+        let worst = 0;
+        for (let k = 0; k < order.length; k += 11) {
+          src.getVertexPosition(order[k]!, a).applyMatrix4(src.matrixWorld);
+          m.getVertexPosition(k, b).applyMatrix4(m.matrixWorld);
+          worst = Math.max(worst, a.distanceTo(b));
+        }
+        return worst;
+      };
+      const sources: SkinnedMesh[] = [];
+      bridle.object.traverse((o) => o instanceof SkinnedMesh && sources.push(o));
+      expect(sources.length).toBeGreaterThan(0);
+      for (const src of sources) {
+        const m = out.find((x) => x.name === `horse-bridle:${src.name}`);
+        expect(m, src.name).toBeTruthy();
+        expect(worstOf(src, m!)).toBeLessThan(1e-4);
+      }
+      const riderBody = skinned(lab.root).sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0]!;
+      const copy = out.find((x) => x.name === riderBody.name)!;
+      expect(copy).toBeTruthy();
+      expect(worstOf(riderBody, copy)).toBeLessThan(1e-4);
+      expect(root.children.map((c) => c.name)).toEqual(['Horse', 'Rider']);
+    } finally {
+      rider.remove(lab.root);
+      lab.root.updateMatrixWorld(true);
+      bridle.dispose();
+      model.dispose();
     }
   });
 });

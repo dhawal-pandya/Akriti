@@ -214,7 +214,9 @@ export function rigScene(scene: Object3D, options: BakeOptions): BakeResult {
         const geo = rigGeometry(o);
         if (!geo) return;
         const mesh = new SkinnedMesh(geo, lookOf(source, geo, looks));
-        mesh.name = o.name || 'skin';
+        // A skinned item (a creature's trappings) is named after its asset, as baked items are.
+        const item = itemOf(o, figure);
+        mesh.name = item ? `${item}:${o.name || 'skin'}` : o.name || 'skin';
         o.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
         mesh.bindMode = o.bindMode;
         add(mesh, mirrorOf(o.parent!));

@@ -106,7 +106,9 @@ function groundedHipsY(joints: Pose, hips: Vec3, fallback: number): number {
 
 /** Moves the hips up or down so the lowest part of the figure touches the floor. */
 export function dropToFloor(): void {
-  const { pose, hips, setHips } = useFigureStore.getState();
+  const { pose, hips, setHips, transform } = useFigureStore.getState();
+  // A rider sits on its creature's seat, not on the floor.
+  if (transform.rides) return;
   const y = groundedHipsY(pose, hips, hips[1]);
   if (y !== hips[1]) asHistoryStep(() => setHips([hips[0], y, hips[2]]));
 }
@@ -118,8 +120,11 @@ export function dropToFloor(): void {
  */
 export function applyPoseData(data: PoseData, options: { ground?: boolean; lift?: number; limbPoses?: Record<string, Pose> } = {}): number {
   let hips: Vec3 = [...data.hips];
+  // A rider's pelvis sits on its creature's seat: no floor to rest on (Phase 14, task 9).
+  const riding = useFigureStore.getState().transform.rides !== undefined;
+  if (options.ground && riding) hips = [0, 0, 0];
   // Airborne poses: grounded, then lifted (the stored height already includes the lift).
-  if (options.ground) hips = [hips[0], options.lift ? round4(groundedHipsY(data.joints, [hips[0], hips[1] - options.lift, hips[2]], hips[1] - options.lift) + options.lift) : groundedHipsY(data.joints, hips, hips[1]), hips[2]];
+  else if (options.ground) hips = [hips[0], options.lift ? round4(groundedHipsY(data.joints, [hips[0], hips[1] - options.lift, hips[2]], hips[1] - options.lift) + options.lift) : groundedHipsY(data.joints, hips, hips[1]), hips[2]];
   let skipped = 0;
   asHistoryStep(() => {
     const store = useFigureStore.getState();

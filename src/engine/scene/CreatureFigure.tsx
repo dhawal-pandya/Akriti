@@ -1,6 +1,8 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MathUtils, Quaternion, SkeletonHelper, Vector3, type Bone, type Group, type Object3D, type SkinnedMesh } from 'three';
+import { MathUtils, Matrix4, Quaternion, SkeletonHelper, Vector3, type Bone, type Group, type Object3D, type SkinnedMesh } from 'three';
+import { creatureSeat } from '../creatures/creatureSeat';
+import { registerSeat } from './seats';
 import { activateFigure, toggleInGroup } from '../../features/figures/compositionActions';
 import { useFigureStore } from '../../store/figureStore';
 import { ASSET_MAP } from '../../data/assets/catalogue';
@@ -133,6 +135,40 @@ export function CreatureFigure({ figureId, active, reduced, body, showSkeleton }
     [joints],
   );
 
+  // The scene's wind, in the creature's own space: its mane and tail lean with it.
+  const wind = useFigureStore((s) => s.wind);
+  useLayoutEffect(() => {
+    const g = groupRef.current;
+    if (!g) return;
+    g.updateWorldMatrix(true, false);
+    const a = MathUtils.degToRad(wind.direction);
+    const blow = new Vector3(Math.sin(a), 0, Math.cos(a)).transformDirection(new Matrix4().copy(g.matrixWorld).invert()).multiplyScalar(wind.strength * 0.9);
+    model.setWind([blow.x, blow.y, blow.z]);
+    invalidate();
+  }, [model, wind, transform, invalidate]);
+
+  // Its seat, for a rider (task 9): on its back, carried by a bone, published for the rider to follow.
+  const seat = useMemo(() => creatureSeat(body.id, data, body.bones), [body, data]);
+  useEffect(() => {
+    const bone = seat ? model.bones.get(seat.bone) : undefined;
+    const index = bone ? model.skeleton.bones.indexOf(bone) : -1;
+    if (!seat || !bone || index < 0) return;
+    const atRest = new Matrix4().makeTranslation(...seat.point);
+    const boneInverse = model.skeleton.boneInverses[index]!;
+    const p = new Vector3();
+    const q = new Quaternion();
+    const s = new Vector3();
+    const ONE = new Vector3(1, 1, 1);
+    return registerSeat(figureId, (out) => {
+      if (!model.group.parent) return false;
+      bone.updateWorldMatrix(true, false);
+      // Where the rest seat is now, as the skin there is moved; the creature's size is not the rider's.
+      out.multiplyMatrices(bone.matrixWorld, boneInverse).multiply(atRest).decompose(p, q, s);
+      out.compose(p, q, ONE);
+      return true;
+    });
+  }, [figureId, model, seat]);
+
   // Its trappings, built on its skeleton and kept until what they are built from changes.
   const { attachments } = figure;
   const built = useRef(new Map<string, { key: string; trapping: BuiltTrapping }>());
@@ -158,6 +194,8 @@ export function CreatureFigure({ figureId, active, reduced, body, showSkeleton }
         }
         if (a.metal === 'silver') makeSilver(trapping.object);
         trapping.object.name = `trapping:${a.assetId}`;
+        // Named for its asset in the exported model (as items are).
+        trapping.object.userData.assetId = a.assetId;
         trapping.object.traverse((o) => {
           o.userData.attachmentId = a.id;
           if ((o as SkinnedMesh).isMesh) o.castShadow = !reduced;

@@ -24,6 +24,8 @@ export interface HairLook {
   taper?: number;
   /** Its colour in a coat (default: the coat's mane). */
   colour?: (c: Coat) => string;
+  /** How far the wind moves its free part (default 1: a tail; a mane lying on the neck, less). */
+  wind?: number;
 }
 
 export interface PartLook {

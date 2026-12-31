@@ -20,6 +20,7 @@ import type { ProjectDocument } from '../../persistence/schemas';
 import { STILL_AIR, type Attachment, type LimbInstance } from '../../types/figure';
 import type { Pose } from '../../types/pose';
 import { fanAttach, headLayout } from '../figures/limbActions';
+import { RIDING_STYLES, ridingPose } from '../figures/riderActions';
 import { mirrorPoseData, plainPose } from '../posing/poseOps';
 import { blankProject, createId } from '../projects/projectDocument';
 
@@ -264,6 +265,23 @@ export function sceneDocument(t: SceneTemplate): ProjectDocument {
   const doc = blankProject(t.name);
   const ids = t.figures.map(() => createId());
   doc.figures = t.figures.map((f, i) => figureDocument(f, ids[i]!));
+  // Riders: seated on their creature, in their way of sitting's pose, placed on its seat.
+  t.figures.forEach((f, i) => {
+    if (f.rides === undefined) return;
+    const mount = t.figures[f.rides];
+    if (!mount?.body || !isCreatureBody(mount.body) || mount.rides !== undefined) throw new Error(`Scene rider “${f.name}” rides no creature.`);
+    const way = RIDING_STYLES[f.seat ?? 'astride'];
+    const doc_ = doc.figures[i]!;
+    const shift = f.at ?? [0, 0, 0];
+    doc_.transform = {
+      position: way.seat.position.map((v, k) => Math.round((v + shift[k]!) * 1e4) / 1e4) as [number, number, number],
+      rotation: [way.seat.rotation[0], way.seat.rotation[1] + (f.turn ?? 0), way.seat.rotation[2]],
+      ...(f.scale && f.scale !== 1 ? { scale: f.scale } : {}),
+      rides: ids[f.rides]!,
+    };
+    const joints = ridingPose(f.seat ?? 'astride', mount.body, doc_.bodyModelId);
+    doc_.pose = { joints: plainPose(f.mirror ? mirrorPoseData({ joints, hips: [0, 0, 0] }).joints : joints), hips: [0, 0, 0] };
+  });
   doc.scene = {
     ...doc.scene,
     objects: (t.objects ?? []).map((o) => ({

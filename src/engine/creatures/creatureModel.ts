@@ -30,6 +30,8 @@ export interface CreatureModel {
   skeleton: Skeleton;
   /** Poses it: joint ids of its species (`horse.cannon.L`, anatomical values), and the hips' offset from rest. `settle`: lay the hair for it (not for a pose only measured). */
   setPose: (pose: Pose, hips?: Readonly<Vec3>, settle?: boolean) => void;
+  /** The scene's wind in the creature's space (1 pushes as hard as gravity pulls): the mane and tail lean with it. */
+  setWind: (blow: Readonly<Vec3>) => void;
   setCoat: (coat: Coat) => void;
   dispose: () => void;
 }
@@ -60,6 +62,8 @@ interface Hair {
   stiff: readonly [number, number];
   points: Float32Array;
   update: (points: Float32Array) => void;
+  /** How far the wind moves its free part. */
+  wind: number;
 }
 
 function hair(s: StrandData, look: HairLook, colour: string, thicker: number): Hair {
@@ -69,7 +73,7 @@ function hair(s: StrandData, look: HairLook, colour: string, thicker: number): H
   // Strands are drawn by their shader, out of the mesh's place: never hit by a tap.
   m.mesh.raycast = () => {};
   m.mesh.castShadow = true;
-  return { mesh: m.mesh, data: s, stiff, points: new Float32Array(s.points.length), update: m.update };
+  return { mesh: m.mesh, data: s, stiff, points: new Float32Array(s.points.length), update: m.update, wind: look.wind ?? 1 };
 }
 
 /** Each bone's skinning matrix (posed × inverse rest), in the creature's space. */
@@ -78,8 +82,18 @@ function skinMatrices(skeleton: Skeleton, group: Group): Matrix4[] {
   return skeleton.bones.map((b, i) => new Matrix4().multiplyMatrices(toGroup, b.matrixWorld).multiply(skeleton.boneInverses[i]!));
 }
 
-/** Lays the strands for the pose. `ground`: the floor's height in the creature's space. */
-function drape(h: Hair, mats: Matrix4[], ground: number): void {
+/** A strand's own share of the wind, 0–1, the same every time (a hash of its index). */
+function strandShare(i: number): number {
+  const x = Math.sin(i * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * Lays the strands for the pose. `ground`: the floor's height in the creature's space; `blow`:
+ * the wind there (1 pushes as hard as gravity pulls), leaning each strand's free part, every
+ * strand by a little more or less than the next so they don't move as one block.
+ */
+function drape(h: Hair, mats: Matrix4[], ground: number, blow: Readonly<Vec3> = [0, 0, 0]): void {
   const { count, n, points: rest, skinIndex, skinWeight } = h.data;
   const out = h.points;
   const [s0, s1] = h.stiff;
@@ -96,6 +110,8 @@ function drape(h: Hair, mats: Matrix4[], ground: number): void {
     }
     if (wsum > 0) for (let k = 0; k < 16; k++) M[k]! /= wsum;
     const o = i * n * 3;
+    const gust = h.wind * (0.7 + 0.6 * strandShare(i));
+    const [bx, by, bz] = [blow[0] * gust, blow[1] * gust, blow[2] * gust];
     const rx = rest[o]!;
     const ry = rest[o + 1]!;
     const rz = rest[o + 2]!;
@@ -128,10 +144,17 @@ function drape(h: Hair, mats: Matrix4[], ground: number): void {
       const t = Math.max(0, Math.min(1, (arc - s0) / (s1 - s0)));
       const f = t * t * (3 - 2 * t);
       arc += len / 2;
-      // Falling: the segment as it hangs at rest.
-      let x = cx + (dx / len - cx) * f;
-      let y = cy + (dy / len - cy) * f;
-      let z = cz + (dz / len - cz) * f;
+      // Falling: the segment as it hangs at rest, leaning with the wind.
+      let fx = dx / len + bx;
+      let fy = dy / len + by;
+      let fz = dz / len + bz;
+      const fl = Math.hypot(fx, fy, fz) || 1;
+      fx /= fl;
+      fy /= fl;
+      fz /= fl;
+      let x = cx + (fx - cx) * f;
+      let y = cy + (fy - cy) * f;
+      let z = cz + (fz - cz) * f;
       const l = Math.hypot(x, y, z);
       if (l < 1e-3) {
         x = dx / len;
@@ -261,9 +284,16 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
   let hairs: Hair[] = [];
   /** The floor in the creature's space (where its feet stand). */
   const ground = 0;
+  /** The wind in the creature's space. */
+  let blow: Vec3 = [0, 0, 0];
   const settleHair = () => {
     const mats = skinMatrices(skeleton, group);
-    for (const h of hairs) drape(h, mats, ground);
+    for (const h of hairs) drape(h, mats, ground, blow);
+  };
+  const setWind = (wind: Readonly<Vec3>) => {
+    if (wind.every((v, k) => Math.abs(v - blow[k]!) < 1e-4)) return;
+    blow = [...wind];
+    settleHair();
   };
   const setCoat = (c: Coat) => {
     look.paint(data.body, c, colours);
@@ -317,5 +347,5 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
     }
   };
 
-  return { group, bones: byId, skinned: [body, ...partMeshes], skeleton, setPose, setCoat, dispose };
+  return { group, bones: byId, skinned: [body, ...partMeshes], skeleton, setPose, setCoat, setWind, dispose };
 }

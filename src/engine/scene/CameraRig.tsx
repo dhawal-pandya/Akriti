@@ -84,7 +84,8 @@ export function CameraRig() {
     // What is drawn (the posed bodies, what they hold, free-standing items); before the bodies load, their standing heights.
     const shown = shownBox(getThree().scene);
     const bounds = shown ? boundsAlong(shown, direction) : compositionBounds(
-      allFigures().map(({ data }) => {
+      // Riders sit on their creatures, framed with them.
+      allFigures().filter(({ data }) => !data.transform.rides).map(({ data }) => {
         const scale = data.transform.scale ?? 1;
         const h = bodyHeightM(data.bodyModelId) * scale;
         // Raised hips (jumps) lift the figure; crouches stay framed as standing height.

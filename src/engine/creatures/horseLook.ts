@@ -92,8 +92,8 @@ export const HORSE_LOOK: SpeciesLook = {
   names: { bay: 'Bay', chestnut: 'Chestnut', black: 'Black', grey: 'Dapple grey', white: 'White' },
   paint,
   hair: {
-    mane: { width: 0.0016, stiff: [0.03, 0.2] },
-    forelock: { width: 0.0014, stiff: [0.02, 0.12] },
+    mane: { width: 0.0016, stiff: [0.03, 0.2], wind: 0.45 },
+    forelock: { width: 0.0014, stiff: [0.02, 0.12], wind: 0.5 },
     // The tail's hair lies along the dock before it falls.
     tail: { width: 0.0016, stiff: [0.1, 0.45], taper: 0.45 },
   },
