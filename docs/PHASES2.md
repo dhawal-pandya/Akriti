@@ -173,8 +173,38 @@ and the live site stay as they are until then. The deploy runs only from
     rearing horse's tail falls to the ground instead of swinging up with
     the croup.
 
-  **Next: the other animals** (your call, 31 Dec: "we'll approve them
-  together"): the lion, the bull and the elephant, on the same kit.
+  **The other animals, built** (31 Dec), **for your look, to approve
+  together** (your call): the lion, the bull and the elephant, made on the
+  same kit as the horse. Each one is a **Body** choice (the row is now *Man,
+  Woman, Vanara, Deva, Devi, Horse, Lion, Bull, Elephant*), can be added
+  with *Add a figure*, has its own coats and poses, and is framed whole when
+  chosen:
+  - **the lion**: a mane in locks, darker behind and lighter round the face,
+    the tail's tuft, amber eyes, a jaw that opens; four coats (tawny,
+    golden, black-maned, white). Standing, walking, roaring, seated (as the
+    Sarnath lions sit) and lying. Heavier legs and paws (your note: too
+    thin), and its tail is one smooth tube flaring into the rump (your note:
+    it looked unattached);
+  - **the bull (Nandi)**: an Ongole bull, measured off photographs, heavily
+    muscled (your note): a hump, a dewlap from chin to brisket, cloven hooves
+    with dewclaws, a tail with a black switch, and horns twice a working
+    bull's, curving out and up (your note). Four coats (white, grey, red,
+    black). Standing, walking, grazing, and **couchant**, as Nandi lies before
+    the shrine, after the granite Nandi in the British Museum. Its hind legs
+    were rebuilt from your note: one muscular sweep from the pin bone to the
+    hock, and, lying, the thighs forward and low with the hind legs tucked
+    beside the belly;
+  - **the elephant**: an Asian bull tusker about 2.7 m high: an arched back,
+    column legs on round feet with their nails (five in front, four behind),
+    a twin-domed head, ears with folded top edges, a six-joint trunk, a
+    great tusker's tusks (your note: impressive, not a mammoth's), a pale
+    freckled face. Three hides (grey, dusty, white for Airavata); the hide
+    creases ring the trunk and legs. Standing, walking and trumpeting.
+
+  **Still rough, for polish later** (your note: "the ass part for all of
+  them is difficult"): the hindquarters of all four, a crease in the bull's
+  neck behind the horns when it lies, the lion's stifle showing under its
+  belly, the elephant's ears (flat at some angles).
 
 ---
 
@@ -707,12 +737,12 @@ come later (Phase 15).
 |------|--------|
 | **1. Horse spike first (a gate).** If a lifelike horse cannot be built in-house, you decide: keep the stylised one, or allow open-source rigged animal bases | 🟡 built 31 Dec, for your look. A horse built in code: about 40 bones on a 16-hand horse's conformation, a skin summed from about 50 muscle and bone shapes (barrel, croup, shoulder, triceps, gaskin, hock, cannon and tendon, fetlock, hoof; the head's jowls, muzzle and nostrils), weighted by the shapes it comes from; five coats (white, dapple grey, bay, chestnut, black) with a fine hair texture; mane, forelock and tail as strands. It walks, rears and grazes. Seen on the dev server at `?study=horse` (coat, pose, camera in the address). **Passed** (your "looks great", 31 Dec); then fixed, from your look: the hindquarters hung low (a tapering hamstring, the croup trimmed), and the tail parted down the middle (now it falls from the dock as one mass, the dock's skin in the tail's colour) |
 | **2. The four-legged rig as data:** spine, neck, head, four legs, tail; each species' proportions and joint limits | 🟡 built 31 Dec, for your look with the other animals. Each animal's joints have their own names (`horse.neck1`, `horse.cannon.L`…), labels a rider would use (withers, knee, hock, fetlock) and limits, read by the same joint frames as the figures'. The horse's neck has three joints, so a low bend (grazing) is shared and the skin stays full |
-| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | 🟡 started 31 Dec, your way: **the horse is a Body choice.** The Body section's first row: *Man, Woman, Vanara, Deva, Devi, Horse*. A horse figure is posed, moved, saved, undone and mirrored like any other, with its own joint list and poses; its coat is chosen where a figure's skin is. The library hides what a horse can't use: Shape, Face, Hair, Arms, Heads and Hands, the items, and the human poses. **Adding a figure works for any body** (Scene → *Add a figure*: Man, Woman, Vanara, Deva, Devi, Horse), and **preset scenes can hold horses** (*Horses at pasture*, *A stallion rears*); a scene's horses stand on the floor as built. Grazing and rearing redone from photographs |
+| **3. Posing creatures** with the same gizmo, sliders, presets and undo as figures (standing, walking, rearing, galloping, lying, seated) | 🟡 started 31 Dec, your way: **every animal is a Body choice** (*Man, Woman, Vanara, Deva, Devi, Horse, Lion, Bull, Elephant*), framed whole when chosen and spaced by its width when added. A horse figure is posed, moved, saved, undone and mirrored like any other, with its own joint list and poses; its coat is chosen where a figure's skin is. The library hides what a horse can't use: Shape, Face, Hair, Arms, Heads and Hands, the items, and the human poses. **Adding a figure works for any body** (Scene → *Add a figure*: Man, Woman, Vanara, Deva, Devi, Horse), and **preset scenes can hold horses** (*Horses at pasture*, *A stallion rears*); a scene's horses stand on the floor as built. Grazing and rearing redone from photographs |
 | **4. Coats drawn in code:** colours and markings; manes and tails as strands that swing like hair | 🟡 five horse coats done (task 1); the mane, forelock and tail now hang under their own weight in any pose (near the root they follow the skin, farther out they fall). Swinging in the wind: to do |
 | **5. Horse:** bridle and reins; chariot harness (Rama's, Arjuna's, Surya's seven) | ⏸ |
-| **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | ⏸ |
-| **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | ⏸ |
-| **8. Elephant:** trunk on a chain rig, ears, tusks; Airavata, Gajalakshmi; caparisons made like garments | ⏸ |
+| **6. Lion:** mane, Durga's lion; completes Mahishasuramardini | 🟡 built 31 Dec, for your look: a Body choice; mane in locks (darker behind, a lighter ruff round the face), tail tuft, amber eyes, a jaw that opens; four coats; standing, walking, roaring, seated and lying (the last two solved on its bones). Durga's lion in *Mahishasuramardini*: to do |
+| **7. Bull:** Nandi, couchant and standing: hump, dewlap, horns, bells and garlands | 🟡 built 31 Dec, for your look: an Ongole bull, heavily muscled, hump, dewlap, horns twice a working bull's, cloven hooves, a tail with a switch; four coats; standing, walking, grazing and couchant (after the granite Nandi in the British Museum). Bells and garlands: to do |
+| **8. Elephant:** trunk on a chain rig, ears, tusks; Airavata, Gajalakshmi; caparisons made like garments | 🟡 built 31 Dec, for your look: an Asian tusker, a six-joint trunk, ears, tusks, nails, a freckled face; three hides (white for Airavata); standing, walking, trumpeting. Caparisons and Gajalakshmi: to do |
 | **9. Riders:** a figure seated on a creature (a seat on its back, a riding pose), moving with it | ⏸ |
 | **10. Saved and exported:** creatures in the project file, pose-only files and the 3D model | ⏸ |
 | **11. Studies, tests, docs and report** | ⏸ |

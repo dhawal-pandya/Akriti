@@ -18,7 +18,8 @@ import { addFigure } from './compositionActions';
 
 /**
  * The figure's base body (Phase 14, your way): the Body section's first row,
- * *Man, Woman, Vanara, Deva, Devi, Horse*. Each is one undo step.
+ * *Man, Woman, Vanara, Deva, Devi*, then the animals (*Horse, Lion…*).
+ * Each is one undo step.
  *
  * - **Man / Woman**: the masculine or feminine body. From a man to a woman
  *   the look carries over (as the body switch always has); from a vanara,
@@ -26,12 +27,13 @@ import { addFigure } from './compositionActions';
  *   its extra arms and what its hands hold.
  * - **Vanara, Deva, Devi**: the generic characters' looks (Body → Type →
  *   Characters has the named ones).
- * - **Horse**: a creature's body. A horse has no use for a human figure's
+ * - **An animal** (a horse, a lion…): a creature's body. It has no use for a human figure's
  *   shape, face, hair, arms, items or clothes: they are left behind (Undo
  *   brings them back), and it stands at rest in its default coat.
  */
 
-export type BaseBody = 'man' | 'woman' | 'vanara' | 'deva' | 'devi' | 'horse';
+/** The human bodies, and the creatures' (their body ids). */
+export type BaseBody = 'man' | 'woman' | 'vanara' | 'deva' | 'devi' | 'horse' | 'lion' | 'bull' | 'elephant';
 
 export const BASE_BODIES: { id: BaseBody; label: string; hint: string }[] = [
   { id: 'man', label: 'Man', hint: 'The masculine body' },
@@ -40,6 +42,9 @@ export const BASE_BODIES: { id: BaseBody; label: string; hint: string }[] = [
   { id: 'deva', label: 'Deva', hint: 'A god on the daśatāla canon: a larger frame than men’s' },
   { id: 'devi', label: 'Devi', hint: 'A goddess on the daśatāla canon: a larger frame than women’s' },
   { id: 'horse', label: 'Horse', hint: 'A horse: posed, moved and saved like a figure' },
+  { id: 'lion', label: 'Lion', hint: 'A lion, Durga’s mount: posed, moved and saved like a figure' },
+  { id: 'bull', label: 'Bull', hint: 'A bull, Nandi, Shiva’s mount: posed, moved and saved like a figure' },
+  { id: 'elephant', label: 'Elephant', hint: 'An elephant, a tusker, Airavata: posed, moved and saved like a figure' },
 ];
 
 const HUMAN_BODY = { man: 'ubc-male', woman: 'ubc-female' } as const;
@@ -51,7 +56,7 @@ type Look = Pick<FigureData, 'bodyModelId' | 'attachments' | 'shape'>;
 
 /** Which of the row the figure is: its body, then what makes it a vanara (a monkey's face) or a god (the canon). */
 export function baseBodyOf(look: Look): BaseBody {
-  if (isCreatureBody(look.bodyModelId)) return 'horse';
+  if (isCreatureBody(look.bodyModelId)) return look.bodyModelId as BaseBody;
   if (look.attachments.some((a) => a.assetId === 'vanara-head' && !a.target.limbId)) return 'vanara';
   const values = normaliseShapeValues(look.shape?.values);
   const god = Object.entries(DEVA_CANON).every(([k, v]) => values[k as keyof typeof values] === v);
@@ -66,24 +71,27 @@ export function chooseBaseBody(next: BaseBody): void {
   const now = baseBodyOf(s);
   if (now === next) return;
   asHistoryStep(() => {
-    if (next === 'horse') becomeCreature('horse');
+    if (isCreatureBody(next)) becomeCreature(next);
     else {
       // From a creature, first a man or woman standing at rest, as a new figure starts.
-      if (now === 'horse') becomeHuman(next === 'woman' || next === 'devi' ? HUMAN_BODY.woman : HUMAN_BODY.man);
+      if (isCreatureBody(now)) becomeHuman(next === 'woman' || next === 'devi' ? HUMAN_BODY.woman : HUMAN_BODY.man);
       if (next === 'vanara' || next === 'deva' || next === 'devi') applyCharacter(next);
       else {
         // From a vanara or a god: plain again (their look goes; the pose, extra arms and held items stay).
-        if (now !== 'man' && now !== 'woman' && now !== 'horse') plainLook();
-        switchBodyModel(HUMAN_BODY[next]);
+        if (now !== 'man' && now !== 'woman' && !isCreatureBody(now)) plainLook();
+        // What is left of the row is the man or the woman.
+        switchBodyModel(HUMAN_BODY[next as 'man' | 'woman']);
       }
     }
     afterBodyChange();
   });
+  // To or from an animal the figure's size changes (an elephant is three metres high): frame it afresh.
+  if (isCreatureBody(next) || isCreatureBody(now)) useWorkspaceStore.getState().requestCameraReset();
 }
 
 /** Adds a figure of any of the row beside the others, as one undo step; it becomes the one being edited. Null when the composition is full. */
 export function addFigureOf(base: BaseBody = 'man'): string | null {
-  if (base === 'horse') return addFigure('horse');
+  if (isCreatureBody(base)) return addFigure(base);
   if (base === 'man' || base === 'woman') return addFigure(HUMAN_BODY[base]);
   let id: string | null = null;
   asHistoryStep(() => {

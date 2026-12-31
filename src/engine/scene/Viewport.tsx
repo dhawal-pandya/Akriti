@@ -22,6 +22,8 @@ import { applyFinish, finishMaterials, isCompositionRoot } from '../materials/fi
 
 /** The horse spike's study view (Phase 14): on the dev server only, never in a build. */
 const CreatureStudy = import.meta.env.DEV && new URLSearchParams(location.search).has('study') ? lazy(() => import('./CreatureStudy')) : null;
+/** The study shows its creatures alone; `&figures` shows the project's figures beside them (for scale). */
+const STUDY_ALONE = !!CreatureStudy && !new URLSearchParams(location.search).has('figures');
 
 const THEME_SCENE = {
   dark: { background: '#1f1e1d', cell: '#3a3734', section: '#57514b', shadow: 0.35 },
@@ -271,9 +273,16 @@ export function Viewport() {
         />
       )}
 
-      {figures.map((f) => (
-        <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={light || (reduced && f.id !== activeId)} />
-      ))}
+      {/* Each figure a child of the scene itself (the camera's framing measures those). The study shows its creatures alone: the figures load, hidden. */}
+      {STUDY_ALONE ? (
+        <group visible={false}>
+          {figures.map((f) => (
+            <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced />
+          ))}
+        </group>
+      ) : (
+        figures.map((f) => <FigureSlot key={f.id} id={f.id} active={f.id === activeId} reduced={light || (reduced && f.id !== activeId)} />)
+      )}
       <SceneObjects />
       {CreatureStudy && (
         <Suspense fallback={null}>

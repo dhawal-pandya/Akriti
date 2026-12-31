@@ -12,8 +12,8 @@ import { HAIR_STYLES } from '../../data/assets/hairStyles';
 import { addAttachment, removeFacialHair, removeHair, removeSlot, toggleBodyItem } from '../../features/accessories/attachmentActions';
 import { useWorkspaceStore, type BodySection } from '../../store/workspaceStore';
 import { BodyModelSelect } from '../controls/BodyModelSelect';
-import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
+import { getCreatureBody, isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { Segmented } from '../controls/Segmented';
 import { SkinColourControl } from '../controls/SkinColourControl';
 import { SubTabs } from '../controls/SubTabs';
@@ -112,6 +112,9 @@ const CREATURE_SECTIONS: { id: BodySection; label: string }[] = [
 
 /** A creature's Type: the base body row, and what a creature has. */
 function CreatureTypeSection() {
+  const body = useFigureStore((s) => s.bodyModelId);
+  const name = (getCreatureBody(body)?.name ?? 'creature').toLowerCase();
+  const a = /^[aeiou]/.test(name) ? 'An' : 'A';
   return (
     <>
       <section className="space-y-2">
@@ -119,14 +122,14 @@ function CreatureTypeSection() {
         <BodyModelSelect />
       </section>
       <p className="text-xs text-fg-subtle" data-testid="creature-note">
-        A horse is posed, moved, mirrored and saved like a figure: tap a part (the neck, a knee, a hock) and turn it. Its poses are in Poses, its coat under Coat. The human body&rsquo;s shape,
-        face, hair, arms, hands and items aren&rsquo;t shown for a horse.
+        {a} {name} is posed, moved, mirrored and saved like a figure: tap a part (the neck, a knee, the tail) and turn it. Its poses are in Poses, its coat under Coat. The human body&rsquo;s shape,
+        face, hair, arms, hands and items aren&rsquo;t shown for {a.toLowerCase()} {name}.
       </p>
     </>
   );
 }
 
-/** A creature's coat (Phase 14): the horse's five. */
+/** A creature's coat (Phase 14): its species' own (a horse's five, a lion's four). */
 function CoatSection() {
   const body = useFigureStore((s) => s.bodyModelId);
   const skin = useFigureStore((s) => s.skin);

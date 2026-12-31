@@ -8,6 +8,8 @@ export interface FramingInput {
   width: number;
   /** Height of the subject's base above the floor (m). */
   baseY?: number;
+  /** Depth of the subject along the view (m): its near side is this much less than half of it nearer the camera. */
+  depth?: number;
   /** Viewport width / height. */
   aspect: number;
   /** Vertical field of view (degrees). */
@@ -26,12 +28,13 @@ export interface FramingInput {
  * width, landscape desktops by height; using only height crops T-pose arms on
  * mobile.
  */
-export function frameSubject({ height, width, baseY = 0, aspect, fovDeg, direction, margin = 1.15, reserveBottom = 0 }: FramingInput): CameraState {
+export function frameSubject({ height, width, baseY = 0, depth = 0, aspect, fovDeg, direction, margin = 1.15, reserveBottom = 0 }: FramingInput): CameraState {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const tanHalfV = Math.tan((fovDeg * Math.PI) / 360);
   const tanHalfH = tanHalfV * safeAspect;
   const reserve = Math.min(0.4, Math.max(0, reserveBottom));
-  const distance = Math.max(height / 2 / (tanHalfV * (1 - reserve)), width / 2 / tanHalfH) * margin;
+  // Backed off by half the depth, so the subject's near side fits too (an elephant seen head-on is five metres deep).
+  const distance = Math.max(height / 2 / (tanHalfV * (1 - reserve)), width / 2 / tanHalfH) * margin + depth / 2;
 
   const [dx, dy, dz] = direction;
   const len = Math.hypot(dx, dy, dz) || 1;
@@ -110,17 +113,24 @@ export function sheetFov(baseDeg: number, canvasHeight: number, fullHeight: numb
  * axis), so a raised sword or a child on the shoulders is never cut and a
  * figure standing relaxed is not framed for a T-pose's arm span.
  */
-export function boundsAlong(box: Box3, direction: readonly [number, number, number]): { cx: number; cz: number; baseY: number; height: number; width: number } {
+export function boundsAlong(box: Box3, direction: readonly [number, number, number]): { cx: number; cz: number; baseY: number; height: number; width: number; depth: number } {
   const right = new Vector3(direction[2], 0, -direction[0]);
   if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
   right.normalize();
+  const along = new Vector3(direction[0], 0, direction[2]);
+  if (along.lengthSq() > 1e-9) along.normalize();
   let lo = Infinity;
   let hi = -Infinity;
+  let near = Infinity;
+  let far = -Infinity;
   for (const x of [box.min.x, box.max.x])
     for (const z of [box.min.z, box.max.z]) {
       const d = x * right.x + z * right.z;
       lo = Math.min(lo, d);
       hi = Math.max(hi, d);
+      const e = x * along.x + z * along.z;
+      near = Math.min(near, e);
+      far = Math.max(far, e);
     }
   return {
     cx: (box.min.x + box.max.x) / 2,
@@ -128,5 +138,6 @@ export function boundsAlong(box: Box3, direction: readonly [number, number, numb
     baseY: box.min.y,
     height: box.max.y - box.min.y,
     width: hi - lo,
+    depth: Number.isFinite(far - near) ? far - near : 0,
   };
 }

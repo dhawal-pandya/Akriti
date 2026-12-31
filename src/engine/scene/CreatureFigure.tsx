@@ -7,7 +7,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import type { JointRef } from '../../types/figure';
 import type { CreatureBody } from '../creatures/creatureJoints';
 import { createCreature, CREATURE_COATS } from '../creatures/creatureModel';
-import type { CreatureData } from '../creatures/horseBuild';
+import type { CreatureData } from '../creatures/creatureBuild';
 import { pickJointFromFace } from '../picking/jointPicking';
 import { nearestBone, type PickBone } from '../picking/nearPick';
 import { lowestSkinnedPoint } from '../rigging/grounding';
@@ -19,11 +19,12 @@ import { SelectionRing } from './Guides';
 import { FigureManipulator, JointManipulator } from './Manipulators';
 
 /**
- * A figure whose body is a creature's (Roadmap 2, Phase 14): the horse. Its
+ * A figure whose body is a creature's (Roadmap 2, Phase 14): a horse, a lion,
+ * a bull or an elephant. Its
  * body is built once per species in a worker and shared by every figure of
  * that species; each figure has its own skeleton, coat and pose.
  *
- * Posed like the human figures: the pose is the figure's (`horse.*` joints),
+ * Posed like the human figures: the pose is the figure's (`horse.*`, `lion.*`… joints),
  * a tap picks the joint under it, and the same gizmo and sliders turn it.
  * What a creature has no use for (items, garments, contacts, hair that
  * drapes) is never built for it.

@@ -85,16 +85,22 @@ export function cloneFigureData(d: FigureData): FigureData {
 }
 
 /** A place on the floor beside the other figures, not overlapping any. */
-export function freeSpot(figures: readonly FigureData[], near: readonly [number, number, number] = [0, 0, 0]): [number, number, number] {
-  const taken = figures.map((f) => f.transform.position);
-  for (let k = 1; k < 12; k++) {
+export function freeSpot(figures: readonly FigureData[], near: readonly [number, number, number] = [0, 0, 0], bodyModelId = DEFAULT_BODY_MODEL_ID): [number, number, number] {
+  const taken = figures.map((f) => ({ at: f.transform.position, w: halfWidth(f.bodyModelId) }));
+  const w = halfWidth(bodyModelId);
+  for (let k = 2; k < 40; k++) {
     for (const dir of [1, -1]) {
-      const x = near[0] + dir * 1.1 * k;
-      const clear = taken.every((p) => Math.hypot(p[0] - x, p[2] - near[2]) > 0.9);
+      const x = near[0] + dir * 0.55 * k;
+      const clear = taken.every((t) => Math.hypot(t.at[0] - x, t.at[2] - near[2]) > w + t.w);
       if (clear) return [Math.round(x * 1000) / 1000, 0, near[2]];
     }
   }
   return [near[0], 0, near[2] + 1.1];
+}
+
+/** Half a body's width across (m): a person's shoulders, or an animal's ears and tusks. */
+function halfWidth(bodyModelId: string): number {
+  return getCreatureBody(bodyModelId)?.halfWidthM ?? 0.45;
 }
 
 function nextName(entries: readonly FigureEntry[], word = 'Figure'): string {
@@ -135,12 +141,12 @@ export function addFigure(bodyModelId = DEFAULT_BODY_MODEL_ID): string | null {
   if (!canAdd()) return null;
   const all = allFigures();
   const active = figureData(useCompositionStore.getState().activeId);
-  const place = { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position) } as FigureTransform;
+  const place = { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position, bodyModelId) } as FigureTransform;
   // A creature (Phase 14) stands at rest in its default coat, with nothing on it.
   const creature = getCreatureBody(bodyModelId);
   if (creature) {
-    const horse: FigureData = { bodyModelId, pose: {}, hips: [0, 0, 0], transform: place, limbs: [], attachments: [], skin: { mode: 'coat', coat: CREATURE_COATS[bodyModelId]?.default ?? 'bay' }, shape: null, face: null, colours: null, garments: [] };
-    return insert(horse, nextName(useCompositionStore.getState().figures, creature.name));
+    const animal: FigureData = { bodyModelId, pose: {}, hips: [0, 0, 0], transform: place, limbs: [], attachments: [], skin: { mode: 'coat', coat: CREATURE_COATS[bodyModelId]?.default ?? 'bay' }, shape: null, face: null, colours: null, garments: [] };
+    return insert(animal, nextName(useCompositionStore.getState().figures, creature.name));
   }
   const start = startingPose(bodyModelId);
   const data: FigureData = {
@@ -165,7 +171,7 @@ export function duplicateFigure(id: string): string | null {
   const entry = useCompositionStore.getState().figures.find((f) => f.id === id);
   if (!source || !entry || !canAdd()) return null;
   const copy = cloneFigureData(source);
-  copy.transform = { ...copy.transform, position: freeSpot(allFigures().map((f) => f.data), source.transform.position) };
+  copy.transform = { ...copy.transform, position: freeSpot(allFigures().map((f) => f.data), source.transform.position, source.bodyModelId) };
   return insert(copy, `${entry.name} copy`.slice(0, 60));
 }
 

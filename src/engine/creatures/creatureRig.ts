@@ -61,5 +61,5 @@ export function sided(base: string, x: number): string {
   return `${base}.${x >= 0 ? 'L' : 'R'}`;
 }
 
-/** Channels of a creature skin's per-vertex regions (coat markings): points, hoof, muzzle and eye ring, star, dock. */
-export const REGIONS = 5;
+/** Channels of a creature skin's per-vertex regions (coat markings), their meaning each species' own (a horse's points, hoof, muzzle, star, dock; a lion's mouth). */
+export const REGIONS = 6;

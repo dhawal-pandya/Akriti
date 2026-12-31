@@ -1,5 +1,5 @@
 import { rng } from '../drape/hairGuides';
-import { buildPart, buildSkin, growStrands, normalise, ontoSurface, shapesSdf, shapeWeights, surfaceNormal, type MeshData, type StrandData, type StrandRoot } from './creatureBuild';
+import { buildPart, buildSkin, growStrands, normalise, ontoSurface, shapesSdf, shapeWeights, surfaceNormal, type CreatureData, type StrandRoot } from './creatureBuild';
 import { REGIONS, type BoneWeights, type P3 } from './creatureRig';
 import { EAR_LENGTH, HEAD_AXES, HORSE_BONES, HORSE_BOUNDS, HORSE_SHAPES, MANE_LINE, earFrame, earSdf, eyes, headLocal, headPoint } from './horse';
 
@@ -8,16 +8,7 @@ import { EAR_LENGTH, HEAD_AXES, HORSE_BONES, HORSE_BOUNDS, HORSE_SHAPES, MANE_LI
  * tail, built once and the same every time (fixed seeds).
  */
 
-export interface CreatureData {
-  species: string;
-  body: MeshData & {
-    /** Per vertex, 5 channels: dark points (lower legs), hoof, muzzle (and the skin round the eyes), forehead star, the tail's dock (under the tail hair). */
-    regions: Float32Array;
-  };
-  ears: MeshData[];
-  eyes: Array<{ centre: P3; radius: number }>;
-  strands: { mane: StrandData; forelock: StrandData; tail: StrandData };
-}
+export type { CreatureData } from './creatureBuild';
 
 export const HORSE_BONE_IDS = HORSE_BONES.map((b) => b.id);
 
@@ -70,11 +61,11 @@ export function horseData(cell = 0.011): CreatureData {
     return buildPart((e, o, g) => earSdf(e, o, g), [-0.012, -0.03, -0.05], [EAR_LENGTH + 0.008, 0.03, 0.05], 0.0024, place, weights, ids);
   });
 
-  return { species: 'horse', body: { ...body, regions }, ears, eyes: eyes(), strands: horseStrands() };
+  return { species: 'horse', body: { ...body, regions }, parts: ears.map((e) => ({ ...e, kind: 'ear' as const })), eyes: eyes(), strands: horseStrands() };
 }
 
 /** The mane along the crest, falling to the horse's right; the forelock between the ears; the tail from the dock. */
-function horseStrands(): CreatureData['strands'] {
+function horseStrands(): Record<'mane' | 'forelock' | 'tail', CreatureData['strands'][string]> {
   const sdf = shapesSdf(HORSE_SHAPES);
   const ids = HORSE_BONE_IDS;
   const boneIndex = new Map(ids.map((id, i) => [id, i]));

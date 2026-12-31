@@ -1,49 +1,30 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, MeshPhysicalMaterial, ShaderMaterial, Skeleton, SkinnedMesh, SphereGeometry, type Bone } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, MeshPhysicalMaterial, ShaderMaterial, Skeleton, SkinnedMesh, SphereGeometry, Vector3, type Bone } from 'three';
 import { strandMesh } from '../attachments/strandHair';
-import { withCoatShading } from './coatShading';
-import type { MeshData, StrandData } from './creatureBuild';
+import { defaultLie, withCoatShading } from './coatShading';
+import type { Coat, HairLook, SpeciesLook } from './coat';
+import type { CreatureData, MeshData, StrandData } from './creatureBuild';
+import { CREATURE_LOOKS } from './creatureLooks';
 import { jointRotationToQuaternion } from '../rigging/jointFrames';
 import type { Pose, Vec3 } from '../../types/pose';
-import { buildBones, REGIONS, type CreatureBoneDef } from './creatureRig';
-import type { CreatureData } from './horseBuild';
+import { buildBones, type CreatureBoneDef } from './creatureRig';
+
+export type { Coat } from './coat';
+export { CREATURE_COATS } from './creatureLooks';
+export { HORSE_COATS } from './horseLook';
 
 /**
  * A creature in the scene (Phase 14): its skin bound to its skeleton, its
- * eyes on its head, its mane and tail as strands carried by its bones, and
- * its coat's colours painted on the skin.
+ * eyes on its head, its parts (ears, horns, tusks), its long hair as strands
+ * carried by its bones, and its coat's colours painted on the skin. What a
+ * species looks like (its coats, how they are painted, its hair and parts)
+ * is its look (creatureLooks.ts).
  */
-
-export interface Coat {
-  body: string;
-  /** Lower legs (a bay's black points). */
-  points: string;
-  muzzle: string;
-  hoof: string;
-  mane: string;
-  /** A white star on the forehead. */
-  star?: boolean;
-  /** Lighter dapples (a dapple grey). */
-  dapple?: string;
-}
-
-export const HORSE_COATS: Record<string, Coat> = {
-  white: { body: '#ebe6dc', points: '#ddd6c9', muzzle: '#8a7c76', hoof: '#a89a84', mane: '#f1ede5' },
-  grey: { body: '#a9a6a1', points: '#55514d', muzzle: '#3d3735', hoof: '#3b3633', mane: '#d6d1c8', dapple: '#dad6cf' },
-  bay: { body: '#7a4527', points: '#1e1815', muzzle: '#3d2b22', hoof: '#2c2623', mane: '#17120f', star: true },
-  chestnut: { body: '#94511f', points: '#814519', muzzle: '#5c3b2b', hoof: '#4a3a30', mane: '#a25e2a' },
-  black: { body: '#221d1a', points: '#161312', muzzle: '#1d1716', hoof: '#1a1715', mane: '#100d0c' },
-};
-
-/** The coats of each species, the one a new figure has, and their names. */
-export const CREATURE_COATS: Record<string, { coats: Record<string, Coat>; default: string; names: Record<string, string> }> = {
-  horse: { coats: HORSE_COATS, default: 'bay', names: { bay: 'Bay', chestnut: 'Chestnut', black: 'Black', grey: 'Dapple grey', white: 'White' } },
-};
 
 export interface CreatureModel {
   group: Group;
   /** By bone id (`cannon.L`). */
   bones: Map<string, Bone>;
-  /** The skinned skin and ears (what is measured and picked). */
+  /** The skinned skin and parts (what is measured and picked). */
   skinned: SkinnedMesh[];
   /** Poses it: joint ids of its species (`horse.cannon.L`, anatomical values), and the hips' offset from rest. `settle`: lay the hair for it (not for a pose only measured). */
   setPose: (pose: Pose, hips?: Readonly<Vec3>, settle?: boolean) => void;
@@ -60,75 +41,6 @@ function meshGeometry(m: MeshData): BufferGeometry {
   g.setIndex(new BufferAttribute(m.index, 1));
   g.computeBoundingSphere();
   return g;
-}
-
-/** Dapples' spacing (m). */
-const DAPPLE = 0.1;
-
-/** Distance to the nearest of a scatter of points, one jittered in each unit cell (cellular noise, for round dapples). */
-function cellDistance(x: number, y: number, z: number): number {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  const zi = Math.floor(z);
-  let best = 9;
-  for (let i = -1; i <= 1; i++)
-    for (let j = -1; j <= 1; j++)
-      for (let k = -1; k <= 1; k++) {
-        const cx = xi + i;
-        const cy = yi + j;
-        const cz = zi + k;
-        const px = cx + hash3(cx, cy, cz, 1);
-        const py = cy + hash3(cx, cy, cz, 2);
-        const pz = cz + hash3(cx, cy, cz, 3);
-        best = Math.min(best, Math.hypot(px - x, py - y, pz - z));
-      }
-  return best;
-}
-
-function hash3(i: number, j: number, k: number, salt: number): number {
-  let n = (i * 374761393 + j * 668265263 + k * 1274126177 + salt * 1442695041) | 0;
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-/** The skin's colours for a coat (linear, per vertex). */
-function coatColours(data: CreatureData['body'], coat: Coat, out: Float32Array): void {
-  const c = (hex: string) => new Color(hex);
-  const body = c(coat.body);
-  const points = c(coat.points);
-  const muzzle = c(coat.muzzle);
-  const hoof = c(coat.hoof);
-  const mane = c(coat.mane).multiplyScalar(0.7);
-  const white = c('#efebe4');
-  const dapple = coat.dapple ? c(coat.dapple) : null;
-  const tmp = new Color();
-  const count = data.position.length / 3;
-  for (let v = 0; v < count; v++) {
-    const x = data.position[v * 3]!;
-    const y = data.position[v * 3 + 1]!;
-    const z = data.position[v * 3 + 2]!;
-    const r = v * REGIONS;
-    const [pts, hf, mz, st, dk] = [data.regions[r]!, data.regions[r + 1]!, data.regions[r + 2]!, data.regions[r + 3]!, data.regions[r + 4]!];
-    tmp.copy(body);
-    if (dapple) {
-      // Round patches of lighter hair in a darker net, over the barrel and quarters; fewer down the legs and on the head.
-      const f1 = cellDistance(x / DAPPLE, y / DAPPLE, z / DAPPLE);
-      // Soft-edged, lighter at the middle: a dapple rather than a spot.
-      const spot = 1 - Math.max(0, Math.min(1, (f1 - 0.12) / 0.42));
-      const where = (1 - pts) * (y > 0.85 ? 1 : 0.35) * (1 - mz);
-      tmp.lerp(dapple, spot * spot * 0.9 * where);
-    }
-    // A little darker along the top line, lighter under the belly, as a coat is.
-    const shade = 1 + 0.07 * Math.max(0, Math.min(1, (1.1 - y) / 0.3)) * (z < 0.9 ? 1 : 0) - 0.06 * Math.max(0, Math.min(1, (y - 1.42) / 0.12));
-    tmp.multiplyScalar(shade);
-    tmp.lerp(points, pts);
-    tmp.lerp(muzzle, mz);
-    if (coat.star) tmp.lerp(white, Math.min(1, st * 1.4));
-    tmp.lerp(hoof, hf);
-    // The dock's skin in the tail's colour, so none shows through the hair.
-    tmp.lerp(mane, dk);
-    out.set([tmp.r, tmp.g, tmp.b], v * 3);
-  }
 }
 
 /**
@@ -148,9 +60,10 @@ interface Hair {
   update: (points: Float32Array) => void;
 }
 
-function hair(s: StrandData, colour: string, width: number, gloss: number, stiff: readonly [number, number], taper = 0.8): Hair {
-  const m = strandMesh(s.count, s.n, width, s.widths, colour, gloss, 0.7);
-  (m.mesh.material as ShaderMaterial).uniforms.uTaper!.value = taper;
+function hair(s: StrandData, look: HairLook, colour: string, thicker: number): Hair {
+  const m = strandMesh(s.count, s.n, look.width * thicker, s.widths, colour, 0.6, 0.7);
+  (m.mesh.material as ShaderMaterial).uniforms.uTaper!.value = look.taper ?? 0.8;
+  const stiff = look.stiff;
   // Strands are drawn by their shader, out of the mesh's place: never hit by a tap.
   m.mesh.raycast = () => {};
   m.mesh.castShadow = true;
@@ -236,8 +149,51 @@ function drape(h: Hair, mats: Matrix4[], ground: number): void {
   h.update(out);
 }
 
+/** Bones whose hair lies along them, root to tip: tails and trunks. */
+const ALONG = /^(tail|trunk)\d/;
+
+/**
+ * The hair's lie at each vertex of the skin, in rest space: back along the
+ * body and down the legs, but along a tail or a trunk, by how much of the
+ * vertex those bones carry (so a hanging tail is streaked down its length,
+ * not ringed across it).
+ */
+function hairLie(body: CreatureData['body'], defs: readonly CreatureBoneDef[], legTop: number): Float32Array {
+  const dirs = defs.map((d) => {
+    if (!ALONG.test(d.id)) return null;
+    const child = defs.find((c) => c.parent === d.id && ALONG.test(c.id));
+    const to = child?.head ?? d.tail;
+    if (!to) return null;
+    const v = [to[0] - d.head[0], to[1] - d.head[1], to[2] - d.head[2]];
+    const n = Math.hypot(v[0]!, v[1]!, v[2]!) || 1;
+    return [v[0]! / n, v[1]! / n, v[2]! / n];
+  });
+  const count = body.position.length / 3;
+  const out = new Float32Array(count * 3);
+  for (let v = 0; v < count; v++) {
+    const lie = defaultLie(body.position[v * 3 + 1]!, legTop);
+    let w = 0;
+    const along = [0, 0, 0];
+    for (let j = 0; j < 4; j++) {
+      const d = dirs[body.skinIndex[v * 4 + j]!];
+      const wj = body.skinWeight[v * 4 + j]!;
+      if (!d || wj <= 0) continue;
+      w += wj;
+      for (let k = 0; k < 3; k++) along[k]! += d[k]! * wj;
+    }
+    if (w > 0) {
+      const t = Math.min(1, w * 1.5);
+      const n = Math.hypot(along[0]!, along[1]!, along[2]!) || 1;
+      for (let k = 0; k < 3; k++) lie[k] = lie[k]! * (1 - t) + (along[k]! / n) * t;
+    }
+    out.set(lie, v * 3);
+  }
+  return out;
+}
+
 /** The creature from its arrays and bones, in a coat. */
 export function createCreature(data: CreatureData, defs: readonly CreatureBoneDef[], coat: Coat): CreatureModel {
+  const look: SpeciesLook = CREATURE_LOOKS[data.species]!;
   const group = new Group();
   group.name = `creature:${data.species}`;
   const { bones, byId } = buildBones(defs);
@@ -246,10 +202,12 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
   const skeleton = new Skeleton(bones);
 
   const colours = new Float32Array(data.body.position.length);
-  const skinMaterial = withCoatShading(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new Color('#ffffff') }));
+  const texture = (m: MeshPhysicalMaterial) => withCoatShading(m, look.texture);
+  const skinMaterial = withCoatShading(new MeshPhysicalMaterial({ vertexColors: true, roughness: look.texture.kind === 'hide' ? 0.85 : 0.6, metalness: 0, sheen: look.texture.kind === 'hide' ? 0.1 : 0.45, sheenRoughness: 0.5, sheenColor: new Color('#ffffff') }), look.texture, true);
   skinMaterial.name = 'coat';
   const bodyGeo = meshGeometry(data.body);
   bodyGeo.setAttribute('color', new BufferAttribute(colours, 3));
+  bodyGeo.setAttribute('akritiLie', new BufferAttribute(hairLie(data.body, defs, look.texture.legTop), 3));
   const body = new SkinnedMesh(bodyGeo, skinMaterial);
   body.name = 'creature-body';
   body.castShadow = true;
@@ -257,20 +215,28 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
   body.bind(skeleton, new Matrix4());
   group.add(body);
 
-  const earMaterial = withCoatShading(new MeshPhysicalMaterial({ roughness: 0.65, sheen: 0.4, sheenRoughness: 0.5 }));
-  const earMeshes = data.ears.map((e) => {
-    const m = new SkinnedMesh(meshGeometry(e), earMaterial);
+  // Ears take the coat's texture; horns, tusks and claws are smooth.
+  const partMaterials = data.parts.map((p) => {
+    const l = look.part(p.kind, coat);
+    const m = new MeshPhysicalMaterial({ roughness: l.roughness, clearcoat: l.clearcoat ?? 0, clearcoatRoughness: 0.4, sheen: l.coated ? 0.4 : 0, sheenRoughness: 0.5 });
+    return l.coated ? texture(m) : m;
+  });
+  const partMeshes = data.parts.map((p, i) => {
+    const m = new SkinnedMesh(meshGeometry(p), partMaterials[i]!);
+    m.name = `creature-${p.kind}`;
     m.castShadow = true;
     m.bind(skeleton, new Matrix4());
     group.add(m);
     return m;
   });
 
-  // The eyes, dark and wet, carried by the head.
+  // The eyes, wet, carried by the head; a light eye has its pupil.
   const head = byId.get('head')!;
-  const eyeMaterial = new MeshPhysicalMaterial({ color: '#1b120c', roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const eyeMaterial = new MeshPhysicalMaterial({ roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const pupilMaterial = new MeshPhysicalMaterial({ color: '#0b0806', roughness: 0.05, clearcoat: 1 });
   const eyeGeo = new SphereGeometry(1, 24, 16);
   const headWorld = new Matrix4().copy(head.matrixWorld).invert();
+  const pupils: Mesh[] = [];
   for (const e of data.eyes) {
     const eye = new Mesh(eyeGeo, eyeMaterial);
     eye.scale.setScalar(e.radius);
@@ -278,32 +244,45 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
     // A tap on an eye picks the head.
     eye.userData.boneId = 'head';
     head.add(eye);
+    if (e.look) {
+      // The pupil: a dark lens at the front of the eye, where it looks.
+      const pupil = new Mesh(eyeGeo, pupilMaterial);
+      const dir = new Vector3(...e.look).normalize();
+      pupil.scale.set(e.radius * 0.5, e.radius * 0.5, e.radius * 0.5);
+      pupil.position.set(...e.centre).addScaledVector(dir, e.radius * 0.62).applyMatrix4(headWorld);
+      pupil.userData.boneId = 'head';
+      head.add(pupil);
+      pupils.push(pupil);
+    }
   }
 
   let hairs: Hair[] = [];
-  /** The floor in the creature's space (where its hooves stand). */
+  /** The floor in the creature's space (where its feet stand). */
   const ground = 0;
   const settleHair = () => {
     const mats = skinMatrices(skeleton, group);
     for (const h of hairs) drape(h, mats, ground);
   };
   const setCoat = (c: Coat) => {
-    coatColours(data.body, c, colours);
+    look.paint(data.body, c, colours);
     bodyGeo.getAttribute('color').needsUpdate = true;
-    earMaterial.color.set(new Color(c.body).lerp(new Color(c.points), 0.15));
+    data.parts.forEach((p, i) => partMaterials[i]!.color.set(look.part(p.kind, c).color));
+    const eye = look.eye(c);
+    eyeMaterial.color.set(eye.iris);
+    for (const p of pupils) p.visible = !!eye.pupil;
     for (const h of hairs) {
       h.mesh.removeFromParent();
       h.mesh.geometry.dispose();
       (h.mesh.material as ShaderMaterial).dispose();
     }
     // Pale hair lets the light through its gaps, so it is drawn a little thicker to read as a mass.
-    const pale = new Color(c.mane).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? 1.6 : 1;
-    hairs = [
-      hair(data.strands.mane, c.mane, 0.0016 * pale, 0.6, [0.03, 0.2]),
-      hair(data.strands.forelock, c.mane, 0.0014 * pale, 0.6, [0.02, 0.12]),
-      // The tail's hair lies along the dock before it falls.
-      hair(data.strands.tail, c.mane, 0.0016 * pale, 0.6, [0.1, 0.45], 0.45),
-    ];
+    hairs = Object.entries(data.strands).flatMap(([key, strands]) => {
+      const h = look.hair[key];
+      if (!h) return [];
+      const colour = h.colour?.(c) ?? c.mane;
+      const pale = new Color(colour).getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? 1.6 : 1;
+      return [hair(strands, h, colour, pale)];
+    });
     for (const h of hairs) group.add(h.mesh);
     settleHair();
   };
@@ -325,15 +304,16 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
   const dispose = () => {
     bodyGeo.dispose();
     skinMaterial.dispose();
-    earMaterial.dispose();
-    for (const m of earMeshes) m.geometry.dispose();
+    for (const m of partMaterials) m.dispose();
+    for (const m of partMeshes) m.geometry.dispose();
     eyeGeo.dispose();
     eyeMaterial.dispose();
+    pupilMaterial.dispose();
     for (const h of hairs) {
       h.mesh.geometry.dispose();
       (h.mesh.material as ShaderMaterial).dispose();
     }
   };
 
-  return { group, bones: byId, skinned: [body, ...earMeshes], setPose, setCoat, dispose };
+  return { group, bones: byId, skinned: [body, ...partMeshes], setPose, setCoat, dispose };
 }

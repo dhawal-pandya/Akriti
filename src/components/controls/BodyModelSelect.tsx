@@ -5,8 +5,8 @@ import { useFigureStore } from '../../store/figureStore';
 const TEST_ID: Partial<Record<BaseBody, string>> = { man: 'ubc-male', woman: 'ubc-female' };
 
 /**
- * The figure's base body (Body → Type): Man, Woman, Vanara, Deva, Devi or
- * Horse (Phase 14). Part of the composition, so undoable and saved.
+ * The figure's base body (Body → Type): Man, Woman, Vanara, Deva, Devi, or
+ * an animal (Phase 14: Horse, Lion…). Part of the composition, so undoable and saved.
  */
 export function BodyModelSelect({ testId = 'body-model' }: { testId?: string }) {
   const bodyModelId = useFigureStore((s) => s.bodyModelId);

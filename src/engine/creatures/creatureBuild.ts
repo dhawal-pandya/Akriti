@@ -1,6 +1,6 @@
 import { meshSdf, smax, smin, type Sdf } from '../geometry/sdfMesh';
 import type { BoneWeights, P3 } from './creatureRig';
-import type { Shape } from './horse';
+import type { Shape } from './shapeKit';
 
 /**
  * Building a creature's skin (Phase 14), as plain arrays so a worker can make
@@ -15,6 +15,23 @@ import type { Shape } from './horse';
  * with the spine). The weights are then smoothed along the surface, so
  * joints bend softly.
  */
+
+/** A part meshed apart from the skin: an ear (in the coat), a horn, a tusk, claws. */
+export type PartKind = 'ear' | 'horn' | 'tusk' | 'claw';
+
+/** A species' arrays, built in a worker: its skin and the regions painted on it, its parts, eyes and strands. */
+export interface CreatureData {
+  species: string;
+  body: MeshData & {
+    /** Per vertex, `REGIONS` channels whose meaning is the species' own (its look paints them). */
+    regions: Float32Array;
+  };
+  parts: Array<MeshData & { kind: PartKind }>;
+  /** Each eye's centre and radius; `look`, the way a light eye looks (its pupil there). */
+  eyes: Array<{ centre: P3; radius: number; look?: P3 }>;
+  /** Long hair by key (`mane`, `tail`): the species' look says how each is drawn. */
+  strands: Record<string, StrandData>;
+}
 
 export interface MeshData {
   position: Float32Array;

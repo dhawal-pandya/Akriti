@@ -92,7 +92,7 @@ export function CameraRig() {
       }),
     );
     // The viewport's buttons float over its bottom edge (about 70 px): framed above them.
-    const framed = frameSubject({ height: bounds.height, width: bounds.width, baseY: bounds.baseY, aspect: width / height, fovDeg: fovRef.current, direction, reserveBottom: BUTTONS_PX / Math.max(1, height) });
+    const framed = frameSubject({ height: bounds.height, width: bounds.width, baseY: bounds.baseY, depth: 'depth' in bounds ? (bounds.depth as number) : 0, aspect: width / height, fovDeg: fovRef.current, direction, reserveBottom: BUTTONS_PX / Math.max(1, height) });
     return {
       position: [round(framed.position[0] + bounds.cx), round(framed.position[1]), round(framed.position[2] + bounds.cz)],
       target: [round(framed.target[0] + bounds.cx), round(framed.target[1]), round(framed.target[2] + bounds.cz)],

@@ -1,5 +1,8 @@
 import { capsule, ellipsoid, smax } from '../geometry/sdfMesh';
-import type { BoneWeights, P3 } from './creatureRig';
+import type { P3 } from './creatureRig';
+import { capFlat, capS, cappedCone, ell, ellS, one, shared, side, tent, type Shape, type Stops } from './shapeKit';
+
+export type { Shape } from './shapeKit';
 import { EAR_LENGTH, FRONT_HOOF_Z, FRONT_X, HIND_HOOF_Z, HIND_X, POLL, headLocal, headPoint } from './horseRig';
 
 export { EAR_LENGTH, HEAD_AXES, HEAD_LENGTH, HORSE_BONES, earFrame, headLocal, headPoint } from './horseRig';
@@ -24,18 +27,6 @@ export { EAR_LENGTH, HEAD_AXES, HEAD_LENGTH, HORSE_BONES, earFrame, headLocal, h
  * weights (see `creatureBuild`).
  */
 
-/** One of the shapes summed into the body. */
-export interface Shape {
-  /** Signed distance (m), negative inside. */
-  d: (x: number, y: number, z: number) => number;
-  /** How widely it blends into what came before (m). */
-  k: number;
-  /** Carved out of the body rather than added. */
-  sub?: boolean;
-  /** The bones carrying it at a point (added shapes only). */
-  bones?: (x: number, y: number, z: number) => BoneWeights;
-}
-
 /** An ear's shape in its own frame: e along it (0 at the base), f to its hollow, g across. */
 export function earSdf(e: number, f: number, g: number): number {
   const t = Math.max(0, Math.min(1, e / EAR_LENGTH));
@@ -53,24 +44,7 @@ export function earSdf(e: number, f: number, g: number): number {
 
 // ---- the body ---------------------------------------------------------------
 
-/** Shares between bones along a line: each bone's share peaks at its stop and falls off linearly to the next. */
-function tent(v: number, stops: ReadonlyArray<readonly [string, number]>): BoneWeights {
-  if (v <= stops[0]![1]) return [[stops[0]![0], 1]];
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [a, va] = stops[i]!;
-    const [b, vb] = stops[i + 1]!;
-    if (v <= vb) {
-      const t = (v - va) / (vb - va);
-      return [
-        [a, 1 - t],
-        [b, t],
-      ];
-    }
-  }
-  return [[stops[stops.length - 1]![0], 1]];
-}
-
-const SPINE: ReadonlyArray<readonly [string, number]> = [
+const SPINE: Stops = [
   ['pelvis', -0.52],
   ['spine1', -0.14],
   ['spine2', 0.2],
@@ -81,7 +55,7 @@ const spine = (_x: number, _y: number, z: number) => tent(z, SPINE);
 const NECK_BASE: P3 = [0, 1.3, 0.62];
 const NECK_AXIS: P3 = [POLL[0] - NECK_BASE[0], POLL[1] - NECK_BASE[1], POLL[2] - NECK_BASE[2]];
 const NECK_LEN2 = dot(NECK_AXIS, NECK_AXIS);
-const NECK: ReadonlyArray<readonly [string, number]> = [
+const NECK: Stops = [
   // Each blend centred on its joint (the base, the middle, the upper neck, the poll), so a bend shared between them keeps the neck full.
   ['spine3', -0.08],
   ['neck1', 0.1],
@@ -91,23 +65,6 @@ const NECK: ReadonlyArray<readonly [string, number]> = [
 ];
 const neck = (_x: number, y: number, z: number) => tent(((y - NECK_BASE[1]) * NECK_AXIS[1] + (z - NECK_BASE[2]) * NECK_AXIS[2]) / NECK_LEN2, NECK);
 
-const one = (id: string) => () => [[id, 1]] as BoneWeights;
-const side = (base: string) => (x: number) => [[`${base}.${x >= 0 ? 'L' : 'R'}`, 1]] as BoneWeights;
-const shared = (a: string, b: string, share = 0.5) => (x: number) => {
-  const s = x >= 0 ? 'L' : 'R';
-  return [
-    [`${a}.${s}`, 1 - share],
-    [`${b}.${s}`, share],
-  ] as BoneWeights;
-};
-
-/** A capsule mirrored to both sides (given for the left). */
-const capS = (a: P3, b: P3, ra: number, rb = ra) => (x: number, y: number, z: number) => capsule(Math.abs(x), y, z, a, b, ra, rb);
-/** An ellipsoid mirrored to both sides (given for the left). */
-const ellS = (c: P3, r: P3) => (x: number, y: number, z: number) => ellipsoid(Math.abs(x), y, z, c, r);
-const ell = (c: P3, r: P3) => (x: number, y: number, z: number) => ellipsoid(x, y, z, c, r);
-/** A capsule narrower across (x) than it is deep: a neck. */
-const capFlat = (a: P3, b: P3, ra: number, rb: number, across: number) => (x: number, y: number, z: number) => capsule(x / across, y, z, a, b, ra, rb) * Math.min(1, across * 1.25);
 /** A shape in the head's frame (its centre and radii given as a, b, c). */
 const headEll = (c: P3, r: P3, mirrored = false) => (x: number, y: number, z: number) => {
   const [a, b, cc] = headLocal(x, y, z);
@@ -117,29 +74,6 @@ const headCap = (p: P3, q: P3, ra: number, rb: number, mirrored = false) => (x: 
   const [a, b, cc] = headLocal(x, y, z);
   return capsule(a, b, mirrored ? Math.abs(cc) : cc, p, q, ra, rb);
 };
-
-/** A cone cut flat at both ends, from a circle of radius ra round a to one of rb round b (exact distance). */
-function cappedCone(px: number, py: number, pz: number, a: P3, b: P3, ra: number, rb: number): number {
-  const bax = b[0] - a[0];
-  const bay = b[1] - a[1];
-  const baz = b[2] - a[2];
-  const pax = px - a[0];
-  const pay = py - a[1];
-  const paz = pz - a[2];
-  const rba = rb - ra;
-  const baba = bax * bax + bay * bay + baz * baz;
-  const papa = pax * pax + pay * pay + paz * paz;
-  const paba = (pax * bax + pay * bay + paz * baz) / baba;
-  const x = Math.sqrt(Math.max(0, papa - paba * paba * baba));
-  const cax = Math.max(0, x - (paba < 0.5 ? ra : rb));
-  const cay = Math.abs(paba - 0.5) - 0.5;
-  const k = rba * rba + baba;
-  const f = Math.max(0, Math.min(1, (rba * (x - ra) + paba * baba) / k));
-  const cbx = x - ra - f * rba;
-  const cby = paba - f;
-  const s = cbx < 0 && cay < 0 ? -1 : 1;
-  return s * Math.sqrt(Math.min(cax * cax + cay * cay * baba, cbx * cbx + cby * cby * baba));
-}
 
 /**
  * A hoof: a horn wall wider at the ground, its front sloping a little more

@@ -71,7 +71,8 @@ describe('the horse (Phase 14 spike)', () => {
   }, 120000);
 
   it('drops the mane down the right side of the neck, and the tail below the hocks', () => {
-    const { mane, tail } = data().strands;
+    const mane = data().strands.mane!;
+    const tail = data().strands.tail!;
     let right = 0;
     for (let s = 0; s < mane.count; s++) {
       const tip = (s * mane.n + mane.n - 1) * 3;
