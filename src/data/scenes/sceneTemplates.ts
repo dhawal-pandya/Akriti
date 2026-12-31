@@ -9,7 +9,7 @@ import { DURGA_FAN } from './durgaArms';
 import { DURGA_ARM_POSES } from './durgaArms.data';
 import type { LightingPresetId } from '../../store/workspaceStore';
 import type { Finish } from '../../engine/materials/finishes';
-import type { BodyColours, FaceExpression, HairParams, HeadLayout, LimbAttach, SkinColour, Wind } from '../../types/figure';
+import type { BodyColours, FaceExpression, HairParams, HeadLayout, ItemMetal, LimbAttach, SkinColour, Wind } from '../../types/figure';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { Pose, Vec3 } from '../../types/pose';
 
@@ -52,6 +52,12 @@ const sareeIn = (colours: SceneGarment['colours'], weave?: string): SceneGarment
 
 /** The brothers' orange, the kaccha dhoti's, for an uttariya to match it. */
 const DHOTI_ORANGE = GARMENT_MAP.get('dhoti-kaccha')!.look.base;
+
+export interface SceneTrapping {
+  id: string;
+  colour?: string;
+  metal?: ItemMetal;
+}
 
 export interface SceneFigure {
   name: string;
@@ -101,6 +107,11 @@ export interface SceneFigure {
    * on their side, and extra heads the head's and neck's.
    */
   worn?: string[];
+  /**
+   * A creature's trappings (Phase 14): a catalogue id, or one dyed (`colour`, `#rrggbb`)
+   * or in silver. Each must be made for the creature's species.
+   */
+  trappings?: (string | SceneTrapping)[];
   /** Settings for worn hair, by catalogue id: a beard's length, colour or curl (`{ 'beard-full': { length: 0.6 } }`). */
   wornHair?: Partial<Record<string, HairParams>>;
   arms?: SceneArm[];
@@ -938,6 +949,43 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { name: 'Chestnut', body: 'horse', coat: 'chestnut', pose: 'horse-walk', at: [2.6, 0, -2.2], turn: -100 },
     ],
     camera: { position: [5.8, 2.6, 7.2], target: [0, 0.9, -0.6] },
+  },
+  {
+    id: 'gentle.adorned',
+    name: 'Dressed for the procession',
+    description:
+      'An elephant in a red caparison and a gold-bordered head cloth, a white horse bridled and saddled with a plume on its poll, and a bull with bells at its neck, its horns capped in gold and a marigold garland.',
+    kind: 'gentle',
+    figures: [
+      {
+        name: 'Elephant',
+        body: 'elephant',
+        pose: 'elephant-stand',
+        at: [0, 0, -1.2],
+        turn: 20,
+        trappings: [{ id: 'elephant-caparison', colour: '#8e1b1b' }, { id: 'elephant-headcloth', colour: '#8e1b1b' }, 'neck-bells', 'creature-garland'],
+      },
+      {
+        name: 'Horse',
+        body: 'horse',
+        coat: 'white',
+        pose: 'horse-stand',
+        at: [-3.1, 0, 0.6],
+        turn: 30,
+        trappings: ['horse-bridle', { id: 'horse-saddle', colour: '#1f5fa8' }, 'horse-plume', 'creature-garland'],
+      },
+      {
+        name: 'Bull',
+        body: 'bull',
+        pose: 'bull-stand',
+        at: [3.0, 0, 0.8],
+        turn: -35,
+        trappings: ['neck-bells', { id: 'back-cloth', colour: '#1d6b3a' }, 'horn-caps', 'creature-garland'],
+      },
+    ],
+    lighting: 'sun',
+    background: '#1f1e1d',
+    camera: { position: [1.2, 3.1, 10.8], target: [0, 1.3, -0.3] },
   },
   {
     id: 'gentle.rearing',

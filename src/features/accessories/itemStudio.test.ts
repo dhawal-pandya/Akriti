@@ -46,6 +46,8 @@ describe('asset catalogue (Phase 5)', () => {
       expect(asset.licence, asset.id).toBeTruthy();
       expect(asset.description, asset.id).toBeTruthy();
       for (const m of asset.mounts) expect(asset.defaults[m], `${asset.id} ${m}`).toBeDefined();
+      // A creature's trappings are built on the creature (engine/creatures/trappings.test.ts).
+      if (asset.creature) continue;
       for (const body of BODY_MODELS) expect(instantiateAsset(asset.source, body.id).missing, `${asset.id} on ${body.id}`).toBe(false);
     }
     // The vanara's head is sculpted and furred in code: a couple of seconds a body.

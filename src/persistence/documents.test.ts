@@ -140,6 +140,25 @@ describe('creature figures (Phase 14)', () => {
     expect(kindOf(() => parseProjectDocument(human)).message).toMatch(/not a joint of this body/);
   });
 
+  it('its trappings round-trip with their colour and metal; a trapping on a joint of another body is refused', () => {
+    const doc = horseProject();
+    const at = { position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number], scale: 1 };
+    doc.figures[0]!.attachments = [
+      { id: 'b1', assetId: 'horse-bridle', target: { jointId: 'horse.head' }, transform: at, visible: true, colour: '#1d1612' },
+      { id: 's1', assetId: 'horse-saddle', target: { jointId: 'horse.spine2' }, transform: at, visible: false, colour: '#8e1b1b', metal: 'silver' },
+    ];
+    expect(parseProjectDocument(parseJsonText(JSON.stringify(doc)))).toEqual(doc);
+    const dyed = structuredClone(doc);
+    dyed.figures[0]!.attachments[0]!.colour = 'red';
+    expect(() => parseProjectDocument(dyed)).toThrow();
+    const wrong = structuredClone(doc);
+    wrong.figures[0]!.attachments[0]!.target = { jointId: 'bull.head' };
+    expect(kindOf(() => parseProjectDocument(wrong)).message).toMatch(/not a joint of this body/);
+    const human = project();
+    human.figures[0]!.attachments = [{ id: 'x', assetId: 'horse-bridle', target: { jointId: 'horse.head' }, transform: at, visible: true }];
+    expect(kindOf(() => parseProjectDocument(human)).message).toMatch(/not a joint of this body/);
+  });
+
   it('pose files name the horse rig, and hold only its joints', () => {
     const doc = { ...pose(), rig: 'akriti.horse.v1', pose: { joints: { 'horse.head': { x: 5, y: 0, z: 0 } }, hips: [0, 0, 0] } };
     expect(parsePoseDocument(doc).rig).toBe('akriti.horse.v1');

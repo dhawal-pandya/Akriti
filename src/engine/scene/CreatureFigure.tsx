@@ -1,10 +1,13 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { use, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MathUtils, Quaternion, SkeletonHelper, Vector3, type Bone, type Group, type Object3D, type SkinnedMesh } from 'three';
 import { activateFigure, toggleInGroup } from '../../features/figures/compositionActions';
 import { useFigureStore } from '../../store/figureStore';
+import { ASSET_MAP } from '../../data/assets/catalogue';
+import { ASSET_MATERIALS } from '../attachments/assetKit';
+import { buildTrapping, type BuiltTrapping } from '../creatures/trappings';
 import { useWorkspaceStore } from '../../store/workspaceStore';
-import type { JointRef } from '../../types/figure';
+import type { Attachment, JointRef } from '../../types/figure';
 import type { CreatureBody } from '../creatures/creatureJoints';
 import { createCreature, CREATURE_COATS } from '../creatures/creatureModel';
 import type { CreatureData } from '../creatures/creatureBuild';
@@ -26,8 +29,9 @@ import { FigureManipulator, JointManipulator } from './Manipulators';
  *
  * Posed like the human figures: the pose is the figure's (`horse.*`, `lion.*`… joints),
  * a tap picks the joint under it, and the same gizmo and sliders turn it.
- * What a creature has no use for (items, garments, contacts, hair that
- * drapes) is never built for it.
+ * Its items are its trappings (task 5): fitted to its body and skinned to its
+ * skeleton, so they move as it moves. What a creature has no use for
+ * (garments, contacts, hair that drapes) is never built for it.
  */
 
 const builds = new Map<string, Promise<CreatureData>>();
@@ -57,6 +61,18 @@ function creatureData(species: string): Promise<CreatureData> {
 }
 
 const REST = new Quaternion();
+
+/** Gold made silver: the metal pieces and the cloth's gold border. */
+function makeSilver(object: Object3D): void {
+  object.traverse((o) => {
+    const mesh = o as SkinnedMesh;
+    const name = (mesh.material as { name?: string } | undefined)?.name;
+    if (mesh.isMesh && (name === 'gold' || name === 'trapping-border')) mesh.material = ASSET_MATERIALS.silver;
+  });
+}
+
+/** What a trapping is built from: rebuilt only when one of these changes. */
+const trappingKey = (a: Attachment) => `${a.assetId}|${a.colour ?? ''}|${a.metal ?? 'gold'}`;
 
 interface CreatureFigureProps {
   figureId: string;
@@ -117,16 +133,74 @@ export function CreatureFigure({ figureId, active, reduced, body, showSkeleton }
     [joints],
   );
 
+  // Its trappings, built on its skeleton and kept until what they are built from changes.
+  const { attachments } = figure;
+  const built = useRef(new Map<string, { key: string; trapping: BuiltTrapping }>());
+  const [trappingVersion, setTrappingVersion] = useState(0);
+  useLayoutEffect(() => {
+    const kept = new Set<string>();
+    let changed = false;
+    for (const a of attachments) {
+      const asset = ASSET_MAP.get(a.assetId);
+      if (!asset?.creature?.species.includes(body.id)) continue;
+      kept.add(a.id);
+      const key = trappingKey(a);
+      let entry = built.current.get(a.id);
+      if (entry?.key !== key) {
+        if (entry) {
+          model.group.remove(entry.trapping.object);
+          entry.trapping.dispose();
+        }
+        const trapping = buildTrapping(asset.source, { species: body.id, data, bones: body.bones, skeleton: model.skeleton, colour: a.colour ?? null });
+        if (!trapping) {
+          built.current.delete(a.id);
+          continue;
+        }
+        if (a.metal === 'silver') makeSilver(trapping.object);
+        trapping.object.name = `trapping:${a.assetId}`;
+        trapping.object.traverse((o) => {
+          o.userData.attachmentId = a.id;
+          if ((o as SkinnedMesh).isMesh) o.castShadow = !reduced;
+        });
+        model.group.add(trapping.object);
+        entry = { key, trapping };
+        built.current.set(a.id, entry);
+        changed = true;
+      }
+      entry.trapping.object.visible = a.visible;
+    }
+    for (const [id, entry] of built.current) {
+      if (kept.has(id)) continue;
+      model.group.remove(entry.trapping.object);
+      entry.trapping.dispose();
+      built.current.delete(id);
+      changed = true;
+    }
+    if (changed) setTrappingVersion((v) => v + 1);
+    invalidate();
+  }, [attachments, body, data, model, reduced, invalidate]);
+  useEffect(
+    () => () => {
+      for (const entry of built.current.values()) {
+        model.group.remove(entry.trapping.object);
+        entry.trapping.dispose();
+      }
+      built.current.clear();
+    },
+    [model],
+  );
+
   useLayoutEffect(() => {
     model.setPose(pose, hips);
     // Taps raycast the skinned bounds: recomputed when next needed.
-    for (const mesh of model.skinned) {
+    const trappings = [...built.current.values()].flatMap((e) => e.trapping.object.children as SkinnedMesh[]);
+    for (const mesh of [...model.skinned, ...trappings]) {
       const m = mesh as unknown as { boundingSphere: unknown; boundingBox: unknown };
       m.boundingSphere = null;
       m.boundingBox = null;
     }
     invalidate();
-  }, [model, pose, hips, invalidate]);
+  }, [model, pose, hips, trappingVersion, invalidate]);
 
   useEffect(() => {
     if (!active) return;
@@ -198,6 +272,11 @@ export function CreatureFigure({ figureId, active, reduced, body, showSkeleton }
         return;
       }
       activateFigure(figureId);
+    }
+    const attachmentId = hit.object.userData.attachmentId as string | undefined;
+    if (attachmentId && activeRef.current) {
+      select({ kind: 'attachment', id: attachmentId });
+      return;
     }
     const mesh = hit.object as SkinnedMesh;
     const boneId = hit.object.userData.boneId as string | undefined;

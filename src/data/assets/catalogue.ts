@@ -15,7 +15,7 @@ import { ARROW_REST, closesRound, type HandHold } from '../presets/handShapes';
  * files, no licence obligations. Glb-file assets slot in through `source`.
  */
 
-export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery';
+export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery' | 'trappings';
 
 /**
  * Where on a body an asset is designed to sit. Each maps to a base joint name
@@ -77,6 +77,11 @@ export interface AssetDef {
   sided?: boolean;
   /** One item per head (or limb) in this slot: a new one takes the place of the old (a forehead mark). */
   slot?: string;
+  /**
+   * A creature's trappings (Phase 14): the species that wear it, and the bone it is chosen at (`head`,
+   * `spine2`). Fitted to the creature's skin and carried by its bones, so it has no placement of its own.
+   */
+  creature?: { species: readonly string[]; bone: string; colours?: readonly string[] };
   /** Worn as a pair: added to the body's left and right together. */
   pair?: boolean;
   /** Its gold can be worn as silver. */
@@ -1223,6 +1228,129 @@ ASSETS.push(
   marking('wounds-nose-ears', 'Nose and ears cut (wounds)', 'head', 'Raw wounds where the nose and ears were cut away, blood run down over the lips and chin and down the neck: Shurpanakha after Lakshmana’s sword (Valmiki, Aranya Kanda 18). With Body → Face → Nose cut off and Ears cut off.', ['shurpanakha', 'wound', 'blood', 'cut', 'nose', 'ears', 'rakshasi'], 'wounds'),
 );
 
+/** Cloth colours a trapping can be dyed (Phase 14): kumkum red, indigo, green, turmeric, ivory, and two leathers. */
+export const TRAPPING_COLOURS = ['#8e1b1b', '#1f5fa8', '#1d6b3a', '#d8a521', '#f2efe6', '#4a2a17', '#1d1612'] as const;
+/** The colours' names, for the swatches' labels. */
+export const TRAPPING_COLOUR_NAMES: Record<string, string> = {
+  '#8e1b1b': 'Kumkum red',
+  '#1f5fa8': 'Indigo',
+  '#1d6b3a': 'Green',
+  '#d8a521': 'Turmeric',
+  '#f2efe6': 'Ivory',
+  '#4a2a17': 'Brown leather',
+  '#1d1612': 'Black leather',
+};
+const TRAPPING = { category: 'trappings' as const, mounts: [] as MountPoint[], defaults: {}, licence: ORIGINAL, metal: true };
+const ALL_BEASTS = ['horse', 'lion', 'bull', 'buffalo', 'elephant'] as const;
+
+/**
+ * A creature's trappings (Roadmap 2, Phase 14, task 5): fitted to its body and carried by its bones
+ * (engine/creatures/trappings.ts). Offered only to the species listed.
+ */
+ASSETS.push(
+  {
+    ...TRAPPING,
+    id: 'horse-bridle',
+    name: 'Bridle and reins',
+    source: 'procedural:horse-bridle',
+    creature: { species: ['horse'], bone: 'head', colours: TRAPPING_COLOURS },
+    slot: 'bridle',
+    description: 'Crownpiece and throatlatch, browband, noseband and cheekpieces in leather with gold bosses, the bit’s rings, and the reins hanging to the withers.',
+    tags: ['horse', 'bridle', 'reins', 'bit', 'tack', 'leather', 'lagam'],
+  },
+  {
+    ...TRAPPING,
+    id: 'horse-saddle',
+    name: 'Saddle and saddle cloth',
+    source: 'procedural:horse-saddle',
+    creature: { species: ['horse'], bone: 'spine2', colours: TRAPPING_COLOURS },
+    slot: 'saddle',
+    description: 'A quilted saddle cloth bordered in gold with tassels at its corners, a padded leather seat, girth and breastplate, and stirrups.',
+    tags: ['horse', 'saddle', 'zeen', 'saddle cloth', 'stirrups', 'girth', 'tack', 'rider'],
+  },
+  {
+    ...TRAPPING,
+    id: 'horse-harness',
+    name: 'Chariot harness',
+    source: 'procedural:horse-harness',
+    creature: { species: ['horse'], bone: 'spine3', colours: TRAPPING_COLOURS },
+    slot: 'harness',
+    description: 'A padded breast collar, traces along the flanks for the chariot, a bellyband and back pad with rings for the reins, and a gilded yoke saddle on the withers.',
+    tags: ['horse', 'harness', 'chariot', 'ratha', 'yoke', 'traces', 'collar', 'surya', 'arjuna', 'rama'],
+  },
+  {
+    ...TRAPPING,
+    id: 'horse-plume',
+    name: 'Plume and medallion',
+    source: 'procedural:horse-plume',
+    creature: { species: ['horse'], bone: 'head', colours: TRAPPING_COLOURS },
+    slot: 'plume',
+    description: 'A royal horse’s plume (kalgi) of seven feathers in a gold socket on the poll, and a jewelled medallion on the forehead.',
+    tags: ['horse', 'plume', 'kalgi', 'feather', 'royal', 'medallion'],
+  },
+  {
+    ...TRAPPING,
+    id: 'neck-bells',
+    name: 'Neck bells',
+    source: 'procedural:neck-bells',
+    creature: { species: ['horse', 'bull', 'buffalo', 'elephant'], bone: 'spine3', colours: TRAPPING_COLOURS },
+    slot: 'neck-bells',
+    description: 'A cloth band round the base of the neck hung with small bells, a great bell under the throat: Nandi’s, a temple elephant’s, a festival horse’s.',
+    tags: ['bells', 'ghanti', 'neck', 'nandi', 'bull', 'elephant', 'horse', 'temple', 'festival'],
+  },
+  {
+    ...TRAPPING,
+    id: 'creature-garland',
+    name: 'Marigold garland',
+    source: 'procedural:creature-garland',
+    creature: { species: ALL_BEASTS, bone: 'spine3', colours: TRAPPING_COLOURS },
+    slot: 'garland',
+    metal: false,
+    description: 'A garland of orange and yellow marigolds round the neck, hanging in a loop before the chest.',
+    tags: ['garland', 'mala', 'marigold', 'flowers', 'nandi', 'lion', 'festival', 'puja'],
+  },
+  {
+    ...TRAPPING,
+    id: 'back-cloth',
+    name: 'Back cloth (jhool)',
+    source: 'procedural:back-cloth',
+    creature: { species: ['bull', 'buffalo'], bone: 'spine2', colours: TRAPPING_COLOURS },
+    slot: 'back-cloth',
+    description: 'A bright cloth over the back behind the hump, bordered in gold, gold roundels on it and tassels along its hems: Nandi dressed for a festival.',
+    tags: ['jhool', 'cloth', 'nandi', 'bull', 'buffalo', 'festival', 'pongal'],
+  },
+  {
+    ...TRAPPING,
+    id: 'horn-caps',
+    name: 'Horn caps',
+    source: 'procedural:horn-caps',
+    creature: { species: ['bull', 'buffalo'], bone: 'head' },
+    slot: 'horn-caps',
+    description: 'Brass caps on the tips of the horns, a knob on each.',
+    tags: ['horn', 'caps', 'brass', 'nandi', 'bull', 'buffalo', 'pongal'],
+  },
+  {
+    ...TRAPPING,
+    id: 'elephant-caparison',
+    name: 'Caparison (jhool)',
+    source: 'procedural:elephant-caparison',
+    creature: { species: ['elephant'], bone: 'spine2', colours: TRAPPING_COLOURS },
+    slot: 'caparison',
+    description: 'A great cloth over the back down to the knees, with a broad gold border, gold roundels, tassels along the hem and a girth rope: Airavata’s, a temple elephant’s.',
+    tags: ['caparison', 'jhool', 'elephant', 'airavata', 'temple', 'royal', 'festival'],
+  },
+  {
+    ...TRAPPING,
+    id: 'elephant-headcloth',
+    name: 'Head cloth (mukhapat)',
+    source: 'procedural:elephant-headcloth',
+    creature: { species: ['elephant'], bone: 'head', colours: TRAPPING_COLOURS },
+    slot: 'headcloth',
+    description: 'A panel over the forehead and down the trunk, bordered in gold, a medallion at its top and tassels at its foot.',
+    tags: ['mukhapat', 'nettipattam', 'head cloth', 'elephant', 'airavata', 'temple', 'festival'],
+  },
+);
+
 export const ASSET_MAP: ReadonlyMap<string, AssetDef> = new Map(ASSETS.map((a) => [a.id, a]));
 
 export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
@@ -1235,6 +1363,7 @@ export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held objects' },
   { id: 'scenery', label: 'Scenery' },
+  { id: 'trappings', label: 'Trappings' },
 ];
 
 /** Assets whose name, description or tags contain every word of `query` (case and accents ignored). */

@@ -26,6 +26,8 @@ export interface CreatureModel {
   bones: Map<string, Bone>;
   /** The skinned skin and parts (what is measured and picked). */
   skinned: SkinnedMesh[];
+  /** Its skeleton (trappings are bound to it). */
+  skeleton: Skeleton;
   /** Poses it: joint ids of its species (`horse.cannon.L`, anatomical values), and the hips' offset from rest. `settle`: lay the hair for it (not for a pose only measured). */
   setPose: (pose: Pose, hips?: Readonly<Vec3>, settle?: boolean) => void;
   setCoat: (coat: Coat) => void;
@@ -315,5 +317,5 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
     }
   };
 
-  return { group, bones: byId, skinned: [body, ...partMeshes], setPose, setCoat, dispose };
+  return { group, bones: byId, skinned: [body, ...partMeshes], skeleton, setPose, setCoat, dispose };
 }

@@ -128,7 +128,8 @@ describe('attachments (domain)', () => {
   });
 
   it('every catalogue asset has geometry, metadata and a default for each mount', () => {
-    for (const asset of ASSETS) {
+    // A creature's trappings are built on the creature (engine/creatures/trappings.test.ts).
+    for (const asset of ASSETS.filter((a) => !a.creature)) {
       expect(PROCEDURAL_BUILDERS).toContain(asset.source.replace('procedural:', ''));
       expect(asset.licence).toBeTruthy();
       for (const m of asset.mounts) expect(asset.defaults[m]).toBeDefined();

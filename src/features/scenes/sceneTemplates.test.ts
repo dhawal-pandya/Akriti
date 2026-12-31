@@ -460,7 +460,7 @@ describe('starter scenes with creatures (Phase 14)', () => {
     expect(scenesFor(1, creatureScenes).length).toBeGreaterThan(0);
   });
 
-  it('each creature stands on the floor (or the stage it is set on) in its pose and coat, with nothing worn', () => {
+  it('each creature stands on the floor (or the stage it is set on) in its pose and coat, wearing only its trappings', () => {
     for (const t of creatureScenes) {
       const doc = sceneDocument(t);
       t.figures.forEach((f, i) => {
@@ -468,7 +468,9 @@ describe('starter scenes with creatures (Phase 14)', () => {
         const fig = doc.figures[i]!;
         expect(fig.bodyModelId).toBe(f.body);
         expect(fig.skin).toEqual({ mode: 'coat', coat: f.coat ?? CREATURE_COATS[f.body]!.default });
-        expect(fig.attachments).toEqual([]);
+        // Its trappings, each made for its species, on its own bones, in the template's order.
+        expect(fig.attachments.map((a) => a.assetId)).toEqual((f.trappings ?? []).map((x) => (typeof x === 'string' ? x : x.id)));
+        for (const a of fig.attachments) expect(a.target.jointId.startsWith(`${f.body}.`)).toBe(true);
         // Its lowest foot on the floor, or on the stage it is set on (worked out from its bones).
         const feet = footHeights(fig);
         expect(Math.min(...feet), `${t.id}: ${f.name}`).toBeCloseTo(f.at?.[1] ?? 0, 3);

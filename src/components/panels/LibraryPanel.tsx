@@ -1,7 +1,5 @@
 import { useRef, useState, type TouchEvent } from 'react';
 import { useWorkspaceStore, type LibraryTab } from '../../store/workspaceStore';
-import { useFigureStore } from '../../store/figureStore';
-import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { IconButton } from '../common/IconButton';
 import { BodyTab } from './BodyTab';
 import { ItemsTab } from './ItemsTab';
@@ -26,9 +24,8 @@ export function LibraryPanel() {
   const setOpen = useWorkspaceStore((s) => s.setLibraryOpen);
   const chosen = useWorkspaceStore((s) => s.libraryTab);
   const setTab = useWorkspaceStore((s) => s.setLibraryTab);
-  // A creature (Phase 14) holds and wears nothing yet: no Items tab for it.
-  const creature = useFigureStore((s) => isCreatureBody(s.bodyModelId));
-  const TABS = creature ? ALL_TABS.filter((t) => t.id !== 'items') : ALL_TABS;
+  // A creature's Items tab offers its trappings (Phase 14, task 5).
+  const TABS = ALL_TABS;
   const tab = TABS.some((t) => t.id === chosen) ? chosen : 'body';
 
   const swipe = useRef<{ x: number; y: number; t: number; row: HTMLElement | null } | null>(null);

@@ -7,6 +7,7 @@ import type { JointRef } from '../../types/figure';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 
 type ItemSection = 'figure' | Exclude<AssetCategory, 'hair' | 'facial-hair' | 'markings'>;
 const SECTIONS: { id: ItemSection; label: string }[] = [
@@ -23,13 +24,21 @@ const onBody = (assetId: string) => {
   const c = ASSET_MAP.get(assetId)?.category;
   return c === 'hair' || c === 'facial-hair' || c === 'markings';
 };
-const ITEMS = ASSETS.filter((a) => !onBody(a.id));
+/** A person's items; a creature's are its trappings (Phase 14), each offered to the species it is made for. */
+const ITEMS = ASSETS.filter((a) => !onBody(a.id) && !a.creature);
+const TRAPPINGS = ASSETS.filter((a) => a.creature);
+const CREATURE_SECTIONS: { id: ItemSection; label: string }[] = [
+  { id: 'figure', label: 'On it' },
+  { id: 'trappings', label: 'Trappings' },
+];
 
 /**
  * Items in sub-tabs: what this figure wears and holds (and items free in the
  * scene), then one tab per kind. A search looks through every kind at once.
  */
 export function ItemsTab() {
+  const bodyModelId = useFigureStore((s) => s.bodyModelId);
+  const creature = isCreatureBody(bodyModelId);
   const attachments = useFigureStore((s) => s.attachments);
   const sceneObjects = useFigureStore((s) => s.sceneObjects);
   const limbs = useFigureStore((s) => s.limbs);
@@ -38,10 +47,14 @@ export function ItemsTab() {
   const [query, setQuery] = useState('');
   /** The held item whose hand picker is open. */
   const [picking, setPicking] = useState<string | null>(null);
-  const [section, setSection] = useState<ItemSection>(() => (attachments.some((a) => !onBody(a.assetId)) ? 'figure' : 'headwear'));
+  const [chosen, setSection] = useState<ItemSection>(() => (attachments.some((a) => !onBody(a.assetId)) ? 'figure' : creature ? 'trappings' : 'headwear'));
+  const offered = creature ? TRAPPINGS.filter((a) => a.creature!.species.includes(bodyModelId)) : ITEMS;
+  const sections = creature ? CREATURE_SECTIONS : SECTIONS;
+  // Switching between a person and a creature keeps the tab on a section it has.
+  const section = sections.some((s) => s.id === chosen) ? chosen : sections[1]!.id;
   const selectedId = selection?.kind === 'attachment' ? selection.id : null;
   const searching = query.trim().length > 0;
-  const results = searchAssets(query, ITEMS);
+  const results = searchAssets(query, offered);
 
   const rows = [
     // Hair and facial hair are set in Body, so they aren't listed here.
@@ -108,13 +121,13 @@ export function ItemsTab() {
           type="search"
           data-testid="item-search"
           aria-label="Search items"
-          placeholder="Search items (e.g. trishul, Durga, garland)…"
+          placeholder={creature ? 'Search trappings (e.g. saddle, bells)…' : 'Search items (e.g. trishul, Durga, garland)…'}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-9 w-full rounded-md border border-line bg-surface-raised px-3 text-sm text-fg placeholder:text-fg-subtle"
         />
       </div>
-      {!searching && <SubTabs label="Item kinds" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="items-section" />}
+      {!searching && <SubTabs label="Item kinds" value={section} options={sections} onChange={setSection} testIdPrefix="items-section" />}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {searching ? (
           results.length === 0 ? (
@@ -135,10 +148,14 @@ export function ItemsTab() {
           <OnFigure rows={rows} selectedId={selectedId} select={select} />
         ) : (
           <ul className="space-y-0.5" data-testid={`items-${section}`}>
-            {ITEMS.filter((a) => a.category === section).map(assetButton)}
+            {offered.filter((a) => a.category === section).map(assetButton)}
           </ul>
         )}
-        <p className="text-xs leading-snug text-fg-subtle">All items are simple procedural shapes made for Akriti. Garlands are fitted to each body. Hair is in Body → Hair.</p>
+        <p className="text-xs leading-snug text-fg-subtle">
+          {creature
+            ? 'Trappings are made for Akriti and fitted to this animal’s body: they move as it moves. One of each kind at a time.'
+            : 'All items are simple procedural shapes made for Akriti. Garlands are fitted to each body. Hair is in Body → Hair.'}
+        </p>
       </div>
     </>
   );

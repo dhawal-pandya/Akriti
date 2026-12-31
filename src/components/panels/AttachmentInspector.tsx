@@ -1,4 +1,5 @@
-import { ASSET_MAP } from '../../data/assets/catalogue';
+import { ASSET_MAP, TRAPPING_COLOUR_NAMES, type AssetDef } from '../../data/assets/catalogue';
+import type { Attachment } from '../../types/figure';
 import {
   attachToJoint,
   compatibleTargets,
@@ -9,6 +10,7 @@ import {
   setAttachmentAxis,
   setAttachmentTransform,
   setAttachmentVisible,
+  setItemColour,
   setItemMetal,
 } from '../../features/accessories/attachmentActions';
 import { jointRefLabel } from '../../features/figures/labels';
@@ -38,6 +40,73 @@ const small = 'h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-s
 const SCENE = '__scene__';
 
 /**
+ * A creature's trapping (Phase 14): fitted to its body, so it has no placement to set, only its
+ * cloth's colour, its metal, and whether it is shown.
+ */
+function TrappingInspector({ item, asset }: { item: Attachment; asset: AssetDef }) {
+  const colours = asset.creature?.colours ?? [];
+  const current = item.colour ?? null;
+  return (
+    <section aria-label="Item controls" data-testid="attachment-inspector" data-attachment={item.id}>
+      <h3 className="mb-1 text-base font-semibold text-fg" data-testid="selected-item-label">
+        {asset.name}
+      </h3>
+      <p className="mb-3 text-xs leading-snug text-fg-subtle">Fitted to the body; it moves as the animal moves.</p>
+      {colours.length > 0 && (
+        <fieldset className="mb-3">
+          <legend className="mb-1 text-xs text-fg-muted">Colour</legend>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              data-testid="item-colour-own"
+              aria-pressed={current === null}
+              onClick={() => setItemColour(item.id, null)}
+              className={`${small} ${current === null ? 'border-accent ring-1 ring-accent' : ''}`}
+            >
+              Its own
+            </button>
+            {colours.map((c) => (
+              <button
+                key={c}
+                type="button"
+                data-testid={`item-colour-${c.slice(1)}`}
+                aria-label={TRAPPING_COLOUR_NAMES[c] ?? c}
+                title={TRAPPING_COLOUR_NAMES[c] ?? c}
+                aria-pressed={current === c}
+                onClick={() => setItemColour(item.id, c)}
+                className={`h-8 w-8 rounded-md border ${current === c ? 'border-accent ring-2 ring-accent' : 'border-line'}`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {asset.metal && (
+        <div className="mb-3">
+          <Segmented
+            label="Metal"
+            value={item.metal ?? 'gold'}
+            onChange={(m) => setItemMetal(item.id, m)}
+            options={[
+              { value: 'gold', label: 'Gold', testId: 'item-metal-gold' },
+              { value: 'silver', label: 'Silver', testId: 'item-metal-silver' },
+            ]}
+          />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-1">
+        <button type="button" data-testid="item-toggle-visible" onClick={() => setAttachmentVisible(item.id, !item.visible)} className={small}>
+          {item.visible ? 'Hide' : 'Show'}
+        </button>
+        <button type="button" data-testid="item-delete" onClick={() => deleteAttachment(item.id)} className={`${small} text-danger`}>
+          Delete
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/**
  * Placement of one item: attached to a joint (transform relative to the joint,
  * follows it) or standing free in the scene (world transform).
  */
@@ -50,6 +119,7 @@ export function AttachmentInspector({ id }: { id: string }) {
   const item = attached ?? free;
   if (!item) return null;
   const asset = ASSET_MAP.get(item.assetId);
+  if (attached && asset?.creature) return <TrappingInspector item={attached} asset={asset} />;
   const targets = asset ? compatibleTargets(asset) : attached ? [attached.target] : [];
   if (attached && !targets.some((t) => refKey(t) === refKey(attached.target))) targets.unshift(attached.target);
   const { transform } = item;

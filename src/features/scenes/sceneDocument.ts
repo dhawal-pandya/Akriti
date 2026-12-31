@@ -168,6 +168,20 @@ function creatureFigureDocument(f: SceneFigure & { body: string }, id: string): 
   const coat = f.coat ?? coats.default;
   if (!coats.coats[coat]) throw new Error(`Scene coat “${coat}” is not a ${f.body}'s.`);
   const data = f.mirror ? mirrorPoseData(preset.pose) : structuredClone(preset.pose);
+  const attachments = (f.trappings ?? []).map((entry): Attachment => {
+    const t = typeof entry === 'string' ? { id: entry } : entry;
+    const asset = ASSET_MAP.get(t.id);
+    if (!asset?.creature?.species.includes(f.body)) throw new Error(`Scene trapping “${t.id}” is not made for a ${f.body}.`);
+    return {
+      id: createId(),
+      assetId: asset.id,
+      target: { jointId: `${f.body}.${asset.creature.bone}` },
+      transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 },
+      visible: true,
+      ...(t.colour ? { colour: t.colour } : {}),
+      ...(t.metal ? { metal: t.metal } : {}),
+    };
+  });
   return {
     id,
     name: f.name,
@@ -180,7 +194,7 @@ function creatureFigureDocument(f: SceneFigure & { body: string }, id: string): 
     transform: { position: [...(f.at ?? [0, 0, 0])], rotation: [0, f.turn ?? 0, 0], ...(f.scale && f.scale !== 1 ? { scale: f.scale } : {}) },
     pose: { joints: plainPose(data.joints), hips: creatureGroundedHips(f.body, data.joints) },
     limbs: [],
-    attachments: [],
+    attachments,
   };
 }
 

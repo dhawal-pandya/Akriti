@@ -94,6 +94,8 @@ export interface Attachment {
   hair?: HairParams;
   /** The metal of a piece of jewellery (Phase 11); missing = gold. */
   metal?: ItemMetal;
+  /** The cloth or leather of a creature's trappings (Phase 14), `#rrggbb`; missing = the piece's own. */
+  colour?: string;
 }
 
 export const ITEM_METALS = ['gold', 'silver'] as const;

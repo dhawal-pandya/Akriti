@@ -7,6 +7,7 @@ import { asHistoryStep } from '../../store/historyStore';
 import { showNotice } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { getFigureRuntime } from '../../engine/scene/figureRuntime';
+import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 import type { Attachment, AttachmentTransform, HairParams, ItemMetal, JointRef, SceneObject } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 import { createId } from '../projects/projectDocument';
@@ -36,6 +37,10 @@ export function mountTargets(mount: MountPoint): JointRef[] {
 }
 
 export function compatibleTargets(asset: AssetDef): JointRef[] {
+  const body = useFigureStore.getState().bodyModelId;
+  // A creature's trappings go on the creature they are made for, at their bone; a creature wears nothing else.
+  if (asset.creature) return asset.creature.species.includes(body) ? [{ jointId: `${body}.${asset.creature.bone}` }] : [];
+  if (isCreatureBody(body)) return [];
   return asset.mounts.flatMap(mountTargets);
 }
 
@@ -122,6 +127,13 @@ export function holdInHand(assetId: string, hand: JointRef, options: { select?: 
   });
   if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: item.id });
   return item.id;
+}
+
+/** Dyes a creature's trapping (its cloth or leather); null: the piece's own colour. One undo step. */
+export function setItemColour(id: string, colour: string | null): void {
+  const item = useFigureStore.getState().attachments.find((a) => a.id === id);
+  if (!item || (item.colour ?? null) === colour) return;
+  asHistoryStep(() => useFigureStore.getState().updateAttachment(id, { colour: colour ?? undefined }));
 }
 
 /** Wears a piece in gold or silver (attached or free in the scene). One undo step. */

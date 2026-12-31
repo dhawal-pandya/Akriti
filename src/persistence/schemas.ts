@@ -113,7 +113,8 @@ export const limbInstanceSchema = z
   });
 
 export const jointRefSchema = z.strictObject({
-  jointId: z.string().refine(isCanonicalJointId, { error: (i) => `Unknown joint "${String(i.input)}"` }),
+  // The human rig's joints, or a creature's, for its trappings (`horse.head`, Phase 14).
+  jointId: z.string().refine((id) => isCanonicalJointId(id) || isCreatureJointId(id), { error: (i) => `Unknown joint "${String(i.input)}"` }),
   limbId: id.optional(),
 });
 
@@ -143,6 +144,8 @@ export const attachmentSchema = z.strictObject({
     .optional(),
   /** Gold or silver (since version 9). */
   metal: z.enum(ITEM_METALS).optional(),
+  /** A trapping's cloth or leather (Phase 14). */
+  colour: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Item colour must be #rrggbb').optional(),
 });
 
 /** Wind on hair and flowing items (since version 6). */
@@ -216,7 +219,10 @@ export const figureDocumentSchema = z
       if (attachmentIds.has(a.id)) ctx.addIssue({ code: 'custom', path: ['attachments', i, 'id'], message: 'Duplicate attachment id' });
       attachmentIds.add(a.id);
       const limb = a.target.limbId ? figure.limbs.find((l) => l.id === a.target.limbId) : undefined;
-      if (a.target.limbId && !limb) {
+      if (jointSpecies(a.target.jointId) !== species) {
+        // A creature wears its trappings on its own bones; a person on the human rig's.
+        ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: `"${a.target.jointId}" is not a joint of this body` });
+      } else if (a.target.limbId && !limb) {
         ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: 'Attached to an arm or head that does not exist' });
       } else if (limb && !CHAIN[limb.template][limb.side].has(a.target.jointId)) {
         ctx.addIssue({ code: 'custom', path: ['attachments', i, 'target'], message: `"${a.target.jointId}" is not a joint of ${limbWord(limb)}` });
