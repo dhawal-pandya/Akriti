@@ -156,7 +156,8 @@ export function paintPanel(def: PanelDef, set: SetDef, scene: SceneSet, light: b
   if (def.kind === 'trees') p.trees(def, seed);
   else {
     const ridge = panelRidge(def, layout, seed);
-    p.mountain(def, ridge, seed);
+    if (def.kind === 'boulders') p.boulders(def, ridge);
+    else p.mountain(def, ridge, seed);
     if (def.city) {
       p.city(def, ridge);
       if (def.city.smoke > 0) {
@@ -333,6 +334,123 @@ class Painter {
       ctx.moveTo(x, this.y(topM(x)) + 0.5);
       ctx.lineTo(x + 3, this.y(topM(x + 3)) + 0.5);
       ctx.stroke();
+    }
+  }
+
+  /**
+   * Hills of granite boulders heaped up (Hampi's): the heap's body dark, the crevices; over it the
+   * boulders painted from the crest down, each overlapping those above it, rounded, lit on the sun's
+   * side and dark beneath, their tops breaking the skyline; scrub in the gaps.
+   */
+  boulders(def: PanelDef, ridge: Float32Array) {
+    const { ctx, l } = this;
+    const rock = rgb(def.colour);
+    const green = def.green ? rgb(def.green) : rock;
+    const pale = mixRGB(rock, rgb('#f0d9bd'), 0.38);
+    const dark = mixRGB(scale(rock, 0.36), scale(green, 0.45), 0.3);
+    const unit = l.height / 512;
+    const topM = (x: number) => this.baseAt(x) + at(ridge, this.col(x));
+    const outline = new Path2D();
+    outline.moveTo(0, l.height);
+    for (let x = 0; x <= l.width; x += 2) outline.lineTo(x, this.y(topM(x) - 0.6));
+    outline.lineTo(l.width, l.height);
+    outline.closePath();
+    ctx.fillStyle = css(dark);
+    ctx.fill(outline);
+
+    // The boulders, a few metres across, most where the heap is high.
+    interface Boulder { x: number; y: number; rx: number; ry: number; tilt: number; tone: number }
+    const list: Boulder[] = [];
+    const areaM = at(ridge, 0) + [...ridge].reduce((a, b) => a + b, 0) / this.pxX;
+    const count = Math.round(areaM / 1.5);
+    for (let i = 0; i < count; i++) {
+      const x = this.rand() * l.width;
+      const crestM = topM(x);
+      const footM = this.baseAt(x);
+      if (crestM - footM < 0.8) continue;
+      // Every size, a few great ones; long, squat or standing up on end.
+      const rM = 1 + Math.pow(this.rand(), 2.2) * 6.5;
+      const aspect = 0.55 + this.rand() * 0.75;
+      // Its middle below the crest by half its height, so its top breaks the skyline.
+      const yM = footM + (crestM - footM) * Math.pow(this.rand(), 0.7) - rM * aspect * 0.45;
+      list.push({ x, y: this.y(yM), rx: rM * this.pxX * (0.8 + 0.4 * this.rand()), ry: rM * aspect * this.pxY, tilt: (this.rand() - 0.5) * 1.3, tone: this.rand() });
+    }
+    list.sort((a, b) => a.y - b.y);
+    for (const b of list) {
+      const side = Math.sign(this.sun.right(b.x) || 1);
+      const back = Math.max(0, this.sun.toward(b.x));
+      // The crevice under it, where it rests on the ones below.
+      ctx.fillStyle = css(dark, 0.55);
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + b.ry * 0.82, b.rx * 0.95, b.ry * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const body = scale(mixRGB(rock, pale, 0.15 * b.tone), 0.9 + 0.2 * b.tone - 0.25 * back);
+      // A block weathered round at its edges (a superellipse, a little uneven), split along its joints.
+      const path = new Path2D();
+      const n = 2.6 + b.tone * 1.6;
+      const sides = 22;
+      const cos = Math.cos(b.tilt);
+      const sin = Math.sin(b.tilt);
+      for (let k = 0; k <= sides; k++) {
+        const t = (k / sides) * Math.PI * 2;
+        const c = Math.cos(t);
+        const s = Math.sin(t);
+        const wobble = 1 + (this.rand() - 0.5) * 0.12;
+        const px = Math.sign(c) * Math.abs(c) ** (2 / n) * b.rx * wobble;
+        const py = Math.sign(s) * Math.abs(s) ** (2 / n) * b.ry * wobble;
+        const X = b.x + px * cos - py * sin;
+        const Y = b.y + px * sin + py * cos;
+        if (k === 0) path.moveTo(X, Y);
+        else path.lineTo(X, Y);
+      }
+      path.closePath();
+      // Lit across it from the sun's side and above, its far side in shadow: faces, not a ball.
+      const g = ctx.createLinearGradient(b.x + side * b.rx * 0.9, b.y - b.ry, b.x - side * b.rx * 0.7, b.y + b.ry * 0.9);
+      g.addColorStop(0, css(mixRGB(body, pale, 0.5 - 0.35 * back)));
+      g.addColorStop(0.32, css(body));
+      g.addColorStop(0.55, css(scale(body, 0.78)));
+      g.addColorStop(0.62, css(scale(body, 0.5)));
+      g.addColorStop(1, css(scale(body, 0.32)));
+      ctx.fillStyle = g;
+      ctx.fill(path);
+      // A joint across it, now and then.
+      if (b.tone < 0.3) {
+        ctx.strokeStyle = css(scale(body, 0.3), 0.7);
+        ctx.lineWidth = Math.max(1, b.rx * 0.04);
+        ctx.beginPath();
+        ctx.moveTo(b.x - b.rx * 0.6, b.y + (this.rand() - 0.5) * b.ry);
+        ctx.lineTo(b.x + b.rx * 0.6, b.y + (this.rand() - 0.5) * b.ry);
+        ctx.stroke();
+      }
+      // Dark streaks down its face, where the rain runs.
+      if (b.tone > 0.55) {
+        ctx.strokeStyle = css(scale(body, 0.55), 0.35);
+        ctx.lineWidth = Math.max(1, b.rx * 0.05);
+        for (let k = 0; k < 2; k++) {
+          const sx = b.x + (this.rand() - 0.5) * b.rx;
+          ctx.beginPath();
+          ctx.moveTo(sx, b.y - b.ry * 0.3);
+          ctx.lineTo(sx + (this.rand() - 0.5) * b.rx * 0.1, b.y + b.ry * 0.7);
+          ctx.stroke();
+        }
+      }
+    }
+    // Scrub in the gaps, thicker low on the heaps.
+    const scrub = Math.round(l.width / 3);
+    for (let i = 0; i < scrub; i++) {
+      const x = this.rand() * l.width;
+      const y0 = this.y(topM(x));
+      const yb = this.y(this.baseAt(x));
+      if (yb - y0 < 4) continue;
+      const y = y0 + (0.35 + 0.65 * this.rand()) * (yb - y0);
+      const dabs = 3 + Math.floor(this.rand() * 4);
+      for (let k = 0; k < dabs; k++) {
+        const r = (0.7 + this.rand() * 1.3) * unit;
+        ctx.fillStyle = css(scale(green, 0.55 + this.rand() * 0.5), 0.8);
+        ctx.beginPath();
+        ctx.ellipse(x + (this.rand() - 0.5) * 6 * unit, y + (this.rand() - 0.5) * 2.5 * unit, r * 1.5, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 

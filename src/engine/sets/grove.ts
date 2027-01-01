@@ -136,7 +136,7 @@ export function boulderPile(variant: number): BufferGeometry {
   const rand = rng(401 + variant * 37);
   // Rounded blocks, not balls: squared a little, broader than high, each its own shape, tilted.
   const rock = (centre: [number, number, number], size: [number, number, number], seed: number, tilt: number): BufferGeometry => {
-    const g = rockGeometry({ centre: [0, 0, 0], size, squareness: 2.5 + rand() * 0.6, taper: 0.08, lumps: 0.11, chips: 2, seed, kind: 'tor', detail: 5, faces: {} } satisfies RockShape);
+    const g = rockGeometry({ centre: [0, 0, 0], size, squareness: 3.2 + rand() * 1.2, taper: 0.08, lumps: 0.1, chips: 3, seed, kind: 'tor', detail: 5, faces: {} } satisfies RockShape);
     g.rotateZ(tilt);
     g.rotateY(rand() * Math.PI * 2);
     return g.translate(...centre);

@@ -2,7 +2,7 @@ import { Group, Mesh, MeshStandardMaterial, type Group as GroupT } from 'three';
 import { TREE_MAP, type TreeId } from '../../data/sets/trees';
 import { treeParts, type TreeParts } from '../sets/trees';
 import { BARK } from './battleBuilders';
-import { FOLIAGE } from './sceneryBuilders';
+import { TREE_FOLIAGE } from './sceneryBuilders';
 
 /**
  * Standing trees as scenery (Phase 15.5): a tree of each species at its own
@@ -18,7 +18,7 @@ export function treeMeshes(parts: TreeParts): Mesh[] {
   return [
     [parts.wood, BARK],
     [parts.cores, CROWN_CORE],
-    [parts.leaves, FOLIAGE],
+    [parts.leaves, TREE_FOLIAGE],
   ]
     .filter(([geometry]) => (geometry as TreeParts['wood']).getAttribute('position'))
     .map(([geometry, material]) => {

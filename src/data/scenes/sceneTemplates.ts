@@ -972,11 +972,13 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     // Sugriva's garland out from his chest and stirs the tails and the locks.
     wind: breeze(60, 0.55),
     lighting: 'sun',
-    // The studio's dark grey until the forest has a set (trees and ground come with Phase 15).
     background: '#1f1e1d',
+    // In the forest below Kishkindha (your note, 1 Jan), turned so the highest boulder hill stands
+    // behind the wrestlers.
+    set: { id: 'kishkindha-forest', turn: -20 },
     // Square to the arrow's line on Rama's right: his face in profile beside the drawing hand, the
-    // brothers side-on.
-    camera: { position: [2.6, 1.2, 7.45], target: [-0.45, 0.74, 0.8] },
+    // brothers side-on; aimed a little high, so the forest and the hill rise behind them.
+    camera: { position: [2.6, 1.2, 7.45], target: [-0.45, 1.55, 0.8] },
   },
 
   // ---- gentle and affectionate ----------------------------------------------------------

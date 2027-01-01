@@ -10,7 +10,7 @@ import type { TreeId } from './trees';
 
 /** A painted panel: a ring (or an arc) of scenery at `radius` metres, `height` tall at its highest. */
 export interface PanelDef {
-  kind: 'hills' | 'ridge' | 'trees' | 'city';
+  kind: 'hills' | 'ridge' | 'trees' | 'city' | 'boulders';
   radius: number;
   height: number;
   /** An arc: its middle, degrees round the scene (0: in front, +Z; 180: behind), and its width. A ring without. */
@@ -129,7 +129,24 @@ export const SETS: readonly SetDef[] = [
     panels: [
       // The forest beyond the trees standing round the clearing.
       { kind: 'trees', radius: 44, height: 8, colour: '#3d4c28', distance: 0.25 },
-      { kind: 'hills', radius: 62, height: 15, arc: { at: 180, width: 200 }, colour: '#9c806a', green: '#5d6b3c', distance: 0.3, rough: 0.6 },
+      // Hampi's hills of heaped granite boulders.
+      {
+        kind: 'boulders',
+        radius: 64,
+        height: 24,
+        arc: { at: 180, width: 230 },
+        colour: '#977660',
+        green: '#4f6535',
+        distance: 0.22,
+        rough: 0.5,
+        peaks: [
+          { at: 0.16, width: 0.16, height: 0.7 },
+          { at: 0.34, width: 0.2, height: 1 },
+          { at: 0.55, width: 0.14, height: 0.62 },
+          { at: 0.72, width: 0.22, height: 0.9 },
+          { at: 0.88, width: 0.12, height: 0.55 },
+        ],
+      },
       { kind: 'hills', radius: 80, height: 10, colour: '#6a738a', green: '#5e6f6a', distance: 0.6, rough: 0.35 },
     ],
     scatter: { pebbles: 700, grass: 380, arrows: 0, rocks: 10, branches: 10 },
@@ -146,6 +163,7 @@ export const SETS: readonly SetDef[] = [
       boulders: 10,
     },
     dust: 0.15,
+    note: 'Vali and Sugriva fought in the forest outside Kishkindha while Rama, hidden among its trees, shot Vali: Valmiki, Kishkindha Kanda 14–16. Its sal trees are those Rama pierced seven together (Kishkindha Kanda 12); the kadamba flowers with the rains (Kishkindha Kanda 28). The boulder hills are Hampi’s, where tradition places Kishkindha.',
   },
 ];
 

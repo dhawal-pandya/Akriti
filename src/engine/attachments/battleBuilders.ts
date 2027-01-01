@@ -38,7 +38,7 @@ const PALETTES: Record<RockKind, Palette> = {
   /** A clod of earth, as it comes up with a tree's roots. */
   earth: { dark: '#3d2c1e', light: '#7e5f3f', fresh: '#6b5036', lichen: null, lichenWarm: null },
   /** Granite weathered round in the sun and rain, warm buff and rose: the boulders heaped on Hampi's hills. */
-  tor: { dark: '#4a3e35', light: '#a88c76', fresh: '#b89d86', lichen: '#5f604a', lichenWarm: '#8c7b55' },
+  tor: { dark: '#4a372d', light: '#a47e66', fresh: '#b8917a', lichen: '#5f604a', lichenWarm: '#8c7b55' },
 };
 
 const v = (a: Vec3) => new Vector3(...a);

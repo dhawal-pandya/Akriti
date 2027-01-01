@@ -51,7 +51,8 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
   page.on('pageerror', (e) => console.error(id, 'PAGEERROR', e.message));
   // `publish`: hanging cloth and hair are settled finely.
   await page.goto(`${base}?e2e&publish&scene=${scene}`);
-  await page.waitForSelector('[data-model-status="ready"]');
+  // A set is slow to build in software rendering.
+  await page.waitForSelector('[data-model-status="ready"]', { timeout: 180_000 });
   await page.waitForFunction(() => !document.body.textContent?.includes('Loading figure'), null, { timeout: 60_000 });
   // Contacts are made, then hair, flowing items and cloth settle (finely: a full drape has come back).
   await page.waitForTimeout(6000);

@@ -17,7 +17,8 @@ const out = 'public/thumbs/scenes';
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+// Wide enough that the 3D view is landscape, as the pieces are framed.
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 800 } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.error('PAGEERROR', e.message));
 await page.goto(`${base}?e2e`);
@@ -32,7 +33,7 @@ let n = 0;
 for (const id of ids) {
   const p = await ctx.newPage();
   await p.goto(`${base}?e2e&scene=${id}`);
-  await p.waitForSelector('[data-model-status="ready"]');
+  await p.waitForSelector('[data-model-status="ready"]', { timeout: 180_000 });
   // Only the 3D view: no grid, no floating controls over it.
   await p.addStyleTag({ content: '[data-testid="viewport"] *:not(canvas):not(:has(canvas)) { visibility: hidden !important; }' });
   await p.evaluate(async () => {
@@ -42,12 +43,16 @@ for (const id of ids) {
   // Every figure loads, then the keeper makes the contacts and hair settles.
   await p.waitForFunction(() => !document.body.textContent?.includes('Loading figure'), null, { timeout: 60_000 });
   await p.waitForTimeout(4000);
-  const shot = await p.getByTestId('viewport').screenshot();
-  // Trim to the figures (the background is one flat colour), then centre them in a square.
-  const { data } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
-  const background = { r: data[0], g: data[1], b: data[2] };
-  const trimmed = await sharp(shot).trim({ background, threshold: 12 }).toBuffer();
-  await sharp(trimmed)
+  // A set's forest is slow to draw in software rendering.
+  const shot = await p.getByTestId('viewport').screenshot({ timeout: 180_000 });
+  // Trim to the figures (the background is one flat colour), then centre them in a square. A set
+  // fills the view and trims to nothing: the whole picture, on the studio's dark grey.
+  const { data, info } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
+  const flat = { r: data[0], g: data[1], b: data[2] };
+  const trimmed = await sharp(shot).trim({ background: flat, threshold: 12 }).toBuffer({ resolveWithObject: true });
+  const filled = trimmed.info.width >= info.width - 4 && trimmed.info.height >= info.height - 4;
+  const background = filled ? { r: 31, g: 30, b: 29 } : flat;
+  await sharp(trimmed.data)
     .resize(184, 184, { fit: 'contain', background })
     .extend({ top: 8, bottom: 8, left: 8, right: 8, background })
     .webp({ quality: 80 })

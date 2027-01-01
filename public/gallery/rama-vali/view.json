@@ -7,7 +7,7 @@
     ],
     "target": [
       -0.45,
-      0.74,
+      1.55,
       0.8
     ]
   },
@@ -16,5 +16,33 @@
   "lighting": "sun",
   "lightIntensity": 1,
   "background": "#1f1e1d",
-  "floor": "shadow"
+  "floor": "shadow",
+  "set": {
+    "id": "kishkindha-forest",
+    "seed": 23,
+    "hour": "morning",
+    "sunFrom": 40,
+    "ground": "forest",
+    "haze": 0.3,
+    "detail": "full",
+    "turn": -20
+  },
+  "spots": [
+    [
+      -2,
+      2.5
+    ],
+    [
+      -3,
+      3
+    ],
+    [
+      2,
+      -1
+    ],
+    [
+      0.5,
+      -1
+    ]
+  ]
 }

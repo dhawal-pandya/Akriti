@@ -202,6 +202,29 @@ describe('the painted backdrop', () => {
     expect(Math.abs(((seen - heart + 540) % 360) - 180)).toBeLessThan(3);
   });
 
+  it('stands Kishkindha’s highest boulder hill behind the wrestlers as Rama shoots Vali is seen (your note, 1 Jan)', () => {
+    const forest = SET_MAP.get('kishkindha-forest')!;
+    const hills = forest.panels.find((p) => p.kind === 'boulders')!;
+    const hillLayout = panelLayout(hills, forest, false);
+    const piece = SCENE_TEMPLATE_MAP.get('deity.rama-vali')!;
+    expect(piece.set?.id).toBe('kishkindha-forest');
+    const [cx, , cz] = piece.camera!.position;
+    const at = (name: string) => piece.figures.find((f) => f.name === name)!.at!;
+    const [wx, wz] = [(at('Vali')[0] + at('Sugriva')[0]) / 2, (at('Vali')[2] + at('Sugriva')[2]) / 2];
+    const len = Math.hypot(wx - cx, wz - cz);
+    const [ux, uz] = [(wx - cx) / len, (wz - cz) / len];
+    const b = cx * ux + cz * uz;
+    const d = -b + Math.sqrt(b * b - (cx * cx + cz * cz - hillLayout.radius ** 2));
+    const seen = (Math.atan2(cx + ux * d, cz + uz * d) * 180) / Math.PI;
+    const top = hills.peaks!.reduce((m, p) => (p.height > m.height ? p : m));
+    const peak = (columnTheta(hillLayout, top.at * hillLayout.width) * 180) / Math.PI + (piece.set!.turn ?? 0);
+    // Within half the peak's width of the line through the wrestlers.
+    expect(Math.abs(((seen - peak + 540) % 360) - 180)).toBeLessThan((top.width * hills.arc!.width) / 2);
+    // A phone keeps the hills, not the painted forest.
+    expect(panelsToDraw(forest, true).map((i) => forest.panels[i]!.kind).sort()).toEqual(['boulders', 'hills']);
+    expect(forest.note).toMatch(/Kishkindha Kanda 14/);
+  });
+
   it('draws Trikuta: three peaks, the middle one highest, coming down to the ground at the arc’s ends', () => {
     const ridge = panelRidge(city, layout, 99);
     const at = (u: number) => ridge[Math.floor(u * (layout.width - 1))]!;
