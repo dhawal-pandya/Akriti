@@ -11,7 +11,7 @@ import type { WaterDef } from './waters';
 
 /** A painted panel: a ring (or an arc) of scenery at `radius` metres, `height` tall at its highest. */
 export interface PanelDef {
-  kind: 'hills' | 'ridge' | 'trees' | 'city' | 'boulders';
+  kind: 'hills' | 'ridge' | 'trees' | 'city' | 'boulders' | 'army';
   radius: number;
   height: number;
   /** An arc: its middle, degrees round the scene (0: in front, +Z; 180: behind), and its width. A ring without. */
@@ -41,6 +41,13 @@ export interface PanelDef {
     /** A storey's height as drawn (m): a near city's are a palace's own. */
     storey?: number;
   };
+  /**
+   * An army on the plain (Kurukshetra): how many ranks deep, the shares of
+   * elephants and chariots among its units (the rest foot soldiers), its
+   * banners' colours, the dust it raises (0–1). Fallen: the field after a
+   * day's battle, no ranks standing.
+   */
+  army?: { ranks: number; elephants: number; chariots: number; banners: string[]; dust: number; fallen?: boolean };
   /** Peaks to raise on it (Trikuta's three): where along it (0–1), how wide and how high (share of `height`). */
   peaks?: { at: number; width: number; height: number }[];
   /** Snow down from its crest (Kailasa's): the share of the mountain it covers, 0–1, lying in the gullies. */
@@ -537,6 +544,50 @@ export const SETS: readonly SetDef[] = [
     scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
     dust: 0,
     note: 'Rama’s coronation in Ayodhya, Vasishtha and the brahmins anointing him and Sita seated with him (Valmiki, Yuddha Kanda 128). The white and gold of the city is Valmiki’s own picture of Ayodhya (Bala Kanda 5); the hall’s form is ours.',
+  },
+  {
+    id: 'kurukshetra',
+    name: 'Kurukshetra, the armies drawn up',
+    description:
+      'The plain of Kurukshetra on the morning of the battle, the two armies drawn up facing each other across it: ranks of foot soldiers with spears, chariots under tall banners, elephants with howdahs and parasols, dust rising; open ground between them where a chariot can stand.',
+    hour: 'morning',
+    sunFrom: 90,
+    ground: 'earth',
+    haze: 0.35,
+    seed: 18,
+    stage: 9,
+    relief: 0.6,
+    panels: [
+      // The Kaurava host behind, the Pandava host in front; the plain open between them to either side.
+      { kind: 'army', radius: 40, height: 7, arc: { at: 180, width: 160 }, colour: '#4b3e33', distance: 0.25, army: { ranks: 6, elephants: 0.12, chariots: 0.18, banners: ['#c8342a', '#e8b92f', '#f2efe6', '#d86a1f', '#3a5a8c'], dust: 0.6 } },
+      { kind: 'army', radius: 40, height: 7, arc: { at: 0, width: 150 }, colour: '#483e33', distance: 0.25, army: { ranks: 5, elephants: 0.1, chariots: 0.2, banners: ['#f2efe6', '#d86a1f', '#2f6b3a', '#e8b92f'], dust: 0.55 } },
+      { kind: 'hills', radius: 95, height: 4, colour: '#8c8880', green: '#86826f', distance: 0.7, rough: 0.25 },
+    ],
+    scatter: { pebbles: 150, grass: 40, arrows: 0, rocks: 4, branches: 0 },
+    dust: 0.35,
+    note: 'Arjuna asks Krishna to stand the chariot between the two armies, and sees his kin on both sides (Bhagavad Gita 1.20–1.27, in the Mahabharata’s Bhishma Parva). The armies are painted in profile as a scroll paints them; their numbers and order are ours.',
+  },
+  {
+    id: 'kurukshetra-tenth-day',
+    name: 'Kurukshetra, after the tenth day',
+    description:
+      'The field at sunset on the tenth day, when Bhishma fell: the ground strewn with spent arrows, broken and overturned chariots, lone wheels, fallen horses and elephants, banners down, vultures wheeling; the two armies drawn back into the dust.',
+    hour: 'dusk',
+    sunFrom: 250,
+    ground: 'trampled',
+    haze: 0.5,
+    seed: 10,
+    stage: 9,
+    relief: 0.6,
+    panels: [
+      { kind: 'army', radius: 32, height: 5, colour: '#3e3129', distance: 0.18, army: { ranks: 4, elephants: 0, chariots: 0, banners: ['#c8342a', '#e8b92f', '#f2efe6', '#d86a1f'], dust: 0.45, fallen: true } },
+      { kind: 'army', radius: 70, height: 7, arc: { at: 180, width: 140 }, colour: '#473a31', distance: 0.5, army: { ranks: 3, elephants: 0.1, chariots: 0.2, banners: ['#c8342a', '#e8b92f', '#f2efe6', '#3a5a8c'], dust: 0.35 } },
+      { kind: 'army', radius: 70, height: 7, arc: { at: 0, width: 130 }, colour: '#463b31', distance: 0.5, army: { ranks: 3, elephants: 0.08, chariots: 0.2, banners: ['#f2efe6', '#d86a1f', '#2f6b3a'], dust: 0.35 } },
+      { kind: 'hills', radius: 100, height: 4, colour: '#7c6f68', green: '#6f665a', distance: 0.75, rough: 0.25 },
+    ],
+    scatter: { pebbles: 120, grass: 0, arrows: 420, rocks: 14, branches: 6 },
+    dust: 0.5,
+    note: 'Bhishma falls at sunset on the tenth day, pierced so thickly with arrows that his body does not touch the ground, and the fighting stops round him (Mahabharata, Bhishma Parva 119–120, Ganguli’s numbering). The field’s wreckage is ours.',
   },
 ];
 

@@ -39,7 +39,7 @@ export function panelLayout(def: PanelDef, set: SetDef, light: boolean): PanelLa
   const yBottom = -1.5;
   const yTop = set.relief * 1.6 + def.height * 1.15 + (def.city ? def.height * 0.35 : 0);
   const length = thetaLength * def.radius;
-  const pxPerM = Math.min(4096 / length, def.kind === 'city' ? 42 : 20);
+  const pxPerM = Math.min(4096 / length, def.kind === 'city' || def.kind === 'army' ? 42 : 20);
   const k = light ? 0.5 : 1;
   return {
     radius: def.radius,
@@ -159,6 +159,7 @@ export function paintPanel(def: PanelDef, set: SetDef, scene: SceneSet, light: b
   const base = panelBase(layout, set, scene.seed, turn);
   const p = new Painter(ctx, layout, base, rng(seed), sunSide(layout, scene.sunFrom - turn));
   if (def.kind === 'trees') p.trees(def, seed);
+  else if (def.kind === 'army') p.army(def);
   else {
     const ridge = panelRidge(def, layout, seed);
     if (def.kind === 'boulders') p.boulders(def, ridge);
@@ -727,6 +728,419 @@ class Painter {
     ctx.lineTo(cx + 0.24 * this.pxX, base - th - 0.33 * this.pxY);
     ctx.lineTo(cx, base - th - 0.26 * this.pxY);
     ctx.fill();
+  }
+
+  /**
+   * An army drawn up on the plain (Kurukshetra, the Gita 1): ranks one behind
+   * another, those behind standing higher on the flat and paler in the dust;
+   * foot soldiers with spears and shields, chariots with their horses and tall
+   * banners, elephants with howdahs and parasols, all in profile facing the
+   * panel's middle, as a painted scroll shows an army; dust at their feet.
+   * Fallen: the field after a day's battle, no ranks standing, strewn with
+   * broken chariots, lone wheels, fallen horses and elephants, banners down,
+   * arrows, vultures over it.
+   */
+  army(def: PanelDef) {
+    const a = def.army!;
+    const { l } = this;
+    const body = rgb(def.colour);
+    const dust = mixRGB(body, rgb('#cdb890'), 0.6);
+    const banners = a.banners.map(rgb);
+    const ranks = Math.max(1, a.ranks);
+    for (let r = 0; r < ranks; r++) {
+      const t = ranks === 1 ? 1 : r / (ranks - 1);
+      // Nearer ranks larger, lower on the flat and darker.
+      const k = 0.6 + 0.4 * t;
+      const lift = (1 - t) * 2.4;
+      const tone = mixRGB(body, dust, (1 - t) * 0.6);
+      let x = -2 * this.pxX + this.rand() * 2 * this.pxX;
+      while (x < l.width + 2 * this.pxX) {
+        const g = this.baseAt(x) + lift + (this.rand() - 0.5) * 0.25;
+        const d = x < l.width / 2 ? 1 : -1;
+        const roll = this.rand();
+        // The fallen lie here and there, open ground between.
+        if (a.fallen) x += (this.fallen(x, g, k, tone, banners, roll) + (this.rand() < 0.45 ? 1 + this.rand() * 5 : 0)) * this.pxX;
+        else if (roll < a.elephants) x += this.elephant(x, g, k, d, tone, banners) * this.pxX;
+        else if (roll < a.elephants + a.chariots) x += this.chariot(x, g, k, d, tone, banners) * this.pxX;
+        else x += this.soldiers(x, g, k, d, tone) * this.pxX;
+      }
+    }
+    if (a.fallen) this.vultures(body);
+    this.dustBand(dust, a.dust);
+  }
+
+  /** A row of foot soldiers (m wide it takes): bodies, heads, spears upright, some with shields, some with bows. */
+  private soldiers(x: number, g: number, k: number, d: number, tone: RGB): number {
+    const { ctx } = this;
+    const n = 3 + Math.floor(this.rand() * 6);
+    const gap = 0.42 * k;
+    for (let i = 0; i < n; i++) {
+      const sx = x + i * gap * this.pxX;
+      const h = (1.6 + this.rand() * 0.2) * k;
+      const shade = scale(tone, 0.85 + this.rand() * 0.3);
+      ctx.fillStyle = css(shade);
+      // Legs, the torso, the head in a turban.
+      ctx.fillRect(sx - 0.1 * k * this.pxX, this.y(g + h * 0.5), 0.2 * k * this.pxX, h * 0.5 * this.pxY);
+      ctx.fillRect(sx - 0.15 * k * this.pxX, this.y(g + h * 0.86), 0.3 * k * this.pxX, h * 0.38 * this.pxY);
+      ctx.beginPath();
+      ctx.arc(sx, this.y(g + h * 0.93), 0.11 * k * this.pxX, 0, Math.PI * 2);
+      ctx.fill();
+      const weapon = this.rand();
+      ctx.strokeStyle = css(scale(shade, 0.8));
+      ctx.lineWidth = Math.max(1, 0.04 * k * this.pxX);
+      if (weapon < 0.7) {
+        // A spear, leaning a little forward, its head catching the light.
+        const top = g + h * (1.45 + this.rand() * 0.3);
+        const lean = d * (0.05 + this.rand() * 0.15) * k * this.pxX;
+        ctx.beginPath();
+        ctx.moveTo(sx + d * 0.16 * k * this.pxX, this.y(g + h * 0.2));
+        ctx.lineTo(sx + d * 0.16 * k * this.pxX + lean, this.y(top));
+        ctx.stroke();
+        ctx.fillStyle = css(scale(rgb('#c9c2b0'), 0.75 + 0.25 * k));
+        ctx.beginPath();
+        ctx.moveTo(sx + d * 0.16 * k * this.pxX + lean - 0.05 * k * this.pxX, this.y(top));
+        ctx.lineTo(sx + d * 0.16 * k * this.pxX + lean * 1.04, this.y(top + 0.22 * k));
+        ctx.lineTo(sx + d * 0.16 * k * this.pxX + lean + 0.05 * k * this.pxX, this.y(top));
+        ctx.fill();
+      } else {
+        // A bow held up before him.
+        ctx.beginPath();
+        ctx.ellipse(sx + d * 0.22 * k * this.pxX, this.y(g + h * 0.75), 0.14 * k * this.pxX, 0.6 * k * this.pxY, 0, d > 0 ? -Math.PI / 2 : Math.PI / 2, d > 0 ? Math.PI / 2 : (3 * Math.PI) / 2);
+        ctx.stroke();
+      }
+      if (this.rand() < 0.45) {
+        ctx.fillStyle = css(scale(shade, 1.15));
+        ctx.beginPath();
+        ctx.ellipse(sx + d * 0.14 * k * this.pxX, this.y(g + h * 0.62), 0.2 * k * this.pxX, 0.24 * k * this.pxY, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    return n * gap + 0.4 * k;
+  }
+
+  /** A horse in profile facing `d`, its withers at `wx`: body, neck and head, legs, tail. */
+  private horse(wx: number, g: number, k: number, d: number, tone: RGB) {
+    const { ctx } = this;
+    const p = (dx: number, dy: number): [number, number] => [wx + d * dx * k * this.pxX, this.y(g + dy * k)];
+    ctx.fillStyle = css(tone);
+    ctx.beginPath();
+    ctx.ellipse(...p(-0.45, 1.15), 0.72 * k * this.pxX, 0.3 * k * this.pxY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(...p(0.05, 1.3));
+    ctx.lineTo(...p(0.42, 1.85));
+    ctx.lineTo(...p(0.72, 1.62));
+    ctx.lineTo(...p(0.62, 1.52));
+    ctx.lineTo(...p(0.3, 1.05));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = css(tone);
+    ctx.lineWidth = Math.max(1, 0.09 * k * this.pxX);
+    for (const [fx, reach] of [[0.05, 0.25], [-0.1, 0.1], [-0.85, -0.05], [-1.0, -0.2]] as const) {
+      ctx.beginPath();
+      ctx.moveTo(...p(fx, 1.0));
+      ctx.lineTo(...p(fx + reach, 0.02));
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(...p(-1.12, 1.25));
+    ctx.quadraticCurveTo(...p(-1.35, 0.9), ...p(-1.28, 0.55));
+    ctx.stroke();
+  }
+
+  /** A banner on its staff from (x, from) up to `top`, the cloth streaming away from `d`. */
+  private banner(x: number, from: number, top: number, k: number, d: number, tone: RGB, cloth: RGB) {
+    const { ctx } = this;
+    ctx.strokeStyle = css(scale(tone, 0.9));
+    ctx.lineWidth = Math.max(1, 0.05 * k * this.pxX);
+    ctx.beginPath();
+    ctx.moveTo(x, this.y(from));
+    ctx.lineTo(x, this.y(top));
+    ctx.stroke();
+    const len = (1.2 + this.rand() * 0.8) * k * this.pxX;
+    const w = 0.55 * k * this.pxY;
+    const yt = this.y(top - 0.1 * k);
+    ctx.fillStyle = css(cloth);
+    ctx.beginPath();
+    ctx.moveTo(x, yt);
+    ctx.quadraticCurveTo(x - d * len * 0.5, yt - w * 0.3, x - d * len, yt + w * 0.2);
+    ctx.lineTo(x - d * len * 0.8, yt + w * 0.55);
+    ctx.lineTo(x - d * len, yt + w * 0.9);
+    ctx.quadraticCurveTo(x - d * len * 0.5, yt + w * 0.9, x, yt + w);
+    ctx.closePath();
+    ctx.fill();
+    // Its emblem, a pale disc.
+    ctx.fillStyle = css(scale(cloth, 1.5));
+    ctx.beginPath();
+    ctx.arc(x - d * len * 0.35, yt + w * 0.5, w * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /** A chariot (m wide it takes): two horses ahead, the box on its great wheel, the warrior and his driver, the banner high over it. */
+  private chariot(x: number, g: number, k: number, d: number, tone: RGB, banners: RGB[]): number {
+    const { ctx } = this;
+    const cx = x + d * 0.4 * k * this.pxX;
+    this.horse(cx + d * 2.9 * k * this.pxX, g, k, d, scale(tone, 1.1));
+    this.horse(cx + d * 2.5 * k * this.pxX, g, k, d, tone);
+    const r = 0.78 * k;
+    ctx.fillStyle = css(scale(tone, 0.92));
+    ctx.fillRect(cx - 0.75 * k * this.pxX, this.y(g + 1.75 * k), 1.5 * k * this.pxX, 0.75 * k * this.pxY);
+    ctx.strokeStyle = css(scale(tone, 0.8));
+    ctx.lineWidth = Math.max(1, 0.06 * k * this.pxX);
+    ctx.beginPath();
+    ctx.moveTo(cx + d * 0.7 * k * this.pxX, this.y(g + 1.05 * k));
+    ctx.lineTo(cx + d * 2.6 * k * this.pxX, this.y(g + 1.25 * k));
+    ctx.stroke();
+    // The wheel and its spokes.
+    const wy = this.y(g + r);
+    ctx.lineWidth = Math.max(1, 0.08 * k * this.pxX);
+    ctx.beginPath();
+    ctx.ellipse(cx, wy, r * this.pxX, r * this.pxY, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = Math.max(1, 0.03 * k * this.pxX);
+    for (let s = 0; s < 8; s++) {
+      const an = (s / 8) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(an) * r * this.pxX, wy - Math.sin(an) * r * this.pxY);
+      ctx.lineTo(cx + Math.cos(an) * r * this.pxX, wy + Math.sin(an) * r * this.pxY);
+      ctx.stroke();
+    }
+    // The warrior standing, his bow; the driver seated before him.
+    ctx.fillStyle = css(scale(tone, 0.85));
+    ctx.fillRect(cx - 0.18 * k * this.pxX, this.y(g + 2.55 * k), 0.34 * k * this.pxX, 0.8 * k * this.pxY);
+    ctx.beginPath();
+    ctx.arc(cx, this.y(g + 2.68 * k), 0.13 * k * this.pxX, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(cx + d * 0.45 * k * this.pxX - 0.14 * k * this.pxX, this.y(g + 2.2 * k), 0.28 * k * this.pxX, 0.45 * k * this.pxY);
+    ctx.beginPath();
+    ctx.arc(cx + d * 0.45 * k * this.pxX, this.y(g + 2.32 * k), 0.11 * k * this.pxX, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = css(scale(tone, 0.75));
+    ctx.beginPath();
+    ctx.ellipse(cx + d * 0.25 * k * this.pxX, this.y(g + 2.3 * k), 0.2 * k * this.pxX, 0.75 * k * this.pxY, 0, d > 0 ? -Math.PI / 2 : Math.PI / 2, d > 0 ? Math.PI / 2 : (3 * Math.PI) / 2);
+    ctx.stroke();
+    const cloth = banners[Math.floor(this.rand() * banners.length)]!;
+    this.banner(cx - d * 0.7 * k * this.pxX, g + 1.75 * k, g + (5.2 + this.rand() * 1.8) * k, k, d, tone, mixRGB(cloth, tone, 0.25 * (1 - k)));
+    return 4.6 * k;
+  }
+
+  /** An elephant (m wide it takes): trunk down, tusks, a caparison and a howdah with its parasol and banner. */
+  private elephant(x: number, g: number, k: number, d: number, tone: RGB, banners: RGB[]): number {
+    const { ctx } = this;
+    const cx = x + d * 1.6 * k * this.pxX;
+    const p = (dx: number, dy: number): [number, number] => [cx + d * dx * k * this.pxX, this.y(g + dy * k)];
+    const grey = scale(tone, 1.05);
+    ctx.fillStyle = css(grey);
+    for (const lx of [-1.05, -0.65, 0.55, 0.95]) ctx.fillRect(p(lx, 1.3)[0] - 0.2 * k * this.pxX, p(lx, 1.3)[1], 0.42 * k * this.pxX, 1.3 * k * this.pxY);
+    ctx.beginPath();
+    ctx.ellipse(...p(0, 1.95), 1.5 * k * this.pxX, 0.95 * k * this.pxY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(...p(1.45, 2.3), 0.72 * k * this.pxX, 0.75 * k * this.pxY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // The trunk down to the ground, curling forward.
+    ctx.strokeStyle = css(grey);
+    ctx.lineWidth = Math.max(1, 0.3 * k * this.pxX);
+    ctx.beginPath();
+    ctx.moveTo(...p(1.95, 2.1));
+    ctx.quadraticCurveTo(...p(2.25, 1.0), ...p(2.1, 0.25));
+    ctx.stroke();
+    ctx.strokeStyle = css(rgb('#e6dcc4'));
+    ctx.lineWidth = Math.max(1, 0.09 * k * this.pxX);
+    ctx.beginPath();
+    ctx.moveTo(...p(1.85, 1.75));
+    ctx.quadraticCurveTo(...p(2.4, 1.55), ...p(2.55, 1.95));
+    ctx.stroke();
+    ctx.fillStyle = css(scale(tone, 0.82));
+    ctx.beginPath();
+    ctx.ellipse(...p(1.2, 2.2), 0.42 * k * this.pxX, 0.55 * k * this.pxY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // The caparison over its back, following the body's round, a gold border at its hem; the howdah on it.
+    const cloth = banners[Math.floor(this.rand() * banners.length)]!;
+    const hue = mixRGB(cloth, tone, 0.2 * (1 - k));
+    const gold = scale(rgb('#d9a443'), 0.6 + 0.4 * k);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(...p(0, 1.95), 1.5 * k * this.pxX, 0.95 * k * this.pxY, 0, 0, Math.PI * 2);
+    ctx.clip();
+    const hem = (dx: number) => 1.75 + 0.12 * Math.sin(dx * 9);
+    ctx.fillStyle = css(hue);
+    ctx.beginPath();
+    ctx.moveTo(...p(-1.0, 3.2));
+    for (let dx = -1.0; dx <= 0.95; dx += 0.05) ctx.lineTo(...p(dx, hem(dx)));
+    ctx.lineTo(...p(0.95, 3.2));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = css(gold);
+    ctx.lineWidth = Math.max(1, 0.08 * k * this.pxY);
+    ctx.beginPath();
+    for (let dx = -1.0; dx <= 0.95; dx += 0.05) ctx[dx === -1.0 ? 'moveTo' : 'lineTo'](...p(dx, hem(dx) + 0.05));
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = css(gold);
+    ctx.fillRect(p(-0.55, 3.45)[0] - (d > 0 ? 0 : 1.1 * k * this.pxX), this.y(g + 3.45 * k), 1.1 * k * this.pxX, 0.62 * k * this.pxY);
+    // Riders in it, the mahout on its neck, a white parasol over them.
+    ctx.fillStyle = css(scale(tone, 0.8));
+    for (const hx of [-0.25, 0.15]) {
+      ctx.beginPath();
+      ctx.arc(...p(hx, 3.62), 0.13 * k * this.pxX, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(...p(1.2, 3.25), 0.12 * k * this.pxX, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = css(scale(tone, 0.85));
+    ctx.lineWidth = Math.max(1, 0.04 * k * this.pxX);
+    ctx.beginPath();
+    ctx.moveTo(...p(0, 3.45));
+    ctx.lineTo(...p(0, 4.6));
+    ctx.stroke();
+    ctx.fillStyle = css(scale(rgb('#f1ece0'), 0.7 + 0.3 * k));
+    ctx.beginPath();
+    ctx.ellipse(...p(0, 4.55), 0.75 * k * this.pxX, 0.38 * k * this.pxY, 0, Math.PI, 0);
+    ctx.fill();
+    this.banner(p(-0.75, 0)[0], g + 3.4 * k, g + (6.4 + this.rand() * 1.2) * k, k, d, tone, hue);
+    return 4.8 * k;
+  }
+
+  /** The field after a day's battle (m wide a piece takes): a broken chariot, a lone wheel, a fallen horse or elephant, a banner down, arrows standing. */
+  private fallen(x: number, g: number, k: number, tone: RGB, banners: RGB[], roll: number): number {
+    const { ctx } = this;
+    const d = this.rand() < 0.5 ? 1 : -1;
+    const at = (dx: number, dy: number): [number, number] => [x + d * dx * k * this.pxX, this.y(g + dy * k)];
+    ctx.fillStyle = css(tone);
+    ctx.strokeStyle = css(tone);
+    if (roll < 0.22) {
+      // A chariot overturned: its box tipped on its side, one wheel still on, spokes broken.
+      ctx.save();
+      ctx.translate(...at(0, 0.5));
+      ctx.rotate(d * (0.5 + this.rand() * 0.5));
+      ctx.fillRect(-0.75 * k * this.pxX, -0.4 * k * this.pxY, 1.5 * k * this.pxX, 0.75 * k * this.pxY);
+      ctx.restore();
+      ctx.lineWidth = Math.max(1, 0.08 * k * this.pxX);
+      ctx.beginPath();
+      ctx.ellipse(...at(0.9, 0.55), 0.35 * k * this.pxX, 0.75 * k * this.pxY, d * 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = Math.max(1, 0.03 * k * this.pxX);
+      for (let s = 0; s < 3; s++) {
+        ctx.beginPath();
+        ctx.moveTo(...at(0.9, 0.55));
+        ctx.lineTo(...at(0.9 + (this.rand() - 0.5) * 0.5, 0.55 + (this.rand() - 0.2) * 0.8));
+        ctx.stroke();
+      }
+      ctx.lineWidth = Math.max(1, 0.06 * k * this.pxX);
+      ctx.beginPath();
+      ctx.moveTo(...at(-0.6, 0.3));
+      ctx.lineTo(...at(-2.2, 0.05));
+      ctx.stroke();
+      return 3.2 * k;
+    }
+    if (roll < 0.38) {
+      // A lone wheel, fallen flat or leaning, half its spokes gone.
+      ctx.lineWidth = Math.max(1, 0.08 * k * this.pxX);
+      const lean = this.rand();
+      ctx.beginPath();
+      ctx.ellipse(...at(0, 0.15 + 0.55 * lean), 0.78 * k * this.pxX, (0.12 + 0.6 * lean) * k * this.pxY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      return 2 * k;
+    }
+    if (roll < 0.58) {
+      // A horse lying, its legs out.
+      ctx.beginPath();
+      ctx.ellipse(...at(0, 0.32), 0.85 * k * this.pxX, 0.32 * k * this.pxY, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(...at(0.95, 0.25), 0.36 * k * this.pxX, 0.16 * k * this.pxY, d * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, 0.08 * k * this.pxX);
+      for (const lx of [-0.5, -0.3, 0.3, 0.5]) {
+        ctx.beginPath();
+        ctx.moveTo(...at(lx, 0.45));
+        ctx.lineTo(...at(lx + 0.35, 0.85));
+        ctx.stroke();
+      }
+      return 2.6 * k;
+    }
+    if (roll < 0.66) {
+      // An elephant fallen, a great mound, its trunk on the ground.
+      ctx.beginPath();
+      ctx.ellipse(...at(0, 0.8), 1.7 * k * this.pxX, 0.85 * k * this.pxY, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, 0.25 * k * this.pxX);
+      ctx.beginPath();
+      ctx.moveTo(...at(1.6, 0.6));
+      ctx.quadraticCurveTo(...at(2.3, 0.2), ...at(2.8, 0.15));
+      ctx.stroke();
+      return 4.2 * k;
+    }
+    if (roll < 0.84) {
+      // A banner down: its staff slanting into the ground, its cloth torn.
+      const cloth = mixRGB(banners[Math.floor(this.rand() * banners.length)]!, tone, 0.35);
+      const lean = d * (0.4 + this.rand() * 0.6);
+      const top: [number, number] = [x + Math.sin(lean) * 4 * k * this.pxX, this.y(g + Math.cos(lean) * 4 * k)];
+      ctx.lineWidth = Math.max(1, 0.05 * k * this.pxX);
+      ctx.beginPath();
+      ctx.moveTo(x, this.y(g));
+      ctx.lineTo(...top);
+      ctx.stroke();
+      ctx.fillStyle = css(cloth);
+      ctx.beginPath();
+      ctx.moveTo(...top);
+      ctx.lineTo(top[0] - d * 0.9 * k * this.pxX, top[1] + 0.45 * k * this.pxY);
+      ctx.lineTo(top[0] - d * 0.4 * k * this.pxX, top[1] + 0.5 * k * this.pxY);
+      ctx.lineTo(top[0] - d * 0.6 * k * this.pxX, top[1] + 0.95 * k * this.pxY);
+      ctx.lineTo(top[0] - d * 0.05 * k * this.pxX, top[1] + 0.7 * k * this.pxY);
+      ctx.closePath();
+      ctx.fill();
+      return 2.4 * k;
+    }
+    // Arrows standing where they fell, a body among them.
+    ctx.beginPath();
+    ctx.ellipse(...at(0, 0.12), 0.8 * k * this.pxX, 0.14 * k * this.pxY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, 0.02 * k * this.pxX);
+    for (let s = 0; s < 14; s++) {
+      const ax = (this.rand() - 0.5) * 2.4;
+      const an = (this.rand() - 0.5) * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(...at(ax, 0));
+      ctx.lineTo(...at(ax + Math.sin(an) * 0.7, Math.cos(an) * 0.7));
+      ctx.stroke();
+    }
+    return 2.2 * k;
+  }
+
+  /** Vultures wheeling over a battlefield. */
+  private vultures(tone: RGB) {
+    const { ctx, l } = this;
+    ctx.strokeStyle = css(scale(tone, 0.6));
+    ctx.lineWidth = Math.max(1, 0.06 * this.pxX);
+    const n = Math.round(l.width / (this.pxX * 14));
+    for (let i = 0; i < n; i++) {
+      const x = this.rand() * l.width;
+      const y = this.y(this.baseAt(x) + 6 + this.rand() * 6);
+      const s = (0.5 + this.rand() * 0.5) * this.pxX;
+      ctx.beginPath();
+      ctx.moveTo(x - s, y - s * 0.25);
+      ctx.quadraticCurveTo(x - s * 0.4, y - s * 0.45, x, y);
+      ctx.quadraticCurveTo(x + s * 0.4, y - s * 0.45, x + s, y - s * 0.25);
+      ctx.stroke();
+    }
+  }
+
+  /** Dust raised along the ground: a band thick at the foot, thinning upward, in puffs. */
+  private dustBand(dust: RGB, amount: number) {
+    if (amount <= 0) return;
+    const { ctx, l } = this;
+    for (let x = 0; x < l.width; x += 6) {
+      const foot = this.y(this.baseAt(x));
+      const top = this.y(this.baseAt(x) + 1.2 + 2.2 * amount * (0.6 + 0.8 * fbm2(x / this.pxX / 9, 0.3, 91, 3)));
+      const grad = ctx.createLinearGradient(0, foot, 0, top);
+      grad.addColorStop(0, css(dust, 0.75 * amount));
+      grad.addColorStop(1, css(dust, 0));
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, top, 6, foot - top);
+    }
   }
 
   /** Ravana's palace at the heart of the city: storeys stepping in, crowned by the tallest tower. */
