@@ -1,4 +1,4 @@
-import { ASSETS, type AssetDef } from '../../data/assets/catalogue';
+import { ASSETS, standsAlone, type AssetDef } from '../../data/assets/catalogue';
 import { CHARACTERS } from '../../data/characters/characters';
 import { MUDRAS } from '../../data/mudras/mudras';
 import { POSE_CATEGORIES, POSE_PRESETS } from '../../data/presets/poses';
@@ -55,7 +55,7 @@ function entries(scenes: readonly SceneTemplate[], bodyModelId?: string): Entry[
     }
   if (!creature) for (const m of MUDRAS) add({ kind: 'gesture', id: m.id, name: m.name, note: GESTURE_GROUP[m.group] ?? m.group }, [m.sanskrit, m.description, m.id]);
   for (const a of ASSETS as readonly AssetDef[]) {
-    if (creature && a.category !== 'scenery') continue;
+    if (creature && !standsAlone(a)) continue;
     const body = ON_BODY.has(a.category);
     add({ kind: body ? 'body' : 'item', id: a.id, name: a.name, note: firstLine(a.description) }, [a.description, a.category, a.id, ...(a.tags ?? [])]);
   }

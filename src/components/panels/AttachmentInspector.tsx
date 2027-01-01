@@ -12,6 +12,7 @@ import {
   setAttachmentVisible,
   setItemColour,
   setItemMetal,
+  standOnProp,
 } from '../../features/accessories/attachmentActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
@@ -230,6 +231,11 @@ export function AttachmentInspector({ id }: { id: string }) {
         <button type="button" data-testid="item-delete" onClick={() => deleteAttachment(id)} className={`${small} text-danger`}>
           Delete
         </button>
+        {free && asset?.surface && (
+          <button type="button" data-testid="item-stand-on" onClick={() => standOnProp(id)} title="Moves the figure in hand onto its top, facing its front" className={small}>
+            Stand the figure on it
+          </button>
+        )}
       </div>
       {attached && isSoft(asset?.source) && <SoftItemControls item={attached} />}
       {attached && attached.assetId === 'mask-vanara' && <MaskControls item={attached} />}

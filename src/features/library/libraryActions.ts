@@ -3,7 +3,7 @@ import { MUDRAS } from '../../data/mudras/mudras';
 import { POSE_PRESETS } from '../../data/presets/poses';
 import { useFigureStore } from '../../store/figureStore';
 import { isNarrow, useWorkspaceStore } from '../../store/workspaceStore';
-import { addAttachment, chooseTarget, holdInHand, placeInScene } from '../accessories/attachmentActions';
+import { addAttachment, chooseTarget, holdInHand, placeInScene, standsAlone } from '../accessories/attachmentActions';
 import { characterOnAnyBody } from '../figures/baseBodyActions';
 import { CREATURE_POSES } from '../../data/presets/creaturePoses';
 import { applyPoseData } from '../posing/poseActions';
@@ -45,7 +45,7 @@ export function applyLibraryResult(r: LibraryResult): boolean {
     case 'body': {
       const asset = ASSET_MAP.get(r.id);
       if (!asset) return false;
-      if (asset.category === 'scenery') return placeInScene(asset.id) !== null;
+      if (standsAlone(asset)) return placeInScene(asset.id) !== null;
       if (r.kind === 'body') return addAttachment(asset.id, undefined, { select: false }) !== null;
       if (asset.mounts[0] === 'hand') {
         const hand = chooseTarget(asset);

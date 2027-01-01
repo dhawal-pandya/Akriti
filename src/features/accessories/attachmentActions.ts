@@ -1,5 +1,6 @@
 import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, MOUNT_JOINT, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
+export { standsAlone } from '../../data/assets/catalogue';
 import { bowHand, cuppedHand, fingerJointIds, holdingHand, isSurfaceHold, pointingHand, relaxedHand, surfaceHoldHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
 import { defaultHairFor } from '../../data/assets/hairStyles';
@@ -11,6 +12,8 @@ import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 import type { Attachment, AttachmentTransform, HairParams, ItemMetal, JointRef, SceneObject } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 import { createId } from '../projects/projectDocument';
+import { setFigureTransform } from '../figures/compositionActions';
+import { Euler, Vector3 } from 'three';
 
 /**
  * Attachment operations: one code path for every asset — nothing here knows
@@ -231,24 +234,74 @@ export function retargetAttachment(id: string, target: JointRef): void {
  * metre and a half in front of the selected figure, turned to face it. One
  * undo step; it becomes the selection. Returns its id.
  */
+/**
+ * Where a placed prop's top is in the world (Phase 15.7): its surface turned, scaled and moved
+ * with it. Null if the item has no top to stand on.
+ */
+export function propTop(object: SceneObject): Vec3 | null {
+  const surface = ASSET_MAP.get(object.assetId)?.surface;
+  if (!surface) return null;
+  const { position, rotation, scale } = object.transform;
+  const p = new Vector3(surface.at[0], surface.height, surface.at[1])
+    .multiplyScalar(scale)
+    .applyEuler(new Euler(rotation[0] * DEG, rotation[1] * DEG, rotation[2] * DEG, 'XYZ'));
+  return [round(position[0] + p.x), round(position[1] + p.y), round(position[2] + p.z)];
+}
+
+const DEG = Math.PI / 180;
+
+/**
+ * Stands an item in the scene: in front of the figure in hand, facing it; or, for a prop with a
+ * top (a plinth, a throne, a chariot), under the figure, which is lifted onto it, as one step.
+ */
 export function placeInScene(assetId: string, options: { select?: boolean } = {}): string | null {
-  if (!ASSET_MAP.has(assetId)) return null;
+  const asset = ASSET_MAP.get(assetId);
+  if (!asset) return null;
   const { transform } = useFigureStore.getState();
   const turn = ((transform.rotation[1] ?? 0) * Math.PI) / 180;
   const ahead = 1.5;
+  // A rider stays on its mount: its prop goes in front of it like any other.
+  const under = asset.surface && transform.rides === undefined ? asset.surface : null;
   const object: SceneObject = {
     id: createId(),
     assetId,
-    transform: {
-      position: [round(transform.position[0] + Math.sin(turn) * ahead), 0, round(transform.position[2] + Math.cos(turn) * ahead)],
-      rotation: [0, round((transform.rotation[1] ?? 0) + 180), 0],
-      scale: 1,
-    },
+    transform: under
+      ? {
+          // The prop's top point under the figure's feet, turned the way the figure faces.
+          position: [
+            round(transform.position[0] - (Math.cos(turn) * under.at[0] + Math.sin(turn) * under.at[1])),
+            round(transform.position[1]),
+            round(transform.position[2] - (-Math.sin(turn) * under.at[0] + Math.cos(turn) * under.at[1])),
+          ],
+          rotation: [0, round(transform.rotation[1] ?? 0), 0],
+          scale: 1,
+        }
+      : {
+          position: [round(transform.position[0] + Math.sin(turn) * ahead), 0, round(transform.position[2] + Math.cos(turn) * ahead)],
+          rotation: [0, round((transform.rotation[1] ?? 0) + 180), 0],
+          scale: 1,
+        },
     visible: true,
   };
-  asHistoryStep(() => useFigureStore.getState().addSceneObject(object));
+  asHistoryStep(() => {
+    useFigureStore.getState().addSceneObject(object);
+    if (under) setFigureTransform({ position: [transform.position[0], round(transform.position[1] + under.height), transform.position[2]] });
+  });
   if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: object.id });
   return object.id;
+}
+
+/**
+ * Moves the figure in hand onto a placed prop's top, facing the way the prop faces (Phase 15.7),
+ * as one undo step. False if the item has no top or the figure rides a creature.
+ */
+export function standOnProp(objectId: string): boolean {
+  const s = useFigureStore.getState();
+  const object = s.sceneObjects.find((o) => o.id === objectId);
+  const top = object ? propTop(object) : null;
+  if (!object || !top || s.transform.rides !== undefined) return false;
+  asHistoryStep(() => setFigureTransform({ position: top, rotation: [s.transform.rotation[0], object.transform.rotation[1], s.transform.rotation[2]] }));
+  return true;
 }
 
 /** An item by id: attached to the figure, or standing in the scene. */

@@ -3,6 +3,7 @@ import type { AttachmentTransform } from '../../types/figure';
 import type { Vec3 } from '../../types/pose';
 import { baseBodyId, measuredFits } from './measuredFits';
 import { BOULDER, PEAK, SLAB } from './rocks';
+import { PROP_SURFACES, type PropSurface } from './props';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { ARROW_REST, HOLD_POINT_DATA, SURFACE_HOLDS, closesRound, isSurfaceHold, type HandHold, type SurfaceHold } from '../presets/handShapes';
 
@@ -16,7 +17,7 @@ import { ARROW_REST, HOLD_POINT_DATA, SURFACE_HOLDS, closesRound, isSurfaceHold,
  * files, no licence obligations. Glb-file assets slot in through `source`.
  */
 
-export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery' | 'trappings';
+export type AssetCategory = 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery' | 'prop' | 'trappings';
 
 /**
  * Where on a body an asset is designed to sit. Each maps to a base joint name
@@ -88,6 +89,11 @@ export interface AssetDef {
   pair?: boolean;
   /** Its gold can be worn as silver. */
   metal?: boolean;
+  /**
+   * A prop's top that a figure stands, sits or lies on (Phase 15.7): chosen with a figure in hand,
+   * the prop goes under it and lifts it there; *Stand on it* moves a figure onto one already placed.
+   */
+  surface?: PropSurface;
 }
 
 const t = (position: [number, number, number], rotation: [number, number, number] = [0, 0, 0], scale = 1): AttachmentTransform => ({
@@ -1035,6 +1041,31 @@ export const ASSETS: AssetDef[] = [
     description: 'A stone hurled through the air at a head’s height, a trail of dust behind it: turn it to face where it flies, scale it up for a boulder. Stands in the scene on its own.',
     tags: ['stone', 'rock', 'thrown', 'hurled', 'flying', 'dust', 'field', 'battle', 'lanka'],
   },
+  // Built props (Phase 15.7): sources in docs/references/props.md.
+  {
+    id: 'plinth',
+    name: 'Plinth (pitha)',
+    category: 'prop',
+    source: 'procedural:plinth',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A temple image’s moulded granite base, 62 cm high, 2.2 m by 1.5 m: a plain base, a band, a rounded torus, a recessed neck set with small pilasters, a top band. Goes under the figure, which stands on it.',
+    tags: ['pitha', 'pedestal', 'base', 'adhishthana', 'plinth', 'temple', 'stone', 'granite', 'stand'],
+    surface: PROP_SURFACES.plinth,
+  },
+  {
+    id: 'padmapitha',
+    name: 'Lotus pedestal (padmapitha)',
+    category: 'prop',
+    source: 'procedural:padmapitha',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A double lotus on a round gilded base, 50 cm high: pink petals turned down below and up above, a beaded waist, the seed pod on top a metre across. Goes under the figure, which stands or sits on it (Vishnu, Lakshmi, Brahma, the Buddha).',
+    tags: ['padma', 'lotus', 'pedestal', 'pitha', 'padmasana', 'vishnu', 'lakshmi', 'brahma', 'stand', 'seat'],
+    surface: PROP_SURFACES.padmapitha,
+  },
 ];
 
 const JEWEL = { licence: ORIGINAL, metal: true } as const;
@@ -1571,6 +1602,9 @@ ASSETS.push(
 
 export const ASSET_MAP: ReadonlyMap<string, AssetDef> = new Map(ASSETS.map((a) => [a.id, a]));
 
+/** Stands on its own in the scene (scenery and props) rather than worn or held. */
+export const standsAlone = (asset: AssetDef): boolean => asset.category === 'scenery' || asset.category === 'prop';
+
 export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: 'hair', label: 'Hair' },
   { id: 'facial-hair', label: 'Facial hair' },
@@ -1581,6 +1615,7 @@ export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held objects' },
   { id: 'scenery', label: 'Scenery' },
+  { id: 'prop', label: 'Props' },
   { id: 'trappings', label: 'Trappings' },
 ];
 

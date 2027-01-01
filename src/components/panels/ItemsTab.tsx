@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ASSET_CATEGORIES, ASSET_MAP, ASSETS, searchAssets, type AssetCategory, type AssetDef } from '../../data/assets/catalogue';
+import { ASSET_CATEGORIES, ASSET_MAP, ASSETS, searchAssets, standsAlone, type AssetCategory, type AssetDef } from '../../data/assets/catalogue';
 import { SubTabs } from '../controls/SubTabs';
 import { addAttachment, chooseTarget, deleteAttachment, holdInHand, mountTargets, placeInScene, setAttachmentVisible } from '../../features/accessories/attachmentActions';
 import { limbLabel } from '../../features/figures/limbActions';
@@ -18,6 +18,7 @@ const SECTIONS: { id: ItemSection; label: string }[] = [
   { id: 'weapon', label: 'Weapons' },
   { id: 'handheld', label: 'Held' },
   { id: 'scenery', label: 'Scenery' },
+  { id: 'prop', label: 'Props' },
 ];
 /** Hair, facial hair and marks are chosen in Body (Hair, Face, Skin); the item catalogue is everything else. */
 const onBody = (assetId: string) => {
@@ -78,8 +79,10 @@ export function ItemsTab() {
           data-testid={`asset-${asset.id}`}
           data-hold={inHand ? (asset.hold ?? 'grip') : undefined}
           aria-expanded={inHand ? open : undefined}
-          onClick={() => (inHand ? setPicking(open ? null : asset.id) : asset.category === 'scenery' ? placeInScene(asset.id) : addAttachment(asset.id))}
-          title={inHand ? 'Choose the hand that holds it' : asset.category === 'scenery' ? 'Stands in the scene, in front of the figure' : undefined}
+          onClick={() => (inHand ? setPicking(open ? null : asset.id) : standsAlone(asset) ? placeInScene(asset.id) : addAttachment(asset.id))}
+          title={
+            inHand ? 'Choose the hand that holds it' : asset.surface ? 'Goes under the figure, lifting it onto its top' : standsAlone(asset) ? 'Stands in the scene, in front of the figure' : undefined
+          }
           className={`w-full rounded-md px-3 py-1.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent ${open ? 'bg-surface-hover' : ''}`}
         >
           <span className="block text-sm font-medium text-fg">{asset.name}</span>

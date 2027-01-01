@@ -29,7 +29,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ✅ approved 1 Jan, the painted panels as they are: *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
 | 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); the tree builder, five species, in the library (task 1 ✅); forests in sets (task 1b ✅); now *Rama shoots Vali* in the Kishkindha forest, Hampi's boulder hills behind, republished (1c ✅); wind in the leaves (1a ✅); water, with a river at sunrise, the Kaliya pool, the southern sea and the ocean of milk (2 ✅); the other sets: Chitrakuta, Panchavati, Pampa's lake, over the sea at night, Kailasa (3 ✅); tests, docs and the report (4 ✅). **Built, awaiting your review:** [report](phase-reports/phase-15.5.md) |
-| 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | 🟡 in progress (started 1 Jan): the plan and the reference board (task 0 ✅); now the plinth and the lotus pedestal (1 🟡) |
+| 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | 🟡 in progress (started 1 Jan): the plan and the reference board (task 0 ✅); a Props tab, the plinth and the lotus pedestal, a figure set on them (1 ✅); now the throne (2a 🟡) |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
@@ -334,8 +334,10 @@ and the live site stay as they are until then. The deploy runs only from
   - ✅ The plan, task by task, in the phase's section below, and a
     reference board for the props
     ([references/props.md](references/props.md)).
-  - 🟡 Now: the plinth and the lotus pedestal, and standing a figure on
-    a prop.
+  - ✅ A **Props** tab in Items, with a granite **plinth** and a **lotus
+    pedestal**. A prop with a top goes under the figure you hold and lifts
+    it on; *Stand the figure on it* moves a figure onto one already placed.
+  - 🟡 Now: the throne.
 ---
 
 ## The idea: a pandal
@@ -1119,8 +1121,8 @@ cross-legged or lying pose then sits or lies on the top.
 | Task | Status |
 |------|--------|
 | **0. The plan and the reference board** | ✅ this table and [references/props.md](references/props.md): Shiva's bow and its eight-wheeled chest (Bala Kanda 66–67), the gold-decked padukas (Ayodhya Kanda 112–115), the coronation (Yuddha Kanda 128), the Gita's chariot (1.14, 1.20–21), Bhishma's bed and pillow of arrows, Guha's boat (Ayodhya Kanda 52) |
-| **1. Stands:** a moulded stone **plinth** (*pitha*: base, band, rounded torus, recessed neck, top band), a **lotus pedestal** (*padmapitha*, petals down below and up above); figures stand on them (*Stand on it*; placed under the figure in hand). The pandal's stage and chalchitra are done (14.5) | 🟡 next |
-| **2a. The throne** (*simhasana*): wide enough for two, gold, on a stepped dais, lions at the arms, a cushion, a high arched back | ⏸ |
+| **1. Stands:** a moulded stone **plinth** (*pitha*: base, band, rounded torus, recessed neck, top band), a **lotus pedestal** (*padmapitha*, petals down below and up above); figures stand on them (*Stand on it*; placed under the figure in hand). The pandal's stage and chalchitra are done (14.5) | ✅ A new **Props** tab (Items → Props). **Plinth (pitha)**: granite, 62 cm high, 2.2 × 1.5 m, the *adhishthana*'s mouldings swept round it (a plain base, a band, a rounded torus, a recessed neck set with small pilasters, a top band, the slab). **Lotus pedestal (padmapitha)**: 50 cm high on a round gilded base, a row of pink petals turned down, a beaded waist, two rows turned up and out, and the seed pod on top with its seeds and a ring of stamens. **A figure on them:** chosen with a figure in hand, a prop with a top goes under the figure, turned as it faces, and lifts it onto the top, as one undo step (a pedestal on a plinth lifts it twice); *Stand the figure on it* in a placed prop's panel moves the figure onto it, facing its front, however it is turned or sized. A seated pose sits on the top. A rider stays on its mount. Tests: each prop's top is level where the catalogue says under the feet, placing under the figure, stacking, *Stand on it* turned and sized, undo |
+| **2a. The throne** (*simhasana*): wide enough for two, gold, on a stepped dais, lions at the arms, a cushion, a high arched back | 🟡 next |
 | **2b. The chariot** (*ratha*): two great spoked wheels, a railed box, the driver's seat, a canopy, the standard at the back, bells; the pole and yoke set at the horses' withers, so four horses can be yoked | ⏸ |
 | **2c. The bed of arrows:** arrows in the ground, feathers up, holding a lying figure off the ground; three for the pillow; the spring beside it | ⏸ |
 | **2d. Shiva's bow:** *Pinaka* held, *Pinaka, broken*, and its iron chest on eight wheels, garlanded | ⏸ |
