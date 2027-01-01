@@ -1,6 +1,6 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PADMAPITHA, PLINTH, SIMHASANA } from '../../data/assets/props';
+import { PADMAPITHA, PLINTH, RATHA, SIMHASANA } from '../../data/assets/props';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
 import { paisley, scrollAt } from './jewelleryBuilders';
 
@@ -24,6 +24,14 @@ export const GRANITE = Object.assign(mat('#8b847b', 0.82), { name: 'granite' });
 export const MARBLE = Object.assign(mat('#e9e3d8', 0.35), { name: 'marble' });
 /** Red velvet for cushions and panels. */
 export const VELVET_RED = Object.assign(mat('#7a0f19', 0.88), { name: 'red velvet' });
+/** Dark oiled teak: a chariot's frame, wheels and pole. */
+export const TEAK = Object.assign(mat('#4a2f1c', 0.7), { name: 'teak' });
+/** Black iron: tyres and bands. */
+const IRON = Object.assign(mat('#2e2c2b', 0.55, 0.85), { name: 'black iron' });
+/** Saffron cloth: a banner. */
+const SAFFRON = Object.assign(mat('#df6f1d', 0.82, 0, DoubleSide), { name: 'saffron cloth' });
+/** A canopy's red cloth, seen from below as from above. */
+const CANOPY = Object.assign(mat('#6b0f16', 0.6, 0, DoubleSide), { name: 'red canopy' });
 /** Dark red lacquer set in gold frames. */
 const LACQUER_RED = Object.assign(mat('#4d0d10', 0.45), { name: 'red lacquer' });
 /** Lotus petals: shaded from a pale heart to a deep pink tip in their vertex colours. */
@@ -502,8 +510,196 @@ function simhasana(): GroupT {
   return b.build();
 }
 
+/** A smooth tube through points. */
+function tubeGeo(points: [number, number, number][], radius: number, segments = 48, radial = 8): BufferGeometry {
+  return new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, 'centripetal'), segments, radius, radial, false);
+}
+
+/** A small temple bell hanging from `at`: a flared cup, a ring above it, a clapper showing below. */
+function bell(b: Batch, at: [number, number, number], size: number): void {
+  const cup = lathe(([[0.001, 0], [0.35, 0.02], [0.6, -0.25], [0.75, -0.75], [0.95, -1], [0.9, -1.02]] as P2[]).map(([r, y]) => [r * size, y * size] as P2), 16);
+  cup.translate(at[0], at[1] - 0.25 * size, at[2]);
+  b.add(cup, M.gold);
+  b.add(new TorusGeometry(0.18 * size, 0.06 * size, 6, 12), M.gold, new Matrix4().makeTranslation(at[0], at[1] - 0.05 * size, at[2]));
+  b.add(new SphereGeometry(0.22 * size, 8, 6), M.gold, new Matrix4().makeTranslation(at[0], at[1] - 1.3 * size, at[2]));
+}
+
+/** A swallow-tailed pennant on a staff at x = 0, flying towards +X from `y0` to `y1`, rippling. */
+function pennant(length: number, y0: number, y1: number): BufferGeometry {
+  const U = 24;
+  const V = 6;
+  const pos: number[] = [];
+  const h = y1 - y0;
+  for (let i = 0; i <= U; i++) {
+    const u = i / U;
+    // Tapering to the tail, a notch cut into its end.
+    const half = (h / 2) * (1 - 0.55 * u);
+    const mid = y1 - h / 2 - 0.12 * u * u;
+    for (let j = 0; j <= V; j++) {
+      const v = -1 + (2 * j) / V;
+      const notch = u > 0.82 ? ((u - 0.82) / 0.18) * 0.18 * length * (1 - Math.abs(v)) : 0;
+      const x = u * length - notch;
+      pos.push(x, mid + v * half, 0.07 * Math.sin(u * Math.PI * 3 + v * 0.4) * u);
+    }
+  }
+  const index: number[] = [];
+  for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
+    const a = i * (V + 1) + j;
+    index.push(a, a + 1, a + V + 1, a + 1, a + V + 2, a + V + 1);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * The chariot (*ratha*), after the epic's war chariots (docs/references/props.md):
+ * two great wheels of sixteen spokes, iron-tyred, on an axle under a box of
+ * red lacquer framed in gold; gold rails on turned posts, little bells hung
+ * from them, quivers tied at the back; the driver's seat at the front under a
+ * high dashboard; a canopy on four posts, a red dome ribbed in gold with a
+ * pearl fringe; the standard on its staff behind, the emblem disc on top, a
+ * saffron pennant; and the pole rising forward to the yoke at the horses'
+ * withers.
+ */
+function ratha(): GroupT {
+  const { wheel: w, box, yoke } = RATHA;
+  const b = new Batch();
+  const axleZ = -0.1;
+  const zc = (box.front + box.back) / 2;
+  const depth = box.front - box.back;
+  // The wheels: felloe, iron tyre, a gold band inside, sixteen spokes, the hub and its linchpin.
+  for (const sx of [-1, 1]) {
+    const x = sx * w.track;
+    const onAxle = (g: BufferGeometry) => {
+      g.rotateY(Math.PI / 2);
+      g.translate(x, w.radius, axleZ);
+      return g;
+    };
+    b.add(onAxle(new TorusGeometry(w.radius - 0.05, 0.048, 10, 72)), TEAK);
+    b.add(onAxle(new TorusGeometry(w.radius - 0.012, 0.016, 6, 72)), IRON);
+    b.add(onAxle(new TorusGeometry(w.radius - 0.1, 0.012, 6, 72)), M.gold);
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const len = w.radius - 0.2;
+      const spoke = new CylinderGeometry(0.014, 0.022, len, 8);
+      spoke.translate(0, 0.1 + len / 2, 0);
+      spoke.rotateX(a);
+      spoke.translate(x, w.radius, axleZ);
+      b.add(spoke, TEAK);
+    }
+    const hub = new CylinderGeometry(0.09, 0.11, 0.34, 18);
+    hub.rotateZ(Math.PI / 2);
+    hub.translate(x, w.radius, axleZ);
+    b.add(hub, TEAK);
+    for (const dx of [-0.15, 0.15]) b.add(onAxle(new TorusGeometry(0.1, 0.014, 6, 24)), M.gold, new Matrix4().makeTranslation(dx, 0, 0));
+    b.add(new BoxGeometry(0.03, 0.12, 0.03), IRON, new Matrix4().makeTranslation(x + sx * 0.21, w.radius, axleZ));
+  }
+  const axle = new CylinderGeometry(0.045, 0.045, w.track * 2 + 0.36, 14);
+  axle.rotateZ(Math.PI / 2);
+  axle.translate(0, w.radius, axleZ);
+  b.add(axle, TEAK);
+  // Under the box: two beams on the axle, the floor on them.
+  for (const x of [-0.45, 0.45]) b.add(new BoxGeometry(0.1, 0.1, depth), TEAK, new Matrix4().makeTranslation(x, box.floor - 0.13, zc));
+  b.add(new BoxGeometry(box.hw * 2, 0.08, depth), TEAK, new Matrix4().makeTranslation(0, box.floor - 0.04, zc));
+  b.add(new BoxGeometry(box.hw * 2 + 0.03, 0.03, depth + 0.03), M.gold, new Matrix4().makeTranslation(0, box.floor - 0.07, zc));
+  // The sides: lacquer panels framed in gold, rails on turned posts above them, bells hung from the rails.
+  const panelTop = box.floor + 0.4;
+  const railY = box.floor + 0.86;
+  for (const sx of [-1, 1]) {
+    const x = sx * box.hw;
+    b.add(new BoxGeometry(0.04, 0.4, depth), LACQUER_RED, new Matrix4().makeTranslation(x, box.floor + 0.2, zc));
+    for (const y of [box.floor + 0.015, panelTop]) b.add(new BoxGeometry(0.06, 0.035, depth + 0.02), M.gold, new Matrix4().makeTranslation(x, y, zc));
+    for (const z of [box.back + 0.02, box.back + 0.47, box.front - 0.55, box.front - 0.02]) b.add(baluster(x, z, panelTop, railY, 0.025), M.gold);
+    b.add(tubeGeo([[x, railY, box.back], [x, railY, box.front - 0.1], [x, railY + 0.06, box.front + 0.02]], 0.022, 24), M.gold);
+    for (let k = 0; k < 7; k++) bell(b, [x + sx * 0.03, railY - 0.02, box.back + 0.12 + k * 0.2], 0.035);
+    // A quiver of arrows tied at the back corner, outside the box.
+    const q = new Matrix4().compose(new Vector3(x + sx * 0.1, box.floor + 0.45, box.back + 0.12), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.25), new Vector3(1, 1, 1));
+    b.add(new CylinderGeometry(0.075, 0.06, 0.75, 14), M.leather, q);
+    b.add(new TorusGeometry(0.075, 0.01, 6, 20).rotateX(Math.PI / 2).translate(0, 0.37, 0), M.gold, q);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      const shaft = new CylinderGeometry(0.006, 0.006, 0.32, 6).translate(Math.cos(a) * 0.035, 0.5, Math.sin(a) * 0.035);
+      b.add(shaft, M.bamboo, q);
+      b.add(new ConeGeometry(0.02, 0.1, 3).translate(Math.cos(a) * 0.035, 0.62, Math.sin(a) * 0.035), M.feather, q);
+    }
+  }
+  // The front: a high dashboard with an arched top, lacquer framed in gold, a gold rosette on it.
+  const dash = new ExtrudeGeometry(archedPanel(box.hw, box.floor, box.floor + 0.82, box.floor + 1.02), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1, curveSegments: 24 });
+  dash.translate(0, 0, box.front - 0.05);
+  b.add(dash, LACQUER_RED);
+  const rim = archedPanel(box.hw, box.floor, box.floor + 0.82, box.floor + 1.02).getSpacedPoints(80).map((p) => [p.x, p.y, box.front + 0.012] as [number, number, number]);
+  b.add(tubeGeo(rim.filter((p) => p[1] > box.floor + 0.01), 0.018, 120), M.gold);
+  b.add(new TorusGeometry(0.13, 0.02, 8, 32), M.gold, new Matrix4().makeTranslation(0, box.floor + 0.55, box.front + 0.015));
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    b.add(new SphereGeometry(0.045, 12, 8), M.gold, new Matrix4().compose(new Vector3(Math.cos(a) * 0.08, box.floor + 0.55 + Math.sin(a) * 0.08, box.front + 0.02), new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), a), new Vector3(1.3, 0.55, 0.5)));
+  }
+  b.add(new SphereGeometry(0.04, 12, 8), M.ruby, new Matrix4().makeTranslation(0, box.floor + 0.55, box.front + 0.03));
+  // The driver's seat: a low cushioned box at the front.
+  b.add(new BoxGeometry(0.62, 0.32, 0.32), TEAK, new Matrix4().makeTranslation(0, box.floor + 0.16, box.front - 0.24));
+  b.add(new BoxGeometry(0.64, 0.06, 0.34), VELVET_RED, new Matrix4().makeTranslation(0, box.floor + 0.35, box.front - 0.24));
+  // The canopy: four turned posts, a frame, a red dome ribbed in gold with a pearl fringe and a finial.
+  const top = box.floor + 2.0;
+  const posts: [number, number][] = [[-0.7, box.back + 0.05], [0.7, box.back + 0.05], [-0.7, box.front - 0.08], [0.7, box.front - 0.08]];
+  for (const [x, z] of posts) b.add(baluster(x, z, box.floor, top, 0.03), M.gold);
+  const cz = (box.back + 0.05 + box.front - 0.08) / 2;
+  for (const z of [box.back + 0.05, box.front - 0.08]) b.add(new BoxGeometry(1.5, 0.06, 0.06), M.gold, new Matrix4().makeTranslation(0, top, z));
+  for (const x of [-0.7, 0.7]) b.add(new BoxGeometry(0.06, 0.06, box.front - box.back - 0.13), M.gold, new Matrix4().makeTranslation(x, top, cz));
+  const domeR = 0.98;
+  const dome: P2[] = [[domeR, 0], [domeR * 0.97, 0.08], [domeR * 0.88, 0.22], [domeR * 0.72, 0.38], [domeR * 0.5, 0.5], [domeR * 0.26, 0.57], [0.02, 0.6]];
+  const domeG = lathe(dome, 48);
+  domeG.translate(0, top + 0.03, cz);
+  b.add(domeG, CANOPY);
+  b.add(new TorusGeometry(domeR, 0.03, 8, 64).rotateX(Math.PI / 2).translate(0, top + 0.03, cz), M.gold);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    b.add(tubeGeo(dome.map(([r, y]) => [Math.cos(a) * (r + 0.01), top + 0.03 + y + 0.005, cz + Math.sin(a) * (r + 0.01)] as [number, number, number]), 0.016, 24, 6), M.gold);
+  }
+  const pearl = new SphereGeometry(0.018, 8, 6);
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * Math.PI * 2;
+    for (let j = 0; j < 4; j++) b.add(pearl, M.pearl, new Matrix4().makeTranslation(Math.cos(a) * domeR, top - 0.02 - j * 0.04, cz + Math.sin(a) * domeR));
+  }
+  b.add(lathe([[0.001, 0], [0.09, 0.02], [0.11, 0.1], [0.06, 0.18], [0.03, 0.22], [0.05, 0.26], [0.001, 0.42]], 20).translate(0, top + 0.6, cz), M.gold);
+  // The standard: a staff behind the box, the emblem disc and a finial on top, a saffron pennant below them.
+  // Clear of the canopy's dome, on a bracket out from under the floor.
+  const staffZ = box.back - 0.36;
+  b.add(new BoxGeometry(0.12, 0.08, 0.42), TEAK, new Matrix4().makeTranslation(0, box.floor - 0.1, box.back - 0.17));
+  const staff = new CylinderGeometry(0.03, 0.035, 5.2 - (box.floor - 0.1), 12);
+  staff.translate(0, (5.2 + box.floor - 0.1) / 2, staffZ);
+  b.add(staff, TEAK);
+  for (let k = 0; k < 6; k++) b.add(new TorusGeometry(0.036, 0.009, 6, 16).rotateX(Math.PI / 2).translate(0, box.floor + 0.5 + k * 0.75, staffZ), M.gold);
+  b.add(new CylinderGeometry(0.2, 0.2, 0.03, 36).rotateX(Math.PI / 2).translate(0, 5.0, staffZ), M.gold);
+  b.add(new TorusGeometry(0.2, 0.018, 8, 36).translate(0, 5.0, staffZ + 0.005), M.gold);
+  b.add(new SphereGeometry(0.06, 14, 10), M.ruby, new Matrix4().makeTranslation(0, 5.0, staffZ + 0.02));
+  b.add(lathe([[0.001, 0], [0.05, 0.02], [0.06, 0.08], [0.02, 0.14], [0.001, 0.3]], 16).translate(0, 5.2, staffZ), M.gold);
+  b.add(pennant(1.3, 4.25, 4.75).translate(0.03, 0, staffZ), SAFFRON);
+  // The pole: from under the box forward, rising to the yoke, gold bands on it and a knob at its tip.
+  const pole: [number, number, number][] = [[0, box.floor - 0.16, axleZ], [0, box.floor - 0.16, box.front], [0, 1.02, 1.3], [0, 1.38, 2.08], [0, yoke.y - 0.05, yoke.z], [0, yoke.y - 0.02, yoke.z + 0.18]];
+  b.add(tubeGeo(pole, 0.05, 64, 10), TEAK);
+  const curve = new CatmullRomCurve3(pole.map((p) => new Vector3(...p)), false, 'centripetal');
+  for (const u of [0.3, 0.5, 0.7, 0.85]) {
+    const p = curve.getPointAt(u);
+    const t = curve.getTangentAt(u);
+    b.add(new TorusGeometry(0.052, 0.012, 6, 20).rotateX(Math.PI / 2), M.gold, along([p.x, p.y, p.z], [t.x, t.y, t.z]));
+  }
+  b.add(new SphereGeometry(0.07, 14, 10), M.gold, new Matrix4().makeTranslation(0, yoke.y - 0.02, yoke.z + 0.22));
+  // The yoke: a crossbar over the pole, resting on the pole horses' yoke saddles, gold caps at its ends.
+  const yokeBar = new CylinderGeometry(0.045, 0.045, 1.4, 12);
+  yokeBar.rotateZ(Math.PI / 2);
+  yokeBar.translate(0, yoke.y, yoke.z);
+  b.add(yokeBar, TEAK);
+  for (const x of [-0.72, 0.72]) b.add(new SphereGeometry(0.06, 12, 8), M.gold, new Matrix4().makeTranslation(x, yoke.y, yoke.z));
+  pearl.dispose();
+  return b.build();
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
   simhasana,
+  ratha,
 };

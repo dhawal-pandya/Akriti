@@ -14,6 +14,7 @@ import {
   setItemMetal,
   standOnProp,
 } from '../../features/accessories/attachmentActions';
+import { yokeHorses } from '../../features/accessories/propActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -234,6 +235,11 @@ export function AttachmentInspector({ id }: { id: string }) {
         {free && asset?.surface && (
           <button type="button" data-testid="item-stand-on" onClick={() => standOnProp(id)} title="Moves the figure in hand onto its top, facing its front" className={small}>
             Stand the figure on it
+          </button>
+        )}
+        {free && asset?.id === 'ratha' && (
+          <button type="button" data-testid="item-yoke-horses" onClick={() => yokeHorses(id)} title="Four white horses in their harness, at the yoke" className={small}>
+            Yoke four horses
           </button>
         )}
       </div>

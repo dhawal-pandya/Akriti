@@ -1078,6 +1078,18 @@ export const ASSETS: AssetDef[] = [
     tags: ['simhasana', 'throne', 'seat', 'king', 'rama', 'sita', 'darbar', 'coronation', 'court', 'lion', 'ayodhya', 'dais'],
     surface: PROP_SURFACES.simhasana,
   },
+  {
+    id: 'ratha',
+    name: 'Chariot (ratha)',
+    category: 'prop',
+    source: 'procedural:ratha',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A war chariot: two great wheels of sixteen spokes under a box of red lacquer and gold, bells on its rails, quivers at its back, the driver’s seat at the front, a canopy, the standard with a saffron pennant, and the pole rising to a yoke for four horses (Body → Horse). Goes under the figure, which stands in the box.',
+    tags: ['ratha', 'chariot', 'arjuna', 'krishna', 'gita', 'kurukshetra', 'rama', 'ravana', 'surya', 'war', 'wheel', 'dhvaja', 'standard', 'horses'],
+    surface: PROP_SURFACES.ratha,
+  },
 ];
 
 const JEWEL = { licence: ORIGINAL, metal: true } as const;

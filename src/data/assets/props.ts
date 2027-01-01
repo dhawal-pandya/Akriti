@@ -46,8 +46,32 @@ export const SIMHASANA = {
   back: 2.2,
 } as const;
 
+/**
+ * The chariot (*ratha*): two great spoked wheels under a railed box, the
+ * driver's seat at its front, a canopy, the standard at the back, and the
+ * pole rising to a yoke that rests on the pole horses' yoke saddles (the
+ * chariot harness's: its top 1.72 m up, 0.54–0.62 m ahead of the horse's
+ * root, measured in engine/creatures/trappings.test.ts).
+ */
+export const RATHA = {
+  wheel: { radius: 0.78, track: 1.0 },
+  /** The box: its floor's height, half width, front and back (z). */
+  box: { floor: 0.98, hw: 0.75, front: 0.6, back: -0.8 },
+  /** The yoke: its height and how far forward. */
+  yoke: { y: 1.765, z: 2.58 },
+  /** Where four horses stand (their roots), two at the yoke and one outside each. */
+  horses: [
+    [-0.4, 2.0],
+    [0.4, 2.0],
+    [-1.15, 2.0],
+    [1.15, 2.0],
+  ] as [number, number][],
+} as const;
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },
   simhasana: { height: SIMHASANA.seat.top, at: [0, SIMHASANA.seat.front - SIMHASANA.seat.depth / 2] },
+  // The warrior stands behind the driver's seat.
+  ratha: { height: RATHA.box.floor, at: [0, -0.35] },
 };

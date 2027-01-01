@@ -4,7 +4,11 @@ import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
 import { PROP_SURFACES } from '../../data/assets/props';
 import { PROP_BUILDERS } from '../../engine/attachments/propBuilders';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
+import { useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
+import { RATHA } from '../../data/assets/props';
+import { yokeHorses } from './propActions';
+import { figureData } from '../figures/compositionActions';
 import { clearHistory, redo, undo } from '../../store/historyStore';
 import '../../store/selectionGuard';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -17,18 +21,20 @@ import { placeInScene, propTop, standOnProp } from './attachmentActions';
 
 const initialFigure = useFigureStore.getState();
 const initialWorkspace = useWorkspaceStore.getState();
+const initialComposition = useCompositionStore.getState();
 const fig = () => useFigureStore.getState();
 
 beforeEach(() => {
+  useCompositionStore.setState(initialComposition, true);
   useFigureStore.setState(initialFigure, true);
   useWorkspaceStore.setState(initialWorkspace, true);
   clearHistory();
 });
 
-/** The highest point of the prop straight above (x, z), from above. */
-function topAt(root: Object3D, x: number, z: number): number | null {
+/** The first surface of the prop met going straight down (or up) from (x, y, z). */
+function hitFrom(root: Object3D, x: number, y: number, z: number, dir: -1 | 1): number | null {
   root.updateMatrixWorld(true);
-  const ray = new Raycaster(new Vector3(x, 20, z), new Vector3(0, -1, 0));
+  const ray = new Raycaster(new Vector3(x, y, z), new Vector3(0, dir, 0));
   const meshes: Mesh[] = [];
   root.traverse((o) => (o as Mesh).isMesh && meshes.push(o as Mesh));
   const hit = ray.intersectObjects(meshes, false)[0];
@@ -46,16 +52,19 @@ describe('built props (Phase 15.7)', () => {
     }
   });
 
-  it('have their top where the catalogue says, level round where a figure stands', () => {
+  it('have their top where the catalogue says, level round where a figure stands, with headroom over it', () => {
     for (const [id, surface] of Object.entries(PROP_SURFACES)) {
       expect(ASSET_MAP.get(id)?.surface, id).toEqual(surface);
       const root = instantiateAsset(ASSET_MAP.get(id)!.source).object;
       const [x, z] = surface.at;
       // Under the feet: a figure's stance, 30 cm either way and 15 cm fore and aft.
       for (const [dx, dz] of [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]] as const) {
-        const y = topAt(root, x + dx, z + dz);
+        const y = hitFrom(root, x + dx, surface.height + 0.3, z + dz, -1);
         expect(y, `${id} at ${dx}, ${dz}`).not.toBeNull();
         expect(Math.abs(y! - surface.height), `${id} at ${dx}, ${dz}`).toBeLessThan(0.004);
+        // Nothing over the figure's head (a chariot's canopy is higher).
+        const over = hitFrom(root, x + dx, surface.height + 0.02, z + dz, 1);
+        if (over !== null) expect(over - surface.height, `${id}: headroom at ${dx}, ${dz}`).toBeGreaterThan(1.9);
       }
     }
   });
@@ -104,5 +113,42 @@ describe('built props (Phase 15.7)', () => {
     const id = placeInScene('bush')!;
     expect(fig().sceneObjects.find((o) => o.id === id)!.transform.position[2]).toBeCloseTo(1.5);
     expect(fig().transform.position).toEqual([0, 0, 0]);
+  });
+
+  it('yoke four white horses at a chariot, turned and moved with it, harnessed, as one undo step', () => {
+    fig().addSceneObject({ id: 'c', assetId: 'ratha', visible: true, transform: { position: [1, 0, -2], rotation: [0, 90, 0], scale: 1 } });
+    clearHistory();
+    const keep = useCompositionStore.getState().activeId;
+    const ids = yokeHorses('c');
+    expect(ids).toHaveLength(4);
+    // The figure in hand is still the one being edited.
+    expect(useCompositionStore.getState().activeId).toBe(keep);
+    ids.forEach((id, i) => {
+      const h = figureData(id)!;
+      const [x, z] = RATHA.horses[i]!;
+      // Turned 90°: the chariot's +Z (forward) is the world's +X.
+      expect(h.bodyModelId).toBe('horse');
+      expect(h.transform.position[0]).toBeCloseTo(1 + z);
+      expect(h.transform.position[2]).toBeCloseTo(-2 - x);
+      expect(h.transform.rotation[1]).toBeCloseTo(90);
+      expect(h.skin).toEqual({ mode: 'coat', coat: 'white' });
+      expect(h.attachments.map((a) => a.assetId)).toEqual(['horse-harness']);
+    });
+    undo();
+    expect(useCompositionStore.getState().figures).toHaveLength(1);
+    // Only a chariot is yoked.
+    fig().addSceneObject({ id: 'p', assetId: 'plinth', visible: true, transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 } });
+    expect(yokeHorses('p')).toEqual([]);
+  });
+
+  it('set the chariot’s yoke on the pole horses’ withers, ahead of the box, clear of them', () => {
+    // The harness's yoke saddle tops out 1.72 m up, 0.54–0.62 m ahead of the horse's root.
+    const [, z] = RATHA.horses[0]!;
+    expect(RATHA.yoke.z - z).toBeGreaterThan(0.54);
+    expect(RATHA.yoke.z - z).toBeLessThan(0.62);
+    expect(RATHA.yoke.y - 1.717).toBeGreaterThan(0.03);
+    expect(RATHA.yoke.y - 1.717).toBeLessThan(0.07);
+    // The horses' rumps (0.9 m behind their roots) clear of the box's front.
+    expect(z - 0.9 - RATHA.box.front).toBeGreaterThan(0.4);
   });
 });
