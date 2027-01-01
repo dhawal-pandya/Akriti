@@ -28,6 +28,8 @@ export interface PanelDef {
   city?: { from: number; to: number; smoke: number; gold: string };
   /** Peaks to raise on it (Trikuta's three): where along it (0–1), how wide and how high (share of `height`). */
   peaks?: { at: number; width: number; height: number }[];
+  /** Snow down from its crest (Kailasa's): the share of the mountain it covers, 0–1, lying in the gullies. */
+  snow?: number;
 }
 
 export interface ScatterDef {
@@ -182,11 +184,11 @@ export const SETS: readonly SetDef[] = [
     relief: 1.6,
     water: { kind: 'river', look: 'river', at: 180, distance: 9, width: 38, level: -0.35, waves: 0.15, reeds: 70 },
     panels: [
-      // The far bank, across the water.
-      { kind: 'trees', radius: 86, height: 5, arc: { at: 180, width: 160 }, colour: '#3f4a2e', distance: 0.5 },
+      // The far bank, across the water (the river flows away to either side, open to the sky).
+      { kind: 'trees', radius: 86, height: 5, arc: { at: 183, width: 96 }, colour: '#3f4a2e', distance: 0.5 },
       // Woods behind the near bank.
       { kind: 'trees', radius: 44, height: 7, arc: { at: 0, width: 190 }, colour: '#3e4b2a', distance: 0.3 },
-      { kind: 'hills', radius: 92, height: 6, arc: { at: 0, width: 200 }, colour: '#6f7590', green: '#667070', distance: 0.75, rough: 0.3 },
+      { kind: 'hills', radius: 92, height: 6, arc: { at: 0, width: 186 }, colour: '#6f7590', green: '#667070', distance: 0.75, rough: 0.3 },
     ],
     scatter: { pebbles: 500, grass: 160, arrows: 0, rocks: 0, branches: 2 },
     grove: {
@@ -248,7 +250,7 @@ export const SETS: readonly SetDef[] = [
     water: { kind: 'sea', look: 'sea', at: 180, distance: 10, level: -0.3, waves: 0.55 },
     panels: [
       { kind: 'trees', radius: 46, height: 6, arc: { at: 0, width: 200 }, colour: '#3f4d2b', distance: 0.3 },
-      { kind: 'hills', radius: 74, height: 16, arc: { at: 0, width: 230 }, colour: '#73756c', green: '#5b6a45', distance: 0.5, rough: 0.5 },
+      { kind: 'hills', radius: 74, height: 16, arc: { at: 0, width: 184 }, colour: '#73756c', green: '#5b6a45', distance: 0.5, rough: 0.5 },
     ],
     scatter: { pebbles: 260, grass: 60, arrows: 0, rocks: 4, branches: 3 },
     grove: {
@@ -277,6 +279,161 @@ export const SETS: readonly SetDef[] = [
     scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
     dust: 0,
     note: 'Vishnu lies on Shesha in the ocean of milk, Kshira Sagara, as in the Anantashayana images; the ocean churned for amrita in Bhagavata Purana 8.7. Its look is ours.',
+  },
+  {
+    id: 'chitrakuta',
+    name: 'Chitrakuta, by the Mandakini',
+    description:
+      'The hermitage country at Chitrakuta: a clearing on the bank of the Mandakini, clear and quick over its stones, a wooded hill behind, kadamba, sal and ashoka round it.',
+    hour: 'morning',
+    sunFrom: 70,
+    ground: 'grass',
+    haze: 0.3,
+    seed: 53,
+    stage: 8,
+    relief: 2.4,
+    water: { kind: 'river', look: 'river', at: 205, distance: 10, width: 18, level: -0.4, waves: 0.3, reeds: 40 },
+    panels: [
+      // Woods on the near bank; the river flows away to either side, open to the sky.
+      { kind: 'trees', radius: 46, height: 8, arc: { at: 26, width: 204 }, colour: '#3b4a27', distance: 0.25 },
+      // The hill of Chitrakuta across the river, wooded to its top.
+      { kind: 'ridge', radius: 72, height: 22, arc: { at: 206, width: 116 }, colour: '#5f6548', green: '#485d2e', distance: 0.38, rough: 0.4, peaks: [{ at: 0.5, width: 0.45, height: 1 }] },
+      { kind: 'hills', radius: 86, height: 9, arc: { at: 205, width: 130 }, colour: '#69708a', green: '#5f6e68', distance: 0.65, rough: 0.35 },
+      { kind: 'hills', radius: 88, height: 8, arc: { at: 25, width: 188 }, colour: '#69708a', green: '#5f6e68', distance: 0.65, rough: 0.35 },
+    ],
+    scatter: { pebbles: 420, grass: 320, arrows: 0, rocks: 0, branches: 6 },
+    grove: {
+      trees: [
+        { species: 'sal', count: 8 },
+        { species: 'kadamba', count: 6 },
+        { species: 'ashoka', count: 5 },
+        { species: 'banyan', count: 1 },
+      ],
+      from: 14,
+      to: 36,
+    },
+    dust: 0.08,
+    note: 'Chitrakuta, where Rama, Sita and Lakshmana lived by the Mandakini, and where Bharata came to ask Rama back and took up his sandals: Valmiki, Ayodhya Kanda 56 (the leaf hut built), 94–95 (Rama shows Sita the hill and the river), 112 (the sandals). Valmiki’s trees there are many; these are ours among them. The hour is ours.',
+  },
+  {
+    id: 'panchavati',
+    name: 'Panchavati, by the Godavari',
+    description:
+      'The forest at Panchavati where Rama, Sita and Lakshmana made their last hermitage: a clearing by the Godavari, sal, palmyra, kadamba and flowering ashoka round it, hills beyond the river.',
+    hour: 'afternoon',
+    sunFrom: 250,
+    ground: 'grass',
+    haze: 0.35,
+    seed: 61,
+    stage: 8,
+    relief: 2.2,
+    water: { kind: 'river', look: 'river', at: 170, distance: 12, width: 30, level: -0.4, waves: 0.12, reeds: 50 },
+    panels: [
+      // Woods on the near bank; hills beyond the Godavari, the river flowing away between them.
+      { kind: 'trees', radius: 48, height: 7, arc: { at: 352, width: 218 }, colour: '#3e4c29', distance: 0.28 },
+      { kind: 'hills', radius: 82, height: 12, arc: { at: 170, width: 112 }, colour: '#6b7189', green: '#5b6c52', distance: 0.6, rough: 0.4 },
+      { kind: 'hills', radius: 86, height: 9, arc: { at: 350, width: 192 }, colour: '#6b7189', green: '#5b6c52', distance: 0.62, rough: 0.4 },
+    ],
+    scatter: { pebbles: 400, grass: 340, arrows: 0, rocks: 0, branches: 6 },
+    grove: {
+      trees: [
+        { species: 'sal', count: 10 },
+        { species: 'palmyra', count: 6 },
+        { species: 'kadamba', count: 4 },
+        { species: 'ashoka', count: 6 },
+      ],
+      from: 14,
+      to: 38,
+    },
+    dust: 0.08,
+    note: 'Panchavati on the Godavari, where Lakshmana builds the hermitage among sal, palmyra, ashoka and other trees (Valmiki, Aranya Kanda 15), and where the golden deer comes to Sita (Aranya Kanda 42–43). The hour is ours.',
+  },
+  {
+    id: 'pampa',
+    name: 'Pampa’s lake, below Rishyamuka',
+    description:
+      'The lotus lake of Pampa in spring, clear and full of lotuses, reeds at its edge; the forest of Kishkindha round it, and Rishyamuka’s boulder hill behind, as at Hampi.',
+    hour: 'morning',
+    sunFrom: 60,
+    ground: 'forest',
+    haze: 0.3,
+    seed: 59,
+    stage: 8,
+    relief: 2.5,
+    water: { kind: 'lake', look: 'lake', at: 180, distance: 10, width: 44, level: -0.3, waves: 0.06, lotus: 240, reeds: 70 },
+    panels: [
+      // The woods round the lake, open across it to Rishyamuka.
+      { kind: 'trees', radius: 44, height: 8, arc: { at: 0, width: 294 }, colour: '#3d4c28', distance: 0.25 },
+      {
+        kind: 'boulders',
+        radius: 66,
+        height: 22,
+        arc: { at: 180, width: 200 },
+        colour: '#977660',
+        green: '#4f6535',
+        distance: 0.24,
+        rough: 0.5,
+        peaks: [
+          { at: 0.22, width: 0.2, height: 0.7 },
+          { at: 0.5, width: 0.24, height: 1 },
+          { at: 0.78, width: 0.18, height: 0.6 },
+        ],
+      },
+      { kind: 'hills', radius: 82, height: 10, colour: '#6a738a', green: '#5e6f6a', distance: 0.6, rough: 0.35 },
+    ],
+    scatter: { pebbles: 500, grass: 300, arrows: 0, rocks: 6, branches: 6 },
+    grove: {
+      trees: [
+        { species: 'sal', count: 10 },
+        { species: 'palmyra', count: 8 },
+        { species: 'kadamba', count: 5 },
+        { species: 'ashoka', count: 4 },
+      ],
+      from: 13,
+      to: 36,
+      boulders: 8,
+    },
+    dust: 0.1,
+    note: 'Pampa, the lotus lake where Rama grieves for Sita in spring (Valmiki, Kishkindha Kanda 1), and where Hanuman, sent by Sugriva from Rishyamuka, comes to him in a mendicant’s guise (Kishkindha Kanda 2–3). The lake at Hampi called Pampa Sarovar is where tradition places it. The forest and the hour are ours.',
+  },
+  {
+    id: 'night-sea',
+    name: 'Over the sea at night',
+    description: 'High over the sea at night: the moon on the water far below, stars and long clouds. For Hanuman flying back with the mountain of herbs.',
+    hour: 'night',
+    sunFrom: 200,
+    ground: 'sand',
+    haze: 0.2,
+    seed: 67,
+    stage: 6,
+    relief: 0,
+    // Thirty metres below the figures: they are in the air.
+    water: { kind: 'ocean', look: 'sea', at: 0, distance: 0, level: -30, waves: 0.35 },
+    panels: [],
+    scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
+    dust: 0,
+    note: 'Hanuman flies to the Himalaya for the herbs and back by night, carrying the whole mountain because he cannot tell the herbs apart (Valmiki, Yuddha Kanda 74). The height and the sea are ours.',
+  },
+  {
+    id: 'kailasa',
+    name: 'Kailasa, above Manasarovara',
+    description: 'Shiva’s mountain: Kailasa’s snow-streaked pyramid above the blue lake of Manasarovara, a snowy plain round the figures, far ranges behind.',
+    hour: 'morning',
+    sunFrom: 110,
+    ground: 'snow',
+    haze: 0.15,
+    seed: 71,
+    stage: 8,
+    relief: 2,
+    water: { kind: 'lake', look: 'glacial', at: 180, distance: 18, width: 56, level: -0.5, waves: 0.2 },
+    panels: [
+      // Kailasa: a broad pyramid, dark rock banded with snow.
+      { kind: 'ridge', radius: 88, height: 38, arc: { at: 180, width: 110 }, colour: '#4d423e', green: '#5e5450', distance: 0.28, rough: 0.15, snow: 0.8, peaks: [{ at: 0.5, width: 0.42, height: 1 }] },
+      { kind: 'ridge', radius: 93, height: 17, colour: '#6f6a70', green: '#857d79', distance: 0.55, rough: 0.6, snow: 0.55 },
+    ],
+    scatter: { pebbles: 160, grass: 0, arrows: 0, rocks: 8, branches: 0 },
+    dust: 0,
+    note: 'Kailasa, Shiva’s mountain, where he lives with Parvati; Ravana shakes it in Valmiki, Uttara Kanda 16. Its look is the mountain in Tibet where tradition places it, with the lake of Manasarovara below. The snows and the hour are ours.',
   },
 ];
 

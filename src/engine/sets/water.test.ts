@@ -8,6 +8,7 @@ import { grovePlan } from './grove';
 import { scatterPlan } from './scatter';
 import { bakeSet } from './setExport';
 import { carve, waterEdge, waterGeometry, waterLifeMeshes, waterMaterial, waterPlan } from './water';
+import { columnTheta, panelLayout } from './panels';
 
 /** Phase 15.5: water in a set — where it lies, the bed carved under it, its surface and what grows in it. */
 
@@ -181,5 +182,40 @@ describe('what grows in the water and keeps out of it', () => {
     expect(out.geometry.getAttribute('shore')).toBeUndefined();
     expect((out.material as MeshStandardMaterial).vertexColors).toBe(true);
     life.dispose();
+  });
+});
+
+describe('the sets by the water', () => {
+  it('stand no painted panel in the water', () => {
+    for (const def of SETS.filter((d) => d.water)) {
+      for (const panel of def.panels) {
+        const layout = panelLayout(panel, def, false);
+        for (let x = 0; x < layout.width; x += 16) {
+          const t = columnTheta(layout, x + 0.5);
+          const e = waterEdge(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, place(def.water!, 0, def.seed));
+          expect(e, `${def.id} ${panel.kind} at column ${x}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('give the river and lake sets their water in view behind the figures, the sea’s and the ocean’s beyond the stage', () => {
+    for (const id of ['river-dawn', 'chitrakuta', 'panchavati', 'pampa', 'kailasa', 'sea-shore']) {
+      const def = SET_MAP.get(id)!;
+      const w = def.water!;
+      // Some water within 40 m straight behind the figures (the default camera looks that way).
+      let nearest = Infinity;
+      for (let d = def.stage; d < 60; d += 1) {
+        for (const a of [150, 165, 180, 195, 210]) if (waterEdge(...out(a, d), place(w, 0, def.seed)) < 0) nearest = Math.min(nearest, d);
+      }
+      expect(nearest, id).toBeLessThan(40);
+      // The land before it lies low enough to see it over from a standing eye.
+      const [x, z] = out(180, def.stage + 3);
+      expect(groundHeight(x, z, def, def.seed), id).toBeLessThan(0.6);
+    }
+    // Over the sea at night the figures are in the air, the sea far below.
+    const night = SET_MAP.get('night-sea')!;
+    expect(night.water!.level).toBeLessThan(-20);
+    expect(groundHeight(0, 0, night, night.seed)).toBeLessThan(night.water!.level);
   });
 });

@@ -43,12 +43,15 @@ export function groundHeight(x: number, z: number, relief: Relief, seed: number)
   return carve(h, e, relief.water);
 }
 
+/** How far the ground reaches with water: out into the haze, where a river flows away between the panels. */
+export const WATER_GROUND_RADIUS = 220;
+
 /** The ring radii: few on the flat stage, close where the ground starts to roll, wider far away. */
-export function groundRings(stage: number): number[] {
+export function groundRings(stage: number, outer = GROUND_RADIUS): number[] {
   const rings = [stage * 0.5, stage];
   let r = stage;
-  while (r < GROUND_RADIUS) {
-    r = Math.min(GROUND_RADIUS, r + 0.75 + (r - stage) * 0.09);
+  while (r < outer) {
+    r = Math.min(outer, r + 0.75 + (r - stage) * 0.09);
     rings.push(r);
   }
   return rings;
@@ -56,8 +59,9 @@ export function groundRings(stage: number): number[] {
 
 /** The ground as a polar grid, `segments` round. */
 export function groundGeometry(relief: Relief, seed: number, segments = 192): BufferGeometry {
-  const rings = groundRings(relief.stage);
-  const positions: number[] = [0, 0, 0];
+  const rings = groundRings(relief.stage, relief.water ? WATER_GROUND_RADIUS : GROUND_RADIUS);
+  // The middle too at the ground's height (under water it is carved like the rest).
+  const positions: number[] = [0, groundHeight(0, 0, relief, seed), 0];
   // Wet where the water laps: a band along its edge, wider at the sea's surf.
   const water = relief.water;
   const band = water ? (water.kind === 'sea' || water.kind === 'ocean' ? 4 : 1.4) : 0;

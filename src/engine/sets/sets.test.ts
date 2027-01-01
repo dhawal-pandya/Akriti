@@ -82,6 +82,10 @@ describe('the set as data', () => {
     }
   });
 
+  it('gives every set a note of its sources', () => {
+    for (const def of SETS) expect(def.note, def.id).toMatch(/Valmiki|Bhagavata|Mahabharata|Purana/);
+  });
+
   it('has sets with their own ids, each valid as saved data', () => {
     expect(new Set(SETS.map((s) => s.id)).size).toBe(SETS.length);
     for (const def of SETS) {

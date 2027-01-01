@@ -63,11 +63,14 @@ export function waterEdge(x: number, z: number, p: WaterPlace): number {
   }
 }
 
-/** The ground cut down by the water: a bed under it, deepening from the shore, and banks sloping down to it. */
+/**
+ * The ground cut down by the water: a bed under it, deepening from the shore, banks sloping down
+ * to it, and the land beside it lying low (a river's plain), so a rise does not hide it.
+ */
 export function carve(h: number, e: number, w: WaterDef): number {
   const lip = w.level - 0.04;
   if (e <= 0) return lip - DEPTH[w.kind] * smooth(0, shelf(w), -e);
-  return Math.min(h, lip + BANK * e);
+  return Math.min(h * smooth(1, 16, e), lip + BANK * e);
 }
 
 // ---- The surface ------------------------------------------------------------------------------
@@ -105,7 +108,7 @@ export function waterGeometry(p: WaterPlace, stage: number, bedAt: (x: number, z
   const w = p.water;
   const look = WATER_LOOKS[w.look];
   const open = w.kind === 'sea' || w.kind === 'ocean';
-  const rings = surfaceRings(stage, open ? 340 : 100);
+  const rings = surfaceRings(stage, open ? 340 : 220);
   const segments = light ? 112 : 224;
   const positions: number[] = [];
   const colours: number[] = [];

@@ -25,6 +25,8 @@ export const WATER_LOOKS = {
   sea: { label: 'Sea', shallow: '#4fa39b', deep: '#17506f', foam: '#f4f3ec', roughness: 0.09, reflect: 0.6 },
   /** The Yamuna, Kalindi, dark as the Sun's daughter is dark; black where Kaliya's poison lies. */
   kalindi: { label: 'Yamuna', shallow: '#34495a', deep: '#0c1522', foam: '#c9d0d4', roughness: 0.08, reflect: 0.45 },
+  /** A high glacial lake (Manasarovara): deep blue, clear at its edge. */
+  glacial: { label: 'Glacial lake', shallow: '#4f9bbd', deep: '#0f3f73', foam: '#eef3f6', roughness: 0.06, reflect: 0.4 },
   /** The ocean of milk, Kshira Sagara: cream-white, its swells foaming. */
   milk: { label: 'Ocean of milk', shallow: '#f8f3e8', deep: '#ece4d4', foam: '#ffffff', roughness: 0.45, reflect: 0.18 },
 } as const satisfies Record<string, WaterLook>;

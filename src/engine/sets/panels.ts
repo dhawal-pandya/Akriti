@@ -119,6 +119,10 @@ const rgb = (hex: string): RGB => {
   const n = parseInt(hex.slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
+/** Snow on a mountain, in sun and in shade (bluer). */
+const SNOW = rgb('#f3f6fa');
+const SNOW_SHADE = rgb('#9fb0c8');
+
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const scale = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
 const css = (c: RGB, alpha = 1) => `rgba(${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255)).join(',')},${alpha.toFixed(3)})`;
@@ -256,6 +260,13 @@ class Painter {
           let c = mixRGB(rock, green, growth);
           c = scale(c, 0.55 + 0.75 * lit);
           c = mixRGB(c, pale, Math.max(0, d - 0.65) * 0.9);
+          if (def.snow) {
+            // Snow down from the crest to a ragged line, held in the gullies, the ribs between them bare.
+            const line = def.snow * (0.7 + 0.6 * fbm2(xM * 0.11 + 7, yM * 0.2, seed + 9, 3));
+            const cover = Math.min(1, Math.max(0, (line - d) / 0.06)) * (ridged > 0.62 ? 0.35 : 1);
+            const snowLit = mixRGB(SNOW_SHADE, SNOW, Math.min(1, Math.max(0, lit)));
+            c = mixRGB(c, scale(snowLit, 0.78 + 0.3 * lit), cover);
+          }
           const i = (cy * sw + cx) * 4;
           img.data[i] = Math.round(Math.min(1, c[0]) * 255);
           img.data[i + 1] = Math.round(Math.min(1, c[1]) * 255);
