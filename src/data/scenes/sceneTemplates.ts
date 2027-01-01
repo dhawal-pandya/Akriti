@@ -741,6 +741,44 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     ],
   },
   {
+    id: 'deity.lanka-sortie',
+    name: 'The sortie at Lanka’s gates',
+    description: 'Ravana’s army pours out of the gate to meet the vanaras who have stormed the walls: rakshasas with a mace, a spear, a harpoon and an axe; vanaras with a mountain’s peak, a great sal and a boulder, one flung through the air onto a rakshasa, nails and teeth first.',
+    kind: 'deity',
+    set: { id: 'lanka-field' },
+    inspiredBy: {
+      note: 'The weapons on both sides are Valmiki’s (Yuddha Kanda 42.41, 42.43); who fights whom, where they stand and how a rock or a tree is held are this app’s staging. Valmiki names no hour for the sortie.',
+      sources: [
+        'Valmiki, Ramayana, Yuddha Kanda 42.12: the vanara generals lift mountain peaks and huge rocks and uproot trees',
+        'Valmiki, Ramayana, Yuddha Kanda 42.33–36: kettle-drums and conches; the rakshasas rush out of the gates',
+        'Valmiki, Ramayana, Yuddha Kanda 42.41: the rakshasas strike with flaming maces, spears, harpoons and axes',
+        'Valmiki, Ramayana, Yuddha Kanda 42.43: the vanaras strike back with trees, mountain-tops, nails and teeth',
+        'Valmiki, Ramayana, Yuddha Kanda 52, 58: Hanuman’s mountain peak; Nila’s sal tree',
+      ],
+    },
+    figures: [
+      // The vanaras, come from the left, charging in towards the gate.
+      { name: 'Nila', character: 'vanara-grey', pose: 'action.tree-overhead', at: [-4.2, 0, -3.2], turn: 70, face: { expression: 'fierce', amount: 0.55 }, wornHair: { 'vanara-tail': { swing: 0.5, wave: 0.8 } } },
+      { name: 'Hanuman', character: 'hanuman', pose: 'action.peak-overhead', at: [-1.5, 0, -1.6], turn: FACE_RIGHT, face: { expression: 'fierce', amount: 0.6 }, wornHair: { 'vanara-tail': { swing: -0.45, wave: 0.9 } } },
+      { name: 'Vanara with a boulder', character: 'vanara', pose: 'action.boulder-hurl', at: [-3.0, 0, 1.3], turn: 75, vary: 3, face: { expression: 'fierce', amount: 0.5 }, wornHair: { 'vanara-tail': { swing: 0.6, wave: 0.7 } } },
+      // Flung through the air onto a rakshasa, nails and teeth first (42.43).
+      { name: 'Vanara leaping', character: 'vanara', pose: 'action.pounce', at: [0.5, 0, 0.5], turn: 95, vary: 7, face: { expression: 'fierce', amount: 0.75 }, wornHair: { 'vanara-tail': { swing: -0.6, wave: 1 } } },
+      // The rakshasas, out of the gate on the right.
+      { name: 'Tall rakshasa', character: 'rakshasa-tall', pose: 'action.overhead-swing', at: [1.9, 0, -1.9], turn: -100, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Pot-bellied rakshasa', character: 'rakshasa-pot-bellied', pose: 'action.thrust', at: [-0.4, 0, 2.3], turn: -95, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Misshapen rakshasa', character: 'rakshasa-misshapen', pose: 'action.axe-raised', at: [3.0, 0, 0.6], turn: -95, face: { expression: 'fierce', amount: 0.55 } },
+      { name: 'Rakshasa struck', character: 'rakshasa-warrior', pose: 'action.recoil', at: [1.15, 0, 0.5], turn: -90, vary: 5, face: { expression: 'fierce', amount: 0.3 } },
+      { name: 'Rakshasa with a harpoon', character: 'rakshasa-warrior', pose: 'action.harpoon-hurl', at: [3.7, 0, -3.5], turn: -62, vary: 11, face: { expression: 'fierce', amount: 0.5 } },
+    ],
+    // The leaping vanara's claws at the side of the struck rakshasa's neck and on his far shoulder (his near arm is flung out).
+    links: [
+      { from: 3, reach: { kind: 'palm', side: 'L' }, to: 7, goal: { kind: 'skin', joint: 'neck', dir: [-1, 0.4, 0.35] } },
+      { from: 3, reach: { kind: 'palm', side: 'R' }, to: 7, goal: { kind: 'skin', joint: 'upperArm.L', dir: [0, 1, 0.35] } },
+    ],
+    wind: breeze(-70, 0.35),
+    camera: { position: [0.2, 2.4, 11.5], target: [-0.2, 1.5, -0.6] },
+  },
+  {
     id: 'deity.durga-mahishasura',
     name: 'Durga and Mahishasura',
     description: 'The eight-armed goddess springs at the buffalo demon, one foot lifted, and drives her trishul into his chest as he fights back, her left hand reaching for his hair; the weapons of the gods fan out in her other hands.',
