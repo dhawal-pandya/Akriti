@@ -1,7 +1,8 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry, type Group as GroupT, type Material } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PADMAPITHA, PLINTH } from '../../data/assets/props';
+import { PADMAPITHA, PLINTH, SIMHASANA } from '../../data/assets/props';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
+import { paisley, scrollAt } from './jewelleryBuilders';
 
 /**
  * Built props (Roadmap 2, Phase 15.7): the things figures stand, sit or lie
@@ -19,6 +20,12 @@ type P2 = [number, number];
 
 /** Granite, as temple plinths are cut from. */
 export const GRANITE = Object.assign(mat('#8b847b', 0.82), { name: 'granite' });
+/** White marble, for a dais and a court's floor. */
+export const MARBLE = Object.assign(mat('#e9e3d8', 0.35), { name: 'marble' });
+/** Red velvet for cushions and panels. */
+export const VELVET_RED = Object.assign(mat('#7a0f19', 0.88), { name: 'red velvet' });
+/** Dark red lacquer set in gold frames. */
+const LACQUER_RED = Object.assign(mat('#4d0d10', 0.45), { name: 'red lacquer' });
 /** Lotus petals: shaded from a pale heart to a deep pink tip in their vertex colours. */
 /** The lotus's seed pod, pale yellow-green, and its seeds. */
 const POD = Object.assign(mat('#d9c66a', 0.6), { name: 'seed pod' });
@@ -37,6 +44,17 @@ export class Batch {
     const list = this.parts.get(material) ?? [];
     list.push(g);
     this.parts.set(material, list);
+    return this;
+  }
+
+  /** Every mesh of a built object (a scroll, a weapon), placed by `matrix`. */
+  addObject(object: Object3D, matrix = new Matrix4()): this {
+    object.updateMatrixWorld(true);
+    object.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      this.add(m.geometry, m.material, matrix.clone().multiply(m.matrixWorld));
+    });
     return this;
   }
 
@@ -321,7 +339,171 @@ function padmapitha(): GroupT {
   return b.build();
 }
 
+/** A matrix placing a unit shape at `at`, its +Y turned to `dir`, scaled. */
+function along(at: [number, number, number], dir: [number, number, number], scale: [number, number, number] = [1, 1, 1]): Matrix4 {
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...dir).normalize());
+  return new Matrix4().compose(new Vector3(...at), q, new Vector3(...scale));
+}
+
+/**
+ * A lion's head in gold, facing +Z, `s` its skull's radius, as on a throne's
+ * arms: a broad skull, heavy brows over ruby eyes, the bridge of the nose
+ * running down to a broad muzzle, the jaw dropped open, small ears, and a
+ * mane of curled scrolls in two rings round the face.
+ */
+function lionHead(b: Batch, at: [number, number, number], s: number): void {
+  const o = new Matrix4().makeTranslation(...at);
+  const ball = new SphereGeometry(1, 18, 12);
+  const blob = (m: Material, size: [number, number, number], p: [number, number, number]) =>
+    b.add(ball, m, o.clone().multiply(new Matrix4().compose(new Vector3(p[0] * s, p[1] * s, p[2] * s), new Quaternion(), new Vector3(size[0] * s, size[1] * s, size[2] * s))));
+  blob(M.gold, [0.8, 0.85, 0.75], [0, 0, 0]);
+  blob(M.gold, [0.19, 0.15, 0.42], [0, 0.02, 0.58]);
+  blob(M.gold, [0.52, 0.34, 0.4], [0, -0.3, 0.56]);
+  blob(M.gold, [0.21, 0.13, 0.12], [0, -0.12, 0.98]);
+  blob(M.gold, [0.36, 0.14, 0.32], [0, -0.6, 0.44]);
+  blob(M.ruby, [0.2, 0.08, 0.2], [0, -0.5, 0.5]);
+  for (const x of [-1, 1]) {
+    blob(M.gold, [0.3, 0.13, 0.2], [x * 0.3, 0.26, 0.6]);
+    blob(M.ruby, [0.08, 0.07, 0.06], [x * 0.3, 0.11, 0.72]);
+    blob(M.gold, [0.16, 0.2, 0.1], [x * 0.62, 0.66, 0.05]);
+    // Fangs at the corners of the open mouth.
+    b.add(new ConeGeometry(0.05 * s, 0.2 * s, 8), M.ivory, o.clone().multiply(new Matrix4().compose(new Vector3(x * 0.2 * s, -0.48 * s, 0.82 * s), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI), new Vector3(1, 1, 1))));
+  }
+  // The mane: curled scrolls radiating round the face, a second ring of larger ones behind.
+  for (const [ring, n, len, z, phase] of [[0.78, 18, 0.55, 0, 0], [0.95, 14, 0.7, -0.3, 0.5]] as const) {
+    for (let k = 0; k < n; k++) {
+      const a = ((k + phase) / n) * Math.PI * 2;
+      const scroll = scrollAt(paisley(len * s, (k % 2 ? 1 : -1) * 1.5, M.gold as unknown as typeof M.ruby, 0.5), [Math.cos(a) * ring * s, Math.sin(a) * ring * s - 0.08 * s, z * s], [Math.cos(a), Math.sin(a), 0.25], [0, 0, 1]);
+      b.addObject(scroll, o);
+    }
+  }
+}
+
+/** A turned post (a baluster) from y0 to y1 at (x, z), radius r. */
+function baluster(x: number, z: number, y0: number, y1: number, r: number): BufferGeometry {
+  const h = y1 - y0;
+  const pts: P2[] = [[r * 1.3, 0], [r * 1.3, 0.06 * h], [r * 0.9, 0.1 * h], [r * 1.25, 0.22 * h], [r * 0.8, 0.4 * h], [r * 0.7, 0.62 * h], [r * 1.1, 0.78 * h], [r * 0.85, 0.88 * h], [r * 1.3, 0.94 * h], [r * 1.3, h]];
+  const g = lathe(pts, 20);
+  g.translate(x, y0, z);
+  return g;
+}
+
+/** A shape with straight sides and an arched top (a throne's back): half width `hw`, from `y0` to the shoulders at `ys`, the crest at `yc`. */
+function archedPanel(hw: number, y0: number, ys: number, yc: number): Shape {
+  const s = new Shape();
+  s.moveTo(-hw, y0);
+  s.lineTo(-hw, ys);
+  // An ogee-like crest: swelling up from the shoulders to a point at the middle.
+  s.bezierCurveTo(-hw * 0.7, ys + (yc - ys) * 0.15, -hw * 0.35, ys + (yc - ys) * 0.55, 0, yc);
+  s.bezierCurveTo(hw * 0.35, ys + (yc - ys) * 0.55, hw * 0.7, ys + (yc - ys) * 0.15, hw, ys);
+  s.lineTo(hw, y0);
+  s.closePath();
+  return s;
+}
+
+/**
+ * The throne (*simhasana*): a gold seat wide enough for two on a two-step
+ * marble dais; a red velvet cushion; arms on turned posts ending in lions'
+ * heads; a high back with an arched crest, a velvet panel framed in gold, and
+ * on the crest a sun disc, for the solar line of Ikshvaku (our touch, not
+ * Valmiki's).
+ */
+function simhasana(): GroupT {
+  const { dais, seat, back } = SIMHASANA;
+  const b = new Batch();
+  // The dais: two marble steps, gold bands round their tops.
+  const stepTop = dais.step * 2;
+  const lower = { hw: dais.width / 2, hd: dais.depth / 2, z: 0 };
+  const upper = { hw: dais.width / 2 - 0.15, hd: dais.depth / 2 - 0.2, z: -0.2 };
+  for (const [st, y0] of [[lower, 0], [upper, dais.step]] as const) {
+    const g = sweepRect(st.hw, st.hd, 0.01, [[[0, 0], [0, dais.step - 0.03]], [[0, dais.step - 0.03], [0.005, dais.step - 0.028]], [[0.005, dais.step - 0.028], [0.005, dais.step - 0.006]], [[0.005, dais.step - 0.006], [0, dais.step]]]);
+    g.translate(0, y0, st.z);
+    b.add(g, MARBLE);
+    const top = capRect(st.hw, st.hd, 0.01, y0 + dais.step);
+    top.translate(0, 0, st.z);
+    b.add(top, MARBLE);
+    const band = sweepRect(st.hw + 0.006, st.hd + 0.006, 0.016, [[[0, dais.step - 0.026], [0, dais.step - 0.008]]]);
+    band.translate(0, y0, st.z);
+    b.add(band, M.gold);
+  }
+  // The seat's base: gold, a plinth moulding, a lip under the cushion, three lacquer panels on its front.
+  const hw = seat.width / 2;
+  const hd = seat.depth / 2;
+  const zc = seat.front - hd;
+  const baseTop = seat.top - 0.12;
+  const h = baseTop - stepTop;
+  const base = sweepRect(hw, hd, 0.02, [[[0, 0], [0, 0.04]], [[0, 0.04], [-0.03, 0.05]], [[-0.03, 0.05], [-0.03, h - 0.06]], [[-0.03, h - 0.06], [0.02, h - 0.045]], [[0.02, h - 0.045], [0.02, h]]]);
+  base.translate(0, stepTop, zc);
+  b.add(base, M.gold);
+  const baseCap = capRect(hw + 0.02, hd + 0.02, 0.04, baseTop);
+  baseCap.translate(0, 0, zc);
+  b.add(baseCap, M.gold);
+  const panelW = (seat.width - 0.3) / 3;
+  for (let k = 0; k < 3; k++) {
+    const x = -hw + 0.15 + panelW * (k + 0.5);
+    const y = stepTop + h / 2;
+    b.add(new BoxGeometry(panelW - 0.08, h - 0.2, 0.02), LACQUER_RED, new Matrix4().makeTranslation(x, y, seat.front - 0.02));
+    b.add(new TorusGeometry(0.06, 0.012, 8, 24), M.gold, new Matrix4().makeTranslation(x, y, seat.front - 0.006));
+    b.add(new SphereGeometry(0.03, 12, 8), M.ruby, new Matrix4().makeTranslation(x, y, seat.front - 0.006));
+  }
+  // The cushion: red velvet, its edges rounded.
+  const cushion = sweepRect(hw - 0.03, hd - 0.03, 0.05, [[[-0.02, 0], [0, 0.03], [0, 0.08], [-0.03, 0.112], [-0.06, 0.12]]]);
+  cushion.translate(0, baseTop, zc);
+  b.add(cushion, VELVET_RED);
+  const cushionTop = capRect(hw - 0.09, hd - 0.09, 0.004, seat.top);
+  cushionTop.translate(0, 0, zc);
+  b.add(cushionTop, VELVET_RED);
+  // The back: gold, arched, a velvet panel on its face framed in gold, the sun disc on its crest.
+  const zb = seat.front - seat.depth;
+  const shoulders = back - 0.42;
+  const backG = new ExtrudeGeometry(archedPanel(hw + 0.05, baseTop, shoulders, back), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 24 });
+  backG.translate(0, 0, zb - 0.1);
+  b.add(backG, M.gold);
+  const inner = new ExtrudeGeometry(archedPanel(hw - 0.12, seat.top + 0.04, shoulders - 0.08, back - 0.2), { depth: 0.02, bevelEnabled: false, curveSegments: 24 });
+  inner.translate(0, 0, zb + 0.012);
+  b.add(inner, VELVET_RED);
+  const rim = archedPanel(hw - 0.12, seat.top + 0.04, shoulders - 0.08, back - 0.2).getSpacedPoints(90);
+  rim.forEach((p, i) => {
+    if (i === 0) return;
+    const q = rim[i - 1]!;
+    const mid: [number, number, number] = [(p.x + q.x) / 2, (p.y + q.y) / 2, zb + 0.034];
+    const len = Math.hypot(p.x - q.x, p.y - q.y);
+    if (len < 1e-4) return;
+    b.add(new CylinderGeometry(0.016, 0.016, len + 0.004, 8), M.gold, along(mid, [p.x - q.x, p.y - q.y, 0]));
+  });
+  // The sun disc: a boss with a ruby, a ring of rays, standing on the crest.
+  const sun: [number, number, number] = [0, back + 0.1, zb - 0.05];
+  b.add(new CylinderGeometry(0.15, 0.15, 0.05, 40), M.gold, new Matrix4().makeRotationX(Math.PI / 2).premultiply(new Matrix4().makeTranslation(...sun)));
+  b.add(new SphereGeometry(0.06, 16, 10), M.ruby, new Matrix4().compose(new Vector3(sun[0], sun[1], sun[2] + 0.03), new Quaternion(), new Vector3(1, 1, 0.5)));
+  const ray = new ConeGeometry(1, 1, 4);
+  ray.translate(0, 0.5, 0);
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const len = k % 2 ? 0.1 : 0.15;
+    b.add(ray, M.gold, along([sun[0] + Math.cos(a) * 0.14, sun[1] + Math.sin(a) * 0.14, sun[2]], [Math.cos(a), Math.sin(a), 0], [0.035, len, 0.015]));
+  }
+  // Finials at the shoulders.
+  for (const x of [-1, 1]) {
+    const fx = x * (hw + 0.05);
+    b.add(baluster(fx, zb - 0.05, shoulders, shoulders + 0.12, 0.03), M.gold);
+    b.add(new SphereGeometry(0.05, 14, 10), M.gold, new Matrix4().makeTranslation(fx, shoulders + 0.16, zb - 0.05));
+    b.add(new ConeGeometry(0.02, 0.08, 10), M.gold, new Matrix4().makeTranslation(fx, shoulders + 0.24, zb - 0.05));
+  }
+  // The arms: a rail on turned posts each side, a velvet panel under it, a lion's head at its front.
+  const armTop = seat.top + 0.24;
+  for (const x of [-1, 1]) {
+    const ax = x * (hw + 0.07);
+    b.add(new BoxGeometry(0.12, 0.06, seat.depth + 0.04), M.gold, new Matrix4().makeTranslation(ax, armTop, zc - 0.02));
+    b.add(baluster(ax, seat.front - 0.06, stepTop, armTop - 0.03, 0.04), M.gold);
+    b.add(baluster(ax, zb + 0.05, stepTop, armTop - 0.03, 0.035), M.gold);
+    b.add(new BoxGeometry(0.03, armTop - baseTop - 0.08, seat.depth - 0.2), VELVET_RED, new Matrix4().makeTranslation(ax, (armTop + baseTop) / 2 - 0.02, zc - 0.02));
+    lionHead(b, [ax, armTop + 0.04, seat.front + 0.06], 0.085);
+  }
+  return b.build();
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
+  simhasana,
 };

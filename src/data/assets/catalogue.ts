@@ -1066,6 +1066,18 @@ export const ASSETS: AssetDef[] = [
     tags: ['padma', 'lotus', 'pedestal', 'pitha', 'padmasana', 'vishnu', 'lakshmi', 'brahma', 'stand', 'seat'],
     surface: PROP_SURFACES.padmapitha,
   },
+  {
+    id: 'simhasana',
+    name: 'Throne (simhasana)',
+    category: 'prop',
+    source: 'procedural:simhasana',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A gold throne wide enough for two, on a two-step marble dais: a red velvet cushion, arms ending in lions’ heads, a high arched back with a sun disc on its crest. Rama and Sita sit on it at the coronation. Goes under the figure, which sits on it.',
+    tags: ['simhasana', 'throne', 'seat', 'king', 'rama', 'sita', 'darbar', 'coronation', 'court', 'lion', 'ayodhya', 'dais'],
+    surface: PROP_SURFACES.simhasana,
+  },
 ];
 
 const JEWEL = { licence: ORIGINAL, metal: true } as const;

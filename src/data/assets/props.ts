@@ -32,7 +32,22 @@ export const PADMAPITHA = {
   height: 0.5,
 } as const;
 
+/**
+ * The throne (*simhasana*): a gold seat wide enough for two (Rama and Sita at
+ * the coronation, Yuddha Kanda 128) on a two-step marble dais, lion heads at
+ * the ends of its arms, a high arched back.
+ */
+export const SIMHASANA = {
+  /** The dais: two steps. */
+  dais: { width: 2.9, depth: 2.1, step: 0.16 },
+  /** The seat's width and depth, its front edge and back (z), the cushion's top. */
+  seat: { width: 2.0, depth: 0.92, front: 0.5, top: 0.86 },
+  /** The back's top at its middle (the crest's sun disc rises above it). */
+  back: 2.2,
+} as const;
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },
+  simhasana: { height: SIMHASANA.seat.top, at: [0, SIMHASANA.seat.front - SIMHASANA.seat.depth / 2] },
 };
