@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PADMAPITHA, PINAKA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
+import { PADMAPITHA, PADUKA, PINAKA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
 import { rng } from '../sets/noise';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
 import { paisley, scrollAt } from './jewelleryBuilders';
@@ -1030,6 +1030,79 @@ function pinakaChest(): GroupT {
   return b.build();
 }
 
+/**
+ * One paduka's outline, in the sole's plane (x across, y along, toes +y): a
+ * round heel, a waist under the arch, the ball widest on the big-toe side
+ * (−x for the right foot, mirrored by `side`), the toes rounding off.
+ */
+function padukaOutline(side: 1 | -1, scale = 1): Shape {
+  const { length, width } = PADUKA;
+  const h = length / 2;
+  const w = width / 2;
+  // The shape's −y becomes the world's +Z once laid flat (see `flat`).
+  const p = (x: number, y: number): [number, number] => [side * x * scale, -y * scale];
+  const s = new Shape();
+  s.moveTo(...p(0, -h));
+  s.bezierCurveTo(...p(w * 0.85, -h), ...p(w * 0.86, -h * 0.55), ...p(w * 0.74, -h * 0.3));
+  s.bezierCurveTo(...p(w * 0.66, -h * 0.05), ...p(w * 0.98, h * 0.2), ...p(w * 0.98, h * 0.45));
+  s.bezierCurveTo(...p(w * 0.98, h * 0.75), ...p(w * 0.5, h * 0.98), ...p(-w * 0.15, h));
+  s.bezierCurveTo(...p(-w * 0.8, h * 1.0), ...p(-w * 1.02, h * 0.7), ...p(-w * 1.0, h * 0.42));
+  s.bezierCurveTo(...p(-w * 0.98, h * 0.15), ...p(-w * 0.74, -h * 0.05), ...p(-w * 0.78, -h * 0.3));
+  s.bezierCurveTo(...p(-w * 0.86, -h * 0.55), ...p(-w * 0.85, -h), ...p(0, -h));
+  return s;
+}
+
+/** A flat shape extruded `depth` up from `y0`, lying in the XZ plane, its −y towards +Z. */
+function flat(shape: Shape, depth: number, y0: number, bevel = 0): BufferGeometry {
+  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 20 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y0 + bevel, 0);
+  return g;
+}
+
+/**
+ * Padukas (Ayodhya Kanda 112): Rama's wooden sandals decked with gold, the
+ * pair Bharata carried on his head to Nandigrama and set on the throne to rule
+ * in his name. Each a sole of dark wood with a gold plate on it, rubies set in
+ * a lotus at the heel and a line up to the toes, a beaded gold rim, and the
+ * gold toe knob (*gutti*) gripped between the first two toes.
+ */
+function paduka(): GroupT {
+  const b = new Batch();
+  const { length, width, sole, gap } = PADUKA;
+  const h = length / 2;
+  const bead = new SphereGeometry(0.0042, 8, 6);
+  const gem = new SphereGeometry(0.006, 10, 8);
+  for (const side of [1, -1] as const) {
+    // The right sandal on +X, its big toe inward (−X); the left mirrored.
+    const x0 = side * (width / 2 + gap / 2);
+    const at = new Matrix4().makeTranslation(x0, 0, 0);
+    b.add(flat(padukaOutline(side === 1 ? 1 : -1), sole - 0.006, 0, 0.003), TEAK, at);
+    b.add(flat(padukaOutline(side === 1 ? 1 : -1, 0.9), 0.0025, sole - 0.0005), M.gold, at);
+    // The beaded rim: gold beads round the plate's edge.
+    const rim = padukaOutline(side === 1 ? 1 : -1, 0.95).getSpacedPoints(54);
+    for (const q of rim.slice(0, -1)) b.add(bead, M.gold, new Matrix4().makeTranslation(x0 + q.x, sole + 0.0025, -q.y));
+    // Rubies: a lotus of six round one at the heel, a line of five up the middle to the ball.
+    const heel = -h * 0.55;
+    b.add(gem, M.ruby, new Matrix4().makeTranslation(x0, sole + 0.003, heel));
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      b.add(gem, M.ruby, new Matrix4().compose(new Vector3(x0 + Math.cos(a) * 0.017, sole + 0.0025, heel + Math.sin(a) * 0.017), new Quaternion(), new Vector3(0.8, 0.6, 0.8)));
+    }
+    for (let k = 1; k <= 5; k++) b.add(bead, M.pearl, new Matrix4().makeTranslation(x0, sole + 0.003, heel + k * 0.033));
+    // The toe knob, between the big toe and the next: a gold stem and a lotus bud on it.
+    const kx = x0 - side * width * 0.16;
+    const kz = h * 0.66;
+    b.add(new CylinderGeometry(0.0055, 0.008, 0.036, 12), M.gold, new Matrix4().makeTranslation(kx, sole + 0.018, kz));
+    const bud = new SphereGeometry(0.013, 14, 10);
+    bud.scale(1, 1.15, 1);
+    b.add(bud, M.gold, new Matrix4().makeTranslation(kx, sole + 0.045, kz));
+    b.add(new ConeGeometry(0.006, 0.014, 10), M.gold, new Matrix4().makeTranslation(kx, sole + 0.062, kz));
+    b.add(new TorusGeometry(0.0085, 0.0022, 6, 14).rotateX(Math.PI / 2), M.ruby, new Matrix4().makeTranslation(kx, sole + 0.036, kz));
+  }
+  return b.build();
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
@@ -1040,4 +1113,5 @@ export const PROP_BUILDERS: Record<string, () => GroupT> = {
   pinaka,
   'pinaka-broken': pinakaBroken,
   'pinaka-chest': pinakaChest,
+  paduka,
 };

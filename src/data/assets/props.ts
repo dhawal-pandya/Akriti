@@ -105,6 +105,22 @@ export const PINAKA = {
   chest: { length: 2.9, width: 0.78, height: 0.62, deck: 0.42 },
 } as const;
 
+/**
+ * Rama's padukas, the wooden sandals Bharata carried back on his head and set
+ * on the throne (Ayodhya Kanda 112–115): a pair, side by side, toes towards
+ * +Z, the sole's underside at y = 0, the toe knobs up.
+ */
+export const PADUKA = {
+  /** One sandal's length and its width across the ball. */
+  length: 0.27,
+  width: 0.1,
+  /** The sole's thickness, and the gap between the pair. */
+  sole: 0.024,
+  gap: 0.03,
+  /** Carried on the head: the soles' height above the head bone, resting on the hair at its crown. */
+  onHead: 0.222,
+} as const;
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },

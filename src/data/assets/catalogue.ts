@@ -3,7 +3,7 @@ import type { AttachmentTransform } from '../../types/figure';
 import type { Vec3 } from '../../types/pose';
 import { baseBodyId, measuredFits } from './measuredFits';
 import { BOULDER, PEAK, SLAB } from './rocks';
-import { PINAKA, PROP_SURFACES, type PropSurface } from './props';
+import { PADUKA, PINAKA, PROP_SURFACES, type PropSurface } from './props';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { ARROW_REST, HOLD_POINT_DATA, SURFACE_HOLDS, closesRound, isSurfaceHold, type HandHold, type SurfaceHold } from '../presets/handShapes';
 
@@ -1124,6 +1124,18 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'The water Arjuna drew for Bhishma’s thirst: his arrow standing where it struck the ground, a pool welling up round it and a jet arching up and forward half a metre, to a lying figure’s lips. Set it at his right side, facing him.',
     tags: ['spring', 'water', 'ganga', 'bhishma', 'arjuna', 'arrow', 'kurukshetra', 'jet', 'fountain'],
+  },
+  {
+    id: 'paduka',
+    name: 'Padukas (Rama’s sandals)',
+    category: 'handheld',
+    source: 'procedural:paduka',
+    mounts: ['hand', 'head'],
+    defaults: { hand: ON_PALM, head: t([0, PADUKA.onHead, 0.005]) },
+    licence: ORIGINAL,
+    description: 'Rama’s wooden sandals decked with gold, the pair Bharata carried on his head to Nandigrama and set on the throne to rule in his name: a gold plate with rubies and a beaded rim, a gold toe knob. Held on the palms, carried on the head, or set down on their own.',
+    hold: 'open',
+    tags: ['paduka', 'padukas', 'sandals', 'rama', 'bharata', 'throne', 'nandigrama', 'ayodhya', 'khadau'],
   },
   {
     id: 'pinaka-broken',

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Box3, Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
 import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
-import { PINAKA, PROP_SURFACES } from '../../data/assets/props';
+import { PADUKA, PINAKA, PROP_SURFACES } from '../../data/assets/props';
 import { PROP_BUILDERS } from '../../engine/attachments/propBuilders';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -217,5 +217,32 @@ describe('built props (Phase 15.7)', () => {
       if (y !== null && y > -0.005 && y < 0.03) wheels++;
     }
     expect(wheels).toBe(8);
+  });
+
+  it('carry the padukas on the palm or the head, a pair side by side, toes forward, knobs up', () => {
+    const pad = ASSET_MAP.get('paduka')!;
+    expect(pad.mounts).toEqual(['hand', 'head']);
+    expect(pad.defaults.head!.position[1]).toBe(PADUKA.onHead);
+    const root = instantiateAsset(pad.source).object;
+    root.updateMatrixWorld(true);
+    const all = new Box3().setFromObject(root);
+    expect(all.min.y).toBeGreaterThanOrEqual(-0.001);
+    expect(all.max.x - all.min.x).toBeCloseTo(2 * PADUKA.width + PADUKA.gap, 1);
+    expect(all.max.z - all.min.z).toBeCloseTo(PADUKA.length, 1);
+    // The gold knobs stand at the toes (+Z), towards each sandal's inner side.
+    const knobs: Vector3[] = [];
+    root.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || (m.material as { name?: string }).name !== 'gold') return;
+      const p = m.geometry.getAttribute('position');
+      const v = new Vector3();
+      for (let i = 0; i < p.count; i++) if (v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).y > PADUKA.sole + 0.05) knobs.push(v.clone());
+    });
+    expect(knobs.some((k) => k.x > 0)).toBe(true);
+    expect(knobs.some((k) => k.x < 0)).toBe(true);
+    for (const k of knobs) {
+      expect(k.z, 'toe end').toBeGreaterThan(PADUKA.length * 0.2);
+      expect(Math.abs(k.x), 'inner side').toBeLessThan(PADUKA.width / 2 + PADUKA.gap / 2);
+    }
   });
 });
