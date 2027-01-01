@@ -1,4 +1,5 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, CanvasTexture, type Object3D, type ShaderMaterial, type Texture } from 'three';
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, CanvasTexture, Vector3, type Object3D, type ShaderMaterial, type Texture } from 'three';
+import { SCENE_WIND, SWAY_ATTRIBUTE, windShift } from '../materials/foliageWind';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SET_GROUP } from '../rendering/capture';
 import type { GroundKind } from '../../types/set';
@@ -13,6 +14,8 @@ import { groundColourAt } from './ground';
 
 /** Pebbles smaller than this (m) are left out of the model: they are many, and too small to matter there. */
 const SMALLEST_PEBBLE = 0.045;
+const _local = new Vector3();
+const _shift = new Vector3();
 /** The widest a panel's picture is in the model (px): a smaller file, still sharp. */
 const PANEL_WIDTH = 2048;
 
@@ -82,6 +85,17 @@ function scatterMesh(o: InstancedMesh): Mesh | null {
     if (pebbles && Math.cbrt(Math.abs(m.determinant())) < SMALLEST_PEBBLE) continue;
     const g = base.clone();
     g.applyMatrix4(m.clone().premultiply(o.matrixWorld));
+    // A forest's trees lean in the scene's wind as drawn.
+    const sway = base.getAttribute(SWAY_ATTRIBUTE);
+    if (sway && SCENE_WIND.value.lengthSq() > 1e-10) {
+      const at = g.getAttribute('position');
+      const from = base.getAttribute('position');
+      for (let v = 0; v < n; v++) {
+        windShift(_local.fromBufferAttribute(from, v), sway.getX(v), sway.getY(v), SCENE_WIND.value, _shift);
+        at.setXYZ(v, at.getX(v) + _shift.x, at.getY(v) + _shift.y, at.getZ(v) + _shift.z);
+      }
+    }
+    if (g.getAttribute(SWAY_ATTRIBUTE)) g.deleteAttribute(SWAY_ATTRIBUTE);
     if (o.instanceColor) o.getColorAt(i, tint);
     else tint.setRGB(1, 1, 1);
     const colours = new Float32Array(n * 3);

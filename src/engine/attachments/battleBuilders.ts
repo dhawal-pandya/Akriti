@@ -7,6 +7,7 @@ import { HOLD_SURFACES } from '../../data/presets/handShapes';
 import { ASSET_MATERIALS, mat } from './assetKit';
 import { WEAPON_BUILDERS } from './weaponBuilders';
 import { CORE, FOLIAGE, leaves, merged, type Clump } from './sceneryBuilders';
+import { swayFromHeight, windSway } from '../materials/foliageWind';
 
 /**
  * The vanaras' weapons and the field after a battle (Phase 15.3): stones, boulders, a slab, a
@@ -280,8 +281,9 @@ function fieldRocks(): GroupT {
 // ---- Uprooted trees ---------------------------------------------------------------------------
 
 /** Bark: vertex-coloured (its fissures darker); branches and roots plain. */
-export const BARK = Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), { name: 'bark' });
-const BRANCH = mat('#4a3a2c', 0.92);
+/** Bark: a standing tree's sways with the wind (a held tree's trunk has no sway and stays put). */
+export const BARK = windSway(Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), { name: 'bark' }));
+const BRANCH = windSway(mat('#4a3a2c', 0.92));
 /** Roots torn out of the ground: paler than the bark, earthy. */
 const ROOT = mat('#86684b', 0.95);
 
@@ -552,8 +554,15 @@ export function buildTree(spec: TreeSpec): GroupT {
   foliage.receiveShadow = true;
   foliage.userData.akritiKeepAttributes = true;
 
+  // Its crown streams in the wind from where the branches leave the trunk; the trunk, held, stays put.
+  const branches = meshOf(branchGeoms, BRANCH);
+  const sway = { foot: 0, top: spec.length * 1.1, lean: spec.length * 0.05 };
+  swayFromHeight(branches.geometry, sway);
+  swayFromHeight(cores.geometry, sway);
+  swayFromHeight(foliage.geometry, { ...sway, flutter: 0.09 });
+
   const g = new Group();
-  g.add(trunk, meshOf(branchGeoms, BRANCH), meshOf(rootGeoms, ROOT), clods, cores, foliage);
+  g.add(trunk, branches, meshOf(rootGeoms, ROOT), clods, cores, foliage);
   return g;
 }
 

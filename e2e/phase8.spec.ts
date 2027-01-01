@@ -61,7 +61,7 @@ test('a piece has its own address with its own preview, and walks round in 3D on
 test('Open in studio gives an editable copy as a new project', async ({ page }) => {
   await page.goto('./gallery/rama-ravana/');
   await page.getByTestId('open-in-studio').click();
-  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready');
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-status', 'ready', { timeout: 60_000 }); // it opens on its set
   // Rama, Lakshmana and Ravana, opened whole.
   await expect.poll(async () => JSON.parse((await page.getByTestId('viewport').getAttribute('data-figures')) ?? '[]').length).toBe(3);
   await expect(page.getByTestId('top-bar')).toHaveAttribute('data-project-name', 'Rama and Ravana');

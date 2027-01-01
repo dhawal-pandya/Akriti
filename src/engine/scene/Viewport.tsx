@@ -24,6 +24,7 @@ import { getFigureRuntime } from './figureRuntime';
 import { ASSET_MATERIALS } from '../attachments/assetKit';
 import { ASSET_MAP, assetReach } from '../../data/assets/catalogue';
 import { applyFinish, finishMaterials, isCompositionRoot } from '../materials/finishes';
+import { setSceneWind } from '../materials/foliageWind';
 
 /** The horse spike's study view (Phase 14): on the dev server only, never in a build. */
 const CreatureStudy = import.meta.env.DEV && new URLSearchParams(location.search).has('study') ? lazy(() => import('./CreatureStudy')) : null;
@@ -183,6 +184,16 @@ function FinishPass() {
   return null;
 }
 
+/** The scene's wind in the leaves of its trees and bushes (Phase 15.5). */
+function LeafWind() {
+  const wind = useFigureStore((s) => s.wind);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (setSceneWind(wind)) invalidate();
+  }, [wind, invalidate]);
+  return null;
+}
+
 /** Reflections for the metals (gold, steel, copper, a bronze finish) under the current light. */
 function ItemReflections() {
   const k = useWorkspaceStore((s) => s.lightIntensity);
@@ -294,6 +305,7 @@ export function Viewport() {
       <SceneLights shadowsOn={!light} />
       {!light && <ItemReflections />}
       <FinishPass />
+      <LeafWind />
       <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} underSet={!!setDef} />
       {showGrid && !capturing && (
         <Grid

@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Euler, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type Group as GroupT, type Material } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from './assetKit';
+import { swayFromHeight, windSway } from '../materials/foliageWind';
 
 /**
  * Scenery (Phase 13.9): things that stand in the scene on their own, not on a
@@ -30,11 +31,12 @@ export function leafLighting<T extends MeshStandardMaterial>(material: T): T {
 }
 
 /** Leaves: one vertex-coloured material for every leaf (a bush is one draw). */
-export const FOLIAGE = Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'foliage' });
+export const FOLIAGE = windSway(Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'foliage' }), true);
 
 /** A standing tree's leaves, lit from outside its crown (seen from under it too). */
-export const TREE_FOLIAGE = leafLighting(Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'tree-foliage' }));
-export const CORE = mat('#1d2a16', 0.95);
+export const TREE_FOLIAGE = windSway(leafLighting(Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'tree-foliage' })), true);
+/** A clump's dark core: it sways with its leaves. */
+export const CORE = windSway(mat('#1d2a16', 0.95));
 export const TWIG = mat('#3b2c1f', 0.9);
 
 /** A small, fast seeded generator (mulberry32). */
@@ -229,6 +231,10 @@ export function buildBush(spec: BushSpec): GroupT {
   foliage.receiveShadow = true;
   // Its shades are in its vertex colours: kept as built.
   foliage.userData.akritiKeepAttributes = true;
+  // It leans a little downwind from its foot, its leaves ruffled.
+  const sway = { foot: 0, top: spec.height, lean: spec.height * 0.1 };
+  swayFromHeight(cores.geometry, sway);
+  swayFromHeight(foliage.geometry, { ...sway, flutter: 0.05 });
   const g = new Group();
   g.add(cores, stems, foliage);
   return g;

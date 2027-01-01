@@ -1,4 +1,5 @@
 import { Group, Mesh, MeshStandardMaterial, type Group as GroupT } from 'three';
+import { windSway } from '../materials/foliageWind';
 import { TREE_MAP, type TreeId } from '../../data/sets/trees';
 import { treeParts, type TreeParts } from '../sets/trees';
 import { BARK } from './battleBuilders';
@@ -11,7 +12,7 @@ import { TREE_FOLIAGE } from './sceneryBuilders';
  */
 
 /** The dark masses inside a crown: coloured per species in the geometry. */
-export const CROWN_CORE = Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), { name: 'crown-core' });
+export const CROWN_CORE = windSway(Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), { name: 'crown-core' }));
 
 /** A tree's meshes: wood, the crown's cores and its leaves, all casting shadows. */
 export function treeMeshes(parts: TreeParts): Mesh[] {

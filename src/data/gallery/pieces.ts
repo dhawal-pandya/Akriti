@@ -1,4 +1,5 @@
 import type { SceneSet } from '../../types/set';
+import type { Wind } from '../../types/figure';
 
 /**
  * Gallery pieces (Roadmap 2, Phase 8). A piece is a finished composition,
@@ -158,4 +159,6 @@ export interface PieceView {
   set?: SceneSet | null;
   /** Where its figures stand (x, z), so the set's scatter keeps clear of them as it did when staged. */
   spots?: [number, number][];
+  /** The wind it was staged in, for the set's trees (Phase 15.5). */
+  wind?: Wind;
 }

@@ -8,6 +8,7 @@ import { groundHeight } from './ground';
 import { rng } from './noise';
 import { treeParts, type TreeDetail, type TreeParts } from './trees';
 import { leafLighting } from '../attachments/sceneryBuilders';
+import { windSway } from '../materials/foliageWind';
 
 /**
  * A set's forest (Phase 15.5): real trees and heaps of boulders standing in
@@ -227,9 +228,9 @@ export interface GroveMeshes {
 export function groveMeshes(plan: GrovePlan, sun: readonly [number, number, number], heightAt: (x: number, z: number) => number, clearing: number): GroveMeshes {
   const meshes: (InstancedMesh | Mesh)[] = [];
   const materials = {
-    wood: new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }),
-    cores: new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }),
-    leaves: leafLighting(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide })),
+    wood: windSway(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })),
+    cores: windSway(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })),
+    leaves: windSway(leafLighting(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide })), true),
     stone: new MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }),
     shade: new MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
   };

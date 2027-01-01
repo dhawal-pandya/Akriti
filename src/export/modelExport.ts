@@ -28,6 +28,7 @@ import {
 } from 'three';
 import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileAt, type TextileLook } from '../engine/garments/textiles';
 import { FLOOR_NAME } from '../engine/rendering/capture';
+import { SCENE_WIND, SWAY_ATTRIBUTE, windShift } from '../engine/materials/foliageWind';
 import { bakeSet, inSet } from '../engine/sets/setExport';
 import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
 import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
@@ -61,6 +62,7 @@ const _bone = new Matrix4();
 const _normal = new Matrix3();
 const _p = new Vector3();
 const _n = new Vector3();
+const _shift = new Vector3();
 
 /** True if the object and all its ancestors are visible. */
 function shown(o: Object3D | null): boolean {
@@ -393,6 +395,9 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
     _p.toArray(local, i * 3);
   }
 
+  // Trees and bushes lean in the scene's wind as they are drawn (the shader moves them): the same here.
+  const sway = g.getAttribute(SWAY_ATTRIBUTE);
+  const windy = sway && SCENE_WIND.value.lengthSq() > 1e-10;
   for (let k = 0; k < instances; k++) {
     const world = new Matrix4().copy(mesh.matrixWorld);
     if (mesh instanceof InstancedMesh) {
@@ -402,6 +407,7 @@ function bakeMesh(mesh: Mesh): BufferGeometry | null {
     if (!skinned && N) _normal.getNormalMatrix(world);
     for (let i = 0; i < count; i++) {
       _p.fromArray(local, i * 3).applyMatrix4(world);
+      if (windy) _p.add(windShift(_n.fromArray(local, i * 3), sway.getX(used[i]!), sway.getY(used[i]!), SCENE_WIND.value, _shift));
       _p.toArray(P, (k * count + i) * 3);
       if (N && normals) {
         if (skinned) _normal.getNormalMatrix(skinMatrix(mesh as SkinnedMesh, used[i]!, _skin).premultiply(world));

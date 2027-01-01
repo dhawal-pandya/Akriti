@@ -4,6 +4,7 @@ import type { TreeSpecies } from '../../data/sets/trees';
 import { barkTube, limb, type BarkTones } from '../attachments/battleBuilders';
 import { leaves, type Clump } from '../attachments/sceneryBuilders';
 import { fbm3, rng } from './noise';
+import { swayFromHeight } from '../materials/foliageWind';
 
 /**
  * The tree builder (Phase 15.5): a standing tree of a species (data/sets/trees.ts)
@@ -507,5 +508,11 @@ export function treeParts(sp: TreeSpecies, seed: number, detail: TreeDetail): Tr
   const leafBox = foliage.boundingBox;
   if (leafBox && !leafBox.isEmpty()) radius = Math.max(radius, leafBox.max.x, -leafBox.min.x, leafBox.max.z, -leafBox.min.z);
   const height = Math.max(box.max.y, leafBox && !leafBox.isEmpty() ? leafBox.max.y : 0);
+  // In the wind the tree leans from its foot, most at its crown, a palm's head more than a broad
+  // crown; its leaves ruffle, a palm's stiff fans most.
+  const sway = { foot: 0, top: height, lean: height * (sp.crown === 'palm' ? 0.06 : 0.04) };
+  swayFromHeight(wood, sway);
+  swayFromHeight(cores, sway);
+  swayFromHeight(foliage, { ...sway, flutter: sp.crown === 'palm' ? 0.3 : sp.leaf.size * 0.5 });
   return { wood, cores, leaves: foliage, height, radius, foot: girth * 1.55 };
 }

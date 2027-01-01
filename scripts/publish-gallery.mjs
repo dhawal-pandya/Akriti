@@ -81,6 +81,8 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
       background: s.background,
       floor: s.floor,
       ...(figure.set ? { set: figure.set, spots: figureSpots([figure.transform, ...Object.values(parked).map((d) => d.transform)]) } : {}),
+      // The wind, for the set's trees, drawn live.
+      ...(figure.set && figure.wind.strength > 0 ? { wind: figure.wind } : {}),
     };
   });
 

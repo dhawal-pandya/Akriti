@@ -7,6 +7,7 @@ import { lightingPreset, type LightingPreset } from '../data/defaults/lighting';
 import { hourPreset } from '../data/sets/hours';
 import { SET_MAP } from '../data/sets/sets';
 import { SetScene } from '../engine/sets/SetScene';
+import { setSceneWind } from '../engine/materials/foliageWind';
 import { isPhone } from '../store/compositionStore';
 import type { PieceView } from '../data/gallery/pieces';
 import type { LightingPresetId } from '../store/workspaceStore';
@@ -111,6 +112,12 @@ function Piece({ id, view, shadowOpacity, onReady, onError }: { id: string; view
   const materials = useMemo(() => (model ? materialsUnder(model) : []), [model]);
   const preset = useMemo(() => viewPreset(view), [view]);
   const setDef = view.set ? SET_MAP.get(view.set.id) : undefined;
+  const invalidate = useThree((s) => s.invalidate);
+  // The set's trees lean in the wind the piece was staged in (its figures' hair and cloth are in the model).
+  useEffect(() => {
+    if (setSceneWind(view.wind)) invalidate();
+    return () => void setSceneWind(null);
+  }, [view.wind, invalidate]);
 
   return (
     <>
