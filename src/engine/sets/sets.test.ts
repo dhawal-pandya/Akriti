@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { HOURS, hourPreset, sunDirection, SUN_DISTANCE } from '../../data/sets/hours';
+import { airHorizon, DUST_COLOUR, HOURS, hourPreset, sunDirection, SUN_DISTANCE } from '../../data/sets/hours';
+import { Color } from 'three';
 import { defaultSceneSet, SET_MAP, SETS } from '../../data/sets/sets';
 import { GROUND_LOOKS } from '../../data/sets/grounds';
 import { blankProject, captureProject, loadIntoStores } from '../../features/projects/projectDocument';
@@ -14,7 +15,7 @@ import { groundGeometry, groundHeight, groundRings, GROUND_RADIUS } from './grou
 import { fbm2, ringNoise, rng } from './noise';
 import { columnTheta, panelBase, panelLayout, panelRidge } from './panels';
 import { scatterPlan } from './scatter';
-import { fogFar, panelHaze, panelsToDraw } from './SetScene';
+import { figureSpots, fogFar, panelHaze, panelsToDraw } from './SetScene';
 import { chooseSet, setSetGround, setSetHaze, setSetHour, setSetSun, varySet } from '../../features/sets/setActions';
 import { bakeScene } from '../../export/modelExport';
 import { Group, InstancedMesh, Mesh, MeshStandardMaterial, BoxGeometry } from 'three';
@@ -321,5 +322,26 @@ describe('the set in the 3D model', () => {
     set.visible = false;
     expect(bakeSet(scene)).toBeNull();
     expect(bakeScene(scene, { viewFrom: new Vector3(0, 1.6, 4) }).root.children.some((c) => c.name.startsWith('Set'))).toBe(false);
+  });
+});
+
+describe('the air', () => {
+  it('thickens the horizon towards dust with the dust and the haze, the same colour for sky, fog and panels', () => {
+    const clear = airHorizon('noon', 0, 0.5);
+    expect(clear.getHexString()).toBe(new Color(HOURS.noon.horizon).getHexString());
+    const dusty = airHorizon('noon', 0.6, 0.5);
+    const hazier = airHorizon('noon', 0.6, 1);
+    const dust = new Color(DUST_COLOUR);
+    const towards = (c: Color) => Math.hypot(c.r - dust.r, c.g - dust.g, c.b - dust.b);
+    expect(towards(dusty)).toBeLessThan(towards(clear));
+    expect(towards(hazier)).toBeLessThan(towards(dusty));
+  });
+
+  it('keeps the scatter clear of the figures standing, not of riders (their animal stands for them)', () => {
+    const at = (x: number, z: number, rides?: string) => ({ position: [x, 0, z] as [number, number, number], rotation: [0, 0, 0] as [number, number, number], scale: 1, ...(rides ? { rides } : {}) });
+    expect(figureSpots([at(0.2, -1.3), at(2.74, 0.1), at(2, 2, 'horse')])).toEqual([
+      [0, -1.5],
+      [2.5, 0],
+    ]);
   });
 });

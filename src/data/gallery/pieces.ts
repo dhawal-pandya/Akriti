@@ -1,3 +1,5 @@
+import type { SceneSet } from '../../types/set';
+
 /**
  * Gallery pieces (Roadmap 2, Phase 8). A piece is a finished composition,
  * staged once and frozen, like a pandal: everyone sees the same thing, at its
@@ -151,4 +153,8 @@ export interface PieceView {
   fov: number;
   /** Width / height of the view the camera was set in; a narrower view widens its angle to keep the sides. */
   aspect: number;
+  /** The set behind the piece (Phase 15), drawn live from its data: nothing more to download. */
+  set?: SceneSet | null;
+  /** Where its figures stand (x, z), so the set's scatter keeps clear of them as it did when staged. */
+  spots?: [number, number][];
 }

@@ -3,7 +3,11 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { Box3, Object3D, PerspectiveCamera, Vector3, type Material, type Mesh } from 'three';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
-import { lightingPreset } from '../data/defaults/lighting';
+import { lightingPreset, type LightingPreset } from '../data/defaults/lighting';
+import { hourPreset } from '../data/sets/hours';
+import { SET_MAP } from '../data/sets/sets';
+import { SetScene } from '../engine/sets/SetScene';
+import { isPhone } from '../store/compositionStore';
 import type { PieceView } from '../data/gallery/pieces';
 import type { LightingPresetId } from '../store/workspaceStore';
 import { containedFov } from '../engine/rendering/capture';
@@ -17,7 +21,14 @@ import { materialsUnder } from '../engine/rendering/reflections';
  * (`piece.glb`), seen from the view it was staged in (`view.json`), under the
  * studio's light presets. Only orbiting, panning and zooming: nothing here
  * edits the piece. Loaded on demand, so the gallery itself stays light.
+ * A piece with a set (Phase 15) has its sky, ground and backdrop drawn here
+ * from the set's data, as in the studio, and lit by the set's sun.
  */
+
+/** The piece's light: its set's sun by the hour, or the light preset it was staged under. */
+function viewPreset(view: PieceView): LightingPreset {
+  return view.set && SET_MAP.has(view.set.id) ? hourPreset(view.set) : lightingPreset(view.lighting as LightingPresetId);
+}
 
 const BASE = import.meta.env.BASE_URL;
 const THEME = {
@@ -55,8 +66,8 @@ export default function PieceViewer({ id }: { id: string }) {
   return (
     <div className="relative h-full w-full" data-testid="piece-viewer" data-status={status}>
       {view && status !== 'error' && (
-        <Canvas shadows="percentage" dpr={[1, 2]} frameloop="demand" camera={{ position: view.camera.position, fov: view.fov, near: 0.05, far: 100 }} style={{ touchAction: 'none' }} gl={{ antialias: true }}>
-          <color attach="background" args={[view.background ?? theme.background]} />
+        <Canvas shadows="percentage" dpr={[1, 2]} frameloop="demand" camera={{ position: view.camera.position, fov: view.fov, near: 0.05, far: 400 }} style={{ touchAction: 'none' }} gl={{ antialias: true }}>
+          {!(view.set && SET_MAP.has(view.set.id)) && <color attach="background" args={[view.background ?? theme.background]} />}
           <Piece
             id={id}
             view={view}
@@ -98,13 +109,16 @@ function Piece({ id, view, shadowOpacity, onReady, onError }: { id: string; view
     return { centre, half: Math.max(size.x, size.z) / 2 + 1.2 };
   }, [model]);
   const materials = useMemo(() => (model ? materialsUnder(model) : []), [model]);
+  const preset = useMemo(() => viewPreset(view), [view]);
+  const setDef = view.set ? SET_MAP.get(view.set.id) : undefined;
 
   return (
     <>
       <FitCamera view={view} />
       <Lights view={view} centre={extent.centre} half={extent.half} />
-      {model && <Reflections preset={lightingPreset(view.lighting as LightingPresetId)} intensity={view.lightIntensity} materials={materials} />}
-      {view.floor !== 'none' && (
+      {model && <Reflections preset={preset} intensity={view.lightIntensity} materials={materials} />}
+      {view.set && setDef && <SetScene set={view.set} def={setDef} light={isPhone()} avoid={view.spots ?? []} />}
+      {!setDef && view.floor !== 'none' && (
         <mesh rotation-x={-Math.PI / 2} position={[extent.centre.x, 0, extent.centre.z]} receiveShadow>
           <planeGeometry args={[60, 60]} />
           {view.floor === 'solid' ? <meshStandardMaterial color="#cfc9c1" roughness={1} /> : <shadowMaterial transparent opacity={shadowOpacity} depthWrite={false} />}
@@ -186,7 +200,7 @@ function FitCamera({ view }: { view: PieceView }) {
 }
 
 function Lights({ view, centre, half }: { view: PieceView; centre: Vector3; half: number }) {
-  const preset = lightingPreset(view.lighting as LightingPresetId);
+  const preset = useMemo(() => viewPreset(view), [view]);
   const k = view.lightIntensity;
   const target = useMemo(() => new Object3D(), []);
   useLayoutEffect(() => {
@@ -195,6 +209,9 @@ function Lights({ view, centre, half }: { view: PieceView; centre: Vector3; half
   }, [target, centre]);
   const at = (p: [number, number, number]): [number, number, number] => [p[0] + centre.x, p[1], p[2] + centre.z];
   const { key, fill, rim, hemisphere } = preset;
+  // A low sun throws long shadows: the shadow camera reaches past where they fall.
+  const keyDistance = Math.hypot(...key.position);
+  const shadowFar = Math.max(20, keyDistance + Math.min(60, 2.4 / Math.max(0.05, key.position[1] / keyDistance)) + half);
   return (
     <>
       <primitive object={target} />
@@ -216,7 +233,7 @@ function Lights({ view, centre, half }: { view: PieceView; centre: Vector3; half
           shadow-camera-top={half + 0.5}
           shadow-camera-bottom={-half}
           shadow-camera-near={0.3}
-          shadow-camera-far={20}
+          shadow-camera-far={shadowFar}
         />
       )}
       {fill && <directionalLight position={at(fill.position)} target={target} intensity={fill.intensity * k} color={fill.colour} />}

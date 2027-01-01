@@ -6,7 +6,9 @@
  *               dense solid meshes simplified, compressed with meshopt and quantised;
  *   cover.webp  the piece's image (1600 × 900), card.webp (800 × 450);
  *   share.jpg   the link-preview image (1200 × 630);
- *   view.json   the view it is shown from: camera, light, background, floor.
+ *   view.json   the view it is shown from: camera, light, background, floor,
+ *               and its set (Phase 15), which the gallery draws from this data
+ *               (so the set is left out of piece.glb: nothing more to download).
  *
  * Needs a running dev server:   npx vite --port 5173
  * Then:   node scripts/publish-gallery.mjs [baseUrl] [id,id,…]
@@ -63,6 +65,10 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
     const entry = performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes('/src/store/workspaceStore.ts'));
     const ws = await import(entry ?? '/src/store/workspaceStore.ts');
     const s = ws.useWorkspaceStore.getState();
+    const find = (q) => performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes(q)) ?? q;
+    const figure = (await import(find('/src/store/figureStore.ts'))).useFigureStore.getState();
+    const parked = (await import(find('/src/store/compositionStore.ts'))).useCompositionStore.getState().parked;
+    const { figureSpots } = await import(find('/src/engine/sets/SetScene.tsx'));
     const canvas = document.querySelector('[data-testid="viewport"] canvas');
     const r = canvas.getBoundingClientRect();
     return {
@@ -73,6 +79,7 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
       lightIntensity: s.lightIntensity,
       background: s.background,
       floor: s.floor,
+      ...(figure.set ? { set: figure.set, spots: figureSpots([figure.transform, ...Object.values(parked).map((d) => d.transform)]) } : {}),
     };
   });
 
@@ -87,6 +94,10 @@ for (const { id, scene } of pieces.filter((p) => !only || only.includes(p.id))) 
 
   // The model: welded, quantised and meshopt-compressed with its filters for normals and rotations (decoded by three's MeshoptDecoder in the viewer).
   const doc = await io.readBinary(new Uint8Array(glb));
+  // The set is drawn by the gallery from view.json: its meshes leave the model.
+  const setNodes = [];
+  for (const node of doc.getRoot().listNodes()) if (/^Set(:|$)/.test(node.getName())) node.traverse((n) => setNodes.push(n));
+  for (const node of setNodes) node.dispose();
   await doc.transform(dedup(), prune(), weld());
   // Dense solid meshes (a creature's body, a crown's filigree) simplified where no one would see it: within
   // 0.04% of each mesh's size, its open edges and seams kept. Hair is left as baked (thinning ribbons ruins them).

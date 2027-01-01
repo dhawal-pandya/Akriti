@@ -1,8 +1,9 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { Color, type ShaderMaterial } from 'three';
+import type { FigureTransform } from '../../types/figure';
 import { GROUND_LOOKS } from '../../data/sets/grounds';
-import { HOURS } from '../../data/sets/hours';
+import { airHorizon, HOURS, sunDirection } from '../../data/sets/hours';
 import type { SetDef } from '../../data/sets/sets';
 import type { SceneSet } from '../../types/set';
 import { SET_GROUP } from '../rendering/capture';
@@ -44,13 +45,20 @@ export function fogFar(haze: number): number {
   return 260 - 180 * haze;
 }
 
-/** Where the figures stand (x, z), to the half metre: the scatter keeps clear of them. */
+export type Spots = readonly (readonly [number, number])[];
+
+/** Where figures stand (x, z), to the half metre, riders left out (their animal stands for them): the scatter keeps clear of these. */
+export function figureSpots(transforms: readonly FigureTransform[]): [number, number][] {
+  return transforms.filter((t) => !t.rides).map((t) => [Math.round(t.position[0] * 2) / 2, Math.round(t.position[2] * 2) / 2]);
+}
+
+/** The studio's figures' spots, as a key that changes only when one moves half a metre. */
 function useFigureSpots(): string {
   const live = useFigureStore((s) => s.transform);
-  const rides = useFigureStore((s) => s.transform.rides);
   const parked = useCompositionStore((s) => s.parked);
-  const spots = [...(rides ? [] : [live]), ...Object.values(parked).filter((d) => !d.transform.rides).map((d) => d.transform)];
-  return spots.map((t) => `${Math.round(t.position[0] * 2) / 2},${Math.round(t.position[2] * 2) / 2}`).join(';');
+  return figureSpots([live, ...Object.values(parked).map((d) => d.transform)])
+    .map((p) => p.join(','))
+    .join(';');
 }
 
 /** The dust at the backdrop's foot: the ground's own colour in the hour's haze. */
@@ -58,9 +66,16 @@ export function veilColour(horizon: string, stone: string): Color {
   return new Color(horizon).lerp(new Color(stone), 0.3);
 }
 
-export function SetScene({ set, def, light }: { set: SceneSet; def: SetDef; light: boolean }) {
+/**
+ * `avoid`: where figures stand, for the scatter to keep clear of; the studio's
+ * own figures when not given (a published piece passes the spots it was staged with).
+ */
+export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDef; light: boolean; avoid?: Spots }) {
   const invalidate = useThree((s) => s.invalidate);
   const hour = HOURS[set.hour];
+  // The air's colour at the horizon: the sky's foot, the fog and the far panels all take it.
+  const horizon = useMemo(() => airHorizon(set.hour, def.dust, set.haze), [set.hour, def.dust, set.haze]);
+  const horizonHex = `#${horizon.getHexString()}`;
 
   const sky = useMemo(() => ({ geometry: skyGeometry(), material: skyMaterial() }), []);
   useEffect(
@@ -71,9 +86,9 @@ export function SetScene({ set, def, light }: { set: SceneSet; def: SetDef; ligh
     [sky],
   );
   useLayoutEffect(() => {
-    updateSky(sky.material, set);
+    updateSky(sky.material, set, horizon, def.dust);
     invalidate();
-  }, [sky, set, invalidate]);
+  }, [sky, set, horizon, def.dust, invalidate]);
 
   const ground = useMemo(() => groundGeometry(def, set.seed, light ? 128 : 192), [def, set.seed, light]);
   const groundLook = useMemo(() => groundMaterial(set.ground, set.seed, def.stage), [set.ground, set.seed, def.stage]);
@@ -117,22 +132,24 @@ export function SetScene({ set, def, light }: { set: SceneSet; def: SetDef; ligh
   useLayoutEffect(() => {
     const lay = (m: ShaderMaterial, distance: number) => {
       m.uniforms.uLight!.value.set(hour.panel);
-      m.uniforms.uHaze!.value.set(hour.horizon);
+      m.uniforms.uHaze!.value.copy(horizon);
       m.uniforms.uHazeAmt!.value = panelHaze(distance, set.haze);
+      m.uniforms.uSun!.value.set(...sunDirection(set.hour, set.sunFrom));
     };
     for (const p of panels) {
       lay(p.material, p.distance);
       if (p.smoke) lay(p.smoke.material, p.distance * 0.8);
     }
     invalidate();
-  }, [panels, hour, set.haze, invalidate]);
+  }, [panels, hour, horizon, set.haze, set.hour, set.sunFrom, invalidate]);
 
   // What lies about: not in a lighter set.
-  const spots = useFigureSpots();
+  const studioSpots = useFigureSpots();
+  const spots = avoid ? avoid.map((p) => p.join(',')).join(';') : studioSpots;
   const scatter = useMemo(() => {
     if (light) return null;
-    const avoid = spots ? spots.split(';').map((s) => s.split(',').map(Number) as [number, number]) : [];
-    return scatterMeshes(scatterPlan(def, set.seed, avoid), set.ground);
+    const clear = spots ? spots.split(';').map((s) => s.split(',').map(Number) as [number, number]) : [];
+    return scatterMeshes(scatterPlan(def, set.seed, clear), set.ground);
   }, [def, set.seed, set.ground, spots, light]);
   useEffect(() => () => scatter?.dispose(), [scatter]);
 
@@ -145,15 +162,15 @@ export function SetScene({ set, def, light }: { set: SceneSet; def: SetDef; ligh
     [veil],
   );
   useLayoutEffect(() => {
-    veil.material.uniforms.uColour!.value.copy(veilColour(hour.horizon, GROUND_LOOKS[set.ground].stone)).multiply(new Color(hour.panel));
+    veil.material.uniforms.uColour!.value.copy(veilColour(horizonHex, GROUND_LOOKS[set.ground].stone)).multiply(new Color(hour.panel));
     veil.material.uniforms.uAmount!.value = Math.min(0.9, def.dust * (0.8 + set.haze));
     invalidate();
-  }, [veil, hour, set.ground, set.haze, def.dust, invalidate]);
+  }, [veil, hour, horizonHex, set.ground, set.haze, def.dust, invalidate]);
 
   return (
     <>
-      <color attach="background" args={[hour.horizon]} />
-      <fog attach="fog" args={[hour.horizon, 12, fogFar(set.haze)]} key={`${hour.horizon}:${set.haze}`} />
+      <color attach="background" args={[horizonHex]} />
+      <fog attach="fog" args={[horizonHex, 12, fogFar(set.haze)]} key={`${horizonHex}:${set.haze}`} />
       <group name={SET_GROUP} userData={{ setName: def.name }}>
         <mesh geometry={sky.geometry} material={sky.material} renderOrder={-100} frustumCulled={false} raycast={noPick} name="akriti-set-sky" />
         <mesh geometry={ground} material={groundLook} receiveShadow raycast={noPick} name="akriti-set-ground" userData={{ ground: set.ground, seed: set.seed }} />

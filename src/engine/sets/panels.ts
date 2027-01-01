@@ -1,4 +1,4 @@
-import { BackSide, CanvasTexture, Color, CylinderGeometry, LinearMipmapLinearFilter, ShaderMaterial, SRGBColorSpace, type Texture } from 'three';
+import { BackSide, CanvasTexture, Color, CylinderGeometry, LinearMipmapLinearFilter, ShaderMaterial, SRGBColorSpace, Vector3, type Texture } from 'three';
 import type { PanelDef, SetDef } from '../../data/sets/sets';
 import type { SceneSet } from '../../types/set';
 import { groundHeight } from './ground';
@@ -707,18 +707,30 @@ export function panelMaterial(map: Texture, smoke: boolean): ShaderMaterial {
       uLight: { value: new Color(1, 1, 1) },
       uHaze: { value: new Color(1, 1, 1) },
       uHazeAmt: { value: 0 },
+      uSun: { value: new Vector3(0, 1, 0) },
     },
     vertexShader: /* glsl */ `
 varying vec2 vUv;
-void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+varying vec3 vWorld;
+void main() {
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
     fragmentShader: /* glsl */ `
-uniform sampler2D map; uniform vec3 uLight; uniform vec3 uHaze; uniform float uHazeAmt;
+uniform sampler2D map; uniform vec3 uLight; uniform vec3 uHaze; uniform float uHazeAmt; uniform vec3 uSun;
 varying vec2 vUv;
+varying vec3 vWorld;
 void main() {
   vec4 t = texture2D(map, vUv);
   // A cut-out, written opaque: a soft edge would leave the picture see-through there.
   ${smoke ? 'if (t.a < 0.004) discard;' : 'if (t.a < 0.5) discard;'}
-  vec3 c = mix(t.rgb / t.a * uLight * 1.18, uHaze, uHazeAmt);
+  // Scenery standing towards the sun is seen from its shaded side, the more so the lower the sun.
+  vec2 out2 = normalize(vWorld.xz + vec2(1e-4));
+  vec2 sun2 = uSun.xz / max(length(uSun.xz), 1e-4);
+  float backlit = max(0.0, dot(out2, sun2)) * (1.0 - uSun.y) * length(uSun.xz);
+  vec3 c = mix(t.rgb / t.a * uLight * 1.18 * (1.0 - 0.55 * backlit), uHaze, uHazeAmt);
   gl_FragColor = vec4(c, ${smoke ? 't.a' : '1.0'});
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

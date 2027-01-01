@@ -26,7 +26,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | ✅ approved 27 Dec ([report](phase-reports/phase-13.9.md)) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ✅ approved 1 Jan ("the animals look great"): the horse, bull, elephant and lion; trappings, riders, saving and export, and wind in the manes and tails ([report](phase-reports/phase-14.md)) |
 | 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | ✅ approved 1 Jan, after three fixes: the lion's right forepaw planted, the chakra level on her finger, the necklaces over the saree ([report](phase-reports/phase-14.5.md)) |
-| 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | 🟡 in progress: the gate, *the field before Lanka*, is built for your look; the set as data, the sky by the hour, the ground, the painted panels, haze and dust, scatter, the Set tab and the 3D model are built |
+| 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | 🟡 built, for your look: the gate, *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ⏸ not started (planned 31 Dec) |
 | 15.5 | Trees, water and the forest sets | ⏸ not started |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
@@ -257,8 +257,9 @@ and the live site stay as they are until then. The deploy runs only from
     smoke rising); far hills; a sky by the hour that lights the figures.
   - Try it: Library → Scene → **Set** → *The field before Lanka*, then the
     hour, the sun's direction, the ground, the haze and *Vary*.
-  - Still to do: dust in a battle's sky, rays at dusk, sets in published
-    gallery pieces, the report.
+  - Also built: a battle's dust in the sky, rays from a low sun, sets in
+    published gallery pieces (drawn live from their data, nothing more to
+    download). Report: [phase-15.md](phase-reports/phase-15.md).
 ---
 
 ## The idea: a pandal
@@ -953,15 +954,15 @@ life", the near hills are modelled in 3D instead, and you choose.
 |------|--------|
 | **1. The set as data:** in the project file with its seed; Studio grey as the default set; saved, undone, imported and exported like the rest of the scene | ✅ `scene.set` in the project file (the set, its seed, hour, sun, ground, haze and detail); none means the studio. Saved, undone, exported and imported; files from before open in the studio; a broken set is refused |
 | **2. The gate: the field before Lanka,** ground, sky and three panels on one scene, for your review | 🟡 built, for your look: woods at the plain's edges, open towards Lanka; Trikuta's three peaks with Lanka on the middle one (golden ramparts and a gate tower; mansions white as clouds, gold-topped: Valmiki sets Lanka on Trikuta's lofty summit, ringed with ramparts of gold, its gates and mansions like white clouds, Sundara Kanda 2); far hills. Shown behind *Rama and Ravana* at four hours |
-| **3. The sky by the hour,** matched to the light: the sun's direction and colour, painted clouds, the moon and stars, dust and smoke | 🟡 dawn, morning, noon, afternoon, dusk and night: one table drives the sky and the light, so the sun's disc stands where the key light comes from (the moon at night). Painted clouds lit from the sun's side, stars. Smoke rises from Lanka; a battle's dust in the sky still to come |
+| **3. The sky by the hour,** matched to the light: the sun's direction and colour, painted clouds, the moon and stars, dust and smoke | ✅ dawn, morning, noon, afternoon, dusk and night: one table drives the sky and the light, so the sun's disc stands where the key light comes from (the moon at night). Painted clouds lit from the sun's side, stars, rays fanning from a low sun. A battle's dust thickens the horizon towards ochre and greys the sky a little (with the haze); the sky's foot, the fog and the far panels share that one colour. Smoke rises from Lanka |
 | **4. The ground:** the level stage and the relief beyond it; earth, trampled earth, grass, sand, stone and shore; scuffs, cracks and footprints; contact shadows kept | ✅ level at the floor's height round the figures (poses stand as before), rolling beyond; six grounds painted on the graphics card (cracks on earth and stone, scuffs and footprints on trampled earth, ripples on sand and shore, blades in grass); the sun's shadows fall on it |
 | **5. The backdrop:** the panel builder (ridges, tree lines, walls, gates, towers), distance colour, the painted finish | 🟡 panels painted in code: hills and mountains shaded as relief (rock above, green growth below, lit from the sun's side, brushed along the contours), tree lines of leaf clumps, a city of walls, bastions, a gate tower, mansions, domes and towers. Farther panels paler. More kinds come with the forest and court sets (15.5, 15.7) |
-| **6. The air:** distance haze, low dust, smoke | 🟡 haze with distance (a slider), dust at the backdrop's foot, smoke over Lanka; rays at dusk still to come |
+| **6. The air:** distance haze, low dust, smoke | ✅ haze with distance (a slider), dust at the backdrop's foot and in the sky, smoke over Lanka, rays from a low sun. Scenery standing towards the sun is seen from its shaded side (a sunset behind Lanka darkens Trikuta) |
 | **7. Scatter:** pebbles, grass and spent arrows near the figures, in one draw each | ✅ stones, tufts of grass and spent arrows (some stuck in the ground, some lying), one draw each, the same for the same seed, kept clear of where figures stand |
 | **8. Library → Scene → Set:** the sets, the hour, ground, haze, detail, *Vary*; phones and *Light drawing* lighter | ✅ a third tab, **Set**: Studio or a set; the hour, the sun's (or moon's) direction, the ground, haze, *Full* or *Light*, *Vary*. Phones and *Light drawing* always draw it light (sky, ground, two farthest panels, nothing scattered). While a set is on, the Scene tab's lighting, background and floor say so and stand aside |
-| **9. Exports and the gallery:** PNG (transparent without the set), the 3D model with the set, sets baked into published pieces | 🟡 a PNG shows the set; a transparent PNG leaves it out (shadows stay if asked for). The 3D model has a *Set* group: the ground with its colours, the panels as picture cut-outs, stones, grass and arrows (3.4 MB behind *Rama and Ravana*). Published pieces with a set: still to do |
+| **9. Exports and the gallery:** PNG (transparent without the set), the 3D model with the set, sets baked into published pieces | ✅ a PNG shows the set; a transparent PNG leaves it out (shadows stay if asked for). The 3D model has a *Set* group: the ground with its colours, the panels as picture cut-outs, stones, grass and arrows (3.4 MB behind *Rama and Ravana*). **Published pieces** keep their set in their view file and the gallery draws it live from that data, as the studio does: the set is left out of the piece's model, so it adds nothing to the download |
 | **10. Speed:** a set costs under about 2 ms a frame on a laptop and keeps a phone smooth | ✅ on this laptop, behind *Rama and Ravana*: +0.4 ms a frame (light: +0.3 ms), 11 more draws. Building it takes about half a second; changing the hour or haze does not repaint |
-| **11. Tests, docs and the report; your review** | ⏸ |
+| **11. Tests, docs and the report; your review** | 🟡 29 unit tests, a browser test of the Set tab; [report](phase-reports/phase-15.md); waiting for your look |
 
 ## Phase 15.3 — The vanaras' weapons and the battlefield's props ⏸
 

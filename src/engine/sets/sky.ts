@@ -62,6 +62,15 @@ void main() {
   float cosA = dot(d, uSunDir);
   float glow = pow(max(cosA, 0.0), 5.0) * 0.45 + pow(max(cosA, 0.0), 40.0) * 0.35;
   col = mix(col, uGlow, clamp(glow * (1.0 - up * 0.5), 0.0, 1.0));
+  // Rays when the sun is low: streaks fanning out from it through the air (not from the moon).
+  float low = (1.0 - smoothstep(0.05, 0.3, uSunDir.y)) * (1.0 - uMoon);
+  if (low > 0.0 && cosA > 0.0) {
+    vec3 t1 = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)) + vec3(1e-4));
+    vec3 t2 = cross(t1, uSunDir);
+    float ang = atan(dot(d, t1), dot(d, t2));
+    float streak = smoothstep(0.45, 0.95, sNoise(vec2(ang * 9.0, uSeed)) * 0.6 + sNoise(vec2(ang * 23.0, uSeed + 7.0)) * 0.4);
+    col += uGlow * streak * low * pow(cosA, 6.0) * 0.22 * smoothstep(-0.02, 0.1, h);
+  }
   // The stars, then the sun or moon; the clouds pass in front of them.
   if (uStars > 0.0 && h > 0.0) {
     // A star is a point near its cell's centre, not the whole cell.
@@ -99,12 +108,16 @@ void main() {
   return m;
 }
 
-/** Sets the sky's uniforms for a set's hour, sun direction and seed. */
-export function updateSky(m: ShaderMaterial, set: SceneSet): void {
+/**
+ * Sets the sky's uniforms for a set's hour, sun direction and seed. `horizon`:
+ * the air's colour at the horizon (see `airHorizon`); `dust`: how much dust
+ * hangs in the air, which greys the sky a little all the way up.
+ */
+export function updateSky(m: ShaderMaterial, set: SceneSet, horizon: Color = new Color(HOURS[set.hour].horizon), dust = 0): void {
   const hour = HOURS[set.hour];
   const u = m.uniforms as SkyUniforms;
-  u.uZenith.value.set(hour.zenith);
-  u.uHorizon.value.set(hour.horizon);
+  u.uZenith.value.set(hour.zenith).lerp(horizon, Math.min(0.3, dust * 0.25 * (0.5 + set.haze)));
+  u.uHorizon.value.copy(horizon);
   u.uGlow.value.set(hour.sun.colour);
   u.uDisc.value.set(hour.disc);
   u.uCloudLit.value.set(hour.cloudLit);

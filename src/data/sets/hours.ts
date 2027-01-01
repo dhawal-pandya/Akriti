@@ -1,3 +1,4 @@
+import { Color } from 'three';
 import type { SceneSet, SetHour } from '../../types/set';
 import type { LightingPreset } from '../defaults/lighting';
 
@@ -157,4 +158,19 @@ export function hourPreset(set: Pick<SceneSet, 'hour' | 'sunFrom'>): LightingPre
     },
     fill: { position: [(-x / flat) * 5, 1.2, (-z / flat) * 5], intensity: hour.bounce.intensity, colour: hour.bounce.colour },
   };
+}
+
+/** The colour of a battle's dust in the air. */
+export const DUST_COLOUR = '#c8b08a';
+
+/**
+ * The horizon as a set's air makes it: the hour's own, thickened towards the
+ * colour of dust by the dust hanging over the field and the haze. The sky's
+ * foot, the fog and the far panels all take this one colour, so they meet without a seam.
+ */
+export function airHorizon(hour: SetHour, dust: number, haze: number): Color {
+  const k = Math.min(0.5, dust * (0.15 + 0.35 * haze));
+  // Dust catches the hour's light: at night it barely shows.
+  const lit = new Color(DUST_COLOUR).multiply(new Color(HOURS[hour].panel));
+  return new Color(HOURS[hour].horizon).lerp(lit, k);
 }
