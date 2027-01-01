@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Box3, Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D, type PointLight } from 'three';
+import { Box3, Euler, Group, Quaternion, Raycaster, Vector3, type Mesh, type Object3D, type PointLight } from 'three';
 import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
 import { DIPA, NAUKA, PADUKA, PINAKA, PROP_SURFACES, VILAKKU } from '../../data/assets/props';
 import { SET_MAP } from '../../data/sets/sets';
@@ -10,7 +10,10 @@ import { useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
 import { RATHA } from '../../data/assets/props';
 import { floatOnWater, yokeHorses } from './propActions';
-import { figureData } from '../figures/compositionActions';
+import { allFigures, figureData } from '../figures/compositionActions';
+import { blankProject, captureProject, loadIntoStores } from '../projects/projectDocument';
+import { parseJsonText, parseProjectDocument } from '../../persistence/migrations';
+import { bakeScene } from '../../export/modelExport';
 import { clearHistory, redo, undo } from '../../store/historyStore';
 import '../../store/selectionGuard';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -309,5 +312,59 @@ describe('built props (Phase 15.7)', () => {
       expect(k.z, 'toe end').toBeGreaterThan(PADUKA.length * 0.2);
       expect(Math.abs(k.x), 'inner side').toBeLessThan(PADUKA.width / 2 + PADUKA.gap / 2);
     }
+  });
+
+  it('are saved with the project and come back exactly, with the figures stood on them and the horses yoked', () => {
+    loadIntoStores(blankProject('Props'), { persisted: false, restoreCamera: false });
+    expect(placeInScene('simhasana')).toBeTruthy();
+    const throne = fig().sceneObjects.find((o) => o.assetId === 'simhasana')!;
+    fig().addSceneObject({ id: 'ratha-1', assetId: 'ratha', visible: true, transform: { position: [4, 0, -2], rotation: [0, 40, 0], scale: 1 } });
+    expect(yokeHorses('ratha-1')).toHaveLength(4);
+    fig().addSceneObject({ id: 'boat-1', assetId: 'nauka', visible: false, transform: { position: [-5, 0, 3], rotation: [0, -70, 0], scale: 1.2 } });
+    const before = { objects: structuredClone(fig().sceneObjects), figure: structuredClone(fig().transform), figures: allFigures().map((f) => structuredClone(f.data.transform)) };
+    const doc = parseProjectDocument(parseJsonText(JSON.stringify(captureProject())));
+    useCompositionStore.setState(initialComposition, true);
+    useFigureStore.setState(initialFigure, true);
+    loadIntoStores(doc, { persisted: false, restoreCamera: false });
+    expect(fig().sceneObjects).toEqual(before.objects);
+    expect(fig().transform).toEqual(before.figure);
+    expect(allFigures().map((f) => f.data.transform)).toEqual(before.figures);
+    expect(fig().sceneObjects.find((o) => o.id === throne.id)!.assetId).toBe('simhasana');
+  });
+
+  it('go into the 3D download as drawn, a lamp’s glow and light left out', () => {
+    const scene = new Group();
+    const place = (id: string, x: number) => {
+      const o = instantiateAsset(ASSET_MAP.get(id)!.source).object;
+      o.position.set(x, 0, 0);
+      o.name = `scene-object:${id}`;
+      scene.add(o);
+      return o;
+    };
+    const meshesOf = (o: Object3D) => {
+      let n = 0;
+      o.traverse((c) => {
+        const m = c as Mesh;
+        if (m.isMesh && !(m.material as { isShaderMaterial?: boolean }).isShaderMaterial) n++;
+      });
+      return n;
+    };
+    const chariot = place('ratha', 0);
+    const lamp = place('vilakku', 3);
+    const baked = bakeScene(scene, { viewFrom: new Vector3(0, 1.6, 5) });
+    const items = baked.root.children.find((g) => g.name === 'Scene items')!;
+    expect(items.children).toHaveLength(meshesOf(chariot) + meshesOf(lamp));
+    let lights = 0;
+    baked.root.traverse((o) => (lights += (o as PointLight).isPointLight ? 1 : 0));
+    expect(lights).toBe(0);
+    // In place: the lamp's brass where it stands, its top at its height.
+    const box = new Box3();
+    for (const m of items.children) {
+      const b = new Box3().setFromObject(m);
+      if (b.min.x > 2) box.union(b);
+    }
+    expect(box.max.x).toBeGreaterThan(3);
+    // (The swan stands a little over the finial's top.)
+    expect(Math.abs(box.max.y - VILAKKU.top)).toBeLessThan(0.1);
   });
 });
