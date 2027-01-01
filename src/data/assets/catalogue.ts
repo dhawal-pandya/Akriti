@@ -1090,6 +1090,29 @@ export const ASSETS: AssetDef[] = [
     tags: ['ratha', 'chariot', 'arjuna', 'krishna', 'gita', 'kurukshetra', 'rama', 'ravana', 'surya', 'war', 'wheel', 'dhvaja', 'standard', 'horses'],
     surface: PROP_SURFACES.ratha,
   },
+  {
+    id: 'sharashayya',
+    name: 'Bed of arrows (sharashayya)',
+    category: 'prop',
+    source: 'procedural:sharashayya',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'Bhishma’s bed: arrows standing heads-down in the earth, feathers up, so thick that a body lies among them off the ground; three cross at the head for the pillow Arjuna made. Goes under the figure and lays it on its back along the bed, its head on the pillow.',
+    tags: ['sharashayya', 'bhishma', 'arrows', 'bed', 'kurukshetra', 'arjuna', 'mahabharata', 'pillow', 'fallen'],
+    surface: PROP_SURFACES.sharashayya,
+  },
+  {
+    id: 'spring',
+    name: 'Spring from the earth',
+    category: 'prop',
+    source: 'procedural:spring',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'The water Arjuna drew for Bhishma’s thirst: his arrow standing where it struck the ground, a pool welling up round it and a jet arching up and forward half a metre, to a lying figure’s lips. Set it at his right side, facing him.',
+    tags: ['spring', 'water', 'ganga', 'bhishma', 'arjuna', 'arrow', 'kurukshetra', 'jet', 'fountain'],
+  },
 ];
 
 const JEWEL = { licence: ORIGINAL, metal: true } as const;

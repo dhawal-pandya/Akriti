@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Raycaster, Vector3, type Mesh, type Object3D } from 'three';
+import { Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
 import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
 import { PROP_SURFACES } from '../../data/assets/props';
 import { PROP_BUILDERS } from '../../engine/attachments/propBuilders';
@@ -55,6 +55,8 @@ describe('built props (Phase 15.7)', () => {
   it('have their top where the catalogue says, level round where a figure stands, with headroom over it', () => {
     for (const [id, surface] of Object.entries(PROP_SURFACES)) {
       expect(ASSET_MAP.get(id)?.surface, id).toEqual(surface);
+      // A bed of arrows has no solid top: its own test follows.
+      if (surface.lie) continue;
       const root = instantiateAsset(ASSET_MAP.get(id)!.source).object;
       const [x, z] = surface.at;
       // Under the feet: a figure's stance, 30 cm either way and 15 cm fore and aft.
@@ -84,6 +86,38 @@ describe('built props (Phase 15.7)', () => {
     expect(fig().transform.position).toEqual([0.5, 0, 0.2]);
     redo();
     expect(fig().transform.position[1]).toBeCloseTo(PROP_SURFACES.plinth!.height);
+  });
+
+  it('lay a figure on its back along the bed of arrows, its shafts thick where the body lies', () => {
+    fig().addSceneObject({ id: 'bed', assetId: 'sharashayya', visible: true, transform: { position: [1, 0, 2], rotation: [0, 90, 0], scale: 1 } });
+    expect(standOnProp('bed')).toBe(true);
+    const { lie, height } = PROP_SURFACES.sharashayya!;
+    const t = fig().transform;
+    // The feet where the bed says (turned 90°: its +X is the world's −Z), the root above the top by the back's depth.
+    expect(t.position[0]).toBeCloseTo(1 + lie!.feet[1], 2);
+    expect(t.position[1]).toBeCloseTo(height + lie!.depth, 3);
+    expect(t.position[2]).toBeCloseTo(2 - lie!.feet[0], 2);
+    // Face up, the head along the bed towards its −X (the world's +Z here).
+    const q = new Quaternion().setFromEuler(new Euler(...(t.rotation.map((d) => (d * Math.PI) / 180) as [number, number, number]), 'XYZ'));
+    const head = new Vector3(0, 1, 0).applyQuaternion(q);
+    const face = new Vector3(0, 0, 1).applyQuaternion(q);
+    expect(head.z).toBeCloseTo(1, 3);
+    expect(face.y).toBeCloseTo(1, 3);
+    // Shafts and feathers where the body lies, over the whole length.
+    const root = instantiateAsset(ASSET_MAP.get('sharashayya')!.source).object;
+    root.updateMatrixWorld(true);
+    const cells = new Set<number>();
+    root.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      const p = m.geometry.getAttribute('position');
+      const v = new Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        if (v.y > height && v.y < height + 0.3 && Math.abs(v.z) < 0.2 && v.x > -0.9 && v.x < 0.9) cells.add(Math.floor((v.x + 0.9) / 0.1));
+      }
+    });
+    expect(cells.size).toBe(18);
   });
 
   it('stack: a pedestal placed on a plinth under the figure lifts it twice', () => {

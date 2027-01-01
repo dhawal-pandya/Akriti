@@ -9,11 +9,11 @@ import { showNotice } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { getFigureRuntime } from '../../engine/scene/figureRuntime';
 import { isCreatureBody } from '../../engine/creatures/creatureJoints';
-import type { Attachment, AttachmentTransform, HairParams, ItemMetal, JointRef, SceneObject } from '../../types/figure';
+import type { Attachment, AttachmentTransform, FigureTransform, HairParams, ItemMetal, JointRef, SceneObject } from '../../types/figure';
 import type { Pose, Vec3 } from '../../types/pose';
 import { createId } from '../projects/projectDocument';
-import { setFigureTransform } from '../figures/compositionActions';
-import { Euler, Vector3 } from 'three';
+import { matrixTransform, setFigureTransform } from '../figures/compositionActions';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 
 /**
  * Attachment operations: one code path for every asset — nothing here knows
@@ -250,6 +250,30 @@ export function propTop(object: SceneObject): Vec3 | null {
 
 const DEG = Math.PI / 180;
 
+/** A figure lying on its back, head towards −X, face up: its turn from standing. */
+const LYING = new Quaternion().setFromEuler(new Euler(-90 * DEG, 0, 90 * DEG, 'XYZ'));
+
+/**
+ * Where the figure in hand goes on a placed prop (Phase 15.7): standing or sitting on its top,
+ * facing the prop's front; or, on a prop made for lying on (the bed of arrows), on its back along
+ * it, the feet where the prop says.
+ */
+export function placementOn(object: SceneObject): Pick<FigureTransform, 'position' | 'rotation'> | null {
+  const surface = ASSET_MAP.get(object.assetId)?.surface;
+  const top = propTop(object);
+  if (!surface || !top) return null;
+  const { position, rotation, scale } = object.transform;
+  if (surface.lie) {
+    const turn = new Quaternion().setFromEuler(new Euler(0, rotation[1] * DEG, 0));
+    const feet = new Vector3(surface.lie.feet[0], surface.height + surface.lie.depth, surface.lie.feet[1]).multiplyScalar(scale).applyQuaternion(turn);
+    const m = new Matrix4().compose(new Vector3(...position).add(feet), turn.multiply(LYING), new Vector3(1, 1, 1));
+    const t = matrixTransform(m);
+    return { position: t.position, rotation: t.rotation };
+  }
+  const now = useFigureStore.getState().transform.rotation;
+  return { position: top, rotation: [now[0], rotation[1], now[2]] };
+}
+
 /**
  * Stands an item in the scene: in front of the figure in hand, facing it; or, for a prop with a
  * top (a plinth, a throne, a chariot), under the figure, which is lifted onto it, as one step.
@@ -285,7 +309,8 @@ export function placeInScene(assetId: string, options: { select?: boolean } = {}
   };
   asHistoryStep(() => {
     useFigureStore.getState().addSceneObject(object);
-    if (under) setFigureTransform({ position: [transform.position[0], round(transform.position[1] + under.height), transform.position[2]] });
+    const onIt = under ? placementOn(object) : null;
+    if (onIt) setFigureTransform(onIt);
   });
   if (options.select !== false) useWorkspaceStore.getState().pick({ kind: 'attachment', id: object.id });
   return object.id;
@@ -298,9 +323,9 @@ export function placeInScene(assetId: string, options: { select?: boolean } = {}
 export function standOnProp(objectId: string): boolean {
   const s = useFigureStore.getState();
   const object = s.sceneObjects.find((o) => o.id === objectId);
-  const top = object ? propTop(object) : null;
-  if (!object || !top || s.transform.rides !== undefined) return false;
-  asHistoryStep(() => setFigureTransform({ position: top, rotation: [s.transform.rotation[0], object.transform.rotation[1], s.transform.rotation[2]] }));
+  const onIt = object ? placementOn(object) : null;
+  if (!object || !onIt || s.transform.rides !== undefined) return false;
+  asHistoryStep(() => setFigureTransform(onIt));
   return true;
 }
 

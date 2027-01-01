@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PADMAPITHA, PLINTH, RATHA, SIMHASANA } from '../../data/assets/props';
+import { PADMAPITHA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
+import { rng } from '../sets/noise';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
 import { paisley, scrollAt } from './jewelleryBuilders';
 
@@ -32,6 +33,13 @@ const IRON = Object.assign(mat('#2e2c2b', 0.55, 0.85), { name: 'black iron' });
 const SAFFRON = Object.assign(mat('#df6f1d', 0.82, 0, DoubleSide), { name: 'saffron cloth' });
 /** A canopy's red cloth, seen from below as from above. */
 const CANOPY = Object.assign(mat('#6b0f16', 0.6, 0, DoubleSide), { name: 'red canopy' });
+/** Arrows' goose-feather fletching, pale and dark. */
+const FLETCH = Object.assign(mat('#ddd6c6', 0.8, 0, DoubleSide), { name: 'pale feathers' });
+const FLETCH_DARK = Object.assign(mat('#3b3431', 0.8, 0, DoubleSide), { name: 'dark feathers' });
+/** Water welling up: clear, catching the light. */
+const SPRING_WATER = Object.assign(new MeshStandardMaterial({ color: '#9fc3cf', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.72 }), { name: 'spring water' });
+/** Wet earth round a spring. */
+const WET_EARTH = Object.assign(mat('#3e3225', 0.55), { name: 'wet earth' });
 /** Dark red lacquer set in gold frames. */
 const LACQUER_RED = Object.assign(mat('#4d0d10', 0.45), { name: 'red lacquer' });
 /** Lotus petals: shaded from a pale heart to a deep pink tip in their vertex colours. */
@@ -697,9 +705,155 @@ function ratha(): GroupT {
   return b.build();
 }
 
+/** A feather vane's outline (out from the shaft, along it): low at the front, cut in a curve at the back. */
+const VANE = (() => {
+  const v = new Shape();
+  v.moveTo(0.004, 0);
+  v.quadraticCurveTo(0.016, 0.02, 0.017, 0.05);
+  v.lineTo(0.016, 0.1);
+  v.quadraticCurveTo(0.012, 0.115, 0.004, 0.125);
+  v.closePath();
+  return v;
+})();
+
+/**
+ * An arrow planted head-down in the earth: its head buried `bury` deep, the
+ * shaft rising to the nock, three feathers near the top (none on a broken
+ * one). `dir` is the shaft's direction from the head up, `spin` its turn.
+ */
+function plantedArrow(b: Batch, at: [number, number], dir: Vector3, length: number, bury: number, spin: number, dark: boolean, broken: boolean): void {
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir.clone().normalize()).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), spin));
+  const base = new Vector3(at[0], 0, at[1]).addScaledVector(dir.clone().normalize(), -bury);
+  const m = new Matrix4().compose(base, q, new Vector3(1, 1, 1));
+  const head = new ConeGeometry(0.009, 0.07, 6);
+  head.rotateX(Math.PI);
+  head.translate(0, 0.035, 0);
+  b.add(head, IRON, m);
+  const shaft = new CylinderGeometry(0.0042, 0.0045, length - 0.06, 6, 1, !broken);
+  shaft.translate(0, 0.06 + (length - 0.06) / 2, 0);
+  b.add(shaft, M.bamboo, m);
+  if (broken) return;
+  for (let k = 0; k < 3; k++) {
+    const vane = new ShapeGeometry(VANE);
+    vane.translate(0, length - 0.16, 0);
+    vane.rotateY((k / 3) * Math.PI * 2);
+    b.add(vane, dark ? FLETCH_DARK : FLETCH, m);
+  }
+  const nock = new CylinderGeometry(0.0055, 0.005, 0.02, 6);
+  nock.translate(0, length - 0.01, 0);
+  b.add(nock, M.dark, m);
+}
+
+/**
+ * The bed of arrows (*sharashayya*): Bhishma fell pierced by so many arrows
+ * that his body did not touch the ground (Bhishma Parva 120, Ganguli's
+ * numbering). Arrows stand heads-down in the earth, feathers up, thick under
+ * where the body lies (along X, the head towards −X), their shafts passing
+ * through it, more round its edges leaning out, some broken; three at the
+ * head cross to cradle it, the pillow of arrows Arjuna shot into the earth.
+ */
+function sharashayya(): GroupT {
+  const { length, width, pillow } = SHARASHAYYA;
+  const b = new Batch();
+  const rand = rng(1581);
+  const x0 = -length / 2 + 0.12;
+  const x1 = length / 2;
+  // Under the body: the shafts rise through where it lies, their feathers above it.
+  for (let i = 0; i < 70; i++) {
+    const x = x0 + rand() * (x1 - x0);
+    // Narrower at the head and the feet, as a body is.
+    const u = (x - x0) / (x1 - x0);
+    const half = (width / 2) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.15)));
+    const z = (rand() * 2 - 1) * half;
+    const tilt = rand() * 0.42;
+    const a = rand() * Math.PI * 2;
+    const dir = new Vector3(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a));
+    const broken = rand() < 0.1;
+    plantedArrow(b, [x, z], dir, broken ? 0.6 + rand() * 0.15 : 0.86 + rand() * 0.12, 0.09, rand() * 6, rand() < 0.35, broken);
+  }
+  // Round the edges: leaning out, fewer further off.
+  for (let i = 0; i < 46; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 1 + rand() * 0.35;
+    const x = Math.cos(a) * (length / 2) * r;
+    const z = Math.sin(a) * (width / 2 + 0.08) * r;
+    const out = new Vector3(Math.cos(a), 0, Math.sin(a) * 2).normalize();
+    const tilt = 0.2 + rand() * 0.45;
+    const dir = new Vector3(0, Math.cos(tilt), 0).addScaledVector(out, Math.sin(tilt));
+    const broken = rand() < 0.2;
+    plantedArrow(b, [x, z], dir, broken ? 0.45 + rand() * 0.2 : 0.84 + rand() * 0.14, 0.09, rand() * 6, rand() < 0.35, broken);
+  }
+  // The pillow: two arrows crossing under the head, a third behind it.
+  const [px, py] = pillow;
+  for (const s of [-1, 1]) {
+    const z0 = s * 0.17;
+    const dir = new Vector3(0.04, py + 0.09, -z0);
+    plantedArrow(b, [px, z0], dir, 0.95, 0.09, s, false, false);
+  }
+  plantedArrow(b, [px - 0.12, 0], new Vector3(0.18, 1, 0), 0.95, 0.09, 0.5, true, false);
+  return b.build();
+}
+
+/**
+ * The spring Arjuna drew from the earth for Bhishma's thirst (Bhishma Parva
+ * 121, Ganguli's numbering): his arrow standing where it struck the ground on
+ * Bhishma's right, a pool welling up round it in a ring of wet earth, and a
+ * jet of water rising from it in an arc towards its front, to a lying
+ * figure's lips.
+ */
+function spring(): GroupT {
+  const b = new Batch();
+  const rand = rng(1211);
+  // Wet earth, then the pool, their edges uneven.
+  const blot = (r: number, y: number, n = 40) => {
+    const shape = new Shape();
+    for (let k = 0; k <= n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const rr = r * (1 + 0.12 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7));
+      if (k === 0) shape.moveTo(Math.cos(a) * rr, -Math.sin(a) * rr);
+      else shape.lineTo(Math.cos(a) * rr, -Math.sin(a) * rr);
+    }
+    const g = new ShapeGeometry(shape);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y, 0);
+    return g;
+  };
+  b.add(blot(0.55, 0.004), WET_EARTH);
+  b.add(blot(0.3, 0.012), SPRING_WATER);
+  b.add(new TorusGeometry(0.06, 0.012, 6, 20).rotateX(Math.PI / 2).translate(0, 0.016, 0), FLETCH);
+  // Arjuna's arrow, standing in the pool.
+  plantedArrow(b, [0.02, 0.01], new Vector3(0.05, 1, 0.03), 0.9, 0.12, 0.3, false, false);
+  // The jet: rising, then arching over towards its front (+Z), thinning as it goes.
+  const path: [number, number, number][] = [[0, 0.01, 0], [0, 0.35, 0.02], [0, 0.7, 0.08], [0, 0.88, 0.22], [0, 0.86, 0.38], [0, 0.78, 0.46]];
+  const jet = tubeGeo(path, 0.022, 48, 10);
+  const pos = jet.getAttribute('position');
+  const curve = new CatmullRomCurve3(path.map((p) => new Vector3(...p)), false, 'centripetal');
+  const c = new Vector3();
+  for (let i = 0; i <= 48; i++) {
+    curve.getPointAt(i / 48, c);
+    const k = 1 - 0.6 * (i / 48);
+    for (let j = 0; j <= 10; j++) {
+      const v = i * 11 + j;
+      pos.setXYZ(v, c.x + (pos.getX(v) - c.x) * k, c.y + (pos.getY(v) - c.y) * k, c.z + (pos.getZ(v) - c.z) * k);
+    }
+  }
+  jet.computeVertexNormals();
+  b.add(jet, SPRING_WATER);
+  // Drops thrown off the jet and splashing in the pool.
+  const drop = new SphereGeometry(0.008, 8, 6);
+  for (let i = 0; i < 26; i++) {
+    const u = rand();
+    curve.getPointAt(u, c);
+    b.add(drop, SPRING_WATER, new Matrix4().makeTranslation(c.x + (rand() - 0.5) * 0.08, c.y + (rand() - 0.5) * 0.06, c.z + (rand() - 0.5) * 0.08));
+  }
+  return b.build();
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
   simhasana,
   ratha,
+  sharashayya,
+  spring,
 };

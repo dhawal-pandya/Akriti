@@ -10,6 +10,12 @@
 export interface PropSurface {
   height: number;
   at: [number, number];
+  /**
+   * A figure lies on its back along the prop, its head towards −X (the bed of arrows, whose
+   * shafts pierce the body rather than bear it on a solid top): where its feet go (x, z), and how
+   * far its root stands above the top when lying (the depth of the back below the feet's line).
+   */
+  lie?: { feet: [number, number]; depth: number };
 }
 
 /**
@@ -68,10 +74,27 @@ export const RATHA = {
   ] as [number, number][],
 } as const;
 
+/**
+ * The bed of arrows (*sharashayya*): Bhishma fell pierced by so many arrows
+ * that his body did not touch the ground (Bhishma Parva, 120 in Ganguli's
+ * numbering). Arrows stand heads-down in the earth, feathers up, in a bed as
+ * long as a body along X (the head towards −X), their shafts passing where the
+ * body lies; three more cross at the head for the pillow Arjuna made.
+ */
+export const SHARASHAYYA = {
+  length: 2.1,
+  width: 0.6,
+  /** Where the body lies: its back this high. */
+  height: 0.55,
+  /** The pillow's crossing, under the head. */
+  pillow: [-0.98, 0.66] as [number, number],
+} as const;
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },
   simhasana: { height: SIMHASANA.seat.top, at: [0, SIMHASANA.seat.front - SIMHASANA.seat.depth / 2] },
   // The warrior stands behind the driver's seat.
   ratha: { height: RATHA.box.floor, at: [0, -0.35] },
+  sharashayya: { height: SHARASHAYYA.height, at: [0, 0], lie: { feet: [0.86, 0], depth: 0.11 } },
 };
