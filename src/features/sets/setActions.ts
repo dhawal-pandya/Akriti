@@ -48,6 +48,11 @@ export function setSetSun(sunFrom: number): void {
   change({ sunFrom: Math.round(((((sunFrom + 180) % 360) + 360) % 360) - 180) });
 }
 
+/** How far the backdrop is turned round the scene, degrees (−180…180, whole degrees). */
+export function setSetTurn(turn: number): void {
+  change({ turn: Math.round(((((turn + 180) % 360) + 360) % 360) - 180) });
+}
+
 /** The haze, 0–1 (a slider drag is one step). */
 export function setSetHaze(haze: number): void {
   change({ haze: Math.round(Math.min(1, Math.max(0, haze)) * 100) / 100 });

@@ -914,7 +914,11 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     lighting: 'sun',
     // The studio's dark grey until the battlefield has a set (sky, ground and props come with Phase 15).
     background: '#1f1e1d',
-    camera: { position: [-4.9, 1.8, 7.3], target: [-1.55, 1.35, -1.06] },
+    // On the field before Lanka (your note, 1 Jan), turned so the city stands behind Ravana from the camera;
+    // the sun from in front, on both their faces.
+    set: { id: 'lanka-field', sunFrom: 15, turn: -42 },
+    // Drawn back a little so Lanka's towers stand clear of the top.
+    camera: { position: [-5.24, 1.85, 8.14], target: [-1.55, 1.5, -1.06] },
   },
 
   {

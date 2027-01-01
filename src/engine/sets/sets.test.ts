@@ -16,7 +16,8 @@ import { fbm2, ringNoise, rng } from './noise';
 import { columnTheta, panelBase, panelLayout, panelRidge } from './panels';
 import { scatterPlan } from './scatter';
 import { figureSpots, fogFar, panelHaze, panelsToDraw } from './SetScene';
-import { chooseSet, setSetGround, setSetHaze, setSetHour, setSetSun, varySet } from '../../features/sets/setActions';
+import { chooseSet, setSetGround, setSetHaze, setSetHour, setSetSun, setSetTurn, varySet } from '../../features/sets/setActions';
+import { SCENE_TEMPLATE_MAP } from '../../data/scenes/sceneTemplates';
 import { bakeScene } from '../../export/modelExport';
 import { Group, InstancedMesh, Mesh, MeshStandardMaterial, BoxGeometry } from 'three';
 import { SET_GROUP } from '../rendering/capture';
@@ -74,7 +75,7 @@ describe('the set as data', () => {
     const doc = JSON.parse(JSON.stringify(captureProject()));
     delete doc.scene.set;
     expect(parseProjectDocument(parseJsonText(JSON.stringify(doc))).scene.set).toBeNull();
-    for (const bad of [{ hour: 'teatime' }, { haze: 2 }, { ground: 'lava' }, { seed: -1 }, { detail: 'max' }, { extra: 1 }]) {
+    for (const bad of [{ hour: 'teatime' }, { haze: 2 }, { ground: 'lava' }, { seed: -1 }, { detail: 'max' }, { turn: 400 }, { extra: 1 }]) {
       const broken = JSON.parse(JSON.stringify(doc));
       broken.scene.set = { ...defaultSceneSet(field), ...bad };
       expect(() => parseProjectDocument(parseJsonText(JSON.stringify(broken)))).toThrow();
@@ -176,6 +177,31 @@ describe('the painted backdrop', () => {
     expect(base[x]).toBeCloseTo(groundHeight(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, field, 17), 5);
   });
 
+  it('turned, still stands on the ground: the foot under each column is the ground’s height where it now stands', () => {
+    const base = panelBase(layout, field, 17, -42);
+    const x = Math.floor(layout.width / 3);
+    const t = columnTheta(layout, x + 0.5) - (42 * Math.PI) / 180;
+    expect(base[x]).toBeCloseTo(groundHeight(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, field, 17), 5);
+    expect(panelBase(layout, field, 17, 0)).toEqual(panelBase(layout, field, 17));
+  });
+
+  it('stands Lanka straight behind Ravana as the Rama and Ravana piece is seen (your note, 1 Jan)', () => {
+    const piece = SCENE_TEMPLATE_MAP.get('deity.rama-ravana')!;
+    expect(piece.set?.id).toBe('lanka-field');
+    const [cx, , cz] = piece.camera!.position;
+    const [rx, , rz] = piece.figures.find((f) => f.name === 'Ravana')!.at!;
+    // Where the line from the camera through Ravana meets the city's panel.
+    const dx = rx - cx;
+    const dz = rz - cz;
+    const len = Math.hypot(dx, dz);
+    const [ux, uz] = [dx / len, dz / len];
+    const b = cx * ux + cz * uz;
+    const d = -b + Math.sqrt(b * b - (cx * cx + cz * cz - layout.radius ** 2));
+    const seen = (Math.atan2(cx + ux * d, cz + uz * d) * 180) / Math.PI;
+    const heart = city.arc!.at + (piece.set!.turn ?? 0);
+    expect(Math.abs(((seen - heart + 540) % 360) - 180)).toBeLessThan(3);
+  });
+
   it('draws Trikuta: three peaks, the middle one highest, coming down to the ground at the arc’s ends', () => {
     const ridge = panelRidge(city, layout, 99);
     const at = (u: number) => ridge[Math.floor(u * (layout.width - 1))]!;
@@ -258,6 +284,11 @@ describe('changing the set', () => {
     expect(fig().set).toMatchObject({ hour: 'dawn', ground: 'sand', sunFrom: -160 });
     setSetHaze(1.7);
     expect(fig().set?.haze).toBe(1);
+    expect(fig().set?.turn).toBe(0);
+    setSetTurn(200.4);
+    expect(fig().set?.turn).toBe(-160);
+    undo();
+    expect(fig().set?.turn).toBe(0);
     const before = fig().set!.seed;
     varySet(() => 0.5);
     expect(fig().set!.seed).not.toBe(before);

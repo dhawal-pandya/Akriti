@@ -58,11 +58,11 @@ export function columnTheta(layout: PanelLayout, x: number): number {
   return layout.thetaStart + layout.thetaLength * (1 - x / layout.width);
 }
 
-/** The ground's height under each column of a panel (m). */
-export function panelBase(layout: PanelLayout, set: SetDef, seed: number): Float32Array {
+/** The ground's height under each column of a panel (m), the backdrop turned by `turn` (degrees; the ground stays). */
+export function panelBase(layout: PanelLayout, set: SetDef, seed: number, turn = 0): Float32Array {
   const out = new Float32Array(layout.width);
   for (let x = 0; x < layout.width; x++) {
-    const t = columnTheta(layout, x + 0.5);
+    const t = columnTheta(layout, x + 0.5) + turn * DEG;
     out[x] = groundHeight(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, set, seed);
   }
   return out;
@@ -141,7 +141,7 @@ export interface PaintedPanel {
   layout: PanelLayout;
 }
 
-/** Paints one panel. */
+/** Paints one panel, as it stands turned by the set's turn: on the ground there, lit by the sun from where it is. */
 export function paintPanel(def: PanelDef, set: SetDef, scene: SceneSet, light: boolean, index: number): PaintedPanel {
   const layout = panelLayout(def, set, light);
   const canvas = document.createElement('canvas');
@@ -150,8 +150,9 @@ export function paintPanel(def: PanelDef, set: SetDef, scene: SceneSet, light: b
   const ctx = canvas.getContext('2d');
   if (!ctx) return { canvas, layout };
   const seed = scene.seed * 31 + index * 101;
-  const base = panelBase(layout, set, scene.seed);
-  const p = new Painter(ctx, layout, base, rng(seed), sunSide(layout, scene.sunFrom));
+  const turn = scene.turn ?? 0;
+  const base = panelBase(layout, set, scene.seed, turn);
+  const p = new Painter(ctx, layout, base, rng(seed), sunSide(layout, scene.sunFrom - turn));
   if (def.kind === 'trees') p.trees(def, seed);
   else {
     const ridge = panelRidge(def, layout, seed);
@@ -163,7 +164,7 @@ export function paintPanel(def: PanelDef, set: SetDef, scene: SceneSet, light: b
         smoke.width = layout.width;
         smoke.height = layout.height;
         const sctx = smoke.getContext('2d');
-        if (sctx) new Painter(sctx, layout, base, rng(seed + 7), sunSide(layout, scene.sunFrom)).smoke(def, ridge);
+        if (sctx) new Painter(sctx, layout, base, rng(seed + 7), sunSide(layout, scene.sunFrom - turn)).smoke(def, ridge);
         return { canvas, smoke, layout };
       }
     }
@@ -342,6 +343,8 @@ class Painter {
     const u = (x: number) => x / l.width;
     const length = l.thetaLength * l.radius;
     const heightAt = (x: number) => (l.ring ? ringNoise(u(x), length / 30, seed, 3) : fbm2(u(x) * (length / 30), 1, seed, 3));
+    // An arc's woods thin out towards its ends, sparser and lower, into a last few trees: no wall of trees cut off.
+    const fade = (x: number) => (l.ring ? 1 : smoothstep(0, 0.2, u(x)) * smoothstep(1, 0.8, u(x)));
     for (const row of [0, 1]) {
       const rowTone = row === 0 ? mixRGB(own, rgb('#9aa58f'), 0.2) : own;
       let x = -10;
@@ -353,7 +356,13 @@ class Painter {
           x += w * 0.8;
           continue;
         }
-        const hM = def.height * (0.45 + 0.75 * n) * (row === 0 ? 1.1 : 0.9) * (0.85 + this.rand() * 0.3);
+        const f = fade(x);
+        // Whole crowns only: none cut by the canvas's edge.
+        if (!l.ring && (x - w * 0.6 < 0 || x + w * 0.6 > l.width || this.rand() > Math.pow(f, 0.6))) {
+          x += w * 0.6;
+          continue;
+        }
+        const hM = def.height * (0.45 + 0.75 * n) * (row === 0 ? 1.1 : 0.9) * (0.85 + this.rand() * 0.3) * (0.45 + 0.55 * f);
         this.crown(x, this.baseAt(x), wM, hM, rowTone);
         x += w * (0.5 + this.rand() * 0.35);
       }
@@ -364,7 +373,7 @@ class Painter {
     ctx.beginPath();
     ctx.moveTo(0, l.height);
     for (let x = 0; x <= l.width; x += 3) {
-      const hM = 0.7 + 1.0 * fbm2(u(x) * length * 0.6, 3, seed + 9, 3);
+      const hM = (0.7 + 1.0 * fbm2(u(x) * length * 0.6, 3, seed + 9, 3)) * fade(x) - 0.3 * (1 - fade(x));
       ctx.lineTo(x, this.y(this.baseAt(x) + hM));
     }
     ctx.lineTo(l.width, l.height);
@@ -373,7 +382,8 @@ class Painter {
     const unit = this.pxX * 0.12;
     for (let i = 0; i < l.width * 1.2; i++) {
       const x = this.rand() * l.width;
-      const y = this.y(this.baseAt(x) + this.rand() * 1.5);
+      if (!l.ring && this.rand() > fade(x)) continue;
+      const y = this.y(this.baseAt(x) + this.rand() * 1.5 * fade(x));
       ctx.fillStyle = css(scale(own, 0.45 + this.rand() * 0.55), 0.6);
       ctx.beginPath();
       ctx.ellipse(x, y, unit * (1 + this.rand() * 2), unit * (0.7 + this.rand()), this.rand() * 3, 0, Math.PI * 2);

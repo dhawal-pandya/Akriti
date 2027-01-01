@@ -105,5 +105,5 @@ export const SET_MAP: ReadonlyMap<string, SetDef> = new Map(SETS.map((s) => [s.i
 
 /** A set as its definition makes it (its own hour, ground, haze and seed). */
 export function defaultSceneSet(def: SetDef): SceneSet {
-  return { id: def.id, seed: def.seed, hour: def.hour, sunFrom: def.sunFrom, ground: def.ground, haze: def.haze, detail: 'full' };
+  return { id: def.id, seed: def.seed, hour: def.hour, sunFrom: def.sunFrom, ground: def.ground, haze: def.haze, detail: 'full', turn: 0 };
 }

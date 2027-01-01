@@ -28,7 +28,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | ✅ approved 1 Jan, after three fixes: the lion's right forepaw planted, the chakra level on her finger, the necklaces over the saree ([report](phase-reports/phase-14.5.md)) |
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ✅ approved 1 Jan, the painted panels as they are: *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
-| 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): first *Rama and Ravana* on the field before Lanka, then a tree builder and the Kishkindha forest for *Rama shoots Vali* |
+| 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); next a tree builder and the Kishkindha forest for *Rama shoots Vali* |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -286,8 +286,16 @@ and the live site stay as they are until then. The deploy runs only from
   the painted panels as they are.
 - **Now: 🟡 Phase 15.5, trees, water and a set for every piece** (your
   go-ahead, 1 Jan). The table of which piece gets which set is in the
-  phase's section below. First *Rama and Ravana* on the field before Lanka,
-  then a tree builder and the Kishkindha forest for *Rama shoots Vali*.
+  phase's section below.
+  - ✅ *Rama and Ravana* stands on the field before Lanka, republished in
+    the gallery. The backdrop is turned so Lanka's palace on Trikuta stands
+    straight behind Ravana (your note), a test holding it there. A set's
+    backdrop can now be turned in any scene (Scene → Set → *Backdrop
+    turned*); the sun stays where it is.
+  - ✅ The tree lines no longer stop in a wall: at each end of their arc
+    they thin out, sparser and lower, into a last tree or two and low bushes
+    (your note).
+  - Next: a tree builder, then the Kishkindha forest for *Rama shoots Vali*.
 ---
 
 ## The idea: a pandal
@@ -1042,7 +1050,7 @@ Kurukshetra in 15.7:
 
 | Task | Status |
 |------|--------|
-| **0. Rama and Ravana on the field before Lanka** (your note), the piece republished | 🟡 |
+| **0. Rama and Ravana on the field before Lanka** (your note), the piece republished | ✅ on the field before Lanka, the sun from in front (15°) on both their faces, the camera drawn back a little so the city's towers stand clear. **Lanka straight behind Ravana** (your note): a set's backdrop can be turned round the scene (saved with the set; Scene → Set → *Backdrop turned*), its panels standing on the ground where they are turned to and lit from where the sun is; this piece's is turned 42°, and a test holds the city within 3° of the line from the camera through Ravana. **Tree lines thin out at their ends** (your note), sparser and lower over the last fifth of their arc, no crown cut at the edge. Republished: model, cover, card, share image and view, and the scene's thumbnail |
 | **1. A tree builder:** sal, ashoka, banyan, kadamba, palm, from a few settings; a forest from a few trees; grasses and lotus ponds | ⏸ |
 | **1b. Trees in a set:** real 3D trees and boulder piles in the middle distance, many copies in few draws, lighter on phones; the trees also as scenery in the library | ⏸ |
 | **1c. The Kishkindha forest** and *Rama shoots Vali* on it (your note), the piece republished | ⏸ |

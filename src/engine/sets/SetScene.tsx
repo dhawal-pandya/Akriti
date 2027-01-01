@@ -24,6 +24,7 @@ import { useCompositionStore } from '../../store/compositionStore';
 
 
 const noPick = () => null;
+const DEG = Math.PI / 180;
 
 /** Which panels a lighter set keeps: the two farthest (the trees in front go first). */
 export function panelsToDraw(def: SetDef, light: boolean): number[] {
@@ -96,9 +97,11 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
   useEffect(() => () => groundLook.dispose(), [groundLook]);
 
   // Painting is the slow part: only the seed, the sun's side and the detail repaint; the hour and haze do not.
+  // The panels stand turned by the set's turn (painted on the ground there, lit from where the sun is).
   const { seed, sunFrom } = set;
+  const turn = set.turn ?? 0;
   const panels = useMemo(() => {
-    const paintFor = { ...set, seed, sunFrom };
+    const paintFor = { ...set, seed, sunFrom, turn };
     return panelsToDraw(def, light).map((i) => {
       const panel = def.panels[i]!;
       const painted = paintPanel(panel, def, paintFor, light, i);
@@ -113,7 +116,7 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hour and the haze are laid on in the shader
-  }, [def, seed, sunFrom, light]);
+  }, [def, seed, sunFrom, turn, light]);
   useEffect(
     () => () => {
       for (const p of panels) {
@@ -134,6 +137,7 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
       m.uniforms.uLight!.value.set(hour.panel);
       m.uniforms.uHaze!.value.copy(horizon);
       m.uniforms.uHazeAmt!.value = panelHaze(distance, set.haze);
+      // In the world, as the panels stand (turned): the real sun.
       m.uniforms.uSun!.value.set(...sunDirection(set.hour, set.sunFrom));
     };
     for (const p of panels) {
@@ -176,12 +180,14 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
         <mesh geometry={ground} material={groundLook} receiveShadow raycast={noPick} name="akriti-set-ground" userData={{ ground: set.ground, seed: set.seed }} />
         {scatter?.meshes.map((m) => <primitive key={m.name} object={m} />)}
         <mesh geometry={veil.geometry} material={veil.material} raycast={noPick} renderOrder={4} name="akriti-set-veil" />
-        {panels.map((p) => (
-          <group key={p.key}>
-            <mesh geometry={p.geometry} material={p.material} raycast={noPick} name="akriti-set-panel" />
-            {p.smoke && <mesh geometry={p.smoke.geometry} material={p.smoke.material} raycast={noPick} renderOrder={5} name="akriti-set-smoke" />}
-          </group>
-        ))}
+        <group rotation-y={turn * DEG} name="akriti-set-backdrop">
+          {panels.map((p) => (
+            <group key={p.key}>
+              <mesh geometry={p.geometry} material={p.material} raycast={noPick} name="akriti-set-panel" />
+              {p.smoke && <mesh geometry={p.smoke.geometry} material={p.smoke.material} raycast={noPick} renderOrder={5} name="akriti-set-smoke" />}
+            </group>
+          ))}
+        </group>
       </group>
     </>
   );

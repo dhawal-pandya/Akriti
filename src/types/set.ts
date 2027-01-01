@@ -27,4 +27,9 @@ export interface SceneSet {
   haze: number;
   /** Full, or light (phones and Light drawing: sky, ground and two panels, nothing scattered). */
   detail: SetDetail;
+  /**
+   * How far the backdrop is turned round the scene (degrees, as `sunFrom`): a piece turns it to
+   * stand its figures before what matters behind them (Ravana before Lanka). The sun stays put.
+   */
+  turn: number;
 }

@@ -41,15 +41,15 @@ test('the gallery lists every piece without loading the 3D engine', async ({ pag
 test('a piece has its own address with its own preview, and walks round in 3D on request', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('./gallery/durga-mahishasuramardini/');
-  await expect(page).toHaveTitle('[WIP] Durga, slayer of Mahisha · Akriti');
+  await expect(page).toHaveTitle('Mahishasuramardini · Akriti');
   // The page itself carries the link preview, before any script runs.
   const html = await (await page.request.get('./gallery/durga-mahishasuramardini/')).text();
-  expect(html).toContain('<meta property="og:title" content="[WIP] Durga, slayer of Mahisha · Akriti" />');
+  expect(html).toContain('<meta property="og:title" content="Mahishasuramardini · Akriti" />');
   expect(html).toMatch(/<meta property="og:image" content="[^"]*\/akriti\/gallery\/durga-mahishasuramardini\/share\.jpg" \/>/);
   expect((await page.request.get('./gallery/durga-mahishasuramardini/share.jpg')).ok()).toBe(true);
 
   await expect(page.getByTestId('piece-story')).toContainText('Devi Mahatmya');
-  await expect(page.getByTestId('piece-sources').locator('li')).toHaveCount(5);
+  await expect(page.getByTestId('piece-sources').locator('li')).toHaveCount(4);
   await expect(page.getByTestId('piece-note')).toContainText('not a canonical depiction');
 
   await page.getByTestId('view-3d').click();

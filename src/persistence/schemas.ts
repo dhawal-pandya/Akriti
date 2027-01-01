@@ -163,6 +163,7 @@ export const sceneSetSchema = z.strictObject({
   ground: z.enum(GROUND_KINDS),
   haze: finite(0, 1, 'Haze'),
   detail: z.enum(SET_DETAILS),
+  turn: finite(-180, 180, 'Backdrop turn').default(0),
 });
 
 /** Skin colour (since version 4); null = none chosen. */
