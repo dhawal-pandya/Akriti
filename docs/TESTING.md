@@ -61,6 +61,56 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   (`startFromRest` in `e2e/helpers.ts`) or compare with the relaxed start;
   camera checks read a settled camera (`settledCamera`).
 
+## Phase 15.9 coverage (Roadmap 2: the sortie at Lanka's gates)
+
+- `src/engine/attachments/battleBuilders.test.ts`: the harpoon
+  (*bhindipala*): its tip where the catalogue says, its iron mostly ahead
+  of the fist, the head barbed and mirrored, found as *harpoon*,
+  *bhindipala* and *javelin*.
+- The pounce, the harpoon hurled and the axe raised go through the action
+  pose suites on every body (targets met, weapons clear of the body); the
+  sortie's scene through the scene suites (it loads, its sources named, the
+  pounce's contacts made, nothing passing through anything else).
+- `src/engine/crowd/crowd.test.ts`: the spots (the same from the same seed,
+  as many as asked up to the limit, the gap kept, within the area, facing
+  its way within the spread, clear of figures and water, mirrored or not,
+  every source used); clustering (shares vertices, fewer triangles, none
+  turned inside out; a thin sheet keeps both faces); a copy baked in its
+  figure's own frame, matte and metal apart, its colours in its vertices;
+  mirrored copies still facing out; the 3D download's instances with their
+  places and shades, nothing of the crowd baked as a plain mesh.
+- `src/features/crowd/crowdActions.test.ts`: a crowd added behind the
+  composition, facing as the figure does, one undo step; several figures
+  at once; at most 8; the limits kept and angles wrapped; figures copied in
+  and out, never none; Vary, mirroring and removal each one step; the
+  sortie's hosts copy its fighters by id (never Nila or Hanuman), each its
+  own seed, valid as a saved file.
+- `src/features/projects/projectService.test.ts`: a crowd saved and
+  restored, pruned with its figures, undone; a file whose crowd names a
+  missing figure refused.
+- `src/engine/sets/rampart.test.ts`: the plan (the wall well behind the
+  stage, the moat before it, the bridge across it to the gate, the runs
+  meeting the tower, the bastions clear of it); where a crowd may stand
+  (not in the wall or the moat, in the gateway and on the bridge at the
+  deck's height, turned with the backdrop); a few meshes, details
+  instanced, no taps or shadows, lighter when drawn light; in the model
+  export with its weathering.
+- `src/gallery/PieceViewer.test.ts`: how low the gallery's 3D view may
+  orbit: the horizon for a piece seen from level or above; as low as the
+  piece's own camera when it looks up; never below the ground when zoomed
+  out.
+- `src/data/gallery/pieces.test.ts` (as before): the sortie's files
+  published, its model within 10 MB (7.96 MB).
+- `e2e/phase159.spec.ts` (desktop and phone): Library → Scene → Crowd, a
+  crowd of the figure drawn (a third on a phone), fewer, varied, removed,
+  and undone. `e2e/phase15.spec.ts` now expects a phone's light drawing
+  (two panels, no arrows), a failure from before this phase.
+  `e2e/phase8.spec.ts` lists the new piece among the gallery's.
+- The copies' look, the rampart, the light and the published piece were
+  checked in renders (the copies beside their figures, the gate from the
+  piece's camera, the gallery's viewer with the full and the lighter
+  model side by side).
+
 ## Phase 15.7 coverage (Roadmap 2: built props and courts)
 
 - `src/features/accessories/props.test.ts`: every prop stands on its own

@@ -166,7 +166,18 @@ runs:
 | `view.json` | camera, field of view, aspect, light preset and strength, background, floor |
 
 Re-publish a piece when its scene, a pose, an item or a body it uses
-changes. The compression tools (`@gltf-transform/*`, `meshoptimizer`, MIT)
+changes.
+
+The budget is under 8 MB a model (the test allows 10). A crowded piece that
+would be over it gets a `lod` in its entry in `src/data/gallery/pieces.ts`
+(Phase 15.9): its hair, fur and leaves keep every n-th whole strand, tuft or
+leaf (a ribbon cut short or simplified is ruined; one left out whole is
+not missed from the piece's camera), more left out of a very dense mesh and
+of figures far from the camera; its solid meshes and the crowd's light
+copies are simplified a little further. *The sortie at Lanka's gates* is
+129.5 MB baked, 15.2 MB published as the others are, and 7.96 MB with its
+`lod`. Set one to the least that brings the piece under budget, and compare
+the piece in the gallery's 3D view with and without it. The compression tools (`@gltf-transform/*`, `meshoptimizer`, MIT)
 are development dependencies only; the viewer decodes with the meshopt
 decoder that drei already ships.
 
@@ -183,11 +194,12 @@ body, built once and kept), so it has the same muzzle, brow and lips. The
 wounds of the nose and ears cut off are a mark, drawn on each body's face fit. A new head form would be another item with slot
 `head-form`; it needs no change to the figure code.
 
-## Sets, trees, water and halls (Roadmap 2, Phases 15–15.7)
+## Sets, trees, water, halls and ramparts (Roadmap 2, Phases 15–15.9)
 
 Nothing in a set is a file: the ground, the painted backdrops (armies
 included), the trees, boulders, water, lotuses and reeds, and a court's or
-hall's pillars, walls and ceiling are all built in code from the data in
+hall's pillars, walls and ceiling, and a rampart's walls, bastions, gate
+tower and bridge (Phase 15.9) are all built in code from the data in
 `src/data/sets/` (sets, hours, grounds, tree species, water looks) and a
 seed. To add a set, add a `SetDef` to `sets.ts` with a note of its sources;
 to add a tree, a `TreeSpecies` to `trees.ts` (its height, girth, bole, crown,
@@ -195,6 +207,9 @@ bark, leaves and blossom, with its source). The tests check that every set
 has a note, that its panels stand on dry land and that its forest stays off
 the clearing. Set scenes' thumbnails are rendered by
 `scripts/render-scene-thumbs.mjs`, one scene id at a time.
+
+A crowd's copies (Phase 15.9) are not files either: each is baked in the
+browser from a figure of the composition, and kept only while it is drawn.
 
 ## Built props (Roadmap 2, Phase 15.7)
 

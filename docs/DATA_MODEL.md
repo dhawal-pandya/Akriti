@@ -316,7 +316,10 @@ Switching projection keeps the visible extent at the orbit target.
                          "reach": { "kind": "item", "side": "R", "point": "strike" },
                          "goal": { "kind": "item", "side": "L", "point": "face" } }],
              "set": { "id": "pampa", "seed": 59, "hour": "morning", "sunFrom": 60,   // Roadmap 2, Phase 15; null = the studio
-                      "ground": "forest", "haze": 0.3, "detail": "full", "turn": 0 } },
+                      "ground": "forest", "haze": 0.3, "detail": "full", "turn": 0 },
+             "crowd": [{ "id": "uuid-f", "name": "The vanara host", "of": ["<figure id>"],   // Phase 15.9; at most 8, see Crowds
+                         "at": [-9.5, -17.5], "width": 21, "depth": 12, "facing": 70, "spread": 25,
+                         "count": 72, "seed": 1000, "mirror": true }] },
   "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }   // + "projection": "orthographic", "zoom": 180
 }
 ```
@@ -479,7 +482,7 @@ are skipped with a notice. v1 pose files load unchanged.
 `rig` identifies the target rig: canonical joint ids with ADR 0005 axis
 semantics. A pose applies to any body mapped onto that rig.
 
-## Sets (`scene.set`, Roadmap 2, Phases 15–15.7)
+## Sets (`scene.set`, Roadmap 2, Phases 15–15.9)
 
 `scene.set` names a set from `data/sets/sets.ts` and how it is lit; `null`
 is the studio. Only these settings are saved; the set itself (its ground,
@@ -488,7 +491,7 @@ better without changing files.
 
 | Field | |
 |---|---|
-| `id` | the set (`lanka-field`, `kishkindha-forest`, `river-dawn`, `kaliya-pool`, `sea-shore`, `ocean-of-milk`, `chitrakuta`, `panchavati`, `pampa`, `night-sea`, `kailasa`, `mithila-court`, `ayodhya-court`, `kurukshetra`, `kurukshetra-tenth-day`) |
+| `id` | the set (`lanka-field`, `lanka-gates`, `kishkindha-forest`, `river-dawn`, `kaliya-pool`, `sea-shore`, `ocean-of-milk`, `chitrakuta`, `panchavati`, `pampa`, `night-sea`, `kailasa`, `mithila-court`, `ayodhya-court`, `kurukshetra`, `kurukshetra-tenth-day`) |
 | `seed` | every random choice in it (ridges, stones, trees); *Vary* picks another |
 | `hour` | `dawn` `morning` `noon` `afternoon` `dusk` `night`: the sky and the studio's light together |
 | `sunFrom` | degrees about the vertical, 0 in front (+Z), 90 on the right |
@@ -499,9 +502,14 @@ better without changing files.
 
 A set's definition (`SetDef`) holds its stage radius, relief, panels, scatter,
 an optional forest (`grove`: species and counts, the ring they stand in,
-boulder heaps) and optional water (`WaterDef`: `kind` river, lake, sea or
-ocean; a `look` from `data/sets/waters.ts`; where it lies, `at` degrees and
-`distance` metres; `width`; its `level`; `waves`; `lotus` and `reeds` counts),
+boulder heaps) and optional water (`WaterDef`: `kind` river, lake, sea,
+ocean or moat; a `look` from `data/sets/waters.ts`; where it lies, `at` degrees and
+`distance` metres; `width`; a moat's `length`; its `level`; `waves`; `lotus` and `reeds` counts),
+an optional fortified wall (`rampart`, Phase 15.9: how far `back` and how
+long either side (`half`), its `height` and `thick`ness, the `gate` (where
+along the wall, its tower's height, the gateway's width and height), the
+bastions' `spacing`, gold, stone and white colours, the frieze's `gems`, the
+pennants' `banners`, and an optional `bridge` over the moat to the gate),
 an optional court (`hall`: pillar rows, spacing, height, stone and trim
 colours, garlands) or hall indoors (`interior`: its width, how far it reaches
 behind and in front, the pillar rows either side of the nave, spacing,
@@ -511,6 +519,34 @@ trees, city, boulders or army (`army`: ranks, elephants, chariots, banners,
 dust, and `fallen` for a field after battle); a city panel may take `stone`,
 `plain`, `scale`, `walls` and `storey`. A scene template may name a set and override its
 settings; a gallery piece's `view.json` keeps its set and its wind.
+
+## Crowds (`scene.crowd`, Roadmap 2, Phase 15.9)
+
+`src/types/crowd.ts`. A host drawn as light copies of figures in the
+composition: each figure it names is baked once into a light, static copy
+and drawn many times over. Only this is saved; the copies are made from it.
+
+| Field | |
+|---|---|
+| `id`, `name` | the crowd, and its name in the Crowd panel |
+| `of` | the figures copied: ids in this project, at least one |
+| `at` | the area's middle on the ground, `[x, z]` metres |
+| `width`, `depth` | across the way they face, front to back, metres |
+| `facing` | degrees about the vertical, 0 towards +Z |
+| `spread` | how far a copy may turn from `facing`, degrees either side |
+| `count` | 0–120 |
+
+A file may hold `at` within ±200 m, `width` and `depth` 0.5–200 m, `facing`
+±360° and `spread` 0–180°; the Crowd panel keeps them within ±60 m, 2–60 m
+across, 1–40 m deep and 0–90°.
+| `seed` | every place, turn, size, shade and choice of copy |
+| `mirror` | half of the copies mirrored left for right |
+
+At most 8 crowds. A file whose crowd names a figure it does not have is
+refused. Removing a figure removes it from every crowd's `of`, and a crowd
+left with none goes with it. A scene template's `crowd` names figures by
+index (`of: [2, 3]`); its seed defaults to 1000 plus the crowd's index and
+`mirror` to true.
 
 ## Contacts between figures (`scene.links`, Phase 6.5)
 
@@ -720,6 +756,9 @@ interface SceneTemplate {
   }[];
   links?: { from: number; reach; to: number; goal; gap? }[];  // figure indices
   objects?: { assetId; at: Vec3; rotation?: Vec3; scale?: number }[];
+  crowd?: { name; of: number[]; at; width; depth; facing; spread; count; seed?; mirror? }[];  // Phase 15.9, figure indices
+  set?: { id: string } & Partial<Omit<SceneSet, 'id'>>;   // Phase 15: a set, its settings overridden
+  gallery?: string;                              // a gallery piece's id: kept out of the presets
   wind?: Wind; lighting?: LightingPresetId;   // studio unless set
   camera?: { position: Vec3; target: Vec3 };
 }

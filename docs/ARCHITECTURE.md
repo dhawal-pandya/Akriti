@@ -346,13 +346,23 @@ See [ADR 0017](decisions/0017-gallery-published-pieces.md) and
   stages each piece in the studio, exports the image and the model with the
   Phase 7 export, compresses the model (meshopt) and writes
   `public/gallery/<id>/` (`piece.glb`, `cover.webp`, `card.webp`,
-  `share.jpg`, `view.json`).
+  `share.jpg`, `view.json`). A crowded piece (Phase 15.9) carries a `lod`
+  for lighter publishing: its hair, fur and leaves keep every n-th **whole**
+  strand, tuft or leaf (found as connected runs of triangles, so none is
+  cut short), more of them left out of a very dense mesh and of figures far
+  from the piece's camera (measured from the middle of their bounds, as
+  figures are baked where they stand); its solid meshes and its crowd's
+  light copies are simplified a little further. Pieces without one publish
+  as before.
 - **Gallery page** (`gallery/index.html`, `src/gallery/`): a second entry.
   `route.ts` reads the address (index, a piece, a missing piece, or not
   found). `GalleryApp.tsx` shows the cards and piece pages: image, story,
   note, sources, *View in 3D*, *Open in studio* (`?scene=`), *Share* (share
   sheet, else copy). `PieceViewer.tsx` is loaded on demand: the baked GLB
   through drei's `useGLTF`, the studio's light presets, orbit within limits.
+  The orbit stops at the horizon, or as low as the piece's own camera if it
+  looks up at its subject (`lowestPolar`), kept above the ground however
+  far it is zoomed out.
   The model is let go (disposed, its cache cleared) only once it is really
   gone. In development, StrictMode's unmount-and-mount had cleared the cache,
   so the piece loaded again and Suspense left it hidden; the 3D view drew
@@ -809,7 +819,7 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   Materials marked `userData.akritiGlows` (flames, their glow) cast and take no
   shadows, and the glow's shader material stays out of model exports.
 
-## Sets: sky, ground, backdrop, forest, water and halls (Roadmap 2, Phases 15–15.7)
+## Sets: sky, ground, backdrop, forest, water, halls and ramparts (Roadmap 2, Phases 15–15.9)
 
 A set is data (`data/sets/sets.ts`, `SetDef`) drawn in code by `engine/sets`
 in layers, near to far. The project keeps only which set and how it is lit
@@ -864,6 +874,18 @@ drawing can improve without touching saved files.
   shadow but cast none, since the shadow camera covers only the figures;
   their insides are shaded in their colours and a little emissive bounce.
   They turn with the backdrop and cannot be tapped.
+- **Ramparts** (`rampart.ts`, Phase 15.9): a set can have a fortified wall
+  behind the stage (`SetDef.rampart`): runs of wall (footing, body,
+  pilasters, cornice, a frieze of gems, a parapet of merlons) turning back
+  at their ends, round bastions at a spacing, each with a pavilion and a
+  pennant, a gate tower (a portal with an arched gateway, doors swung
+  inward, tiers of pavilions up to a vault), and a bridge over the moat to
+  the gate. `rampartPlan` lays it out as numbers (tested without drawing);
+  `rampartMeshes` builds it in a few meshes, repeated details instanced,
+  weathered in vertex colours; lighter drawing leaves out the small parts.
+  `rampartGround` says where a crowd may stand: not in the wall or the moat,
+  but in the gateway and on the bridge's deck, at its height. A **moat** is
+  a water kind: straight, a given length, still and dark.
 - **Armies and paving**: a panel of kind `army` (`PanelDef.army`) paints
   ranks of soldiers, chariots, elephants and banners in profile, or a fallen
   field. The city panel can stand on the plain at full size with real storeys
@@ -880,6 +902,35 @@ drawing can improve without touching saved files.
   for a river, a lake or a shore, 23k for an ocean (half that on phones),
   built in about 10 ms; the ground is 12k, 16k when it reaches out round
   water.
+
+## Crowds: light copies (Roadmap 2, Phase 15.9)
+
+A crowd draws a host behind the composition from its own figures
+(`scene.crowd`, `types/crowd.ts`): which figures it copies, its area on the
+ground, facing and spread, how many, a seed, mirrored or not. It is data, so
+it saves, loads and undoes like the rest; removing a figure prunes it from
+its crowds (`crowdWithout`).
+
+- **Light copies** (`engine/crowd/lightCopy.ts`): a figure is baked once with
+  the 3D download's baker (`meshBaker`), brought into its own frame, its
+  colours (skin, face, painted cloth read per vertex, a texture's average)
+  written into vertex colours, in two materials (matte; metal for gold and
+  iron). Solid surfaces are simplified by clustering on a grid (2 cm,
+  growing until under 14,000 triangles, dropping collapsed and turned-over
+  triangles); hair and fur are thinned to a budget of their own, fewer and
+  wider strands. 11k–23k triangles a copy, baked in 0.1–0.5 s.
+- **Drawing** (`CrowdScene.tsx`): one instanced mesh per copy and material
+  (and mirror), at seeded spots (`crowdSpots.ts`: at least 1.1 m apart,
+  1.3 m clear of the figures, off the water, out of a rampart, on the set's
+  ground or a bridge's deck), each turned, sized and shaded a little. A
+  watcher bakes a figure again once its look holds still (seen the same
+  twice, 0.7 s apart), not at every step of a drag. No taps, no shadows;
+  lighter drawing and phones keep a third.
+- **Export** (`crowdExport.ts`): a *Crowd* group of instanced meshes
+  (`EXT_mesh_gpu_instancing`, each copy's shade as its instance colour).
+- **The panel** (`features/crowd/crowdActions.ts`, `CrowdPanel.tsx`,
+  Library → Scene → Crowd): add, change, Vary, remove, each one undo step,
+  up to 8 crowds of up to 120.
 
 ## Post-roadmap review (Roadmap 1)
 
@@ -950,6 +1001,7 @@ src/
 ├── features/
 │   ├── figures/         compositionActions (figures: add, duplicate, remove, switch, arrange), limbActions (extra arms), shapeActions (sculpting), bodyLibrary ("My bodies"), labels
 │   ├── accessories/     attachmentActions (items)
+│   ├── crowd/           crowdActions (add, change, Vary, remove a crowd)
 │   ├── posing/          poseActions (every edit path), poseOps (pure: mirror, copy limb)
 │   └── projects/        projectDocument, projectService (autosave, lifecycle, import/export)
 ├── persistence/         schemas (Zod), database (IndexedDB), migrations, repositories/
@@ -964,7 +1016,8 @@ src/
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), tailFur, drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
 │   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), garmentBuild + garment.worker (layered builds), clothSolve (hanging cloth, PBD), clothYield (the give), textiles (cloth material), figureGarments (meshes on a figure)
-│   ├── sets/            SetScene (the set in the scene), ground, sky, air (dust), panels (+ armies), scatter, grove + trees (forests), water, hall (courts and interiors), setExport, noise
+│   ├── sets/            SetScene (the set in the scene), ground, sky, air (dust), panels (+ armies), scatter, grove + trees (forests), water, hall (courts and interiors), rampart (walls, bastions, gate, bridge), setExport, noise
+│   ├── crowd/           light copies (lightCopy), crowd spots, CrowdScene (instanced), crowdExport
 │   ├── materials/       shared clay materials, foliageWind (leaves in the wind)
 │   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
 ├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard
