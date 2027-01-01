@@ -15,6 +15,7 @@ import { groundHeight } from './ground';
 import { groveMeshes, grovePlan } from './grove';
 import { veilGeometry, veilMaterial } from './air';
 import { hallMeshes, interiorMeshes } from './hall';
+import { rampartMeshes } from './rampart';
 import { waterGeometry, waterLifeMeshes, waterMaterial, waterPlan, type WaterUniforms } from './water';
 import { useFigureStore } from '../../store/figureStore';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -198,8 +199,11 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
     invalidate();
   }, [water, hour, horizon, invalidate]);
 
-  // A court's pillared hall, or a hall indoors, built in the backdrop's frame.
-  const hall = useMemo(() => (def.hall ? hallMeshes(def.hall, light) : def.interior ? interiorMeshes(def.interior, light) : null), [def, light]);
+  // A court's pillared hall, a hall indoors, or a fortress's rampart, built in the backdrop's frame.
+  const hall = useMemo(
+    () => (def.hall ? hallMeshes(def.hall, light) : def.interior ? interiorMeshes(def.interior, light) : def.rampart ? rampartMeshes(def.rampart, light, def.seed) : null),
+    [def, light],
+  );
   useEffect(() => () => hall?.dispose(), [hall]);
 
   const veil = useMemo(() => ({ geometry: veilGeometry(), material: veilMaterial() }), []);

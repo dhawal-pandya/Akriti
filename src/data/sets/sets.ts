@@ -118,6 +118,35 @@ export interface InteriorDef {
   lamps?: boolean;
 }
 
+/**
+ * A fortress's rampart behind the figures (Phase 15.9, Lanka's), built in 3D:
+ * a wall of gold on a footing of dark stone, set with gems, crenellated, with
+ * round bastions along it and a great gate tower, its gateway arched in gold
+ * and its doors thrown open; a bridge over the moat to the gate, a torana at
+ * its end. Built in the backdrop's frame: the wall's face runs across x at
+ * z = −back.
+ */
+export interface RampartDef {
+  /** The wall's face behind the middle, how far it runs either side of it, its height to the walkway and its thickness (m). */
+  back: number;
+  half: number;
+  height: number;
+  thick: number;
+  /** The gate tower: where along the wall (x), its height to its crowning vault, the gateway's width and height to its arch's crown (m). */
+  gate: { at: number; tower: number; width: number; height: number };
+  /** The bastions' spacing along the wall (m). */
+  spacing: number;
+  /** The gold, the stone of the footing, the gate tower's white (like clouds), the gems set in the wall (coral, cat's-eye, pearl …). */
+  gold: string;
+  stone: string;
+  white: string;
+  gems: string[];
+  /** Pennants on the bastions and the gate tower. */
+  banners: string[];
+  /** The bridge over the moat to the gate: its width and its length from the wall (m); gold pillars on pedestals along it. */
+  bridge?: { width: number; length: number };
+}
+
 /** A forest standing round the clearing (Phase 15.5): real trees and heaps of boulders in the middle distance. */
 export interface GroveDef {
   /** How many trees of each species. */
@@ -155,6 +184,8 @@ export interface SetDef {
   hall?: HallDef;
   /** A hall indoors, the figures inside it. */
   interior?: InteriorDef;
+  /** A fortress's rampart and gate behind the figures. */
+  rampart?: RampartDef;
   /** Dust hanging low over the ground, 0–1. */
   dust: number;
   /** A note on the set's sources. */
@@ -200,6 +231,59 @@ export const SETS: readonly SetDef[] = [
     dust: 0.5,
     note: 'Lanka on Trikuta’s lofty summit, ringed with ramparts of gold, its gates and mansions like white clouds: Valmiki, Sundara Kanda 2–3. The vanaras storm it with trees and rocks: Yuddha Kanda 42.',
   },  {
+    id: 'lanka-gates',
+    name: 'Before Lanka’s gates',
+    description:
+      'The plain under Lanka’s golden rampart, where the rakshasas sallied out against the vanaras: the wall of gold set with gems, round bastions with pavilions and pennants, the great white gate tower with its golden arch and its doors thrown open, a bridge over the moat with gold pillars, Trikuta rising behind with the city on its summit.',
+    hour: 'afternoon',
+    sunFrom: 60,
+    ground: 'trampled',
+    haze: 0.4,
+    seed: 42,
+    stage: 9,
+    relief: 1.2,
+    rampart: {
+      back: 40,
+      half: 64,
+      height: 12,
+      thick: 6,
+      gate: { at: 6, tower: 31, width: 7, height: 9.5 },
+      spacing: 15,
+      gold: '#d2a043',
+      stone: '#4c4640',
+      white: '#ede7da',
+      gems: ['#c4352b', '#d7a23b', '#2f7a57', '#f1ece0', '#2f4f9a'],
+      banners: ['#a8231f', '#1e1a18', '#d9a443'],
+      bridge: { width: 8, length: 11 },
+    },
+    water: { kind: 'moat', look: 'moat', at: 180, distance: 29.5, width: 7.5, length: 128, level: -0.7, waves: 0.05, reeds: 6 },
+    panels: [
+      // Woods at the plain's edges either side, open towards Lanka.
+      { kind: 'trees', radius: 34, height: 4.8, arc: { at: 0, width: 170 }, colour: '#44532c', distance: 0.2 },
+      {
+        kind: 'city',
+        radius: 110,
+        height: 66,
+        arc: { at: 180, width: 120 },
+        colour: '#7a6a55',
+        green: '#56633a',
+        distance: 0.3,
+        rough: 0.5,
+        // Trikuta: three peaks, the city on the middle one.
+        peaks: [
+          { at: 0.25, width: 0.3, height: 0.8 },
+          { at: 0.5, width: 0.42, height: 1 },
+          { at: 0.76, width: 0.28, height: 0.72 },
+        ],
+        city: { from: 0.4, to: 0.6, smoke: 0.8, gold: '#d9a443' },
+      },
+      { kind: 'hills', radius: 96, height: 9, arc: { at: 0, width: 200 }, colour: '#66708a', green: '#5e6f6a', distance: 0.55, rough: 0.35 },
+    ],
+    scatter: { pebbles: 1300, grass: 160, arrows: 40, rocks: 26, branches: 18 },
+    dust: 0.55,
+    note: 'Lanka’s four great gates with strong doors and huge bars, engines and iron shataghnis at them; a great rampart of gold set with gems, coral, cat’s-eyes and pearls; deep moats with crocodiles, and draw-bridges at the gates, the chief one with gold pillars and pedestals: Valmiki, Yuddha Kanda 3.11–18. The city on Trikuta’s summit: Sundara Kanda 2. The vanaras tear at its ramparts and golden arches and the rakshasas sally out of the gates: Yuddha Kanda 42. The wall at the mountain’s foot, its bastions and the gate tower’s form are ours.',
+  },
+  {
     id: 'kishkindha-forest',
     name: 'The forest at Kishkindha',
     description:

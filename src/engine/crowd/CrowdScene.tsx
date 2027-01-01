@@ -8,6 +8,7 @@ import type { CrowdGroup } from '../../types/crowd';
 import type { SceneSet } from '../../types/set';
 import { groundHeight } from '../sets/ground';
 import { waterEdge } from '../sets/water';
+import { rampartGround } from '../sets/rampart';
 import { CROWD_NAME } from './crowdExport';
 import { crowdSpots, type CrowdSpot } from './crowdSpots';
 import { CROWD_MATTE, CROWD_METAL, lightCopy, mirrored, type LightCopy } from './lightCopy';
@@ -90,16 +91,19 @@ function instancesOf(copy: LightCopy, spots: readonly CrowdSpot[], y: (x: number
   return out;
 }
 
-/** Where a copy's feet go on the set (its rolling ground), and where it may not stand (water). */
+/** Where a copy's feet go on the set (its rolling ground, a bridge's deck), and where it may not stand (water, a rampart). */
 function groundOf(set: SceneSet | null): { y: (x: number, z: number) => number; keep: (x: number, z: number) => boolean } {
   const def = set ? SET_MAP.get(set.id) : undefined;
   if (!set || !def) return { y: () => 0, keep: () => true };
   const turn = set.turn ?? 0;
   const placed = { ...def, turn };
   const water = def.water;
+  const fort = def.rampart ? rampartGround(def.rampart, turn) : null;
+  const dry = (x: number, z: number) => !water || waterEdge(x, z, { water, turn, seed: set.seed }) > 0.8;
   return {
-    y: (x, z) => groundHeight(x, z, placed, set.seed),
-    keep: water ? (x, z) => waterEdge(x, z, { water, turn, seed: set.seed }) > 0.8 : () => true,
+    y: (x, z) => fort?.floor(x, z) ?? groundHeight(x, z, placed, set.seed),
+    // On a bridge over the moat, yes; in the wall, no.
+    keep: (x, z) => (fort ? fort.clear(x, z) && (dry(x, z) || fort.floor(x, z) !== null) : dry(x, z)),
   };
 }
 

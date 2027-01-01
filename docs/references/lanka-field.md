@@ -64,6 +64,26 @@ dust over the field and smoke over the city. Which vanara holds which weapon
 follows the duels elsewhere in the Yuddha Kanda where the text names one
 (Hanuman's peak, 52; Nila's sal, 58).
 
+### The gates and the rampart (the set *Before Lanka's gates*)
+
+Hanuman describes Lanka's defences to Rama in Yuddha Kanda 3 (Murthy's
+translation, verse numbers as it gives them):
+
+| Where | Says | In the set |
+|-------|------|------------|
+| 3.11 | Four big, wide gates fitted with strong doors, and huge beams to bar them | One gate, its two great doors thrown open for the sortie, iron-banded and spiked; the bar lifted off and laid along the passage |
+| 3.12–13 | Engines hurling darts and stones; hundreds of sharp iron *śataghnī* kept at the gates | Shataghnis racked on the gate tower's parapet (the engines are not built) |
+| 3.14 | A great rampart of gold, set at intervals with gems, coral, cat's-eyes and pearls | The wall gold on a footing of dark stone, a frieze of gems (coral red, cat's-eye, green, pearl, blue) under its cornice and round the bastions |
+| 3.15 | Deep, fearsome moats of cold water, with crocodiles and fish | A moat before the wall, still and dark (no crocodiles shown) |
+| 3.16–18 | Four wide draw-bridges at the gateways with engines, and rows of buildings on the rampart for the guards; the chief bridge unshakable, with gold pillars and pedestals | A stone bridge to the gate on piers, gold pillars on stone pedestals along both sides; pavilions on the bastions |
+| 42.17 | The vanaras tear up the golden arches (*toraṇa*) | A golden arch framing the gateway, and a gold torana at the bridge's end |
+
+What Valmiki does not give: the wall's height, bastions, the gate tower's
+form, and where the wall stands. Ours: the wall at the mountain's foot,
+round bastions, and a white gate tower tiered like a gopuram to a gold
+vault, "white as a cloud" (Sundara Kanda 2) and as high as "the peak of
+Kailasa" (42.18).
+
 ## The field after a battle
 
 Stones and broken trees where they fell, arrows stuck in the ground, fallen
@@ -88,6 +108,7 @@ than the figures, and paler as it goes back.
 - [Yuddha Kanda 58, Prahasta (valmikiramayan.net, in prose)](https://www.valmikiramayan.net/utf8/yuddha/sarga58/yuddha_58_prose.htm)
 - [Yuddha Kanda 58, Shastri's translation (wisdomlib)](https://www.wisdomlib.org/hinduism/book/the-ramayana-of-valmiki/d/doc424687.html)
 - [Yuddha Kanda 3.13, the *śataghnī* at the gates (vedapath)](https://vedapath.app/ar/ramayana/yuddha-kanda/3/13)
+- [Yuddha Kanda 3, Hanuman's report of Lanka's defences, K. M. K. Murthy's translation (valmikiramayan.net, at sanskritdocuments.org)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga3/yuddhaitrans3.htm)
 - [Yuddha Kanda 42, K. M. K. Murthy's translation (valmikiramayan.net, at sanskritdocuments.org)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga42/yuddhaitrans42.htm)
 - [Yuddha Kanda 42, Shastri's translation (wisdomlib)](https://www.wisdomlib.org/hinduism/book/the-ramayana-of-valmiki/d/doc424670.html)
 - [Yuddha Kanda 43, the duels (valmikiramayan.net, at sanskritdocuments.org)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga43/yuddhaitrans43.htm)

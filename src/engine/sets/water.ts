@@ -18,7 +18,7 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 /** How deep each water runs away from its shore (m), and over how far it deepens. */
-const DEPTH: Record<WaterKind, number> = { river: 2.2, lake: 1.8, sea: 3.5, ocean: 3.5 };
+const DEPTH: Record<WaterKind, number> = { river: 2.2, lake: 1.8, sea: 3.5, ocean: 3.5, moat: 2.6 };
 /** The bank's slope up from the water (m of rise per m). */
 const BANK = 0.35;
 /** The height of an ocean's frozen swells at full waves (m). */
@@ -31,7 +31,7 @@ export interface WaterPlace {
   seed: number;
 }
 
-const shelf = (w: WaterDef) => (w.kind === 'river' ? (w.width ?? 20) * 0.3 : 9);
+const shelf = (w: WaterDef) => (w.kind === 'river' ? (w.width ?? 20) * 0.3 : w.kind === 'moat' ? (w.width ?? 6) * 0.2 : 9);
 
 /**
  * How far a point is from the water's shore (m): negative in the water, positive on land. The
@@ -58,6 +58,11 @@ export function waterEdge(x: number, z: number, p: WaterPlace): number {
     }
     case 'sea':
       return w.distance + 5 * fbm2(across * 0.025 + 1, 2.2, p.seed + 17, 3) - along;
+    case 'moat': {
+      // Dug straight along its rampart, its ends squared off.
+      const width = w.width ?? 6;
+      return Math.max(Math.abs(along - (w.distance + width / 2)) - width / 2, Math.abs(across) - (w.length ?? 100) / 2);
+    }
     case 'ocean':
       return w.distance > 0 ? w.distance * (0.9 + 0.2 * fbm2(Math.atan2(x, z) * 2 + 9, 1, p.seed + 29, 3)) - Math.hypot(x, z) : -Math.hypot(x, z) - 1;
   }
@@ -236,7 +241,7 @@ export function waterMaterial(w: WaterDef): MeshStandardMaterial {
     uZenith: { value: new Color('#3370c0') },
     uHorizon: { value: new Color('#cadbea') },
     uFoam: { value: new Color(look.foam) },
-    uRipple: { value: { river: 0.05, lake: 0.03, sea: 0.09, ocean: 0.06 }[w.kind] + 0.14 * w.waves },
+    uRipple: { value: ({ river: 0.05, lake: 0.03, sea: 0.09, ocean: 0.06, moat: 0.025 } satisfies Record<WaterKind, number>)[w.kind] + 0.14 * w.waves },
     uSurf: { value: w.kind === 'sea' ? 0.9 : w.kind === 'ocean' ? 0.6 + 0.4 * w.waves : 0 },
     uReflect: { value: look.reflect },
   };

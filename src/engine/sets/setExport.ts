@@ -140,7 +140,8 @@ function scatterMesh(o: InstancedMesh): Mesh | null {
 function builtMesh(o: Mesh): Mesh {
   const g = (o.geometry as BufferGeometry).clone().applyMatrix4(o.matrixWorld);
   const source = o.material as MeshStandardMaterial;
-  const mat = new MeshStandardMaterial({ color: source.color, roughness: source.roughness, metalness: source.metalness });
+  // Weathered in its vertices' colours (a rampart's gold): kept.
+  const mat = new MeshStandardMaterial({ color: source.color, roughness: source.roughness, metalness: source.metalness, vertexColors: !!source.vertexColors && !!g.getAttribute('color') });
   mat.name = o.name.replace('akriti-set-', 'set-');
   const mesh = new Mesh(g, mat);
   mesh.name = typeof o.userData.label === 'string' ? o.userData.label : o.name;

@@ -1,9 +1,10 @@
 /**
- * Water in a set (Phase 15.5): a river, a lake, the sea or an ocean, as data. The ground is
+ * Water in a set (Phase 15.5): a river, a lake, the sea or an ocean, as data; a
+ * fortress's moat (Phase 15.9). The ground is
  * carved to a bed under it, its banks sloping down to it, and its surface drawn at its level.
  */
 
-export type WaterKind = 'river' | 'lake' | 'sea' | 'ocean';
+export type WaterKind = 'river' | 'lake' | 'sea' | 'ocean' | 'moat';
 
 /** How each water looks: its colour shallow and deep, its foam, how glossy it is. */
 export interface WaterLook {
@@ -27,6 +28,8 @@ export const WATER_LOOKS = {
   kalindi: { label: 'Yamuna', shallow: '#34495a', deep: '#0c1522', foam: '#c9d0d4', roughness: 0.08, reflect: 0.45 },
   /** A high glacial lake (Manasarovara): deep blue, clear at its edge. */
   glacial: { label: 'Glacial lake', shallow: '#4f9bbd', deep: '#0f3f73', foam: '#eef3f6', roughness: 0.06, reflect: 0.4 },
+  /** A moat before a rampart: still, deep, dark green. */
+  moat: { label: 'Moat', shallow: '#4c5a42', deep: '#142019', foam: '#d9dccf', roughness: 0.07, reflect: 0.5 },
   /** The ocean of milk, Kshira Sagara: cream-white, its swells foaming. */
   milk: { label: 'Ocean of milk', shallow: '#f8f3e8', deep: '#ece4d4', foam: '#ffffff', roughness: 0.45, reflect: 0.18 },
 } as const satisfies Record<string, WaterLook>;
@@ -43,8 +46,10 @@ export interface WaterDef {
   at: number;
   /** How far its near shore is from the stage's middle (m); an ocean at 0 is everywhere. */
   distance: number;
-  /** A river's width, a lake's breadth (m). */
+  /** A river's or a moat's width, a lake's breadth (m). */
   width?: number;
+  /** A moat's length, along its rampart (m): straight, its ends squared off. */
+  length?: number;
   /** Its surface (m; the stage stands at 0). */
   level: number;
   /** How rough its surface: 0 still, 1 swells with foaming crests. */
