@@ -749,9 +749,9 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   {
     id: 'deity.lanka-sortie',
     name: 'The sortie at Lanka’s gates',
-    description: 'Ravana’s army pours out of the gate to meet the vanaras who have stormed the walls: rakshasas with a mace, a spear, a harpoon and an axe; vanaras with a mountain’s peak, a great sal and a boulder, one flung through the air onto a rakshasa, nails and teeth first.',
+    description: 'Ravana’s army pours out of Lanka’s golden gate to meet the vanaras who have stormed the walls: rakshasas with a mace, a spear, a harpoon, an axe and a shataghni; vanaras with a mountain’s peak, a great sal, boulders and stones, one flung through the air onto a rakshasa, nails and teeth first; the two hosts behind them.',
     kind: 'deity',
-    set: { id: 'lanka-field' },
+    set: { id: 'lanka-gates' },
     inspiredBy: {
       note: 'The weapons on both sides are Valmiki’s (Yuddha Kanda 42.41, 42.43); who fights whom, where they stand and how a rock or a tree is held are this app’s staging. Valmiki names no hour for the sortie.',
       sources: [
@@ -760,6 +760,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         'Valmiki, Ramayana, Yuddha Kanda 42.41: the rakshasas strike with flaming maces, spears, harpoons and axes',
         'Valmiki, Ramayana, Yuddha Kanda 42.43: the vanaras strike back with trees, mountain-tops, nails and teeth',
         'Valmiki, Ramayana, Yuddha Kanda 52, 58: Hanuman’s mountain peak; Nila’s sal tree',
+        'Valmiki, Ramayana, Yuddha Kanda 3.11–18: Lanka’s gates, its golden rampart set with gems, its moats and bridges',
       ],
     },
     figures: [
@@ -775,6 +776,17 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { name: 'Misshapen rakshasa', character: 'rakshasa-misshapen', pose: 'action.axe-raised', at: [3.0, 0, 0.6], turn: -95, face: { expression: 'fierce', amount: 0.55 } },
       { name: 'Rakshasa struck', character: 'rakshasa-warrior', pose: 'action.recoil', at: [1.15, 0, 0.5], turn: -90, vary: 5, face: { expression: 'fierce', amount: 0.3 } },
       { name: 'Rakshasa with a harpoon', character: 'rakshasa-warrior', pose: 'action.harpoon-hurl', at: [3.7, 0, -3.5], turn: -62, vary: 11, face: { expression: 'fierce', amount: 0.5 } },
+      // Further back, fighters the hosts are drawn from: a vanara throwing a stone, one charging with a boulder, a rakshasa with a shataghni from the gate (3.13).
+      { name: 'Vanara with a stone', character: 'vanara', pose: 'action.stone-throw', at: [-6.5, 0, -7.5], turn: 80, vary: 13, face: { expression: 'fierce', amount: 0.5 }, wornHair: { 'vanara-tail': { swing: 0.4, wave: 0.8 } } },
+      { name: 'Vanara charging', character: 'vanara', pose: 'action.boulder-overhead', at: [-3.2, 0, -8.5], turn: 70, vary: 17, face: { expression: 'fierce', amount: 0.55 }, wornHair: { 'vanara-tail': { swing: -0.5, wave: 0.9 } } },
+      { name: 'Rakshasa with a shataghni', character: 'rakshasa-warrior', pose: 'action.shataghni-raised', at: [6.2, 0, -7], turn: -105, vary: 19, face: { expression: 'fierce', amount: 0.5 } },
+    ],
+    // The hosts, drawn as light copies of the fighters (Phase 15.9): the vanaras pressing in from the left towards
+    // the gate (42.19–21); the rakshasas pouring out of it over the bridge (42.33–36) and spreading on the right.
+    crowd: [
+      { name: 'The vanara host', of: [2, 3, 9, 10], at: [-9.5, -17.5], width: 21, depth: 12, facing: 70, spread: 25, count: 72 },
+      { name: 'Out of the gate', of: [4, 5, 6, 11], at: [6, -33.5], width: 6, depth: 10, facing: 5, spread: 15, count: 16 },
+      { name: 'The rakshasa host', of: [4, 5, 6, 8, 11], at: [13, -19], width: 22, depth: 16, facing: -100, spread: 25, count: 70 },
     ],
     // The leaping vanara's claws at the side of the struck rakshasa's neck and on his far shoulder (his near arm is flung out).
     links: [
@@ -782,7 +794,8 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       { from: 3, reach: { kind: 'palm', side: 'R' }, to: 7, goal: { kind: 'skin', joint: 'upperArm.L', dir: [0, 1, 0.35] } },
     ],
     wind: breeze(-70, 0.35),
-    camera: { position: [0.2, 2.4, 11.5], target: [-0.2, 1.5, -0.6] },
+    // Low, looking up past the fighters to the gate tower and Trikuta.
+    camera: { position: [0.4, 1.7, 12.7], target: [1.0, 3.9, -1] },
   },
   {
     id: 'deity.durga-mahishasura',

@@ -6,6 +6,9 @@ import { clearHistory, redo, undo } from '../../store/historyStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { addFigure, activateFigure, placeFigure } from '../figures/compositionActions';
 import { addCrowd, MAX_CROWDS, removeCrowd, setCrowdMirror, toggleCrowdFigure, updateCrowd, varyCrowd } from './crowdActions';
+import { SCENE_TEMPLATE_MAP } from '../../data/scenes/sceneTemplates';
+import { sceneDocument } from '../scenes/sceneDocument';
+import { parseProjectDocument } from '../../persistence/migrations';
 
 const initialFigure = useFigureStore.getState();
 const initialWorkspace = useWorkspaceStore.getState();
@@ -82,5 +85,23 @@ describe('the Crowd panel\'s actions (Phase 15.9)', () => {
     expect(crowd()).toEqual([]);
     undo();
     expect(crowd()).toHaveLength(1);
+  });
+});
+
+describe('a scene\'s crowds', () => {
+  it('the sortie at Lanka\'s gates: its hosts copy its fighters by id, never Nila or Hanuman, each its own seed', () => {
+    const doc = sceneDocument(SCENE_TEMPLATE_MAP.get('deity.lanka-sortie')!);
+    const names = new Map(doc.figures.map((f) => [f.id, f.name]));
+    expect(doc.scene.crowd.map((g) => g.name)).toEqual(['The vanara host', 'Out of the gate', 'The rakshasa host']);
+    for (const g of doc.scene.crowd) {
+      for (const id of g.of) expect(names.has(id)).toBe(true);
+      expect(g.of.map((id) => names.get(id))).not.toContain('Nila');
+      expect(g.of.map((id) => names.get(id))).not.toContain('Hanuman');
+      expect(g.mirror).toBe(true);
+    }
+    expect(new Set(doc.scene.crowd.map((g) => g.seed)).size).toBe(3);
+    expect(doc.scene.crowd[0]!.of.map((id) => names.get(id))).toEqual(['Vanara with a boulder', 'Vanara leaping', 'Vanara with a stone', 'Vanara charging']);
+    // A valid file as saved.
+    expect(() => parseProjectDocument(JSON.parse(JSON.stringify(doc)))).not.toThrow();
   });
 });
