@@ -53,7 +53,26 @@ export const COBRA: SerpentDef = {
   hood: { width: 3.1, length: 0.16 },
 };
 
-export const SERPENTS: readonly SerpentDef[] = [COBRA];
+/**
+ * Kaliya, the many-hooded serpent of the Yamuna's pool (Bhagavata Purana
+ * 10.16): five hoods, as art most often shows (the text gives a thousand),
+ * each on its own neck from one split. Large, a real serpent for a child to
+ * dance on: his middle hood half a metre across.
+ */
+export const KALIYA: SerpentDef = {
+  id: 'kaliya',
+  name: 'Kaliya',
+  length: 9,
+  girth: 0.14,
+  rise: 0.3,
+  neck: 14,
+  body: 22,
+  head: 0.3,
+  hood: { width: 3, length: 0.9 },
+  fan: { heads: 5, segments: 5, length: 1.3, spread: 16 },
+};
+
+export const SERPENTS: readonly SerpentDef[] = [COBRA, KALIYA];
 
 /** The radius at a fraction `t` of the length behind the snout, as a fraction of the girth: the neck slimmer, thickest in the middle third, tapering to a fine tail. */
 export function serpentProfile(t: number): number {
@@ -102,6 +121,15 @@ export function fanHeads(def: SerpentDef): Array<{ tag: string; side: '' | '.L' 
   return out;
 }
 
+/**
+ * Where a fanned head's neck leaves the split, across it (m, + the serpent's
+ * left): side by side, as fingers leave a palm, the middle one in the middle.
+ */
+export function fanBase(def: SerpentDef, h: { side: string; index: number }): number {
+  const spacing = serpentRadius(def, def.head + (def.fan?.length ?? 0)) * 0.85;
+  return (h.side === '.L' ? 1 : h.side === '.R' ? -1 : 0) * h.index * spacing;
+}
+
 /** A head's bone ids (the centre head's plain `head`, `jaw`; a fanned one's `head2.L`, `jaw2.L`, and its own neck `fan2_1.L`…). */
 export function headIds(def: SerpentDef, h: { tag: string; side: string }) {
   const segs = def.fan?.segments ?? 0;
@@ -125,8 +153,9 @@ export function serpentBones(def: SerpentDef): CreatureBoneDef[] {
   const y = (s: number) => serpentRadius(def, s) * BELLY;
   const at = (s: number): P3 => [0, y(s), S - s];
   const fan = def.fan;
-  // The root: the whole serpent, at the neck's base.
-  bones.push({ id: 'root', label: `Whole ${def.name.toLowerCase()}`, parent: null, head: at(S), radius: y(S) });
+  // The root: the whole serpent, on the ground under the neck's base (the creature's origin, as every creature's is:
+  // its position is where the pose's grounding puts it).
+  bones.push({ id: 'root', label: `Whole ${def.name.toLowerCase()}`, parent: null, head: [0, 0, 0] });
 
   // The neck, forward from the root: to the back of the head, or to where the necks part.
   const neckEnd = fan ? def.head + fan.length : def.head;
@@ -145,7 +174,7 @@ export function serpentBones(def: SerpentDef): CreatureBoneDef[] {
     const ids = headIds(def, h);
     const a = (h.angle * Math.PI) / 180;
     const dir: P3 = [Math.sin(a), 0, Math.cos(a)];
-    const base: P3 = [0, y(neckEnd), S - neckEnd];
+    const base: P3 = [fanBase(def, h), y(neckEnd), S - neckEnd];
     // Arc from the split along this head's neck (its `s` measured back from its snout).
     const along = (d: number): P3 => [base[0] + dir[0] * d, y(neckEnd - d), base[2] + dir[2] * d];
     const word = sideWord(h.side);

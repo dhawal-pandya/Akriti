@@ -2,7 +2,7 @@ import { meshSdf, smax, smin, type Sdf } from '../geometry/sdfMesh';
 import { topFour, type CreatureData } from './creatureBuild';
 import { REGIONS, type P3 } from './creatureRig';
 import { capsule, ellipsoid } from '../geometry/sdfMesh';
-import { BELLY, fanHeads, headIds, neckBoneAt, rootArc, serpentBones, serpentRadius, type SerpentDef } from './serpentRig';
+import { BELLY, fanBase, fanHeads, headIds, neckBoneAt, rootArc, serpentBones, serpentRadius, type SerpentDef } from './serpentRig';
 import { smoothstep, tent } from './shapeKit';
 
 /**
@@ -47,6 +47,8 @@ interface Path {
   hood?: { L: string; R: string };
   /** Whether its tail end is the tail's tip (closed to a point) or runs inside another part (closed flat). */
   tip: boolean;
+  /** Its width and its depth at an arc (× the body's own): a fan's shared neck broadens to where its necks part. */
+  flare?: (arc: number) => readonly [number, number];
 }
 
 /** The hood's width at a fraction of its length: widest a little ahead of its middle, rounded at both ends. */
@@ -108,6 +110,7 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
   const byId = new Map(bones.map((b) => [b.id, b]));
   const S = rootArc(def);
   const fan = def.fan;
+  const heads = fanHeads(def);
   const neckEnd = fan ? def.head + fan.length : def.head;
   const H = def.head;
   const rNeck = serpentRadius(def, H);
@@ -120,12 +123,26 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
 
   const paths: Path[] = [];
   const main: Path = { points: [], arcs: [], stops: [], tip: true };
+  // A fan's necks part side by side from a broad, flat base, as the sculptors carve them: over its last few radii
+  // the shared neck widens (not deepens) to hold them all, and past the split it closes between them, flattened.
+  if (fan) {
+    const rSplit = serpentRadius(def, neckEnd);
+    const wide = (Math.max(...heads.map((h) => Math.abs(fanBase(def, h)))) + rSplit * 0.95) / rSplit;
+    main.flare = (arc) => {
+      if (arc >= neckEnd) {
+        const t = smoothstep(neckEnd + rSplit * 4, neckEnd, arc);
+        return [1 + (wide - 1) * t, 1 - 0.1 * t];
+      }
+      const u = smoothstep(neckEnd, neckEnd - rNeck * 0.7, arc);
+      return [wide * (1 - 0.35 * u), 0.9 * (1 - 0.65 * u)];
+    };
+  }
   // The main tube: from the snout's end of the neck back to the tail's tip.
-  const mainFrom = fan ? neckEnd - rNeck * 1.2 : H * 0.55;
+  const mainFrom = fan ? neckEnd - rNeck * 0.7 : H * 0.55;
   const step = Math.min(def.girth * 0.28, def.length / 260);
   for (let s = mainFrom; ; s += step) {
     const a = Math.min(s, def.length);
-    main.points.push([0, serpentRadius(def, a) * BELLY, S - a]);
+    main.points.push([0, serpentRadius(def, a) * (main.flare?.(a)[1] ?? 1) * BELLY, S - a]);
     main.arcs.push(a);
     if (a >= def.length) break;
   }
@@ -134,14 +151,15 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
   paths.push(main);
 
   // A fan's necks: each from inside the shared neck's end out to its head.
-  const heads = fanHeads(def);
   if (fan) {
     for (const h of heads) {
       const hid = headIds(def, h);
       const a = (h.angle * Math.PI) / 180;
       const dir: P3 = [Math.sin(a), 0, Math.cos(a)];
-      const base: P3 = [0, 0, S - neckEnd];
-      const p: Path = { points: [], arcs: [], stops: [], tip: false };
+      const base: P3 = [fanBase(def, h), 0, S - neckEnd];
+      // Slim where it starts inside the shared neck, so its end stays hidden there; its own width by the split.
+      const slim = (arc: number) => 0.55 + 0.45 * smoothstep(neckEnd + rNeck * 1.5, neckEnd - rNeck * 0.5, arc);
+      const p: Path = { points: [], arcs: [], stops: [], tip: false, flare: (arc) => [slim(arc), slim(arc)] };
       const fanStep = fan.length / fan.segments;
       // Arcs run back from this head's snout, like the main chain's.
       for (let d = -rNeck * 1.5; ; d += step) {
@@ -184,11 +202,12 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
       const sl = Math.hypot(...side) || 1;
       const sx: P3 = [side[0] / sl, 0, side[2] / sl];
       const r = serpentRadius(def, Math.max(arc, H * 0.5));
+      const [wide, deep] = path.flare?.(arc) ?? [1, 1];
       // The hood: spread and flattened just behind the head.
       const hu = (arc - H) / def.hood.length;
       const bump = hoodBump(hu);
-      const a = r * (1 + (def.hood.width - 1) * bump);
-      const b = r * (0.92 - 0.42 * bump);
+      const a = r * (1 + (def.hood.width - 1) * bump) * wide;
+      const b = r * (0.92 - 0.42 * bump) * deep;
       const w = weightsOf(path.stops, arc);
       for (let k = 0; k < AROUND; k++) {
         const theta = (k / AROUND) * Math.PI * 2;

@@ -44,6 +44,25 @@ function paint(data: CreatureData['body'], coat: Coat, out: Float32Array): void 
   }
 }
 
+/** Kaliya's: dark, as his name says (kāla, black); black-blue, or the indigo of the paintings; the belly slate. */
+export const KALIYA_COATS: Record<string, Coat> = {
+  black: { body: '#1a1d23', belly: '#4b525c', mark: '#4b525c', ring: '#0b0c0f', band: '#101216', top: '#15181d', tip: '#101216', mouth: '#5b2a30', bands: '#23272f', mane: '#000000' },
+  indigo: { body: '#262d45', belly: '#5d6680', mark: '#5d6680', ring: '#0e1120', band: '#151a2b', top: '#20263b', tip: '#171b2c', mouth: '#5e2b33', bands: '#2e3652', mane: '#000000' },
+};
+
+export const KALIYA_LOOK: SpeciesLook = {
+  coats: KALIYA_COATS,
+  default: 'black',
+  names: { black: 'Black', indigo: 'Indigo' },
+  paint,
+  hair: {},
+  part: () => ({ color: '#e8e0cf', roughness: 0.4 }),
+  // His eyes red, as the paintings give them.
+  eye: () => ({ iris: '#4a0b0b' }),
+  // No spectacles: his hoods are plain.
+  texture: { kind: 'scales', bump: 0.002, legTop: 0 },
+};
+
 export const COBRA_LOOK: SpeciesLook = {
   coats: COBRA_COATS,
   default: 'wheaten',

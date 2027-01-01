@@ -8,9 +8,11 @@ import { getCreatureBody } from './creatureJoints';
 import { CREATURE_LOOKS } from './creatureLooks';
 import { createCreature } from './creatureModel';
 import { buildBones } from './creatureRig';
+import { creatureGroundedHips } from './creaturePose';
+import { lowestSkinnedPoint } from '../rigging/grounding';
 import { serpentData } from './serpentBuild';
 import { byArc, layChain, line, serpentChains } from './serpentPose';
-import { COBRA, rootArc, serpentBones, serpentFrames, serpentRadius, BELLY } from './serpentRig';
+import { COBRA, KALIYA, fanBase, fanHeads, headIds, rootArc, serpentBones, serpentFrames, serpentRadius, serpentRegions, BELLY, type SerpentDef } from './serpentRig';
 
 /**
  * The serpent rig (Roadmap 2, Phase 16, task 1): the chain, the skin with its
@@ -42,9 +44,10 @@ describe('the cobra: its chain', () => {
     expect(ids.filter((id) => id.startsWith('neck'))).toHaveLength(COBRA.neck);
     expect(ids.filter((id) => id.startsWith('body'))).toHaveLength(COBRA.body);
     for (const id of ['head', 'jaw', 'hood.L', 'hood.R']) expect(ids).toContain(id);
-    // Every bone at rest lies on the centreline, raised so the belly rests on the ground.
+    // The root on the ground, as every creature's; every other bone at rest on the centreline, raised so the belly rests on the ground.
+    expect(body.bones[0]!.head).toEqual([0, 0, 0]);
     for (const b of serpentBones(COBRA)) {
-      if (b.id.startsWith('hood') || b.id === 'jaw') continue;
+      if (!b.parent || b.id.startsWith('hood') || b.id === 'jaw') continue;
       expect(b.radius, b.id).toBeGreaterThan(0);
       expect(b.head[1], b.id).toBeCloseTo(b.radius!, 6);
     }
@@ -257,5 +260,110 @@ describe('the cobra: poses made from curves', () => {
     expect(start.joints).toEqual(preset('cobra-reared'));
     expect(start.hips[1]).toBeGreaterThanOrEqual(0);
     expect(creatureStartPose('horse')).toEqual({ joints: {}, hips: [0, 0, 0] });
+  });
+});
+
+describe('many hoods: a fan of necks from one split, each with its own head', () => {
+  const fanOf = (heads: number): SerpentDef => ({ ...KALIYA, id: `naga${heads}`, fan: { ...KALIYA.fan!, heads } });
+
+  it.each([3, 5, 7])('%i heads: their necks, heads and jaws, the two sides mirrored, the necks leaving the split side by side', (n) => {
+    const def = fanOf(n);
+    const bones = serpentBones(def);
+    const ids = bones.map((b) => b.id);
+    const heads = fanHeads(def);
+    expect(heads).toHaveLength(n);
+    expect(ids.filter((id) => id.startsWith('head'))).toHaveLength(n);
+    expect(ids.filter((id) => id.startsWith('jaw'))).toHaveLength(n);
+    expect(ids.filter((id) => id.startsWith('fan'))).toHaveLength(n * def.fan!.segments);
+    // No hood bones: a canopy's hoods stay spread.
+    expect(ids.some((id) => id.startsWith('hood'))).toBe(false);
+    const byId = new Map(bones.map((b) => [b.id, b]));
+    for (const h of heads) {
+      const hid = headIds(def, h);
+      const first = byId.get(hid.neck[0]!)!;
+      // Each neck leaves the split at its own place across it, from the last bone of the shared neck.
+      expect(first.parent).toBe(`neck${def.neck}`);
+      expect(first.head[0]).toBeCloseTo(fanBase(def, h), 6);
+      if (h.side === '.L') {
+        const r = byId.get(headIds(def, { ...h, side: '.R' }).head)!;
+        const l = byId.get(hid.head)!;
+        expect(r.head[0]).toBeCloseTo(-l.head[0], 6);
+        expect(r.head[2]).toBeCloseTo(l.head[2], 6);
+      }
+    }
+    // The middle head (with an odd count) in the middle; the bases a neck's width apart.
+    if (n % 2) expect(fanBase(def, heads[0]!)).toBe(0);
+    const frames = serpentFrames(def);
+    for (const b of bones) if (b.parent) expect(frames[b.id.replace(/\.(L|R)$/, '')], b.id).toBeDefined();
+    const regions = serpentRegions(def);
+    expect(regions[0]!.label).toBe('Heads');
+    expect(regions[0]!.joints).toHaveLength(n * (2 + def.fan!.segments));
+  });
+
+  it.each([3, 7])('%i heads: a skin closed and fully weighted, two eyes on every head', (n) => {
+    const def = fanOf(n);
+    const d = serpentData(def, 0.03);
+    const names = serpentBones(def).map((b) => b.id);
+    expect(d.eyes).toHaveLength(2 * n);
+    for (const h of fanHeads(def)) expect(d.eyes.filter((e) => e.bone === headIds(def, h).head), h.tag + h.side).toHaveLength(2);
+    const count = d.body.position.length / 3;
+    let low = Infinity;
+    for (let v = 0; v < count; v++) {
+      let sum = 0;
+      for (let j = 0; j < 4; j++) sum += d.body.skinWeight[v * 4 + j]!;
+      expect(sum).toBeCloseTo(1, 4);
+      low = Math.min(low, d.body.position[v * 3 + 1]!);
+    }
+    expect(Math.abs(low)).toBeLessThan(0.02);
+    expect(names.length).toBeLessThan(120);
+  });
+
+  it('Kaliya raises his five hoods as a canopy: the middle head highest, the others spread either side alike, all facing forward', () => {
+    const kaliya = getCreatureBody('kaliya')!;
+    const pose = CREATURE_POSES.find((p) => p.id === 'kaliya-canopy')!.pose.joints;
+    const { bones, byId } = buildBones(kaliya.bones);
+    for (const b of kaliya.bones) {
+      const r = b.parent ? pose[`kaliya.${b.id}`] : undefined;
+      if (r) jointRotationToQuaternion(`kaliya.${b.id}`, r, byId.get(b.id)!.quaternion);
+    }
+    bones[0]!.updateMatrixWorld(true);
+    const at = (id: string) => byId.get(id)!.getWorldPosition(new Vector3());
+    const mid = at('head');
+    for (const k of ['1', '2']) {
+      const l = at(`head${k}.L`);
+      const r = at(`head${k}.R`);
+      expect(l.x, k).toBeGreaterThan(mid.x + 0.2);
+      expect(r.x - mid.x, k).toBeCloseTo(-(l.x - mid.x), 3);
+      expect(l.y, k).toBeCloseTo(r.y, 3);
+      expect(l.y, k).toBeLessThan(mid.y);
+    }
+    // Raised well above the ground, a child's height and more.
+    expect(mid.y).toBeGreaterThan(1.3);
+    for (const id of ['head', 'head1.L', 'head2.R']) {
+      const snout = new Vector3(0, 0, 1).applyQuaternion(byId.get(id)!.getWorldQuaternion(new Quaternion()));
+      expect(snout.z, id).toBeGreaterThan(0.75);
+    }
+    // Its neck and heads symmetrical (the coil behind turns one way), so mirroring gives them back.
+    for (const [id, r] of Object.entries(mirrorPose(pose)).filter(([id]) => /\.(neck|fan|head|jaw)/.test(id))) {
+      expect(r!.x, id).toBeCloseTo(pose[id]!.x, 1);
+      expect(r!.y, id).toBeCloseTo(pose[id]!.y, 1);
+      expect(r!.z, id).toBeCloseTo(pose[id]!.z, 1);
+    }
+    expect(creatureStartPose('kaliya').joints).toEqual(pose);
+  });
+});
+
+describe('every serpent pose, on its skin', () => {
+  it.each([
+    ['cobra', COBRA],
+    ['kaliya', KALIYA],
+  ] as const)('the %s rests on the floor, within a centimetre, in every pose (grounded from its bones alone)', (id, def) => {
+    const look = CREATURE_LOOKS[id]!;
+    const m = createCreature(serpentData(def, def.head / 12), getCreatureBody(id)!.bones, look.coats[look.default]!);
+    for (const p of CREATURE_POSES.filter((x) => x.body === id)) {
+      m.setPose(p.pose.joints, creatureGroundedHips(id, p.pose.joints));
+      expect(Math.abs(lowestSkinnedPoint(m.group, m.skinned)), p.id).toBeLessThan(0.01);
+    }
+    m.dispose();
   });
 });

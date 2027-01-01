@@ -64,7 +64,8 @@ describe.each(CREATURE_BODIES.map((b) => [b.id, b] as const))('the %s', (species
     expect(Math.abs(low)).toBeLessThan(0.05);
     // The animals on legs have ears; the serpents (Phase 16) none.
     expect(d.parts.some((p) => p.kind === 'ear')).toBe(!SERPENTS.some((s) => s.id === species));
-    expect(d.eyes).toHaveLength(2);
+    // Two eyes a head (a many-hooded serpent has several).
+    expect(d.eyes).toHaveLength(2 * (SERPENTS.find((s) => s.id === species)?.fan?.heads ?? 1));
     for (const [key, s] of Object.entries(d.strands)) {
       expect(s.count, key).toBeGreaterThan(50);
       expect(CREATURE_LOOKS[species]!.hair[key], `${key} has a look`).toBeDefined();

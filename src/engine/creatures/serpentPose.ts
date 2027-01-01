@@ -88,7 +88,9 @@ export function layChain(species: string, chain: readonly string[], line: Centre
   const bones = new Map(serpentBonesCache(species).map((b) => [b.id, b]));
   const heads = chain.map((id) => new Vector3(...bones.get(id)!.head));
   const last = bones.get(chain[chain.length - 1]!)!;
-  const ends = [...heads.slice(1), new Vector3(...(last.tail ?? last.head))];
+  // The last bone ends at its tail, or where its children start (a shared neck at the split of its fan).
+  const child = [...bones.values()].find((b) => b.parent === last.id);
+  const ends = [...heads.slice(1), new Vector3(...(last.tail ?? child?.head ?? last.head))];
   const origin = start ? new Vector3(...start) : heads[0]!.clone();
   let arc = 0;
   let up = new Vector3(0, 1, 0).applyQuaternion(parent);
