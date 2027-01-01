@@ -1,6 +1,5 @@
 PHASE: 15.9 (Roadmap 2) — The piece: the vanaras against the rakshasas before Lanka
-STATUS: PARTIAL, built and waiting for your review. On the `gallery` branch.
-Every task is done. The phase stays open until you approve it.
+STATUS: COMPLETE, approved 2 Jan ("Approved, next phase"). On the `gallery` branch.
 
 FOR YOUR LOOK:
 - In the gallery: **The sortie at Lanka's gates** (`/gallery/lanka-sortie/` on the dev server),
@@ -99,7 +98,7 @@ HAPPY PATH:
   staged, the gate tower and Trikuta above.
 
 WIN CONDITION:
-- PASS for everything built. Your review decides.
+- PASS, approved 2 Jan.
 
 KNOWN LIMITATIONS:
 - Copies are static: they are the figure as it stands, not posed each on

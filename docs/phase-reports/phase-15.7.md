@@ -1,6 +1,5 @@
 PHASE: 15.7 (Roadmap 2) — Built props and courts
-STATUS: PARTIAL, built and waiting for your review. On the `gallery` branch.
-Every task is done. The phase stays open until you approve it.
+STATUS: COMPLETE, approved 2 Jan ("Approved, next phase"). On the `gallery` branch.
 
 FOR YOUR LOOK:
 - In the studio:
@@ -102,7 +101,7 @@ HAPPY PATH:
 - Save, reload: the props and the figures on them come back where they were.
 
 WIN CONDITION:
-- PASS for everything built. Your review decides.
+- PASS, approved 2 Jan.
 
 KNOWN LIMITATIONS:
 - The sun's shadows reach only round the figures. The halls' pillars and

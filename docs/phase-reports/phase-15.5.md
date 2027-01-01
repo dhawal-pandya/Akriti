@@ -1,6 +1,5 @@
 PHASE: 15.5 (Roadmap 2) — Trees, water and the forest sets
-STATUS: PARTIAL, built and waiting for your review. On the `gallery` branch.
-Every task is done. The phase stays open until you approve it.
+STATUS: COMPLETE, approved 2 Jan ("Approved, next phase"). On the `gallery` branch.
 
 FOR YOUR LOOK:
 - In the studio: Library → Scene → **Set**, and choose one. The new sets are
@@ -135,7 +134,7 @@ HAPPY PATH:
   Kishkindha forest, the highest boulder hill behind them.
 
 WIN CONDITION:
-- PASS for everything built. Your review decides.
+- PASS, approved 2 Jan.
 
 KNOWN LIMITATIONS:
 - The water is still. Its ripples, swells and foam are a frozen moment,
