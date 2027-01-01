@@ -4,6 +4,7 @@ import { normaliseShapeValues } from '../../data/bodies/shapeParams';
 import { mountOfJoint } from '../../data/assets/catalogue';
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { startingPose } from '../../data/presets/startingPose';
+import { creatureStartPose } from '../../data/presets/creaturePoses';
 import { getCreatureBody, isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -33,20 +34,27 @@ import { addFigure } from './compositionActions';
  */
 
 /** The human bodies, and the creatures' (their body ids). */
-export type BaseBody = 'man' | 'woman' | 'vanara' | 'deva' | 'devi' | 'horse' | 'lion' | 'bull' | 'elephant' | 'buffalo';
+export type BaseBody = 'man' | 'woman' | 'vanara' | 'deva' | 'devi' | 'horse' | 'lion' | 'bull' | 'elephant' | 'buffalo' | 'cobra';
 
-export const BASE_BODIES: { id: BaseBody; label: string; hint: string }[] = [
-  { id: 'man', label: 'Man', hint: 'The masculine body' },
-  { id: 'woman', label: 'Woman', hint: 'The feminine body' },
-  { id: 'vanara', label: 'Vanara', hint: 'A monkey face, fur and a tail, the Mighty build' },
-  { id: 'deva', label: 'Deva', hint: 'A god on the daśatāla canon: a larger frame than men’s' },
-  { id: 'devi', label: 'Devi', hint: 'A goddess on the daśatāla canon: a larger frame than women’s' },
-  { id: 'horse', label: 'Horse', hint: 'A horse: posed, moved and saved like a figure' },
-  { id: 'lion', label: 'Lion', hint: 'A lion, Durga’s mount: posed, moved and saved like a figure' },
-  { id: 'bull', label: 'Bull', hint: 'A bull, Nandi, Shiva’s mount: posed, moved and saved like a figure' },
-  { id: 'elephant', label: 'Elephant', hint: 'An elephant, a tusker, Airavata: posed, moved and saved like a figure' },
-  { id: 'buffalo', label: 'Buffalo', hint: 'A water buffalo, Mahisha’s form: posed, moved and saved like a figure' },
+/** The row's groups, in order: people, then the animals on legs, then the serpents (Phase 16). */
+export type BaseBodyGroup = 'People' | 'Animals' | 'Serpents';
+
+export const BASE_BODIES: { id: BaseBody; label: string; hint: string; group: BaseBodyGroup }[] = [
+  { id: 'man', label: 'Man', hint: 'The masculine body', group: 'People' },
+  { id: 'woman', label: 'Woman', hint: 'The feminine body', group: 'People' },
+  { id: 'vanara', label: 'Vanara', hint: 'A monkey face, fur and a tail, the Mighty build', group: 'People' },
+  { id: 'deva', label: 'Deva', hint: 'A god on the daśatāla canon: a larger frame than men’s', group: 'People' },
+  { id: 'devi', label: 'Devi', hint: 'A goddess on the daśatāla canon: a larger frame than women’s', group: 'People' },
+  { id: 'horse', label: 'Horse', hint: 'A horse: posed, moved and saved like a figure', group: 'Animals' },
+  { id: 'lion', label: 'Lion', hint: 'A lion, Durga’s mount: posed, moved and saved like a figure', group: 'Animals' },
+  { id: 'bull', label: 'Bull', hint: 'A bull, Nandi, Shiva’s mount: posed, moved and saved like a figure', group: 'Animals' },
+  { id: 'elephant', label: 'Elephant', hint: 'An elephant, a tusker, Airavata: posed, moved and saved like a figure', group: 'Animals' },
+  { id: 'buffalo', label: 'Buffalo', hint: 'A water buffalo, Mahisha’s form: posed, moved and saved like a figure', group: 'Animals' },
+  { id: 'cobra', label: 'Cobra', hint: 'An Indian cobra, its hood and spectacles: posed from curves, or joint by joint', group: 'Serpents' },
 ];
+
+/** The row in its groups, in order. */
+export const BASE_BODY_GROUPS: { label: BaseBodyGroup; bodies: typeof BASE_BODIES }[] = (['People', 'Animals', 'Serpents'] as const).map((label) => ({ label, bodies: BASE_BODIES.filter((b) => b.group === label) }));
 
 const HUMAN_BODY = { man: 'ubc-male', woman: 'ubc-female' } as const;
 
@@ -115,15 +123,16 @@ export function characterOnAnyBody(id: string): boolean {
   return done;
 }
 
-/** A creature's body, at rest in its default coat, where the figure stood. */
+/** A creature's body, at rest (or in its species' starting pose) in its default coat, where the figure stood. */
 function becomeCreature(id: string): void {
   if (!getCreatureBody(id)) return;
   const s = useFigureStore.getState();
   const { scale: _scale, ...transform } = s.transform;
   s.setBodyModel(id);
+  const start = creatureStartPose(id);
   useFigureStore.setState({
-    pose: {},
-    hips: [0, 0, 0],
+    pose: start.joints,
+    hips: start.hips,
     limbs: [],
     attachments: [],
     garments: [],

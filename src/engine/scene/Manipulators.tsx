@@ -92,7 +92,7 @@ export function JointManipulator({ parts, version }: { parts: Pick<FigureParts, 
     if (!handle || !jointId) return;
     jointFrameWorld(handle, _frame);
     const local = _frame.invert().multiply(proxy.quaternion);
-    setJoint(jointId, quaternionToJointRotation(jointId, local), limbId);
+    setJoint(jointId, quaternionToJointRotation(jointId, local, getJointRotation(jointId, limbId)), limbId);
   };
 
   if (!handle) return null;

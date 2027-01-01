@@ -4,6 +4,7 @@ import { DEFAULT_BODY_MODEL_ID } from '../../data/models/bodyModels';
 import { getCreatureBody } from '../../engine/creatures/creatureJoints';
 import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
 import { startingPose } from '../../data/presets/startingPose';
+import { creatureStartPose } from '../../data/presets/creaturePoses';
 import { figureLimit, figureSwap, pickFigureData, useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
 import { asHistoryStep, withoutHistory } from '../../store/historyStore';
@@ -144,10 +145,11 @@ export function addFigure(bodyModelId = DEFAULT_BODY_MODEL_ID): string | null {
   const all = allFigures();
   const active = figureData(useCompositionStore.getState().activeId);
   const place = { ...structuredClone(IDENTITY_TRANSFORM), position: freeSpot(all.map((f) => f.data), active?.transform.position, bodyModelId) } as FigureTransform;
-  // A creature (Phase 14) stands at rest in its default coat, with nothing on it.
+  // A creature (Phase 14) stands at rest (or in its species' starting pose) in its default coat, with nothing on it.
   const creature = getCreatureBody(bodyModelId);
   if (creature) {
-    const animal: FigureData = { bodyModelId, pose: {}, hips: [0, 0, 0], transform: place, limbs: [], attachments: [], skin: { mode: 'coat', coat: CREATURE_COATS[bodyModelId]?.default ?? 'bay' }, shape: null, face: null, colours: null, garments: [] };
+    const start = creatureStartPose(bodyModelId);
+    const animal: FigureData = { bodyModelId, pose: start.joints, hips: start.hips, transform: place, limbs: [], attachments: [], skin: { mode: 'coat', coat: CREATURE_COATS[bodyModelId]?.default ?? 'bay' }, shape: null, face: null, colours: null, garments: [] };
     return insert(animal, nextName(useCompositionStore.getState().figures, creature.name));
   }
   const start = startingPose(bodyModelId);

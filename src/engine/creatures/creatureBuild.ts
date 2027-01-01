@@ -28,7 +28,7 @@ export interface CreatureData {
   };
   parts: Array<MeshData & { kind: PartKind }>;
   /** Each eye's centre and radius; `look`, the way a light eye looks (its pupil there). */
-  eyes: Array<{ centre: P3; radius: number; look?: P3 }>;
+  eyes: Array<{ centre: P3; radius: number; look?: P3; bone?: string }>;
   /** Long hair by key (`mane`, `tail`): the species' look says how each is drawn. */
   strands: Record<string, StrandData>;
 }

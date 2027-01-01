@@ -28,6 +28,14 @@ export interface AxisDef {
   max: number;
   /** Maps the anatomical value to a rotation about the figure axis: ±1. */
   sign: 1 | -1;
+  /**
+   * An axis that does not turn the bone but narrows it: at `max` the bone's own
+   * X is squashed to this fraction, towards its head (a cobra's hood folding as
+   * its ribs lie back). Its value is not part of the joint's rotation.
+   */
+  squash?: number;
+  /** The value's unit in the inspector (degrees if none). */
+  unit?: string;
 }
 
 export interface JointFrameDef {
@@ -230,9 +238,9 @@ const _euler = new Euler();
 export function jointRotationToQuaternion(id: CanonicalJointId, r: JointRotation, target = new Quaternion()): Quaternion {
   const f = getJointFrame(id);
   _euler.set(
-    MathUtils.degToRad(r.x * axisFactor(id, 'x')),
-    MathUtils.degToRad(r.y * axisFactor(id, 'y')),
-    MathUtils.degToRad(r.z * axisFactor(id, 'z')),
+    f.x.squash ? 0 : MathUtils.degToRad(r.x * axisFactor(id, 'x')),
+    f.y.squash ? 0 : MathUtils.degToRad(r.y * axisFactor(id, 'y')),
+    f.z.squash ? 0 : MathUtils.degToRad(r.z * axisFactor(id, 'z')),
     f.order,
   );
   return target.setFromEuler(_euler);
@@ -240,13 +248,24 @@ export function jointRotationToQuaternion(id: CanonicalJointId, r: JointRotation
 
 const round = (n: number) => Math.round(n * 100) / 100 + 0; // +0 normalises -0
 
-/** Inverse of `jointRotationToQuaternion` (used by the gizmo). */
-export function quaternionToJointRotation(id: CanonicalJointId, q: Quaternion): JointRotation {
+/** Inverse of `jointRotationToQuaternion` (used by the gizmo); a squashing axis keeps its value from `keep`. */
+export function quaternionToJointRotation(id: CanonicalJointId, q: Quaternion, keep?: JointRotation): JointRotation {
   const f = getJointFrame(id);
   _euler.setFromQuaternion(q, f.order);
   return {
-    x: round(MathUtils.radToDeg(_euler.x) * axisFactor(id, 'x')),
-    y: round(MathUtils.radToDeg(_euler.y) * axisFactor(id, 'y')),
-    z: round(MathUtils.radToDeg(_euler.z) * axisFactor(id, 'z')),
+    x: f.x.squash ? (keep?.x ?? 0) : round(MathUtils.radToDeg(_euler.x) * axisFactor(id, 'x')),
+    y: f.y.squash ? (keep?.y ?? 0) : round(MathUtils.radToDeg(_euler.y) * axisFactor(id, 'y')),
+    z: f.z.squash ? (keep?.z ?? 0) : round(MathUtils.radToDeg(_euler.z) * axisFactor(id, 'z')),
   };
+}
+
+/** How far a joint's squashing axes narrow its bone: the factor for its own X (1 for none). */
+export function jointSquash(id: CanonicalJointId, r: JointRotation): number {
+  const f = getJointFrame(id);
+  let s = 1;
+  for (const a of ['x', 'y', 'z'] as const) {
+    const q = f[a].squash;
+    if (q !== undefined) s *= 1 - (1 - q) * MathUtils.clamp(r[a] / f[a].max, 0, 1);
+  }
+  return s;
 }

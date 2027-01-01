@@ -4,7 +4,7 @@ import { defaultLie, withCoatShading } from './coatShading';
 import type { Coat, HairLook, SpeciesLook } from './coat';
 import type { CreatureData, MeshData, StrandData } from './creatureBuild';
 import { CREATURE_LOOKS } from './creatureLooks';
-import { jointRotationToQuaternion } from '../rigging/jointFrames';
+import { jointRotationToQuaternion, jointSquash } from '../rigging/jointFrames';
 import type { Pose, Vec3 } from '../../types/pose';
 import { buildBones, type CreatureBoneDef } from './creatureRig';
 
@@ -228,10 +228,22 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
 
   const colours = new Float32Array(data.body.position.length);
   const texture = (m: MeshPhysicalMaterial) => withCoatShading(m, look.texture);
-  const skinMaterial = withCoatShading(new MeshPhysicalMaterial({ vertexColors: true, roughness: look.texture.kind === 'hide' ? 0.85 : 0.6, metalness: 0, sheen: look.texture.kind === 'hide' ? 0.1 : 0.45, sheenRoughness: 0.5, sheenColor: new Color('#ffffff') }), look.texture, true);
+  const kind = look.texture.kind;
+  // Scales are smooth and a little glossy; a hide is dull; hair has a sheen.
+  const skinMaterial = withCoatShading(
+    new MeshPhysicalMaterial({ vertexColors: true, roughness: kind === 'hide' ? 0.85 : kind === 'scales' ? 0.4 : 0.6, metalness: 0, sheen: kind === 'hide' ? 0.1 : kind === 'scales' ? 0 : 0.45, sheenRoughness: 0.5, sheenColor: new Color('#ffffff'), clearcoat: kind === 'scales' ? 0.25 : 0, clearcoatRoughness: 0.35 }),
+    look.texture,
+    true,
+  );
   skinMaterial.name = 'coat';
   const bodyGeo = meshGeometry(data.body);
   bodyGeo.setAttribute('color', new BufferAttribute(colours, 3));
+  // A serpent's skin knows where each point lies for its scales (along, round, the belly).
+  const scales = (data.body as { scales?: Float32Array }).scales;
+  if (scales) bodyGeo.setAttribute('akritiScale', new BufferAttribute(scales, 3));
+  // And where a drawn mark lies (a cobra's hood: along it, across it, how much).
+  const marks = (data.body as { marks?: Float32Array }).marks;
+  if (marks) bodyGeo.setAttribute('akritiMark', new BufferAttribute(marks, 3));
   bodyGeo.setAttribute('akritiLie', new BufferAttribute(hairLie(data.body, defs, look.texture.legTop), 3));
   const body = new SkinnedMesh(bodyGeo, skinMaterial);
   body.name = 'creature-body';
@@ -255,19 +267,19 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
     return m;
   });
 
-  // The eyes, wet, carried by the head; a light eye has its pupil.
-  const head = byId.get('head')!;
+  // The eyes, wet, carried by the head (a many-headed serpent's, each by its own); a light eye has its pupil.
   const eyeMaterial = new MeshPhysicalMaterial({ roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
   const pupilMaterial = new MeshPhysicalMaterial({ color: '#0b0806', roughness: 0.05, clearcoat: 1 });
   const eyeGeo = new SphereGeometry(1, 24, 16);
-  const headWorld = new Matrix4().copy(head.matrixWorld).invert();
   const pupils: Mesh[] = [];
   for (const e of data.eyes) {
+    const head = byId.get(e.bone ?? 'head')!;
+    const headWorld = new Matrix4().copy(head.matrixWorld).invert();
     const eye = new Mesh(eyeGeo, eyeMaterial);
     eye.scale.setScalar(e.radius);
     eye.position.set(...e.centre).applyMatrix4(headWorld);
     // A tap on an eye picks the head.
-    eye.userData.boneId = 'head';
+    eye.userData.boneId = e.bone ?? 'head';
     head.add(eye);
     if (e.look) {
       // The pupil: a dark lens at the front of the eye, where it looks.
@@ -275,7 +287,7 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
       const dir = new Vector3(...e.look).normalize();
       pupil.scale.set(e.radius * 0.5, e.radius * 0.5, e.radius * 0.5);
       pupil.position.set(...e.centre).addScaledVector(dir, e.radius * 0.62).applyMatrix4(headWorld);
-      pupil.userData.boneId = 'head';
+      pupil.userData.boneId = e.bone ?? 'head';
       head.add(pupil);
       pupils.push(pupil);
     }
@@ -298,6 +310,11 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
   const setCoat = (c: Coat) => {
     look.paint(data.body, c, colours);
     bodyGeo.getAttribute('color').needsUpdate = true;
+    const mark = skinMaterial.userData.akritiMark as { pale: Color; ring: Color } | undefined;
+    if (mark && look.mark) {
+      mark.pale.set(look.mark(c).pale);
+      mark.ring.set(look.mark(c).ring);
+    }
     data.parts.forEach((p, i) => partMaterials[i]!.color.set(look.part(p.kind, c).color));
     const eye = look.eye(c);
     eyeMaterial.color.set(eye.iris);
@@ -327,6 +344,8 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
       const r = pose[joint];
       if (r) jointRotationToQuaternion(joint, r, bone.quaternion);
       else bone.quaternion.identity();
+      // A squashing joint (a cobra's hood folding) narrows its bone.
+      bone.scale.set(r ? jointSquash(joint, r) : 1, 1, 1);
     }
     byId.get('root')!.position.set(hips[0], hips[1], hips[2]);
     group.updateMatrixWorld(true);

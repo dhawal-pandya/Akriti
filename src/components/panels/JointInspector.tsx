@@ -64,6 +64,7 @@ export function JointInspector({ jointId, limbId }: { jointId: string; limbId?: 
             key={axis}
             testId={`axis-${axis}`}
             label={frame[axis].label}
+            unit={frame[axis].unit}
             value={rotation[axis]}
             min={limitsEnabled ? frame[axis].min : -180}
             max={limitsEnabled ? frame[axis].max : 180}

@@ -14,6 +14,7 @@ import { useWorkspaceStore, type BodySection } from '../../store/workspaceStore'
 import { BodyModelSelect } from '../controls/BodyModelSelect';
 import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
 import { getCreatureBody, isCreatureBody } from '../../engine/creatures/creatureJoints';
+import { SERPENTS } from '../../engine/creatures/serpentRig';
 import { Segmented } from '../controls/Segmented';
 import { SkinColourControl } from '../controls/SkinColourControl';
 import { SubTabs } from '../controls/SubTabs';
@@ -115,6 +116,9 @@ function CreatureTypeSection() {
   const body = useFigureStore((s) => s.bodyModelId);
   const name = (getCreatureBody(body)?.name ?? 'creature').toLowerCase();
   const a = /^[aeiou]/.test(name) ? 'An' : 'A';
+  // A serpent (Phase 16) has no knees: its parts are its neck, hood and body, its poses made from curves.
+  const serpent = SERPENTS.some((s) => s.id === body);
+  const parts = serpent ? 'the neck, the hood, a length of the body' : 'the neck, a knee, the tail';
   return (
     <>
       <section className="space-y-2">
@@ -122,7 +126,7 @@ function CreatureTypeSection() {
         <BodyModelSelect />
       </section>
       <p className="text-xs text-fg-subtle" data-testid="creature-note">
-        {a} {name} is posed, moved, mirrored and saved like a figure: tap a part (the neck, a knee, the tail) and turn it. Its poses are in Poses, its coat under Coat. The human body&rsquo;s shape,
+        {a} {name} is posed, moved, mirrored and saved like a figure: tap a part ({parts}) and turn it. Its poses are in Poses{serpent ? ', made from curves: coiled, reared, lying' : ''}; its coat under Coat. The human body&rsquo;s shape,
         face, hair, arms, hands and items aren&rsquo;t shown for {a.toLowerCase()} {name}.
       </p>
     </>

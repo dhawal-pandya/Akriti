@@ -4,6 +4,7 @@ import { LION_LOOK } from './lionLook';
 import { BULL_LOOK } from './bullLook';
 import { ELEPHANT_LOOK } from './elephantLook';
 import { BUFFALO_LOOK } from './buffaloLook';
+import { COBRA_LOOK } from './serpentLook';
 
 /** Each species' look (Phase 14), by species id. */
 export const CREATURE_LOOKS: Record<string, SpeciesLook> = {
@@ -12,6 +13,7 @@ export const CREATURE_LOOKS: Record<string, SpeciesLook> = {
   bull: BULL_LOOK,
   elephant: ELEPHANT_LOOK,
   buffalo: BUFFALO_LOOK,
+  cobra: COBRA_LOOK,
 };
 
 /** The coats of each species, the one a new figure has, and their names. */

@@ -7,10 +7,11 @@ import { CREATURE_LOOKS } from './creatureLooks';
 import { createCreature } from './creatureModel';
 import { creatureGroundedHips } from './creaturePose';
 import { CREATURE_BUILDERS } from './creatureSpecies';
+import { SERPENTS } from './serpentRig';
 import { lowestSkinnedPoint } from '../rigging/grounding';
 
 /**
- * Every animal (Phase 14), checked the same way: its skeleton, its skin
+ * Every animal (Phase 14) and serpent (Phase 16), checked the same way: its skeleton, its skin
  * (closed, weighted, standing on the ground), its parts and hair, its coats
  * and its poses. A coarse build: the checks are about structure, not detail.
  */
@@ -61,7 +62,8 @@ describe.each(CREATURE_BODIES.map((b) => [b.id, b] as const))('the %s', (species
     }
     // On its feet: the sole within a couple of cells of the floor.
     expect(Math.abs(low)).toBeLessThan(0.05);
-    expect(d.parts.some((p) => p.kind === 'ear')).toBe(true);
+    // The animals on legs have ears; the serpents (Phase 16) none.
+    expect(d.parts.some((p) => p.kind === 'ear')).toBe(!SERPENTS.some((s) => s.id === species));
     expect(d.eyes).toHaveLength(2);
     for (const [key, s] of Object.entries(d.strands)) {
       expect(s.count, key).toBeGreaterThan(50);

@@ -78,7 +78,7 @@ function CornerScene({ onReady }: { onReady: () => void }) {
     if (!joint) return;
     jointFrameWorld(joint.handle, _frame);
     const local = _frame.invert().multiply(proxy.quaternion);
-    setJoint(joint.jointId, quaternionToJointRotation(joint.jointId, local), joint.limbId);
+    setJoint(joint.jointId, quaternionToJointRotation(joint.jointId, local, getJointRotation(joint.jointId, joint.limbId)), joint.limbId);
   };
 
   return (

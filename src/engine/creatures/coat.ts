@@ -48,6 +48,8 @@ export interface SpeciesLook {
   part: (kind: PartKind, coat: Coat) => PartLook;
   /** The eyes' colour; a pupil when the eye is light (a lion's amber). */
   eye: (coat: Coat) => { iris: string; pupil?: string };
-  /** The coat's texture: hair (streaks along its lie) or hide (creases), its depth (m) and where the legs begin (m up). */
-  texture: { kind: 'hair' | 'hide'; bump: number; legTop: number };
+  /** The coat's texture: hair (streaks along its lie), hide (creases) or scales (a serpent's), its depth (m) and where the legs begin (m up). */
+  texture: { kind: 'hair' | 'hide' | 'scales'; bump: number; legTop: number; mark?: boolean };
+  /** A drawn mark's colours (a cobra's spectacles: pale, edged dark). */
+  mark?: (coat: Coat) => { pale: string; ring: string };
 }

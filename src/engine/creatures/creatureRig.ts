@@ -20,6 +20,8 @@ export interface CreatureBoneDef {
   head: P3;
   /** Where a bone with no child ends. */
   tail?: P3;
+  /** How far its body reaches round it (a serpent's girth there), so it is grounded on its belly, not its centre. */
+  radius?: number;
 }
 
 /** Bone weights at a point: bone id → share (summing to 1). */

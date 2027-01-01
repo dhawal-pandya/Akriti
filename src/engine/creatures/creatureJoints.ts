@@ -5,6 +5,7 @@ import { HORSE_BONES } from './horseRig';
 import { LION_BONES } from './lionRig';
 import { BULL_BONES } from './bullRig';
 import { ELEPHANT_BONES } from './elephantRig';
+import { SERPENTS, serpentBones, serpentFrames, serpentRegions } from './serpentRig';
 
 /**
  * Creature bodies and their joints (Roadmap 2, Phase 14, tasks 2 and 3).
@@ -243,9 +244,27 @@ export const CREATURE_BODIES: readonly CreatureBody[] = [
       ...legs('buffalo', FORE, HIND),
     ],
   },
+  // The serpents (Phase 16): framed raised, as a cobra rears; spaced by a fraction of their length.
+  ...SERPENTS.map(
+    (def): CreatureBody => ({
+      id: def.id,
+      name: def.name,
+      heightM: Math.max(0.3, def.length * def.rise),
+      halfWidthM: Math.max(0.2, def.length * 0.22),
+      bones: serpentBones(def),
+      regions: serpentRegions(def),
+    }),
+  ),
 ];
 
-const FRAMES_BY_SPECIES: Record<string, Record<string, JointFrameDef>> = { horse: HORSE_FRAMES, lion: LION_FRAMES, bull: BULL_FRAMES, elephant: ELEPHANT_FRAMES, buffalo: BULL_FRAMES };
+const FRAMES_BY_SPECIES: Record<string, Record<string, JointFrameDef>> = {
+  horse: HORSE_FRAMES,
+  lion: LION_FRAMES,
+  bull: BULL_FRAMES,
+  elephant: ELEPHANT_FRAMES,
+  buffalo: BULL_FRAMES,
+  ...Object.fromEntries(SERPENTS.map((def) => [def.id, serpentFrames(def)])),
+};
 
 export function getCreatureBody(id: string): CreatureBody | undefined {
   return CREATURE_BODIES.find((b) => b.id === id);

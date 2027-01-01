@@ -1,4 +1,6 @@
 import type { JointRotation, Pose, PoseData } from '../../types/pose';
+import { creatureGroundedHips } from '../../engine/creatures/creaturePose';
+import { SERPENT_POSES } from './serpentPoses';
 
 /**
  * Poses for creature bodies (Roadmap 2, Phase 14), as plain data like the
@@ -18,6 +20,8 @@ export interface CreaturePosePreset {
   name: string;
   description: string;
   pose: PoseData;
+  /** The pose a new creature of its body takes (a cobra reared, not lying as straight as a rod); otherwise it stands at rest. */
+  start?: boolean;
 }
 
 const x = (v: number): JointRotation => ({ x: v, y: 0, z: 0 });
@@ -561,7 +565,15 @@ export const CREATURE_POSES: readonly CreaturePosePreset[] = [
       }),
     ),
   },
+  // The serpents (Phase 16), made from curves.
+  ...SERPENT_POSES,
 ];
+
+/** The pose a new creature of a body starts in, on the floor: its starting preset's, or at rest. */
+export function creatureStartPose(body: string): PoseData {
+  const p = CREATURE_POSES.find((x) => x.body === body && x.start);
+  return p ? { joints: p.pose.joints, hips: creatureGroundedHips(body, p.pose.joints) } : { joints: {}, hips: [0, 0, 0] };
+}
 
 /** The poses for a body (none for a human body: those have their own presets). */
 export function creaturePosesFor(body: string): readonly CreaturePosePreset[] {

@@ -3,7 +3,7 @@ import { ASSET_MAP } from '../../data/assets/catalogue';
 import { bodyName } from '../../data/models/bodyModels';
 import { BACKGROUND_SWATCHES, LIGHTING_PRESETS } from '../../data/defaults/lighting';
 import { activateFigure, duplicateFigure, removeFigure, renameFigure, selectAllFigures, toggleInGroup } from '../../features/figures/compositionActions';
-import { addFigureOf, BASE_BODIES } from '../../features/figures/baseBodyActions';
+import { addFigureOf, BASE_BODY_GROUPS } from '../../features/figures/baseBodyActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { limbLabel } from '../../features/figures/limbActions';
 import { figureLimit, pickFigureData, useCompositionStore } from '../../store/compositionStore';
@@ -206,22 +206,27 @@ function FigureOutline() {
         <h4 id="add-figure-heading" className="text-xs text-fg-muted">
           Add a figure
         </h4>
-        <div className="mt-1 grid grid-cols-3 gap-1.5">
-          {BASE_BODIES.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              // The man (the default) keeps the plain id.
-              data-testid={b.id === 'man' ? 'add-figure' : `add-figure-${b.id}`}
-              disabled={full}
-              onClick={() => addFigureOf(b.id)}
-              title={b.hint}
-              className={`${SMALL_BUTTON} w-full`}
-            >
-              + {b.label}
-            </button>
-          ))}
-        </div>
+        {BASE_BODY_GROUPS.map((g) => (
+          <div key={g.label} role="group" aria-label={g.label} className="mt-1">
+            <p className="mb-1 text-[11px] text-fg-subtle">{g.label}</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {g.bodies.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  // The man (the default) keeps the plain id.
+                  data-testid={b.id === 'man' ? 'add-figure' : `add-figure-${b.id}`}
+                  disabled={full}
+                  onClick={() => addFigureOf(b.id)}
+                  title={b.hint}
+                  className={`${SMALL_BUTTON} w-full`}
+                >
+                  + {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
       {full && limit === 1 && (
         <p className="text-xs text-fg-muted" data-testid="figure-limit-note">

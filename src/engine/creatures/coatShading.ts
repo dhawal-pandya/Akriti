@@ -1,4 +1,4 @@
-import type { Material, MeshStandardMaterial } from 'three';
+import { Color, type Material, type MeshStandardMaterial } from 'three';
 
 /**
  * A short coat's texture, drawn in the shader (Phase 14): the hair lies in
@@ -15,6 +15,8 @@ import type { Material, MeshStandardMaterial } from 'three';
 
 const VERTEX_DECL = 'varying vec3 akritiCoatPos;\n';
 const LIE_VERTEX_DECL = 'attribute vec3 akritiLie;\nvarying vec3 akritiCoatLie;\n';
+const SCALE_VERTEX_DECL = 'attribute vec3 akritiScale;\nvarying vec3 akritiScaleUv;\n';
+const MARK_VERTEX_DECL = 'attribute vec3 akritiMark;\nvarying vec3 akritiMarkUv;\n';
 const FRAGMENT_DECL = /* glsl */ `
 varying vec3 akritiCoatPos;
 #ifdef AKRITI_LIE
@@ -42,7 +44,52 @@ vec3 akritiFlow( vec3 p ) {
   float leg = smoothstep( akritiLegTop, akritiLegTop - 0.2 * max( 1.0, akritiLegTop ), p.y );
   return normalize( mix( vec3( 0.0, -0.35, -1.0 ), vec3( 0.0, -1.0, 0.0 ), leg ) );
 }
-#ifdef AKRITI_HIDE
+#ifdef AKRITI_SCALES
+varying vec3 akritiScaleUv;
+// A serpent's scales (Phase 16), from where a point lies on the body: x along it (in scales, towards the tail),
+// y round it (in rows), z how far it is the belly. On the back, overlapping scales in rows offset by half,
+// each a rounded diamond whose free rear edge stands proud over the next; on the belly, broad plates across it.
+// edge: 1 in the seams between scales (darker), 0 on a scale.
+float akritiScaleHeight( vec3 s, out float edge ) {
+  float row = floor( s.y );
+  vec2 f = fract( vec2( s.x + 0.5 * mod( row, 2.0 ), s.y ) ) - 0.5;
+  float d = abs( f.x ) * 0.95 + abs( f.y ) * 1.05;
+  float on = 1.0 - smoothstep( 0.36, 0.5, d );
+  float back = on * ( 0.45 + 0.55 * ( f.x + 0.5 ) );
+  float g = fract( s.x * 0.85 );
+  float plate = smoothstep( 0.0, 0.8, g ) * ( 1.0 - smoothstep( 0.9, 1.0, g ) );
+  edge = mix( 1.0 - on, 1.0 - smoothstep( 0.0, 0.06, g ) * ( 1.0 - smoothstep( 0.94, 1.0, g ) ), s.z );
+  return mix( back, plate, s.z );
+}
+float akritiScaleTint( vec3 s ) {
+  float row = floor( s.y );
+  vec2 cell = floor( vec2( s.x + 0.5 * mod( row, 2.0 ), s.y ) );
+  return akritiHash( vec3( cell, 3.7 ) );
+}
+#define AKRITI_FINE 1.0
+float akritiStreaks( vec3 p ) {
+  float e;
+  return akritiScaleHeight( akritiScaleUv, e );
+}
+#ifdef AKRITI_MARK
+varying vec3 akritiMarkUv;
+uniform vec3 akritiMarkPale;
+uniform vec3 akritiMarkRing;
+// A cobra's spectacles on the back of its hood, drawn here so they are sharp however near: two eyes, each a dark
+// spot in a pale ring edged with dark, joined behind by a pale curve edged with dark. m: along the hood (0 at the
+// head, 1 at its end), across it (-1 to 1). Returns how pale, how dark.
+vec2 akritiSpectacles( vec2 m ) {
+  float d = length( vec2( ( m.x - 0.5 ) * 2.2, abs( m.y ) - 0.38 ) );
+  float ring = abs( d - 0.2 );
+  float curve = abs( m.x - ( 0.66 - 0.35 * m.y * m.y ) ) * 2.2 + max( 0.0, abs( m.y ) - 0.4 ) * 3.0;
+  float line = min( ring, curve );
+  float fw = max( fwidth( m.x ) * 2.2 + fwidth( m.y ), 1e-4 );
+  float pale = 1.0 - smoothstep( 0.05 - fw, 0.05 + fw, line );
+  float dark = max( 1.0 - smoothstep( 0.085 - fw, 0.085 + fw, line ), 1.0 - smoothstep( 0.1 - fw, 0.1 + fw, d ) );
+  return vec2( pale, dark );
+}
+#endif
+#elif defined( AKRITI_HIDE )
 // A hide's creases: across the lie (rings round the legs, the trunk), broken up, over a finer net of cracks.
 #define AKRITI_FINE 60.0
 float akritiStreaks( vec3 p ) {
@@ -79,7 +126,11 @@ vec3 akritiPerturb( vec3 pos, vec3 n, vec2 dh, float face ) {
 const NORMAL_PATCH = /* glsl */ `
 {
   // Fades out once a streak is finer than a couple of pixels.
+#ifdef AKRITI_SCALES
+  float akritiFine = length( fwidth( akritiScaleUv.xy ) ) * 0.55;
+#else
   float akritiFine = length( fwidth( akritiCoatPos ) ) * AKRITI_FINE;
+#endif
   float akritiFade = 1.0 - smoothstep( 0.25, 0.9, akritiFine );
   if ( akritiFade > 0.0 ) {
     // The streaks' height (m), and its slope across the screen in metres, not pixels.
@@ -91,16 +142,34 @@ const NORMAL_PATCH = /* glsl */ `
 `;
 
 const COLOUR_PATCH = /* glsl */ `
+#ifdef AKRITI_MARK
+{
+  vec2 akritiSpec = akritiSpectacles( akritiMarkUv.xy ) * akritiMarkUv.z;
+  diffuseColor.rgb = mix( mix( diffuseColor.rgb, akritiMarkRing, akritiSpec.y ), akritiMarkPale, akritiSpec.x );
+}
+#endif
+#ifdef AKRITI_SCALES
+{
+  // Each scale a shade lighter or darker than the next, the seams between them darker, fading with distance like the bump.
+  float akritiEdge;
+  akritiScaleHeight( akritiScaleUv, akritiEdge );
+  float akritiNear = 1.0 - smoothstep( 0.25, 0.9, length( fwidth( akritiScaleUv.xy ) ) * 0.55 );
+  diffuseColor.rgb *= 1.0 - akritiNear * ( 0.28 * akritiEdge - 0.07 * ( akritiScaleTint( akritiScaleUv ) - 0.5 ) );
+}
+#else
 diffuseColor.rgb *= 0.93 + 0.12 * akritiNoise( akritiCoatPos * 24.0 ) + 0.04 * akritiNoise( akritiCoatPos * 90.0 );
+#endif
 `;
 
 const coated = new WeakSet<Material>();
 
-/** A coat's texture: hair (streaks along its lie) or a hide (creases across it); its depth (m); where the legs begin (m up, the lie turning down them). */
+/** A coat's texture: hair (streaks along its lie), a hide (creases across it) or scales (a serpent's, from an `akritiScale` attribute); its depth (m); where the legs begin (m up, the lie turning down them). */
 export interface CoatTexture {
-  kind: 'hair' | 'hide';
+  kind: 'hair' | 'hide' | 'scales';
   bump: number;
   legTop: number;
+  /** A mark drawn from an `akritiMark` attribute (a cobra's spectacles), its colours in the material's `userData.akritiMark`. */
+  mark?: boolean;
 }
 
 const HORSE_HAIR: CoatTexture = { kind: 'hair', bump: 0.00012, legTop: 0.95 };
@@ -128,16 +197,30 @@ export function withCoatShading<M extends MeshStandardMaterial>(m: M, texture: C
   const beforeKey = m.customProgramCacheKey();
   const uniform = { value: texture.bump };
   const legTop = { value: texture.legTop };
+  const scales = texture.kind === 'scales';
+  const mark = scales && !!texture.mark;
+  const markPale = { value: new Color('#ffffff') };
+  const markRing = { value: new Color('#000000') };
+  if (mark) m.userData.akritiMark = { pale: markPale.value, ring: markRing.value };
   m.onBeforeCompile = (shader, renderer) => {
     before.call(m, shader, renderer);
     shader.uniforms.akritiCoatBump = uniform;
     shader.uniforms.akritiLegTop = legTop;
-    shader.vertexShader = VERTEX_DECL + (lie ? LIE_VERTEX_DECL : '') + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nakritiCoatPos = position;${lie ? '\nakritiCoatLie = akritiLie;' : ''}`);
-    shader.fragmentShader = ((texture.kind === 'hide' ? '#define AKRITI_HIDE\n' : '') + (lie ? '#define AKRITI_LIE\n' : '') + FRAGMENT_DECL + shader.fragmentShader)
+    if (mark) {
+      shader.uniforms.akritiMarkPale = markPale;
+      shader.uniforms.akritiMarkRing = markRing;
+    }
+    shader.vertexShader =
+      VERTEX_DECL +
+      (lie ? LIE_VERTEX_DECL : '') +
+      (scales ? SCALE_VERTEX_DECL : '') +
+      (mark ? MARK_VERTEX_DECL : '') +
+      shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nakritiCoatPos = position;${lie ? '\nakritiCoatLie = akritiLie;' : ''}${scales ? '\nakritiScaleUv = akritiScale;' : ''}${mark ? '\nakritiMarkUv = akritiMark;' : ''}`);
+    shader.fragmentShader = ((texture.kind === 'hide' ? '#define AKRITI_HIDE\n' : '') + (scales ? '#define AKRITI_SCALES\n' : '') + (mark ? '#define AKRITI_MARK\n' : '') + (lie ? '#define AKRITI_LIE\n' : '') + FRAGMENT_DECL + shader.fragmentShader)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${NORMAL_PATCH}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${COLOUR_PATCH}`);
   };
-  m.customProgramCacheKey = () => `${beforeKey}|akriti-coat-${texture.kind}${lie ? '-lie' : ''}`;
+  m.customProgramCacheKey = () => `${beforeKey}|akriti-coat-${texture.kind}${lie ? '-lie' : ''}${mark ? '-mark' : ''}`;
   m.needsUpdate = true;
   return m;
 }
