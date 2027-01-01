@@ -30,6 +30,7 @@ import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideA
 import { FLOOR_NAME } from '../engine/rendering/capture';
 import { SCENE_WIND, SWAY_ATTRIBUTE, windShift } from '../engine/materials/foliageWind';
 import { bakeSet, inSet } from '../engine/sets/setExport';
+import { bakeCrowd, inCrowd } from '../engine/crowd/crowdExport';
 import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
 import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
 
@@ -93,27 +94,28 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     }
     return g;
   };
-  const looks = newLooks();
+  const bake = meshBaker();
   let meshes = 0;
   let vertices = 0;
 
   scene.traverse((o) => {
-    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || inSet(o)) return;
+    if (!(o instanceof Mesh) || inCrowd(o)) return;
+    const baked = bake(o, options.viewFrom);
+    if (!baked) return;
+    const mesh = new Mesh(baked.geometry, baked.material);
     const source = o.material as Material | Material[];
-    const strand = isStrand(source);
-    // Other shader materials are helpers (the grid) or screen effects.
-    if (!strand && (Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial)) return;
-    if (!(o.geometry as BufferGeometry).getAttribute('position')) return;
-
-    const baked = strand ? bakeStrands(o, options.viewFrom) : bakeMesh(o);
-    if (!baked || baked.getAttribute('position').count === 0) return;
-    const material = lookOf(source, baked, looks);
-    const mesh = new Mesh(baked, material);
     mesh.name = o.name || (Array.isArray(source) ? source[0]?.name : source.name) || 'mesh';
     groupFor(o).add(mesh);
     meshes++;
-    vertices += baked.getAttribute('position').count;
+    vertices += baked.geometry.getAttribute('position').count;
   });
+  // Crowds of light copies (Phase 15.9): kept as instances, one copy's mesh drawn many times.
+  const crowd = bakeCrowd(scene);
+  if (crowd) {
+    root.add(crowd.root);
+    meshes += crowd.meshes;
+    vertices += crowd.vertices;
+  }
   // The set behind (Phase 15), in its own group.
   const set = bakeSet(scene);
   if (set) {
@@ -122,6 +124,40 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     vertices += set.vertices;
   }
   return { root, meshes, vertices };
+}
+
+/** How hair is baked for a light copy (Phase 15.9): every `every`th strand, its ribbon `widen` times as wide. */
+export interface StrandThinning {
+  every: number;
+  widen: number;
+}
+
+export interface BakedMesh {
+  geometry: BufferGeometry;
+  material: Material | Material[];
+  /** Hair or fur ribbons, baked to face `viewFrom`. */
+  strand: boolean;
+}
+
+/**
+ * Bakes one mesh as the export does: in world space, as drawn, with its
+ * exported look; null for what the export leaves out (the floor, the set,
+ * helpers, anything hidden). Each baker shares its exported materials between
+ * the meshes it bakes. Light copies of figures (Phase 15.9) use it too.
+ */
+export function meshBaker(): (o: Mesh, viewFrom: Vector3, thin?: StrandThinning) => BakedMesh | null {
+  const looks = newLooks();
+  return (o, viewFrom, thin) => {
+    if (o.name === FLOOR_NAME || !shown(o) || inSet(o)) return null;
+    const source = o.material as Material | Material[];
+    const strand = isStrand(source);
+    // Other shader materials are helpers (the grid) or screen effects.
+    if (!strand && (Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial)) return null;
+    if (!(o.geometry as BufferGeometry).getAttribute('position')) return null;
+    const baked = strand ? bakeStrands(o, viewFrom, thin) : bakeMesh(o);
+    if (!baked || baked.getAttribute('position').count === 0) return null;
+    return { geometry: baked, material: lookOf(source, baked, looks), strand };
+  };
 }
 
 /** The materials made for an export (shared between meshes that share a source). */
@@ -247,7 +283,7 @@ export function rigScene(scene: Object3D, options: BakeOptions): BakeResult {
 
   // Items standing on their own in the scene, as in the posed export.
   scene.traverse((o) => {
-    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || figureOf(o) || inSet(o)) return;
+    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || figureOf(o) || inSet(o) || inCrowd(o)) return;
     const source = o.material as Material | Material[];
     if ((Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial) && !isStrand(source)) return;
     if (!(o.geometry as BufferGeometry).getAttribute('position')) return;
@@ -269,6 +305,13 @@ export function rigScene(scene: Object3D, options: BakeOptions): BakeResult {
     root.add(set.root);
     meshes += set.meshes;
     vertices += set.vertices;
+  }
+  // Crowds (Phase 15.9): light copies, not rigged, kept as instances.
+  const crowd = bakeCrowd(scene);
+  if (crowd) {
+    root.add(crowd.root);
+    meshes += crowd.meshes;
+    vertices += crowd.vertices;
   }
   root.updateMatrixWorld(true);
   return { root, meshes, vertices };
@@ -474,8 +517,11 @@ function pick(attr: BufferGeometry['attributes'][string], used: readonly number[
   return new BufferAttribute(out, size);
 }
 
-/** Hair ribbons widened towards `viewFrom` (as the strand shader does on screen), with the root-to-tip shading as vertex colours. */
-function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
+/**
+ * Hair ribbons widened towards `viewFrom` (as the strand shader does on screen), with the root-to-tip
+ * shading as vertex colours; for a light copy, only some strands, wider (`thin`).
+ */
+function bakeStrands(mesh: Mesh, viewFrom: Vector3, thin: StrandThinning = { every: 1, widen: 1 }): BufferGeometry {
   const g = mesh.geometry as BufferGeometry;
   const material = mesh.material as ShaderMaterial;
   const width = (material.uniforms.uWidth?.value as number | undefined) ?? 1;
@@ -490,14 +536,22 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
   const t = g.getAttribute('aT');
   const w = g.getAttribute('aWidth');
   const count = position.count;
-  const P = new Float32Array(count * 3);
-  const C = new Float32Array(count * 3);
-  const N = new Float32Array(count * 3);
+  const ribbons = g.userData.ribbons as { count: number; n: number } | undefined;
+  const layout = ribbons && ribbons.count * ribbons.n * 2 === count ? ribbons : null;
+  // Thinned (a light copy): every `every`th strand, whole.
+  const every = layout ? Math.max(1, Math.round(thin.every)) : 1;
+  const strands = layout ? Math.ceil(layout.count / every) : 0;
+  const total = layout ? strands * layout.n * 2 : count;
+  const P = new Float32Array(total * 3);
+  const C = new Float32Array(total * 3);
+  const N = new Float32Array(total * 3);
   const normal = new Matrix3().getNormalMatrix(mesh.matrixWorld);
   const T = new Vector3();
   const V = new Vector3();
   const S = new Vector3();
-  for (let i = 0; i < count; i++) {
+  const picked = layout ? Array.from({ length: total }, (_, k) => Math.floor(k / (layout.n * 2)) * every * layout.n * 2 + (k % (layout.n * 2))) : null;
+  for (let k = 0; k < total; k++) {
+    const i = picked ? picked[k]! : k;
     if (skinned) {
       carry.multiplyMatrices(mesh.matrixWorld, skinMatrix(skinned, i, _skin));
       _p.fromBufferAttribute(position, i).applyMatrix4(carry);
@@ -511,17 +565,16 @@ function bakeStrands(mesh: Mesh, viewFrom: Vector3): BufferGeometry {
     if (S.lengthSq() < 1e-8) S.set(1, 0, 0);
     S.normalize();
     const at = t.getX(i);
-    _p.addScaledVector(S, side.getX(i) * width * w.getX(i) * (1 - 0.8 * at));
-    _p.toArray(P, i * 3);
+    _p.addScaledVector(S, side.getX(i) * width * thin.widen * w.getX(i) * (1 - 0.8 * at));
+    _p.toArray(P, k * 3);
     // The ribbon faces the view: its normal is the view direction.
-    V.toArray(N, i * 3);
+    V.toArray(N, k * 3);
     const shade = root + (1 - root) * Math.min(1, Math.max(0, at / 0.35)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, at / 0.35)));
-    C[i * 3] = colour.r * shade;
-    C[i * 3 + 1] = colour.g * shade;
-    C[i * 3 + 2] = colour.b * shade;
+    C[k * 3] = colour.r * shade;
+    C[k * 3 + 1] = colour.g * shade;
+    C[k * 3 + 2] = colour.b * shade;
   }
-  const ribbons = g.userData.ribbons as { count: number; n: number } | undefined;
-  if (ribbons && ribbons.count * ribbons.n * 2 === count) return thinRibbons(P, N, C, ribbons.count, ribbons.n);
+  if (layout) return thinRibbons(P, N, C, strands, layout.n);
   const out = new BufferGeometry();
   out.setAttribute('position', new BufferAttribute(P, 3));
   out.setAttribute('normal', new BufferAttribute(N, 3));

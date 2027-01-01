@@ -3,6 +3,7 @@ import type { Attachment, FigureData, FigureEntry, FigureTransform, LimbInstance
 import type { BodyShape } from '../types/bodyShape';
 import type { Pose, Vec3 } from '../types/pose';
 import type { FigureLink } from '../types/link';
+import type { CrowdGroup } from '../types/crowd';
 import type { SceneSet } from '../types/set';
 import { useFigureStore } from './figureStore';
 import { useCompositionStore } from './compositionStore';
@@ -43,6 +44,7 @@ export interface HistorySnapshot {
   activeId: string;
   parked: Record<string, FigureData>;
   links: FigureLink[];
+  crowd: CrowdGroup[];
 }
 
 interface HistoryState {
@@ -84,10 +86,11 @@ function currentSnapshot(): HistorySnapshot {
     activeId: c.activeId,
     parked: c.parked,
     links: c.links,
+    crowd: c.crowd,
   };
 }
 
-const KEYS = ['pose', 'hips', 'transform', 'bodyModelId', 'limbs', 'attachments', 'sceneObjects', 'skin', 'shape', 'face', 'colours', 'garments', 'wind', 'set', 'figures', 'activeId', 'parked', 'links'] as const;
+const KEYS = ['pose', 'hips', 'transform', 'bodyModelId', 'limbs', 'attachments', 'sceneObjects', 'skin', 'shape', 'face', 'colours', 'garments', 'wind', 'set', 'figures', 'activeId', 'parked', 'links', 'crowd'] as const;
 const sameSnapshot = (a: HistorySnapshot, b: HistorySnapshot) => KEYS.every((k) => a[k] === b[k]);
 
 /** The composition as last recorded: the "before" of the next change (both stores feed it). */
@@ -132,7 +135,7 @@ function restore(snap: HistorySnapshot) {
   try {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
-    useCompositionStore.setState({ figures: snap.figures, activeId: snap.activeId, parked: snap.parked, links: snap.links });
+    useCompositionStore.setState({ figures: snap.figures, activeId: snap.activeId, parked: snap.parked, links: snap.links, crowd: snap.crowd });
     useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape, face: snap.face, colours: snap.colours, garments: snap.garments, wind: snap.wind, set: snap.set });
   } finally {
     applying = false;

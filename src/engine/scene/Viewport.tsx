@@ -10,6 +10,7 @@ import { hourPreset } from '../../data/sets/hours';
 import { SET_MAP } from '../../data/sets/sets';
 import type { SceneSet } from '../../types/set';
 import { SetScene } from '../sets/SetScene';
+import { CrowdScene } from '../crowd/CrowdScene';
 import { MeasureGuide } from './Guides';
 import { getBodyModel } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
@@ -302,6 +303,7 @@ export function Viewport() {
       data-testid="viewport-canvas"
     >
       {set && setDef ? <SetScene set={set} def={setDef} light={setLight(set, light)} /> : <color attach="background" args={[bg]} />}
+      <CrowdScene light={set ? setLight(set, light) : light || isPhone()} />
       <SceneLights shadowsOn={!light} />
       {!light && <ItemReflections />}
       <FinishPass />

@@ -157,7 +157,7 @@ function installAutosave() {
   });
   // Which figure is being edited does not change the work; the figures themselves do.
   useCompositionStore.subscribe((s, prev) => {
-    if (!figureSwap.active && (s.figures !== prev.figures || s.parked !== prev.parked || s.links !== prev.links)) markDirty(true);
+    if (!figureSwap.active && (s.figures !== prev.figures || s.parked !== prev.parked || s.links !== prev.links || s.crowd !== prev.crowd)) markDirty(true);
   });
   useWorkspaceStore.subscribe((s, prev) => {
     if (
@@ -322,6 +322,8 @@ export function addScene(sceneId: string): boolean {
     return { id: ids.get(f.id)!, name: f.name, data };
   });
   const links = (doc.scene.links ?? []).map((l) => ({ ...structuredClone(l), id: createId(), from: ids.get(l.from) ?? l.from, to: ids.get(l.to) ?? l.to }));
+  // Its crowds copy its own figures, shifted with them.
+  const crowd = (doc.scene.crowd ?? []).map((g) => ({ ...structuredClone(g), id: createId(), of: g.of.map((id) => ids.get(id) ?? id), at: [Math.round((g.at[0] + shift) * 1000) / 1000, g.at[1]] as [number, number] }));
   const objects = doc.scene.objects.map((o) => {
     const copy = structuredClone(o);
     copy.id = createId();
@@ -334,6 +336,7 @@ export function addScene(sceneId: string): boolean {
       figures: [...c.figures, ...added.map((a) => ({ id: a.id, name: a.name }))],
       parked: { ...c.parked, ...Object.fromEntries(added.map((a) => [a.id, a.data])) },
       links: [...c.links, ...links],
+      crowd: [...c.crowd, ...crowd],
     });
     if (objects.length) useFigureStore.setState({ sceneObjects: [...useFigureStore.getState().sceneObjects, ...objects] });
   });

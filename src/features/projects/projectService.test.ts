@@ -10,6 +10,9 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { applyPoseData, setJointAxis } from '../posing/poseActions';
 import { capturePose, captureProject } from './projectDocument';
 import { startingPose } from '../../data/presets/startingPose';
+import { useCompositionStore } from '../../store/compositionStore';
+import { addFigure, removeFigure } from '../figures/compositionActions';
+import type { CrowdGroup } from '../../types/crowd';
 
 const START = startingPose('ubc-male').joints;
 import {
@@ -196,6 +199,38 @@ describe('import / export', () => {
     expect(useProjectStore.getState().id).not.toBe(id);
     expect(useProjectStore.getState().name).toMatch(/imported/);
     expect(await projectRepository.list()).toHaveLength(2);
+  });
+
+  it('a crowd (Phase 15.9) is saved and restored; it goes with its figures, and undo brings it back', async () => {
+    const first = useCompositionStore.getState().activeId;
+    const second = addFigure()!;
+    const host: CrowdGroup = { id: 'host', name: 'The host', of: [first, second], at: [3, -9], width: 10, depth: 5, facing: -90, spread: 25, count: 24, seed: 4, mirror: true };
+    useCompositionStore.setState({ crowd: [host] });
+    const exported = JSON.stringify(captureProject());
+    expect(JSON.parse(exported).scene.crowd).toEqual([host]);
+
+    await saveNow();
+    await closeDatabase();
+    globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
+    await boot();
+    expect(useCompositionStore.getState().crowd).toEqual([]);
+    expect(await importProjectText(exported)).toBe(true);
+    expect(useCompositionStore.getState().crowd).toEqual([host]);
+
+    // Without a figure it copied, a crowd copies the rest; without any, it goes.
+    expect(removeFigure(second)).toBe(true);
+    expect(useCompositionStore.getState().crowd).toEqual([{ ...host, of: [first] }]);
+    undo();
+    expect(useCompositionStore.getState().crowd).toEqual([host]);
+    useCompositionStore.setState({ crowd: [{ ...host, of: [second] }] });
+    expect(removeFigure(second)).toBe(true);
+    expect(useCompositionStore.getState().crowd).toEqual([]);
+
+    // A file whose crowd copies a figure it does not have is refused.
+    const broken = JSON.parse(exported);
+    broken.scene.crowd[0].of = ['nobody'];
+    expect(await importProjectText(JSON.stringify(broken))).toBe(false);
   });
 
   it('rejects invalid project files without touching the current work', async () => {

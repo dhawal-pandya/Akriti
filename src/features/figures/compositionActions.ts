@@ -10,6 +10,7 @@ import { asHistoryStep, withoutHistory } from '../../store/historyStore';
 import { showNotice } from '../../store/projectStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { FIGURE_SCALE_RANGE, IDENTITY_TRANSFORM, type FigureData, type FigureEntry, type FigureTransform } from '../../types/figure';
+import type { CrowdGroup } from '../../types/crowd';
 import { createId, defaultHair } from '../projects/projectDocument';
 import { cancelPendingContacts } from '../posing/contactActions';
 
@@ -180,6 +181,15 @@ export function duplicateFigure(id: string): string | null {
 }
 
 /** Removes a figure (never the last one). Its items go with it. */
+/** The crowds without a removed figure: it is no longer copied, and a crowd left copying no one goes (Phase 15.9). */
+export function crowdWithout(crowd: readonly CrowdGroup[], id: string): CrowdGroup[] {
+  return crowd.flatMap((g) => {
+    if (!g.of.includes(id)) return [g];
+    const of = g.of.filter((f) => f !== id);
+    return of.length ? [{ ...g, of }] : [];
+  });
+}
+
 export function removeFigure(id: string): boolean {
   const c = useCompositionStore.getState();
   if (c.figures.length <= 1 || !c.figures.some((f) => f.id === id)) return false;
@@ -194,13 +204,13 @@ export function removeFigure(id: string): boolean {
       const parked = { ...c.parked };
       const data = parked[next.id]!;
       delete parked[next.id];
-      useCompositionStore.setState({ figures, activeId: next.id, parked, links: c.links.filter((l) => l.from !== id && l.to !== id) });
+      useCompositionStore.setState({ figures, activeId: next.id, parked, links: c.links.filter((l) => l.from !== id && l.to !== id), crowd: crowdWithout(c.crowd, id) });
       writeLive(data);
     } else {
       const parked = { ...c.parked };
       delete parked[id];
       // Its contacts with other figures go with it.
-      useCompositionStore.setState({ figures, parked, links: c.links.filter((l) => l.from !== id && l.to !== id) });
+      useCompositionStore.setState({ figures, parked, links: c.links.filter((l) => l.from !== id && l.to !== id), crowd: crowdWithout(c.crowd, id) });
     }
   });
   const w = useWorkspaceStore.getState();

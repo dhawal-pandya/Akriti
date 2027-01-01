@@ -276,6 +276,21 @@ export const figureLinkSchema = z.strictObject({
   gap: finite(0, 0.2, 'Contact gap').optional(),
 });
 
+/** A crowd of light copies (Roadmap 2, Phase 15.9). */
+export const crowdGroupSchema = z.strictObject({
+  id: z.string().min(1).max(100),
+  name: z.string().max(80),
+  of: z.array(z.string().min(1).max(100)).min(1).max(MAX_FIGURES_IN_FILE),
+  at: z.tuple([finite(-200, 200, 'Crowd position'), finite(-200, 200, 'Crowd position')]),
+  width: finite(0.5, 200, 'Crowd width'),
+  depth: finite(0.5, 200, 'Crowd depth'),
+  facing: finite(-360, 360, 'Crowd facing'),
+  spread: finite(0, 180, 'Crowd spread'),
+  count: z.number().int().min(0).max(120),
+  seed: z.number().int().min(0).max(2 ** 31),
+  mirror: z.boolean(),
+});
+
 export const sceneDocumentSchema = z.strictObject({
   showGrid: z.boolean(),
   materialMode: z.enum(['clay', 'textured']),
@@ -296,6 +311,8 @@ export const sceneDocumentSchema = z.strictObject({
   links: z.array(figureLinkSchema).max(32).default([]),
   /** The set behind the figures (Phase 15); null or absent, the studio's grey. */
   set: sceneSetSchema.nullable().default(null),
+  /** Crowds of light copies (Phase 15.9); absent in older files. */
+  crowd: z.array(crowdGroupSchema).max(8).default([]),
 });
 
 export const projectDocumentSchema = z.strictObject({
@@ -330,6 +347,10 @@ export const projectDocumentSchema = z.strictObject({
   // Contacts join figures of this project.
   doc.scene.links.forEach((l, i) => {
     if (!figureIds.has(l.from) || !figureIds.has(l.to)) ctx.addIssue({ code: 'custom', path: ['scene', 'links', i], message: 'A contact names a figure that is not in the project' });
+  });
+  // A crowd copies figures of this project.
+  doc.scene.crowd.forEach((g, i) => {
+    if (g.of.some((id) => !figureIds.has(id))) ctx.addIssue({ code: 'custom', path: ['scene', 'crowd', i], message: 'A crowd copies a figure that is not in the project' });
   });
   // A rider is a person on a creature of this project; nobody rides a rider.
   doc.figures.forEach((f, i) => {

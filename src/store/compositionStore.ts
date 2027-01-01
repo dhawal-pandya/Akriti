@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { FigureData, FigureEntry } from '../types/figure';
 import type { FigureLink } from '../types/link';
+import type { CrowdGroup } from '../types/crowd';
 
 /**
  * The figures of a composition (Phase 6, ADR 0014). One figure is active: its
@@ -16,6 +17,8 @@ interface CompositionState {
   parked: Record<string, FigureData>;
   /** Contacts between figures (Phase 6.5): only between figures listed here. */
   links: FigureLink[];
+  /** Crowds of light copies of these figures (Phase 15.9). */
+  crowd: CrowdGroup[];
 }
 
 const initialId = 'figure-1';
@@ -25,6 +28,7 @@ export const useCompositionStore = create<CompositionState>()(() => ({
   activeId: initialId,
   parked: {},
   links: [],
+  crowd: [],
 }));
 
 /** True while the active figure is being swapped (no change to the work: autosave ignores it). */

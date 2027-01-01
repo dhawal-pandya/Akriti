@@ -90,6 +90,7 @@ export function captureProject(): ProjectDocument {
       floor: w.floor,
       finish: w.finish,
       links: structuredClone(c.links),
+      crowd: structuredClone(c.crowd),
       set: f.set ? { ...f.set } : null,
     },
     camera: structuredClone(w.camera),
@@ -116,7 +117,7 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     createdAt: t,
     updatedAt: t,
     figures: [{ id: createId(), name: 'Figure 1', bodyModelId: body, skin: { ...DEFAULT_SKIN }, shape: null, face: null, colours: null, garments: [], transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: plainPose(start.joints), hips: start.hips }, limbs: [], attachments: [defaultHair(body)] }],
-    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor, finish: 'natural', links: [], set: null },
+    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor, finish: 'natural', links: [], set: null, crowd: [] },
     camera: structuredClone(DEFAULT_CAMERA),
   };
 }
@@ -152,6 +153,7 @@ export function loadComposition(doc: ProjectDocument, options: { restoreCamera: 
     activeId: first!.id,
     parked: Object.fromEntries(rest.map((f) => [f.id, figureOfDocument(f)])),
     links: structuredClone(doc.scene.links ?? []),
+    crowd: structuredClone(doc.scene.crowd ?? []),
   });
   const f = useFigureStore.getState();
   f.setBodyModel(active.bodyModelId);

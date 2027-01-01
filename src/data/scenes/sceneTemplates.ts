@@ -1,5 +1,6 @@
 import { pieceCredit } from '../gallery/pieces';
 import type { SceneSet } from '../../types/set';
+import type { CrowdGroup } from '../../types/crowd';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import { ICONOGRAPHIC_MAP } from '../bodies/iconographic';
 import { ICONIC_SKINS } from '../defaults/skinTones';
@@ -170,7 +171,12 @@ export interface SceneTemplate {
   camera?: { position: Vec3; target: Vec3 };
   /** Staged on a set (Phase 15): its id, and any of its settings not the set's own (the hour, the sun). */
   set?: { id: string } & Partial<Omit<SceneSet, 'id'>>;
+  /** Crowds of light copies of the scene's figures (Phase 15.9), which by index. */
+  crowd?: SceneCrowd[];
 }
+
+/** A crowd in a scene template: as a project's (`CrowdGroup`), its figures by index, a seed and mirroring by default. */
+export type SceneCrowd = Omit<CrowdGroup, 'id' | 'of' | 'seed' | 'mirror'> & { of: number[]; seed?: number; mirror?: boolean };
 
 const breeze = (direction: number, strength = 0.3): Wind => ({ direction: ((direction % 360) + 360) % 360, strength });
 

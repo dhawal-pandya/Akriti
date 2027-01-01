@@ -306,6 +306,13 @@ export function sceneDocument(t: SceneTemplate): ProjectDocument {
       goal: structuredClone(l.goal),
       ...(l.gap ? { gap: l.gap } : {}),
     })),
+    crowd: (t.crowd ?? []).map((g, i) => ({
+      ...structuredClone(g),
+      id: createId(),
+      of: g.of.map((k) => ids[k]!),
+      seed: g.seed ?? 1000 + i,
+      mirror: g.mirror ?? true,
+    })),
   };
   if (t.camera) doc.camera = { position: [...t.camera.position], target: [...t.camera.target] };
   return doc;
