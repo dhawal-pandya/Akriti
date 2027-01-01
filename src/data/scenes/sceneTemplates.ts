@@ -1,4 +1,5 @@
 import { pieceCredit } from '../gallery/pieces';
+import type { SceneSet } from '../../types/set';
 import { HAIR_RANGES } from '../assets/hairStyles';
 import { ICONOGRAPHIC_MAP } from '../bodies/iconographic';
 import { ICONIC_SKINS } from '../defaults/skinTones';
@@ -167,6 +168,8 @@ export interface SceneTemplate {
   /** A bronze or stone murti instead of the figures as they are (Phase 9). */
   finish?: Finish;
   camera?: { position: Vec3; target: Vec3 };
+  /** Staged on a set (Phase 15): its id, and any of its settings not the set's own (the hour, the sun). */
+  set?: { id: string } & Partial<Omit<SceneSet, 'id'>>;
 }
 
 const breeze = (direction: number, strength = 0.3): Wind => ({ direction: ((direction % 360) + 360) % 360, strength });
@@ -710,6 +713,33 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
   },
 
   // ---- iconography (inspired by; with sources) ------------------------------------------
+  {
+    id: 'battle.lanka-field',
+    name: 'Trees and rocks before Lanka',
+    description: 'On the field before Lanka the vanaras fight as Valmiki tells it, with what they tear from the earth: Nila with a great sal raised overhead, Hanuman raising a mountain’s peak, a vanara hurling a boulder, Angada throwing a stone; against them rakshasas with the spiked shataghni, a mace and a shield.',
+    kind: 'action',
+    set: { id: 'lanka-field' },
+    camera: { position: [0.4, 2.3, 10.5], target: [-0.4, 1.4, 0] },
+    inspiredBy: {
+      note: 'Who holds which is this app’s staging; the weapons are Valmiki’s. How a rock or a tree is held is not in the text.',
+      sources: [
+        'Valmiki, Ramayana, Yuddha Kanda 52: Hanuman hurls a mountain peak on Dhumraksha',
+        'Valmiki, Ramayana, Yuddha Kanda 56: Hanuman whirls aśvakarṇa trees against Akampana',
+        'Valmiki, Ramayana, Yuddha Kanda 58: Nila hurls a sāla tree and a rock at Prahasta',
+        'Valmiki, Ramayana, Yuddha Kanda 3.13: the śataghnīs on Lanka’s walls',
+      ],
+    },
+    figures: [
+      // The tree raised across the back, its roots to the left, its crown behind the fight.
+      { name: 'Nila', character: 'vanara-grey', pose: 'action.tree-overhead', at: [-3.4, 0, -4.6], turn: 40, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Hanuman', character: 'hanuman', pose: 'action.peak-overhead', at: [-2.3, 0, -0.9], turn: FACE_RIGHT, face: { expression: 'fierce', amount: 0.6 } },
+      { name: 'Vanara', character: 'vanara', pose: 'action.boulder-hurl', at: [-2.7, 0, 1.3], turn: 75, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Angada', character: 'angada', pose: 'action.stone-throw', at: [-1.0, 0, 1.9], turn: 100, face: { expression: 'fierce', amount: 0.4 } },
+      { name: 'Tall rakshasa', character: 'rakshasa-tall', pose: 'action.shataghni-raised', at: [2.4, 0, -0.6], turn: FACE_LEFT, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Pot-bellied rakshasa', character: 'rakshasa-pot-bellied', pose: 'action.mace-swing', at: [1.7, 0, 1.3], turn: -105, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Misshapen rakshasa', character: 'rakshasa-misshapen', pose: 'action.shield-block', at: [3.3, 0, 1.0], turn: -75, face: { expression: 'fierce', amount: 0.4 } },
+    ],
+  },
   {
     id: 'deity.durga-mahishasura',
     name: 'Durga and Mahishasura',

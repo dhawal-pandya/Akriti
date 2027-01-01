@@ -466,67 +466,60 @@ export function buildTree(spec: TreeSpec): GroupT {
     clumps.push({ centre: onTrunk(top).add(new Vector3(Math.cos(a) * rc * 0.5, -rc * 0.3 + k * 0.15, Math.sin(a) * rc * 0.5)), radii: new Vector3(rc, rc * 0.75, rc) });
   }
 
-  // The root plate: a broad disc of earth bound by the roots, torn out with the tree and standing
-  // across the trunk's end, as a fallen tree's does; thick roots break out of its rim and curl
-  // back, thin ones hang from its face, clods of earth caught among them.
-  const plateR = spec.flare * 2.7;
-  const plateY = base - 0.12;
+  // The roots torn out: a sal's, a deep taproot and its laterals. A clod of earth round the trunk's
+  // foot, the taproot snapped off below it, the laterals broken off short at its sides, fine roots
+  // hanging from it all.
+  const ballR = spec.flare * 1.9;
+  const ballY = base - 0.22;
   const clods = new Group();
   clods.add(
     rockMesh({
-      centre: [0, plateY, 0],
-      size: [plateR * 2, 0.62, plateR * 1.85],
-      squareness: 2.4,
+      centre: [0, ballY, 0],
+      size: [ballR * 2, 0.95, ballR * 1.85],
+      squareness: 2.2,
       taper: 0,
       lumps: 0.3,
-      chips: 6,
+      chips: 5,
       seed: spec.seed * 13,
       kind: 'earth',
-      detail: 16,
+      detail: 14,
       faces: {},
     }),
   );
   const rootGeoms: BufferGeometry[] = [];
-  const wavy = (from: Vector3, dir: Vector3, len: number, r0: number, r1: number, sides: number, curl: Vector3) => {
-    const side = new Vector3().crossVectors(dir, curl).normalize();
+  const wavy = (from: Vector3, dir: Vector3, len: number, r0: number, r1: number, sides: number, wander = 0.22) => {
+    const side = new Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).normalize();
     const pts = [from.clone()];
-    for (let j = 1; j <= 4; j++) {
-      const f = j / 4;
-      pts.push(
-        from
-          .clone()
-          .addScaledVector(dir, len * f)
-          .addScaledVector(curl, len * 0.45 * f * f)
-          .addScaledVector(side, (rand() - 0.5) * len * 0.22),
-      );
-    }
+    for (let j = 1; j <= 3; j++) pts.push(from.clone().addScaledVector(dir, (len * j) / 3).addScaledVector(side, (rand() - 0.5) * len * wander));
     rootGeoms.push(limb(pts, r0, r1, sides));
   };
-  const down = new Vector3(0, -1, 0);
-  // Thick roots out of the rim, curling back (away from the trunk).
-  for (let k = 0; k < 11; k++) {
-    const a = (k / 11) * Math.PI * 2 + rand() * 0.4;
-    const out = new Vector3(Math.cos(a), 0, Math.sin(a));
-    const from = new Vector3(out.x * plateR * 0.78, plateY + (rand() - 0.3) * 0.2, out.z * plateR * 0.78);
-    wavy(from, out.clone().addScaledVector(down, 0.15).normalize(), 0.5 + rand() * 0.6, 0.045 + rand() * 0.035, 0.006, 8, down);
+  // The taproot, snapped a metre and more below.
+  wavy(new Vector3(0, ballY - 0.3, 0), new Vector3((rand() - 0.5) * 0.3, -1, (rand() - 0.5) * 0.3).normalize(), 1.1 + rand() * 0.4, spec.flare * 0.3, spec.flare * 0.12, 9, 0.12);
+  // Laterals broken off at the clod's sides: short, blunt, drooping a little.
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2 + rand() * 0.3;
+    const out = new Vector3(Math.cos(a), -0.15 - rand() * 0.35, Math.sin(a)).normalize();
+    const from = new Vector3(Math.cos(a) * ballR * 0.8, ballY + (rand() - 0.4) * 0.35, Math.sin(a) * ballR * 0.8);
+    const r0 = 0.035 + rand() * 0.035;
+    wavy(from, out, 0.15 + rand() * 0.3, r0, r0 * 0.6, 8, 0.15);
   }
-  // Thin roots hanging from the plate's face and rim.
-  for (let k = 0; k < 46; k++) {
+  // Fine roots hanging from its underside and sides.
+  for (let k = 0; k < 70; k++) {
     const a = rand() * Math.PI * 2;
-    const d = Math.sqrt(rand()) * plateR * 0.95;
-    const from = new Vector3(Math.cos(a) * d, plateY - 0.2, Math.sin(a) * d);
-    const dir = new Vector3(Math.cos(a) * (0.2 + 0.5 * (d / plateR)), -1, Math.sin(a) * (0.2 + 0.5 * (d / plateR))).normalize();
-    wavy(from, dir, 0.25 + rand() * 0.55, 0.01 + rand() * 0.014, 0.002, 5, new Vector3(Math.cos(a), 0, Math.sin(a)));
+    const d = Math.sqrt(rand()) * ballR * 0.95;
+    const from = new Vector3(Math.cos(a) * d, ballY - 0.2 - 0.2 * (1 - d / ballR), Math.sin(a) * d);
+    const dir = new Vector3(Math.cos(a) * 0.5 * (d / ballR), -1, Math.sin(a) * 0.5 * (d / ballR)).normalize();
+    wavy(from, dir, 0.12 + rand() * 0.38, 0.006 + rand() * 0.008, 0.0015, 4, 0.4);
   }
-  // Clods caught in the roots: flat cakes of earth.
+  // Clods fallen into the roots.
   for (let k = 0; k < 3; k++) {
     const a = k * 2.1 + rand();
-    const d = plateR * (0.45 + rand() * 0.35);
-    const size = 0.2 + rand() * 0.14;
+    const d = ballR * (0.55 + rand() * 0.3);
+    const size = 0.16 + rand() * 0.12;
     clods.add(
       rockMesh({
-        centre: [Math.cos(a) * d, plateY - 0.28 - rand() * 0.1, Math.sin(a) * d],
-        size: [size, size * 0.45, size * (0.8 + rand() * 0.3)],
+        centre: [Math.cos(a) * d, ballY - 0.42 - rand() * 0.1, Math.sin(a) * d],
+        size: [size, size * 0.55, size * (0.8 + rand() * 0.3)],
         squareness: 2,
         taper: 0,
         lumps: 0.3,

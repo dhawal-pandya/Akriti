@@ -12,6 +12,7 @@ import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import type { FigureLook, SceneArm, SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { withCharacter } from '../../data/characters/characters';
 import { creaturePosesFor } from '../../data/presets/creaturePoses';
+import { SET_MAP, defaultSceneSet } from '../../data/sets/sets';
 import { isCreatureBody } from '../../engine/creatures/creatureJoints';
 import { CREATURE_COATS } from '../../engine/creatures/creatureModel';
 import { creatureGroundedHips } from '../../engine/creatures/creaturePose';
@@ -296,6 +297,7 @@ export function sceneDocument(t: SceneTemplate): ProjectDocument {
     lighting: { preset: t.lighting ?? 'studio', intensity: 1 },
     background: t.background ?? null,
     finish: t.finish ?? 'natural',
+    set: t.set ? { ...defaultSceneSet(SET_MAP.get(t.set.id)!), ...t.set } : null,
     links: (t.links ?? []).map((l) => ({
       id: createId(),
       from: ids[l.from]!,

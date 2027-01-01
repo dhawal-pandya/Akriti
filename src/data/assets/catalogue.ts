@@ -898,9 +898,9 @@ export const ASSETS: AssetDef[] = [
     defaults: { hand: t([0, 0, 0], [90, 0, 0]) },
     hold: 'log',
     licence: ORIGINAL,
-    description: 'A great sal torn up by its roots, 8 m from the roots to the crown, its trunk 40 cm thick like a pillar, earth still on its roots: raised overhead across both palms and hurled. Hanuman whirls an ashvakarna tree against Akampana, Nila hurls a sala at Prahasta (Yuddha Kanda 56, 58). The other hand goes 55 cm along the trunk from the first.',
+    description: 'A great sal torn up by its roots, 8 m from the roots to the crown, its trunk 40 cm thick like a pillar, a clod of earth on its roots, the taproot snapped below: raised overhead across both palms and hurled. Hanuman whirls an ashvakarna tree against Akampana, Nila hurls a sala at Prahasta (Yuddha Kanda 56, 58). The other hand goes 55 cm along the trunk from the first.',
     tags: ['vriksha', 'tree', 'sal', 'sala', 'ashvakarna', 'trunk', 'pillar', 'hanuman', 'nila', 'vanara', 'lanka', 'yuddha', 'both hands', 'overhead'],
-    points: { second: { at: [0, 0.55, 0], normal: [0, 0, -1] }, crown: { at: [0, 3.6, 0], radius: 2 }, roots: { at: [0, -3.2, 0], radius: 1.1 }, end: { at: [0, -3, 0] }, tip: { at: [0, 4.9, 0] } },
+    points: { second: { at: [0, 0.55, 0], normal: [0, 0, -1] }, crown: { at: [0, 3.6, 0], radius: 2 }, roots: { at: [0, -3.3, 0], radius: 0.85 }, end: { at: [0, -4.6, 0] }, tip: { at: [0, 4.9, 0] } },
   },
   {
     id: 'shataghni',

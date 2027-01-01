@@ -27,7 +27,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ✅ approved 1 Jan ("the animals look great"): the horse, bull, elephant and lion; trappings, riders, saving and export, and wind in the manes and tails ([report](phase-reports/phase-14.md)) |
 | 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | ✅ approved 1 Jan, after three fixes: the lion's right forepaw planted, the chakra level on her finger, the necklaces over the saree ([report](phase-reports/phase-14.5.md)) |
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | 🟡 built, for your look: the gate, *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
-| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | 🟡 in progress (started 1 Jan, while the gate waits for your look): the stone, boulder, slab, peak, *shataghni* and the field's wreckage built; the tree made a giant, 8 m, its trunk a 40 cm pillar (your note); nine poses that raise them overhead and hurl them, all passing; rocks and boughs on the field; the overlap test; next the study scene on the field |
+| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | 🟡 in progress (started 1 Jan, while the gate waits for your look): the stone, boulder, slab, peak, *shataghni* and the field's wreckage built; the tree made a giant, 8 m, its trunk a 40 cm pillar (your note); nine poses that raise them overhead and hurl them, all passing; rocks and boughs on the field; the overlap test; the study scene *Trees and rocks before Lanka*; next the report for your review |
 | 15.5 | Trees, water and the forest sets | ⏸ not started |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
@@ -273,9 +273,10 @@ and the live site stay as they are until then. The deploy runs only from
     shield and banner, a stone in flight); shadows that reach a held
     tree's crown; the tree's bark, built inside out, fixed and tested;
     rocks and broken boughs on the field's ground; a test that every
-    held rock and tree stays clear of the body. **Next:** the study scene
-    on the field (vanaras with stones, a boulder, a tree and a peak
-    against rakshasas).
+    held rock and tree stays clear of the body; the study scene, *Trees
+    and rocks before Lanka* (Library → Scene → Presets), the first scene
+    staged on a set. **Next:** the wind in the tree's crown, then the
+    15.3 report for your review.
   - **Later pieces, your ideas (1 Jan):** Hanuman tearing out a tree, and
     Hanuman flying with the mountain held over his head. Both in
     [GALLERY_PIECES.md](GALLERY_PIECES.md) (rows 21 and 9), for your
@@ -1001,7 +1002,7 @@ noted on the reference board first.
 | **6. The field after a battle,** as scenery and as a set's scatter: scattered stones, broken trees, arrows in the ground, fallen banners and shields, a broken chariot wheel | ✅ built as scenery, in the library: **Broken tree** (a stump snapped 85 cm up, the fallen trunk beside it, splinters), **Broken chariot wheel** (rim broken open, spokes snapped), **Fallen shield**, **Fallen banner** (3 m pole, the cloth crumpled on the ground), **Stone in flight** (at a head's height, a trail of dust behind it). The studio's shadows now reach as far as a held item does (they stopped short of the tree's crown in a hard line). **In the set's scatter:** on *the field before Lanka*, rocks a quarter to half a metre across, a little sunk where they fell, and broken boughs lying about, among the stones and spent arrows, kept clear of the figures' feet; exported with the set in the 3D model (*Rocks*, *Broken branches*) |
 | **7. More rakshasa arms where Valmiki names one we lack** (the *shataghni*, a spiked log, for one) | ✅ **Shataghni:** a heavy log on a haft, bound with black iron bands and studded with iron spikes, a spike crowning its end; held by its corded haft |
 | **8. The overlap test** covers the new holds: a boulder or tree does not pass into the body | ✅ every pose holding a stone, boulder, slab, peak, tree or *shataghni* is checked with the whole item against the body, on both bodies: nothing but the holding hands within 1 cm of it. As solved, the forearms come nearest (1.3 to 7 cm), the head no nearer than 12 cm |
-| **9. A study scene:** vanaras with stones, a boulder, a tree and a peak against rakshasas, on the field before Lanka | ⏸ |
+| **9. A study scene:** vanaras with stones, a boulder, a tree and a peak against rakshasas, on the field before Lanka | ✅ **Trees and rocks before Lanka** (Library → Scene → Presets), the first scene staged on a set: Nila with the great sal overhead, Hanuman with the peak, a vanara hurling a boulder, Angada throwing a stone, against rakshasas with the *shataghni*, a mace and a shield; Lanka on Trikuta behind. Scenes can now name their set. The tree's roots were rebuilt as a sal's (they read as a spiky ball): a clod of earth round its foot, the taproot snapped below, laterals broken off short, fine roots hanging; and the tree lies across the back of the fight, its crown behind it. With a thumbnail. Yours to judge at the review |
 | **10. Tests, docs and the report; your review** | ⏸ |
 
 ## Phase 15.5 — Trees, water and the forest sets ⏸
