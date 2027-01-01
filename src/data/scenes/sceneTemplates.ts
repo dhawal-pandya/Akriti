@@ -732,9 +732,9 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     figures: [
       // The tree raised across the back, its roots to the left, its crown behind the fight.
       { name: 'Nila', character: 'vanara-grey', pose: 'action.tree-overhead', at: [-3.4, 0, -4.6], turn: 40, face: { expression: 'fierce', amount: 0.5 } },
-      { name: 'Hanuman', character: 'hanuman', pose: 'action.peak-overhead', at: [-2.3, 0, -0.9], turn: FACE_RIGHT, face: { expression: 'fierce', amount: 0.6 } },
-      { name: 'Vanara', character: 'vanara', pose: 'action.boulder-hurl', at: [-2.7, 0, 1.3], turn: 75, face: { expression: 'fierce', amount: 0.5 } },
-      { name: 'Angada', character: 'angada', pose: 'action.stone-throw', at: [-1.0, 0, 1.9], turn: 100, face: { expression: 'fierce', amount: 0.4 } },
+      { name: 'Hanuman', character: 'hanuman', pose: 'action.peak-overhead', at: [-1.2, 0, -1.8], turn: FACE_RIGHT, face: { expression: 'fierce', amount: 0.6 } },
+      { name: 'Vanara', character: 'vanara', pose: 'action.boulder-hurl', at: [-3.4, 0, 0.9], turn: 75, face: { expression: 'fierce', amount: 0.5 } },
+      { name: 'Angada', character: 'angada', pose: 'action.stone-throw', at: [-1.8, 0, 2.2], turn: 100, face: { expression: 'fierce', amount: 0.4 } },
       { name: 'Tall rakshasa', character: 'rakshasa-tall', pose: 'action.shataghni-raised', at: [2.4, 0, -0.6], turn: FACE_LEFT, face: { expression: 'fierce', amount: 0.5 } },
       { name: 'Pot-bellied rakshasa', character: 'rakshasa-pot-bellied', pose: 'action.mace-swing', at: [1.7, 0, 1.3], turn: -105, face: { expression: 'fierce', amount: 0.5 } },
       { name: 'Misshapen rakshasa', character: 'rakshasa-misshapen', pose: 'action.shield-block', at: [3.3, 0, 1.0], turn: -75, face: { expression: 'fierce', amount: 0.4 } },

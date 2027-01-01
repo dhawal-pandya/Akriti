@@ -60,4 +60,29 @@ test.describe('Phase 15 — sets', () => {
     await expect.poll(async () => (await parts()).length).toBe(0);
     expect(errors).toEqual([]);
   });
+
+  test('the vanaras’ weapons: a great tree raised overhead from the pose library, in both hands; the field before Lanka’s scene opens on its set', async ({ page, isMobile }) => {
+    test.skip(!!isMobile, 'a seven-figure scene: desktop only');
+    const errors = await open(page);
+    const attachments = () => readJson<{ assetId: string; target: { jointId: string } }[]>(page, 'data-attachments');
+    // Tree raised: the pose puts the tree in the right hand; the left lies under its trunk.
+    await libraryTab(page, 'poses');
+    await page.getByTestId('pose-category-action').click();
+    await page.getByTestId('preset-action.tree-overhead').click();
+    await expect.poll(async () => (await attachments()).map((a) => `${a.assetId}@${a.target.jointId}`)).toContain('uprooted-tree@hand.R');
+    const [left, right] = await page.evaluate(() => ['hand.L', 'hand.R'].map((j) => window.__akritiE2E!.jointWorld(j)!));
+    // Both hands above the head, the trunk's width apart along it.
+    const head = await page.evaluate(() => window.__akritiE2E!.jointWorld('head')!);
+    expect(left![1]).toBeGreaterThan(head![1] + 0.2);
+    expect(right![1]).toBeGreaterThan(head![1] + 0.2);
+    // The scene: seven figures on the field before Lanka, rocks and broken boughs on its ground.
+    await libraryTab(page, 'scene');
+    await page.getByTestId('scene-section-presets').click();
+    await page.getByTestId('scene-battle.lanka-field').click();
+    await expect.poll(async () => (await setOf(page))?.id, { timeout: 30_000 }).toBe('lanka-field');
+    await expect.poll(async () => (await readJson<string[]>(page, 'data-figures')).length).toBe(7);
+    const parts = () => page.evaluate(() => window.__akritiE2E!.setParts());
+    await expect.poll(async () => (await parts()).filter((n: string) => n === 'akriti-set-rocks' || n === 'akriti-set-branches').length, { timeout: 30_000 }).toBe(2);
+    expect(errors).toEqual([]);
+  });
 });
