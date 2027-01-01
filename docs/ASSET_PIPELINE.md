@@ -183,6 +183,18 @@ body, built once and kept), so it has the same muzzle, brow and lips. The
 wounds of the nose and ears cut off are a mark, drawn on each body's face fit. A new head form would be another item with slot
 `head-form`; it needs no change to the figure code.
 
+## Sets, trees and water (Roadmap 2, Phases 15–15.5)
+
+Nothing in a set is a file: the ground, the painted backdrops, the trees,
+boulders, water, lotuses and reeds are all built in code from the data in
+`src/data/sets/` (sets, hours, grounds, tree species, water looks) and a
+seed. To add a set, add a `SetDef` to `sets.ts` with a note of its sources;
+to add a tree, a `TreeSpecies` to `trees.ts` (its height, girth, bole, crown,
+bark, leaves and blossom, with its source). The tests check that every set
+has a note, that its panels stand on dry land and that its forest stays off
+the clearing. Set scenes' thumbnails are rendered by
+`scripts/render-scene-thumbs.mjs`, one scene id at a time.
+
 ## Not yet included
 
 - File-based (GLB) items. Every item is procedural and built on first use, so

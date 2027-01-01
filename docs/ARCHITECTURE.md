@@ -782,6 +782,61 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   the hand could settle palm out, the wrist bent back. The generate test
   holds every drawing hand within 45° of that.
 
+## Sets: sky, ground, backdrop, forest and water (Roadmap 2, Phases 15–15.5)
+
+A set is data (`data/sets/sets.ts`, `SetDef`) drawn in code by `engine/sets`
+in layers, near to far. The project keeps only which set and how it is lit
+(`scene.set`: id, seed, hour, sun, ground, haze, detail, turn), so the set's
+drawing can improve without touching saved files.
+
+- **The stage** (`ground.ts`): a level disc where the figures stand exactly
+  as on the studio floor, the ground rolling away beyond it
+  (`groundHeight`, fbm relief). Rings close near the stage, wider far out, to
+  96 m, or 220 m with water so a river meets the haze. The ground's colour,
+  marks and stones are drawn in its shader by kind (`data/sets/grounds.ts`:
+  earth, trampled, grass, sand, stone, shore, forest, snow).
+- **The sky and the light** (`sky.ts`, `data/sets/hours.ts`): one table per
+  hour drives both the sky dome and the studio's lights, so a figure is lit
+  by the sky it stands under. The sun's direction is the set's `sunFrom`.
+- **Painted panels** (`panels.ts`): rings or arcs of scenery at 40–95 m,
+  painted once on a canvas by kind (hills, ridges with peaks and snowlines,
+  tree lines that thin out at their ends, Lanka's city, Hampi's boulders),
+  shaded from the sun's side and paled by distance, then stood as cylinders
+  on the ground where they are. `turn` rotates the panels, forest and water
+  together; the sun stays where it is.
+- **Scatter** (`scatter.ts`): pebbles, grass, arrows, rocks and boughs near
+  the figures, kept clear of their feet and off the water, a few instanced
+  meshes.
+- **The forest** (`grove.ts`, `trees.ts`, `data/sets/trees.ts`): real 3D
+  trees in the middle distance. A tree is grown from its species' data and a
+  seed (`treeParts`: wood, crown cores, leaves), at full detail for the
+  library and light for a set. A set's forest builds two of each species and
+  draws each many times over (instanced, one draw per part), the front rank
+  finer; phones keep a third of it. Heaps of granite boulders the same way.
+- **Water** (`water.ts`, `data/sets/waters.ts`): a river, lake, sea or ocean,
+  placed as data. `waterEdge(x, z)` gives signed metres to its shore;
+  `groundHeight` carves the bed from it, the land beside it kept low, and the
+  ground shader darkens a wet band at the edge. The surface is a polar grid
+  kept only over the water, coloured by the depth below it, with foam, surf,
+  frozen ripples, sky and sun added in a patched standard material. Lotuses
+  and reeds are instanced. Panels, the forest and the scatter stay on dry
+  land, and tests hold them there.
+- **Wind in the leaves** (`engine/materials/foliageWind.ts`): every leaf and
+  branch vertex carries a `windSway` (lean, flutter); one shared uniform
+  holds the scene's wind, and the vertex shader leans the foliage downwind
+  in world space however it is turned or instanced. `windShift` is the same
+  sum on the CPU, for the 3D download. A still scene changes nothing.
+- **Export** (`setExport.ts`): the 3D model gets a *Set* group, baked from
+  what is drawn (ground with its colours, panels as textured cylinders, the
+  forest, the water coloured by depth, lotuses and reeds). A published piece
+  stores only its set (and wind) in `view.json`, and the gallery draws it
+  live, so a set adds nothing to a piece's download.
+- **Cost:** the Kishkindha forest is about 700k triangles on a laptop and
+  220k on a phone, built once in 0.7 s. A water surface is 1k–8k triangles
+  for a river, a lake or a shore, 23k for an ocean (half that on phones),
+  built in about 10 ms; the ground is 12k, 16k when it reaches out round
+  water.
+
 ## Post-roadmap review (Roadmap 1)
 
 - **Framing what is drawn** (`engine/scene/CameraRig.tsx`, `shownBox`): the
@@ -858,7 +913,6 @@ src/
 ├── engine/              Rendering & rig logic — no UI
 │   ├── camera/          framing.ts (fit subject or composition to aspect, ortho zoom), views.ts (named views)
 │   ├── picking/         jointPicking.ts (skin weights → canonical joint)
-│   ├── materials/       shared clay materials
 │   ├── rendering/       WebGL detection
 │   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig, bodyProbe, bodyShape (pure three.js)
 │   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader), apeHead + apeHeadSkin, bodyFur (fur skinned to the body), maskBuilders, itemBuild + item.worker (long builds off the main thread)
@@ -866,6 +920,8 @@ src/
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), tailFur, drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
 │   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), garmentBuild + garment.worker (layered builds), clothSolve (hanging cloth, PBD), clothYield (the give), textiles (cloth material), figureGarments (meshes on a figure)
+│   ├── sets/            SetScene (the set in the scene), ground, sky, air (dust), panels, scatter, grove + trees (forests), water, setExport, noise
+│   ├── materials/       shared clay materials, foliageWind (leaves in the wind)
 │   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
 ├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard
 ├── data/
@@ -873,6 +929,7 @@ src/
 │   ├── defaults/        skinTones, lighting (presets, background swatches)
 │   ├── bodies/          shapeParams (sliders), bodyTypes, iconographic (with sources)
 │   ├── characters/      characters.ts: looks to reuse, by class (Phase 13.5)
+│   ├── sets/            sets (SetDef), hours, grounds, trees (species), waters
 │   ├── assets/          catalogue.ts: attachable assets (hair, headwear, held objects)
 │   └── presets/         poses.ts: 27 pose presets in 6 categories; handShapes.ts
 └── types/               pose.ts, figure.ts

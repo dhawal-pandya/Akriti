@@ -61,6 +61,39 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   (`startFromRest` in `e2e/helpers.ts`) or compare with the relaxed start;
   camera checks read a settled camera (`settledCamera`).
 
+## Phase 15.5 coverage (Roadmap 2: trees, water and the forest sets)
+
+The sets' tests (Phases 15–15.5) are in `src/engine/sets/`; Phases 14, 15 and
+15.3 list theirs in their reports.
+
+- `trees.test.ts`: each species built the same from the same seed and
+  another from another; grown to its species' size, standing on the ground,
+  leaves above it; a forest's tree within its budget; each form's shape; the
+  blossom among the leaves.
+- `grove.test.ts`: the same forest for the same seed; the counts, the ring,
+  no crown over the clearing, each tree on the ground; the front rank finer;
+  turned with the backdrop; fewer, plainer trees when light; clear of where
+  the figures stand; three draws a species, the boulder heaps and the shade,
+  and the 3D model.
+- `water.test.ts`: water beyond the shore and land before it for each kind,
+  turned with the backdrop; the bed and its banks; every set's stage level
+  unless the water covers it; the wet band; the surface only over water,
+  shallow at its edge, deep away from it; an ocean's swells calm round the
+  figures; the shader patch; lotuses and reeds; the forest and scatter on
+  dry ground; the 3D model; no painted panel standing in the water; each
+  river and lake in view behind the figures, the land before it low, the
+  sea far below at night.
+- `sets.test.ts` (with Phase 15's): every set has a note of its sources;
+  Lanka straight behind Ravana and Kishkindha's highest hill behind the
+  wrestlers as their pieces are seen; panels standing on the ground when
+  turned.
+- `src/engine/materials/foliageWind.test.ts`: the sway grows with height
+  and nothing moves below the foot; every tree, the bushes and the uprooted
+  tree's crown carry it; leaning downwind as far as the wind is strong,
+  nothing in still air; the shader patch; a bush and a set's forest lean
+  the same in the 3D model.
+- `e2e/phase8.spec.ts`: a piece opens in the studio on its set.
+
 ## Phase 13.9 coverage (Roadmap 2: Rama shoots Vali)
 
 - `src/features/scenes/sceneTemplates.test.ts`, *Rama shoots Vali*: Rama's

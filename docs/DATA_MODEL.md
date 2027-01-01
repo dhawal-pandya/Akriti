@@ -310,7 +310,9 @@ Switching projection keeps the visible extent at the orbit target.
              "finish": "natural",             // "natural" | "bronze" | "stone" (Roadmap 2, Phase 9; default natural)
              "links": [{ "id": "uuid-e", "from": "<figure id>", "to": "<figure id>",   // Phase 6.5, max 32
                          "reach": { "kind": "item", "side": "R", "point": "strike" },
-                         "goal": { "kind": "item", "side": "L", "point": "face" } }] },
+                         "goal": { "kind": "item", "side": "L", "point": "face" } }],
+             "set": { "id": "pampa", "seed": 59, "hour": "morning", "sunFrom": 60,   // Roadmap 2, Phase 15; null = the studio
+                      "ground": "forest", "haze": 0.3, "detail": "full", "turn": 0 } },
   "camera": { "position": [0.6,1.3,3.9], "target": [0,0.9,0] }   // + "projection": "orthographic", "zoom": 180
 }
 ```
@@ -472,6 +474,32 @@ the other side is mirrored onto it, and poses for arms the figure doesn't have
 are skipped with a notice. v1 pose files load unchanged.
 `rig` identifies the target rig: canonical joint ids with ADR 0005 axis
 semantics. A pose applies to any body mapped onto that rig.
+
+## Sets (`scene.set`, Roadmap 2, Phases 15–15.5)
+
+`scene.set` names a set from `data/sets/sets.ts` and how it is lit; `null`
+is the studio. Only these settings are saved; the set itself (its ground,
+panels, forest, water) is bundled data drawn in code, so it can be redrawn
+better without changing files.
+
+| Field | |
+|---|---|
+| `id` | the set (`lanka-field`, `kishkindha-forest`, `river-dawn`, `kaliya-pool`, `sea-shore`, `ocean-of-milk`, `chitrakuta`, `panchavati`, `pampa`, `night-sea`, `kailasa`) |
+| `seed` | every random choice in it (ridges, stones, trees); *Vary* picks another |
+| `hour` | `dawn` `morning` `noon` `afternoon` `dusk` `night`: the sky and the studio's light together |
+| `sunFrom` | degrees about the vertical, 0 in front (+Z), 90 on the right |
+| `ground` | `earth` `trampled` `grass` `sand` `stone` `shore` `forest` `snow` |
+| `haze` | 0–1 |
+| `detail` | `full` or `light` (phones, Light drawing) |
+| `turn` | −180…180: the backdrop, forest and water turned round the scene; the sun stays |
+
+A set's definition (`SetDef`) holds its stage radius, relief, panels, scatter,
+an optional forest (`grove`: species and counts, the ring they stand in,
+boulder heaps) and optional water (`WaterDef`: `kind` river, lake, sea or
+ocean; a `look` from `data/sets/waters.ts`; where it lies, `at` degrees and
+`distance` metres; `width`; its `level`; `waves`; `lotus` and `reeds` counts),
+and a note of its sources. A scene template may name a set and override its
+settings; a gallery piece's `view.json` keeps its set and its wind.
 
 ## Contacts between figures (`scene.links`, Phase 6.5)
 
