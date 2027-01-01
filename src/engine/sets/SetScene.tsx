@@ -14,6 +14,7 @@ import { scatterMeshes, scatterPlan } from './scatter';
 import { groundHeight } from './ground';
 import { groveMeshes, grovePlan } from './grove';
 import { veilGeometry, veilMaterial } from './air';
+import { hallMeshes } from './hall';
 import { waterGeometry, waterLifeMeshes, waterMaterial, waterPlan, type WaterUniforms } from './water';
 import { useFigureStore } from '../../store/figureStore';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -197,6 +198,10 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
     invalidate();
   }, [water, hour, horizon, invalidate]);
 
+  // A court's pillared hall, built in the backdrop's frame.
+  const hall = useMemo(() => (def.hall ? hallMeshes(def.hall, light) : null), [def, light]);
+  useEffect(() => () => hall?.dispose(), [hall]);
+
   const veil = useMemo(() => ({ geometry: veilGeometry(), material: veilMaterial() }), []);
   useEffect(
     () => () => {
@@ -224,6 +229,7 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
         {water?.life.meshes.map((m) => <primitive key={m.uuid} object={m} />)}
         <mesh geometry={veil.geometry} material={veil.material} raycast={noPick} renderOrder={4} name="akriti-set-veil" />
         <group rotation-y={turn * DEG} name="akriti-set-backdrop">
+          {hall?.meshes.map((m) => <primitive key={m.uuid} object={m} />)}
           {panels.map((p) => (
             <group key={p.key}>
               <mesh geometry={p.geometry} material={p.material} raycast={noPick} name="akriti-set-panel" />

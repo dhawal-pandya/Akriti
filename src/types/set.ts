@@ -8,7 +8,7 @@
 export const SET_HOURS = ['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'night'] as const;
 export type SetHour = (typeof SET_HOURS)[number];
 
-export const GROUND_KINDS = ['earth', 'trampled', 'grass', 'sand', 'stone', 'shore', 'forest', 'snow'] as const;
+export const GROUND_KINDS = ['earth', 'trampled', 'grass', 'sand', 'stone', 'shore', 'forest', 'snow', 'sandstone', 'marble'] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
 
 export const SET_DETAILS = ['full', 'light'] as const;

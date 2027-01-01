@@ -25,7 +25,22 @@ export interface PanelDef {
   /** How jagged its outline is (hills and ridges), 0–1. */
   rough?: number;
   /** A city (Lanka): where its walls stand on the panel, as a share of its width, and smoke rising from it. */
-  city?: { from: number; to: number; smoke: number; gold: string };
+  city?: {
+    from: number;
+    to: number;
+    smoke: number;
+    gold: string;
+    /** Its mansions' stone (white as clouds without). */
+    stone?: string;
+    /** On the plain, not levelled onto a summit (a court's palaces). */
+    plain?: boolean;
+    /** How much larger than a far city's its buildings are drawn (a near one's). */
+    scale?: number;
+    /** Its rampart and gate tower; with them unless false. */
+    walls?: boolean;
+    /** A storey's height as drawn (m): a near city's are a palace's own. */
+    storey?: number;
+  };
   /** Peaks to raise on it (Trikuta's three): where along it (0–1), how wide and how high (share of `height`). */
   peaks?: { at: number; width: number; height: number }[];
   /** Snow down from its crest (Kailasa's): the share of the mountain it covers, 0–1, lying in the gullies. */
@@ -40,6 +55,32 @@ export interface ScatterDef {
   rocks: number;
   /** Broken boughs lying about (Phase 15.3). */
   branches: number;
+}
+
+/**
+ * A pillared hall round an open court (Phase 15.7), built in 3D: colonnades
+ * two rows deep on three sides (behind the figures and to either side; the
+ * front open), on a raised floor, under a flat roof with its eaves and a
+ * parapet of little pavilions, walled at the back; turned with the backdrop.
+ */
+export interface HallDef {
+  /** The open court: half its width to the side colonnades, how far back the rear one stands, how far forward the sides run (m). */
+  width: number;
+  back: number;
+  front: number;
+  /** The pillars' spacing along a colonnade, their height from the hall's floor to the beams, and the hall's depth to its wall (m). */
+  spacing: number;
+  height: number;
+  depth: number;
+  /** The hall's floor above the court (m). */
+  plinth: number;
+  /** The stone, its bands and carving (gilded, or a darker stone), the wall inside. */
+  stone: string;
+  trim: string;
+  gilt: boolean;
+  wall: string;
+  /** Garlands swagged between the front pillars, in these flowers' colours. */
+  garlands?: string[];
 }
 
 /** A forest standing round the clearing (Phase 15.5): real trees and heaps of boulders in the middle distance. */
@@ -75,6 +116,8 @@ export interface SetDef {
   grove?: GroveDef;
   /** A river, a lake, the sea or an ocean. */
   water?: WaterDef;
+  /** A pillared hall round the court. */
+  hall?: HallDef;
   /** Dust hanging low over the ground, 0–1. */
   dust: number;
   /** A note on the set's sources. */
@@ -434,6 +477,66 @@ export const SETS: readonly SetDef[] = [
     scatter: { pebbles: 160, grass: 0, arrows: 0, rocks: 8, branches: 0 },
     dust: 0,
     note: 'Kailasa, Shiva’s mountain, where he lives with Parvati; Ravana shakes it in Valmiki, Uttara Kanda 16. Its look is the mountain in Tibet where tradition places it, with the lake of Manasarovara below. The snows and the hour are ours.',
+  },
+  {
+    id: 'mithila-court',
+    name: 'Janaka’s court, Mithila',
+    description:
+      'King Janaka’s assembly hall at Mithila, where Shiva’s bow was brought before Rama: colonnades of red sandstone two pillars deep round a paved court, garlands of marigold swagged between the pillars, the palaces of Mithila beyond the roofs.',
+    hour: 'morning',
+    sunFrom: 60,
+    ground: 'sandstone',
+    haze: 0.2,
+    seed: 83,
+    stage: 8,
+    relief: 0,
+    hall: { width: 9, back: 8, front: 9, spacing: 2.6, height: 4.4, depth: 4.6, plinth: 0.5, stone: '#b56c4d', trim: '#7c4029', gilt: false, wall: '#c98b63', garlands: ['#f0931c', '#c5262e', '#f6cf45'] },
+    panels: [
+      {
+        kind: 'city',
+        radius: 34,
+        height: 12,
+        colour: '#8c6a52',
+        green: '#6a7040',
+        distance: 0.2,
+        rough: 0.1,
+        city: { from: -0.05, to: 1.05, smoke: 0, gold: '#d9a443', stone: '#cf8d6c', plain: true, scale: 3.4, walls: false, storey: 2.6 },
+      },
+      { kind: 'hills', radius: 80, height: 6, colour: '#7b8597', green: '#6f7d6a', distance: 0.6, rough: 0.3 },
+    ],
+    scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
+    dust: 0,
+    note: 'Janaka’s assembly, where the bow was brought in on its cart before Rama and Lakshmana, Vishvamitra and the king (Valmiki, Bala Kanda 66–67). Valmiki does not describe the hall: its colonnades of red stone, the garlands and the palaces beyond are ours.',
+  },
+  {
+    id: 'ayodhya-court',
+    name: 'Ayodhya, the royal court',
+    description:
+      'The royal court of Ayodhya, where Rama was crowned: colonnades of white marble banded and bracketed in gold round a court paved in marble, garlands of jasmine and marigold between the pillars, the white and gold palaces of Ayodhya beyond.',
+    hour: 'morning',
+    sunFrom: 300,
+    ground: 'marble',
+    haze: 0.15,
+    seed: 97,
+    stage: 8,
+    relief: 0,
+    hall: { width: 9.5, back: 8.5, front: 9, spacing: 2.6, height: 4.8, depth: 4.8, plinth: 0.6, stone: '#ece6db', trim: '#d4a64a', gilt: true, wall: '#e6d7bd', garlands: ['#f6f3e6', '#f0931c', '#f6f3e6'] },
+    panels: [
+      {
+        kind: 'city',
+        radius: 34,
+        height: 13,
+        colour: '#8a7c66',
+        green: '#66703e',
+        distance: 0.2,
+        rough: 0.1,
+        city: { from: -0.05, to: 1.05, smoke: 0, gold: '#dcae4c', plain: true, scale: 3.6, walls: false, storey: 2.8 },
+      },
+      { kind: 'hills', radius: 80, height: 5, colour: '#7f8a9c', green: '#72816c', distance: 0.6, rough: 0.25 },
+    ],
+    scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
+    dust: 0,
+    note: 'Rama’s coronation in Ayodhya, Vasishtha and the brahmins anointing him and Sita seated with him (Valmiki, Yuddha Kanda 128). The white and gold of the city is Valmiki’s own picture of Ayodhya (Bala Kanda 5); the hall’s form is ours.',
   },
 ];
 

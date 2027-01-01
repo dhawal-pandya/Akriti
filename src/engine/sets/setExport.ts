@@ -93,6 +93,9 @@ function scatterMesh(o: InstancedMesh): Mesh | null {
   const parts: BufferGeometry[] = [];
   const m = new Matrix4();
   const tint = new Color();
+  // The material's own colour too (a court's stone; white for what is painted in its vertices).
+  const source = o.material as MeshStandardMaterial;
+  const own3 = source.color ?? new Color(1, 1, 1);
   for (let i = 0; i < o.count; i++) {
     o.getMatrixAt(i, m);
     if (pebbles && Math.cbrt(Math.abs(m.determinant())) < SMALLEST_PEBBLE) continue;
@@ -111,6 +114,7 @@ function scatterMesh(o: InstancedMesh): Mesh | null {
     if (g.getAttribute(SWAY_ATTRIBUTE)) g.deleteAttribute(SWAY_ATTRIBUTE);
     if (o.instanceColor) o.getColorAt(i, tint);
     else tint.setRGB(1, 1, 1);
+    tint.multiply(own3);
     const colours = new Float32Array(n * 3);
     for (let v = 0; v < n; v++) {
       colours[v * 3] = (own ? own.getX(v) : 1) * tint.r;
@@ -125,11 +129,21 @@ function scatterMesh(o: InstancedMesh): Mesh | null {
   if (!parts.length) return null;
   const merged = mergeGeometries(parts);
   if (!merged) return null;
-  const source = o.material as MeshStandardMaterial;
-  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: source.roughness, metalness: 0, side: source.side, flatShading: source.flatShading });
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: source.roughness, metalness: source.metalness ?? 0, side: source.side, flatShading: source.flatShading });
   mat.name = o.name.replace('akriti-set-', 'set-');
   const mesh = new Mesh(merged, mat);
   mesh.name = typeof o.userData.label === 'string' ? o.userData.label : ({ 'akriti-set-pebbles': 'Stones', 'akriti-set-grass': 'Grass', 'akriti-set-arrows': 'Spent arrows', 'akriti-set-rocks': 'Rocks', 'akriti-set-branches': 'Broken branches' }[o.name] ?? o.name);
+  return mesh;
+}
+
+/** A part of the set built in 3D (a court's hall): as drawn, placed in the world. */
+function builtMesh(o: Mesh): Mesh {
+  const g = (o.geometry as BufferGeometry).clone().applyMatrix4(o.matrixWorld);
+  const source = o.material as MeshStandardMaterial;
+  const mat = new MeshStandardMaterial({ color: source.color, roughness: source.roughness, metalness: source.metalness });
+  mat.name = o.name.replace('akriti-set-', 'set-');
+  const mesh = new Mesh(g, mat);
+  mesh.name = typeof o.userData.label === 'string' ? o.userData.label : o.name;
   return mesh;
 }
 
@@ -148,6 +162,7 @@ export function bakeSet(scene: Object3D): { root: Group; meshes: number; vertice
     else if (o instanceof Mesh && o.name === 'akriti-set-ground') mesh = groundMesh(o);
     else if (o instanceof Mesh && o.name === 'akriti-set-water') mesh = waterMesh(o);
     else if (o instanceof Mesh && (o.name === 'akriti-set-panel' || o.name === 'akriti-set-smoke')) mesh = panelMesh(o, ++panels);
+    else if (o instanceof Mesh && o.name === 'akriti-set-hall') mesh = builtMesh(o);
     if (mesh) root.add(mesh);
   });
   let vertices = 0;

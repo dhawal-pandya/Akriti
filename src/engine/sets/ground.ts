@@ -112,6 +112,7 @@ export function groundMaterial(kind: GroundKind, seed: number, stage: number): M
   if (look.ripples) defines.SET_RIPPLES = '';
   if (look.blades) defines.SET_BLADES = '';
   if (look.litter) defines.SET_LITTER = '';
+  if (look.slabs) defines.SET_SLABS = '';
   m.defines = defines;
   const uniforms = {
     uA: { value: new Color(look.a) },
@@ -199,6 +200,20 @@ const GROUND_COLOUR = /* glsl */ `
     vec3 lcol = mix(uMark, uC, sHash(li + 9.0) * 0.8);
     col = mix(col, lcol, leaf * step(0.25, lh) * 0.75);
   }
+#endif
+#ifdef SET_SLABS
+  // Paving: slabs 1.2 by 0.8 m in courses, each course set half a slab over, each slab its own shade, the joints dark.
+  vec2 sp = vSetWorld.xz * vec2(1.0 / 1.2, 1.0 / 0.8);
+  sp.x += 0.5 * mod(floor(sp.y), 2.0);
+  vec2 cell = floor(sp);
+  vec2 sf = fract(sp);
+  float edge = min(min(sf.x, 1.0 - sf.x) * 1.2, min(sf.y, 1.0 - sf.y) * 0.8);
+  float joint = 1.0 - smoothstep(0.004, 0.02, edge);
+  float tone = sHash(cell + 3.3);
+  col = mix(col, mix(uA, uB, tone), 0.6) * (0.94 + 0.1 * sHash(cell + 7.1));
+  // A faint grain in each slab, running its own way.
+  col = mix(col, uC, smoothstep(0.55, 0.85, sNoise((sf + cell * 1.7) * vec2(2.0, 9.0))) * 0.25);
+  col = mix(col, uMark, joint * 0.75);
 #endif
   // Darker where it is wet.
   col *= 1.0 - 0.38 * vWet;

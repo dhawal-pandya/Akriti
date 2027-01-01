@@ -18,6 +18,8 @@ export interface GroundLook {
   blades?: boolean;
   /** Fallen leaves. */
   litter?: boolean;
+  /** Paving: slabs in courses, each its own shade, the joints between them. */
+  slabs?: boolean;
   /** The scatter's stone colour. */
   stone: string;
 }
@@ -31,4 +33,6 @@ export const GROUND_LOOKS: Record<GroundKind, GroundLook> = {
   shore: { label: 'Shore', a: '#c2aa80', b: '#d6c29a', c: '#8e7c5e', mark: '#6f624b', ripples: true, stone: '#8c8273' },
   forest: { label: 'Forest floor', a: '#5d4a31', b: '#76623d', c: '#3f3323', mark: '#a07d46', litter: true, stone: '#857463' },
   snow: { label: 'Snow', a: '#e3e9f0', b: '#f4f7fa', c: '#c6d1dd', mark: '#a9b7c6', ripples: true, stone: '#5f5b5e' },
+  sandstone: { label: 'Sandstone paving', a: '#a45d43', b: '#b8735a', c: '#8e4d36', mark: '#5e3426', slabs: true, stone: '#9a5a44' },
+  marble: { label: 'Marble paving', a: '#e6e1d7', b: '#f3efe8', c: '#cfc8bb', mark: '#9d958a', slabs: true, stone: '#d8d2c6' },
 };

@@ -101,7 +101,8 @@ export function panelRidge(def: PanelDef, layout: PanelLayout, seed: number): Fl
     }
     if (city) {
       const mid = (city.from + city.to) / 2;
-      const summit = Math.max(...(def.peaks ?? [{ at: mid, width: 0.2, height: 1 }]).map((p) => p.height)) * def.height * 0.86;
+      // A city on a summit is levelled there; one on the plain (a court's palaces) stands on the ground.
+      const summit = city.plain ? 0 : Math.max(...(def.peaks ?? [{ at: mid, width: 0.2, height: 1 }]).map((p) => p.height)) * def.height * 0.86;
       const w = smoothstep(city.from - 0.04, city.from + 0.02, u) * (1 - smoothstep(city.to - 0.02, city.to + 0.04, u));
       h = h + (summit * (0.99 + 0.02 * r) - h) * w;
     }
@@ -566,11 +567,14 @@ class Painter {
     const city = def.city!;
     const { ctx, l } = this;
     const gold = rgb(city.gold);
-    const white = rgb('#efe8d8');
+    // Mansions white as clouds (Lanka's, Ayodhya's), or of the set's own stone (Mithila's red).
+    const white = rgb(city.stone ?? '#efe8d8');
     const x0 = city.from * l.width;
     const x1 = city.to * l.width;
     const ground = (x: number) => this.baseAt(x) + at(ridge, this.col(x));
-    const m = this.pxX;
+    // A city near at hand (a court's palaces) is drawn larger than one far off on its mountain.
+    const sc = city.scale ?? 1;
+    const m = this.pxX * sc;
     const mid = (x0 + x1) / 2;
     // Back rows first, each a little higher up the summit; taller towards the palace at the middle.
     for (let row = 0; row < 4; row++) {
@@ -579,14 +583,15 @@ class Painter {
         const centre = 1 - Math.abs((x - mid) / ((x1 - x0) / 2));
         const tower = this.rand() < 0.1 + 0.12 * centre;
         const w = (tower ? 0.28 + this.rand() * 0.2 : 0.35 + this.rand() * 0.6) * m;
-        const h = (tower ? 1.5 + this.rand() * 1.4 : 0.45 + this.rand() * 0.75) * (0.7 + 0.6 * centre) + (3 - row) * 0.28;
-        const lift = (3 - row) * 0.22;
-        this.building(x, w, ground(x + w / 2) + lift, h, tower, white, gold);
+        const h = ((tower ? 1.5 + this.rand() * 1.4 : 0.45 + this.rand() * 0.75) * (0.7 + 0.6 * centre) + (3 - row) * 0.28) * sc;
+        const lift = (3 - row) * 0.22 * sc;
+        this.building(x, w, ground(x + w / 2) + lift, h, tower, white, gold, city.storey);
         x += w * (0.6 + this.rand() * 0.5);
       }
     }
     // The palace at the heart: storeys stepping in under a great tower.
-    this.palace(mid, ground(mid) + 0.5, white, gold);
+    this.palace(mid, ground(mid) + 0.5 * sc, white, gold, sc);
+    if (city.walls === false) return;
     // The rampart along the summit, merloned, its bastions standing out.
     const wallH = 0.42;
     const wall = new Path2D();
@@ -618,7 +623,7 @@ class Painter {
     this.gateTower(mid, ground(mid) - 0.1, gold);
   }
 
-  private building(x: number, w: number, groundM: number, hM: number, tower: boolean, white: RGB, gold: RGB) {
+  private building(x: number, w: number, groundM: number, hM: number, tower: boolean, white: RGB, gold: RGB, storeyM?: number) {
     const { ctx } = this;
     const right = this.sun.right(x) >= 0;
     const top = this.y(groundM + hM);
@@ -629,8 +634,10 @@ class Painter {
     if (right) ctx.fillRect(x, top, w * 0.36, bottom - top);
     else ctx.fillRect(x + w * 0.64, top, w * 0.36, bottom - top);
     // Cornices of gold between the storeys, and a row of dark arched openings on each.
-    const storey = (tower ? 0.42 : 0.34) * this.pxY;
-    const op = Math.max(1, 0.07 * this.pxX);
+    // A far city's storeys are drawn small; a near one's at their own height, the openings in proportion.
+    const k = storeyM ? storeyM / 0.34 : 1;
+    const storey = (tower ? 0.42 : 0.34) * k * this.pxY;
+    const op = Math.max(1, 0.07 * k * this.pxX);
     for (let y = bottom - storey; y > top + storey * 0.4; y -= storey) {
       ctx.fillStyle = css(scale(gold, 0.95));
       ctx.fillRect(x - 0.02 * this.pxX, y, w + 0.04 * this.pxX, Math.max(1, 0.035 * this.pxY));
@@ -723,13 +730,13 @@ class Painter {
   }
 
   /** Ravana's palace at the heart of the city: storeys stepping in, crowned by the tallest tower. */
-  private palace(cx: number, groundM: number, white: RGB, gold: RGB) {
+  private palace(cx: number, groundM: number, white: RGB, gold: RGB, sc = 1) {
     const { ctx } = this;
     const right = this.sun.right(cx) >= 0;
-    let w = 2.6 * this.pxX;
+    let w = 2.6 * this.pxX * sc;
     let y = groundM;
     for (let storey = 0; storey < 4; storey++) {
-      const h = 0.55 - storey * 0.05;
+      const h = (0.55 - storey * 0.05) * sc;
       const top = this.y(y + h);
       ctx.fillStyle = css(white);
       ctx.fillRect(cx - w / 2, top, w, h * this.pxY);
@@ -743,7 +750,7 @@ class Painter {
       y += h;
       w *= 0.78;
     }
-    this.shikhara(cx, this.y(y), w * 1.1, 1.6 * this.pxY, gold, right);
+    this.shikhara(cx, this.y(y), w * 1.1, 1.6 * this.pxY * sc, gold, right);
   }
 
   /** A gate tower: storeys stepping in, a dark gateway at its foot. */
