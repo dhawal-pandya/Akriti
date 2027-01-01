@@ -67,14 +67,34 @@ function clumpsOf(spec: BushSpec, rand: () => number): Clump[] {
   return out;
 }
 
+/** A fixed number in 0–1 for the cell of a grid this wide that a point falls in. */
+function cellHash(p: Vector3, size: number): number {
+  const x = Math.floor(p.x / size), y = Math.floor(p.y / size), z = Math.floor(p.z / size);
+  let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
 /** How far inside a clump a point is (< 1 inside). */
 const inside = (c: Clump, p: Vector3) => Math.hypot((p.x - c.centre.x) / c.radii.x, (p.y - c.centre.y) / c.radii.y, (p.z - c.centre.z) / c.radii.z);
+
+/** A tree's leaves: their colours in shade and in the light, and its blossom among them. */
+export interface LeafLook {
+  palette?: { dark: readonly number[]; light: readonly number[] };
+  /** A share of the leaves in the blossom's colour (an ashoka's red clusters, a kadamba's golden balls). */
+  bloom?: { colour: readonly number[]; share: number; /** In clusters this wide (m), not leaf by leaf. */ patch?: number };
+  /** How the leaves hang: 0 standing out of the crown, 1 hanging down from it (an ashoka's). */
+  droop?: number;
+}
 
 /**
  * The leaves over the clumps' outer surface, as one geometry (shaded by height up to `spec.height`;
  * `leafScale` for bigger leaves, a sal's; `tint` to wither them, a broken tree's).
  */
-export function leaves(clumps: Clump[], spec: Pick<BushSpec, 'density' | 'height'> & { leafScale?: number; tint?: [number, number, number] }, rand: () => number): BufferGeometry {
+export function leaves(clumps: Clump[], spec: Pick<BushSpec, 'density' | 'height'> & { leafScale?: number; tint?: [number, number, number] } & LeafLook, rand: () => number): BufferGeometry {
+  const dark = spec.palette?.dark ?? DARK;
+  const light = spec.palette?.light ?? LIGHT;
+  const down = new Vector3(0, -1, 0);
   const pos: number[] = [];
   const nrm: number[] = [];
   const col: number[] = [];
@@ -113,6 +133,7 @@ export function leaves(clumps: Clump[], spec: Pick<BushSpec, 'density' | 'height
       // Tilted out of the surface, as leaves stand off their twigs.
       const tilt = 0.35 + rand() * 0.5;
       const dir = ax.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(n, Math.sin(tilt)).normalize();
+      if (spec.droop) dir.lerp(down, spec.droop * (0.5 + 0.5 * rand())).normalize();
       const face = new Vector3().crossVectors(cx, dir).normalize();
       const len = (0.05 + rand() * 0.035) * (spec.leafScale ?? 1);
       const half = len * (0.28 + rand() * 0.1);
@@ -128,7 +149,8 @@ export function leaves(clumps: Clump[], spec: Pick<BushSpec, 'density' | 'height
       // Lit mostly as the clump's rounded surface, a little as the leaf itself: a soft mass with a
       // leafy edge, not a heap of facets.
       const lit = face.clone().multiplyScalar(face.dot(n) < 0 ? -0.35 : 0.35).addScaledVector(n, 0.65).normalize();
-      const c0 = DARK.map((v, j) => (v + (LIGHT[j]! - v) * shade) * (spec.tint?.[j] ?? 1));
+      const bloom = spec.bloom && (spec.bloom.patch ? cellHash(p, spec.bloom.patch) < spec.bloom.share * 2.5 && rand() < 0.45 : rand() < spec.bloom.share);
+      const c0 = bloom ? spec.bloom!.colour.map((v) => v * (0.75 + 0.35 * shade)) : dark.map((v, j) => (v + (light[j]! - v) * shade) * (spec.tint?.[j] ?? 1));
       const c1 = c0.map((v) => Math.min(1, v * 1.12));
       for (const [q, cc] of [
         [base, c0],

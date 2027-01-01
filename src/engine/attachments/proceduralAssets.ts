@@ -30,6 +30,7 @@ import { WEAPON_BUILDERS } from './weaponBuilders';
 import { SCENERY_BUILDERS } from './sceneryBuilders';
 import { BATTLE_BUILDERS } from './battleBuilders';
 import { PANDAL_BUILDERS } from './pandalBuilders';
+import { TREE_BUILDERS } from './treeBuilders';
 import { APE_HEAD_BUILDERS } from './apeHead';
 import { buildOffThread, builtOffThread } from './itemBuild';
 import { MASK_BUILDERS } from './maskBuilders';
@@ -78,6 +79,7 @@ const BUILDERS: Record<string, () => Group> = {
   ...SCENERY_BUILDERS,
   ...BATTLE_BUILDERS,
   ...PANDAL_BUILDERS,
+  ...TREE_BUILDERS,
 
   trishul: () => {
     const g = group(

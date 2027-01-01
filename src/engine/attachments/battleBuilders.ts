@@ -283,19 +283,28 @@ const BRANCH = mat('#4a3a2c', 0.92);
 /** Roots torn out of the ground: paler than the bark, earthy. */
 const ROOT = mat('#86684b', 0.95);
 
+/** A bark's colours, and how deep its fissures run (1 a sal's, 0 smooth). */
+export interface BarkTones {
+  dark: Color;
+  light: Color;
+  fissures?: number;
+}
+
+const SAL_BARK: BarkTones = { dark: new Color('#3a2f26'), light: new Color('#85715b') };
+
 /**
  * A tube along a curve whose radius is `radius(point, u)` (u along it, 0 to 1), with bark: ridges
  * and fissures running along it, sunk into the radius and never standing out past it, so a hand round
  * it rests on its radius. Vertex-coloured, the fissures darker.
  */
-function barkTube(points: Vector3[], radius: (p: Vector3, u: number) => number, seed: number, segments = 90, radial = 16): BufferGeometry {
+export function barkTube(points: Vector3[], radius: (p: Vector3, u: number) => number, seed: number, segments = 90, radial = 16, tones: BarkTones = SAL_BARK): BufferGeometry {
   const curve = new CatmullRomCurve3(points, false, 'centripetal');
   const frames = curve.computeFrenetFrames(segments, false);
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
-  const dark = new Color('#3a2f26');
-  const light = new Color('#85715b');
+  const { dark, light } = tones;
+  const deep = tones.fissures ?? 1;
   const c = new Color();
   const p = new Vector3();
   // How many fissures round it: more on a thick trunk (one count along it, so they run unbroken).
@@ -312,13 +321,13 @@ function barkTube(points: Vector3[], radius: (p: Vector3, u: number) => number, 
       // on a great trunk, and more of them round it.
       const wave = fbm3(Math.cos(a) * 2, Math.sin(a) * 2, p.y * 3, seed, 2);
       const groove = 0.5 + 0.5 * Math.sin(a * fissures + wave * 6);
-      const depth = Math.min(0.004, r * 0.09) * groove ** 3 + Math.max(0, r - 0.05) * 0.07 * groove ** 2;
+      const depth = (Math.min(0.004, r * 0.09) * groove ** 3 + Math.max(0, r - 0.05) * 0.07 * groove ** 2) * deep;
       const rr = r - depth;
       const x = p.x + (N.x * Math.cos(a) + B.x * Math.sin(a)) * rr;
       const y = p.y + (N.y * Math.cos(a) + B.y * Math.sin(a)) * rr;
       const z = p.z + (N.z * Math.cos(a) + B.z * Math.sin(a)) * rr;
       pos.push(x, y, z);
-      const tone = 0.55 + 0.35 * fbm3(x * 25, y * 6, z * 25, seed + 1, 3) - 0.45 * groove ** 3;
+      const tone = 0.55 + 0.35 * fbm3(x * 25, y * 6, z * 25, seed + 1, 3) - 0.45 * groove ** 3 * (0.3 + 0.7 * deep);
       c.copy(dark).lerp(light, Math.min(1, Math.max(0, tone)));
       col.push(c.r, c.g, c.b);
     }
@@ -337,10 +346,10 @@ function barkTube(points: Vector3[], radius: (p: Vector3, u: number) => number, 
   return g;
 }
 
-/** A tapering tube's geometry (branches, roots), merged with others of its material. */
-export function limb(points: Vector3[], r0: number, r1: number, radial = 7): BufferGeometry {
+/** A tapering tube's geometry (branches, roots), merged with others of its material; a ring every `step` metres. */
+export function limb(points: Vector3[], r0: number, r1: number, radial = 7, step = 0.05): BufferGeometry {
   const curve = new CatmullRomCurve3(points, false, 'centripetal');
-  const segments = Math.max(6, Math.round(curve.getLength() / 0.05));
+  const segments = Math.max(step > 0.05 ? 3 : 6, Math.round(curve.getLength() / step));
   const geometry = new BufferGeometry();
   const frames = curve.computeFrenetFrames(segments, false);
   const pos: number[] = [];

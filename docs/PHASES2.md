@@ -28,7 +28,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | ✅ approved 1 Jan, after three fixes: the lion's right forepaw planted, the chakra level on her finger, the necklaces over the saree ([report](phase-reports/phase-14.5.md)) |
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ✅ approved 1 Jan, the painted panels as they are: *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
-| 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); next a tree builder and the Kishkindha forest for *Rama shoots Vali* |
+| 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); the tree builder, five species, in the library (task 1 ✅); next the trees in a set, then the Kishkindha forest for *Rama shoots Vali* |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -295,7 +295,11 @@ and the live site stay as they are until then. The deploy runs only from
   - ✅ The tree lines no longer stop in a wall: at each end of their arc
     they thin out, sparser and lower, into a last tree or two and low bushes
     (your note).
-  - Next: a tree builder, then the Kishkindha forest for *Rama shoots Vali*.
+  - ✅ The tree builder: sal, palmyra, kadamba, banyan and ashoka, each
+    grown from a seed to its species' size and shape, checked against
+    photographs. All five stand in the library (Items → Scenery).
+  - Next: the trees in a set (a forest drawn in the middle distance), then
+    the Kishkindha forest for *Rama shoots Vali*.
 ---
 
 ## The idea: a pandal
@@ -1051,7 +1055,7 @@ Kurukshetra in 15.7:
 | Task | Status |
 |------|--------|
 | **0. Rama and Ravana on the field before Lanka** (your note), the piece republished | ✅ on the field before Lanka, the sun from in front (15°) on both their faces, the camera drawn back a little so the city's towers stand clear. **Lanka straight behind Ravana** (your note): a set's backdrop can be turned round the scene (saved with the set; Scene → Set → *Backdrop turned*), its panels standing on the ground where they are turned to and lit from where the sun is; this piece's is turned 42°, and a test holds the city within 3° of the line from the camera through Ravana. **Tree lines thin out at their ends** (your note), sparser and lower over the last fifth of their arc, no crown cut at the edge. Republished: model, cover, card, share image and view, and the scene's thumbnail |
-| **1. A tree builder:** sal, ashoka, banyan, kadamba, palm, from a few settings; a forest from a few trees; grasses and lotus ponds | ⏸ |
+| **1. A tree builder:** sal, ashoka, banyan, kadamba, palm, from a few settings. ~~A forest from a few trees~~ (in 1b); ~~grasses and lotus ponds~~ (with the water, 2) | ✅ **Five species as data** (height, girth, bole, crown, bark, leaves, blossom, each with Valmiki's mention and a botanical source), **grown from a seed** in four forms: a **sal** (24 m, a furrowed pillar clear for half its height, buttress roots, a rounded crown; Rama's seven sal trees); a **palmyra** (18 m, a black column swollen at its foot, a ball of stiff fans facing out, split deep into spiky segments, a skirt of dead leaves, fruit); a **kadamba** (20 m, a clear bole, limbs out level in tiers under a broad crown, its golden flowers of the rains); a **banyan** (15 m high, 28 m across, a trunk of fused stems, great limbs out level, a dome, roots hanging from the limbs and grown down into pillars); an **ashoka** (8 m, low crooked stems, a dense hanging crown, orange and scarlet flower clusters; Sita's grove). Compared with photographs of each (Wikimedia Commons) and reworked: the palmyra's fans turned to face out and split deep, the kadamba's tiers loosened into a crown, the banyan's pale limbs darkened and forked, the ashoka's lollipop crown brought down round low stems. Two details: full, for a tree among the figures (in the library, Items → Scenery), and light, for a set's forest (2k to 37k triangles). Tests: the same tree from the same seed, each species' size and shape, standing on the ground, the budgets, the blossom |
 | **1b. Trees in a set:** real 3D trees and boulder piles in the middle distance, many copies in few draws, lighter on phones; the trees also as scenery in the library | ⏸ |
 | **1c. The Kishkindha forest** and *Rama shoots Vali* on it (your note), the piece republished | ⏸ |
 | **1a. Wind in foliage** (moved here from 15.3): leaves and branches swing with the scene's wind, the bushes', the forests' and the uprooted tree's crown alike | ⏸ |
