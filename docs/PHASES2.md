@@ -26,9 +26,9 @@ and the live site stay as they are until then. The deploy runs only from
 | 13.9 | Second piece: Rama shoots Vali (Rama and Lakshmana aiming from behind bushes while Vali and Sugriva wrestle) | ✅ approved 27 Dec ([report](phase-reports/phase-13.9.md)) |
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ✅ approved 1 Jan ("the animals look great"): the horse, bull, elephant and lion; trappings, riders, saving and export, and wind in the manes and tails ([report](phase-reports/phase-14.md)) |
 | 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | ✅ approved 1 Jan, after three fixes: the lion's right forepaw planted, the chakra level on her finger, the necklaces over the saree ([report](phase-reports/phase-14.5.md)) |
-| 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | 🟡 built, for your look: the gate, *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
-| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | 🟡 built, for your review ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
-| 15.5 | Trees, water and the forest sets | ⏸ not started |
+| 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ✅ approved 1 Jan, the painted panels as they are: *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
+| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
+| 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): first *Rama and Ravana* on the field before Lanka, then a tree builder and the Kishkindha forest for *Rama shoots Vali* |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
@@ -282,6 +282,12 @@ and the live site stay as they are until then. The deploy runs only from
     Hanuman flying with the mountain held over his head. Both in
     [GALLERY_PIECES.md](GALLERY_PIECES.md) (rows 21 and 9), for your
     approval with the rest of that list.
+- **Phases 15 and 15.3 are approved** (1 Jan: "looks absolutely stunning"),
+  the painted panels as they are.
+- **Now: 🟡 Phase 15.5, trees, water and a set for every piece** (your
+  go-ahead, 1 Jan). The table of which piece gets which set is in the
+  phase's section below. First *Rama and Ravana* on the field before Lanka,
+  then a tree builder and the Kishkindha forest for *Rama shoots Vali*.
 ---
 
 ## The idea: a pandal
@@ -970,23 +976,23 @@ default, so the studio keeps its plain, neutral background:
 before anything else. If painted panels do not read as "a painting come to
 life", the near hills are modelled in 3D instead, and you choose.
 
-## Phase 15 — Sets: the sky, the ground and the painted backdrop 🟡
+## Phase 15 — Sets: the sky, the ground and the painted backdrop ✅
 
 | Task | Status |
 |------|--------|
 | **1. The set as data:** in the project file with its seed; Studio grey as the default set; saved, undone, imported and exported like the rest of the scene | ✅ `scene.set` in the project file (the set, its seed, hour, sun, ground, haze and detail); none means the studio. Saved, undone, exported and imported; files from before open in the studio; a broken set is refused |
-| **2. The gate: the field before Lanka,** ground, sky and three panels on one scene, for your review | 🟡 built, for your look: woods at the plain's edges, open towards Lanka; Trikuta's three peaks with Lanka on the middle one (golden ramparts and a gate tower; mansions white as clouds, gold-topped: Valmiki sets Lanka on Trikuta's lofty summit, ringed with ramparts of gold, its gates and mansions like white clouds, Sundara Kanda 2); far hills. Shown behind *Rama and Ravana* at four hours |
+| **2. The gate: the field before Lanka,** ground, sky and three panels on one scene, for your review | ✅ approved 1 Jan, painted panels as they are: woods at the plain's edges, open towards Lanka; Trikuta's three peaks with Lanka on the middle one (golden ramparts and a gate tower; mansions white as clouds, gold-topped: Valmiki sets Lanka on Trikuta's lofty summit, ringed with ramparts of gold, its gates and mansions like white clouds, Sundara Kanda 2); far hills. Shown behind *Rama and Ravana* at four hours |
 | **3. The sky by the hour,** matched to the light: the sun's direction and colour, painted clouds, the moon and stars, dust and smoke | ✅ dawn, morning, noon, afternoon, dusk and night: one table drives the sky and the light, so the sun's disc stands where the key light comes from (the moon at night). Painted clouds lit from the sun's side, stars, rays fanning from a low sun. A battle's dust thickens the horizon towards ochre and greys the sky a little (with the haze); the sky's foot, the fog and the far panels share that one colour. Smoke rises from Lanka |
 | **4. The ground:** the level stage and the relief beyond it; earth, trampled earth, grass, sand, stone and shore; scuffs, cracks and footprints; contact shadows kept | ✅ level at the floor's height round the figures (poses stand as before), rolling beyond; six grounds painted on the graphics card (cracks on earth and stone, scuffs and footprints on trampled earth, ripples on sand and shore, blades in grass); the sun's shadows fall on it |
-| **5. The backdrop:** the panel builder (ridges, tree lines, walls, gates, towers), distance colour, the painted finish | 🟡 panels painted in code: hills and mountains shaded as relief (rock above, green growth below, lit from the sun's side, brushed along the contours), tree lines of leaf clumps, a city of walls, bastions, a gate tower, mansions, domes and towers. Farther panels paler. More kinds come with the forest and court sets (15.5, 15.7) |
+| **5. The backdrop:** the panel builder (ridges, tree lines, walls, gates, towers), distance colour, the painted finish | ✅ panels painted in code: hills and mountains shaded as relief (rock above, green growth below, lit from the sun's side, brushed along the contours), tree lines of leaf clumps, a city of walls, bastions, a gate tower, mansions, domes and towers. Farther panels paler. More kinds come with the forest and court sets (15.5, 15.7) |
 | **6. The air:** distance haze, low dust, smoke | ✅ haze with distance (a slider), dust at the backdrop's foot and in the sky, smoke over Lanka, rays from a low sun. Scenery standing towards the sun is seen from its shaded side (a sunset behind Lanka darkens Trikuta) |
 | **7. Scatter:** pebbles, grass and spent arrows near the figures, in one draw each | ✅ stones, tufts of grass and spent arrows (some stuck in the ground, some lying), one draw each, the same for the same seed, kept clear of where figures stand |
 | **8. Library → Scene → Set:** the sets, the hour, ground, haze, detail, *Vary*; phones and *Light drawing* lighter | ✅ a third tab, **Set**: Studio or a set; the hour, the sun's (or moon's) direction, the ground, haze, *Full* or *Light*, *Vary*. Phones and *Light drawing* always draw it light (sky, ground, two farthest panels, nothing scattered). While a set is on, the Scene tab's lighting, background and floor say so and stand aside |
 | **9. Exports and the gallery:** PNG (transparent without the set), the 3D model with the set, sets baked into published pieces | ✅ a PNG shows the set; a transparent PNG leaves it out (shadows stay if asked for). The 3D model has a *Set* group: the ground with its colours, the panels as picture cut-outs, stones, grass and arrows (3.4 MB behind *Rama and Ravana*). **Published pieces** keep their set in their view file and the gallery draws it live from that data, as the studio does: the set is left out of the piece's model, so it adds nothing to the download |
 | **10. Speed:** a set costs under about 2 ms a frame on a laptop and keeps a phone smooth | ✅ on this laptop, behind *Rama and Ravana*: +0.4 ms a frame (light: +0.3 ms), 11 more draws. Building it takes about half a second; changing the hour or haze does not repaint |
-| **11. Tests, docs and the report; your review** | 🟡 29 unit tests, a browser test of the Set tab; [report](phase-reports/phase-15.md); waiting for your look |
+| **11. Tests, docs and the report; your review** | ✅ 29 unit tests, a browser test of the Set tab; [report](phase-reports/phase-15.md); approved 1 Jan |
 
-## Phase 15.3 — The vanaras' weapons and the battlefield's props 🟡
+## Phase 15.3 — The vanaras' weapons and the battlefield's props ✅
 
 In Valmiki the vanaras fight with trees, rocks and mountain peaks, and with
 their nails and teeth. The rakshasas fight with maces, iron bars, spears,
@@ -1004,13 +1010,42 @@ noted on the reference board first.
 | **7. More rakshasa arms where Valmiki names one we lack** (the *shataghni*, a spiked log, for one) | ✅ **Shataghni:** a heavy log on a haft, bound with black iron bands and studded with iron spikes, a spike crowning its end; held by its corded haft |
 | **8. The overlap test** covers the new holds: a boulder or tree does not pass into the body | ✅ every pose holding a stone, boulder, slab, peak, tree or *shataghni* is checked with the whole item against the body, on both bodies: nothing but the holding hands within 1 cm of it. As solved, the forearms come nearest (1.3 to 7 cm), the head no nearer than 12 cm |
 | **9. A study scene:** vanaras with stones, a boulder, a tree and a peak against rakshasas, on the field before Lanka | ✅ **Trees and rocks before Lanka** (Library → Scene → Presets), the first scene staged on a set: Nila with the great sal overhead, Hanuman with the peak, a vanara hurling a boulder, Angada throwing a stone, against rakshasas with the *shataghni*, a mace and a shield; Lanka on Trikuta behind. Scenes can now name their set. The tree's roots were rebuilt as a sal's (they read as a spiky ball): a clod of earth round its foot, the taproot snapped below, laterals broken off short, fine roots hanging; and the tree lies across the back of the fight, its crown behind it. With a thumbnail. Yours to judge at the review |
-| **10. Tests, docs and the report; your review** | 🟡 [report](phase-reports/phase-15.3.md) written; unit tests and the end-to-end test pass; waiting for your review |
+| **10. Tests, docs and the report; your review** | ✅ [report](phase-reports/phase-15.3.md); approved 1 Jan |
 
-## Phase 15.5 — Trees, water and the forest sets ⏸
+## Phase 15.5 — Trees, water and the forest sets 🟡
+
+**Your go-ahead (1 Jan):** "lets add all the necessary sets for our pieces.
+Add a forest set for the Vali Sugriva fight, and use this Lanka scene for our
+Ram Ravan scene too."
+
+**A set for every piece.** Each gallery piece, published or planned, and the
+set it needs. The forest and water sets are built here; courts and
+Kurukshetra in 15.7:
+
+| Piece | Set | Built in |
+|-------|-----|----------|
+| Rama and Ravana | The field before Lanka | 15.5, task 0 |
+| Rama shoots Vali | The Kishkindha forest: a clearing among sal, palmyra and kadamba, granite boulder-hills behind (Hampi, where tradition places Kishkindha) | 15.5 |
+| Hanuman meets Rama; Hanuman at Rama's feet | The Kishkindha forest, by Pampa's lotus lake | 15.5 |
+| The vanaras against the rakshasas; Hanuman tears up a tree | The field before Lanka | 15 |
+| Bharata receives the padukas | Chitrakuta: the hermitage by the Mandakini | 15.5 |
+| The golden deer | Panchavati: the forest by the Godavari | 15.5 |
+| Hanuman with the mountain of herbs | The sky at night, over the sea | 15.5 |
+| Vishnu on Shesha | The ocean of milk | 15.5 |
+| Krishna on Kaliya | The Yamuna's bank | 15.5 |
+| Karna gives away his armour | A river bank at sunrise (he is at his prayers to the Sun) | 15.5 |
+| Shiva on Nandi, Parvati on her lion | Kailasa's snows | 15.5 |
+| Rama breaks Shiva's bow; Ram darbar | A court (Janaka's, Ayodhya's) | 15.7 |
+| The Gita on the chariot; Bhishma on the bed of arrows; Bhima against Duryodhana | Kurukshetra | 15.7 |
+| Mahishasuramardini | Her pandal (the stage and chalchitra) | 15.7 |
+| Nataraja | None: the bronze on black | |
 
 | Task | Status |
 |------|--------|
+| **0. Rama and Ravana on the field before Lanka** (your note), the piece republished | 🟡 |
 | **1. A tree builder:** sal, ashoka, banyan, kadamba, palm, from a few settings; a forest from a few trees; grasses and lotus ponds | ⏸ |
+| **1b. Trees in a set:** real 3D trees and boulder piles in the middle distance, many copies in few draws, lighter on phones; the trees also as scenery in the library | ⏸ |
+| **1c. The Kishkindha forest** and *Rama shoots Vali* on it (your note), the piece republished | ⏸ |
 | **1a. Wind in foliage** (moved here from 15.3): leaves and branches swing with the scene's wind, the bushes', the forests' and the uprooted tree's crown alike | ⏸ |
 | **2. Water:** a river bank, the Yamuna, the sea's shore, the ocean of milk (waves under Vishnu's serpent) | ⏸ |
 | **3. Sets:** the Kishkindha forest (for *Rama shoots Vali*), Chitrakuta's hermitage, Panchavati, the shore of the sea | ⏸ |
