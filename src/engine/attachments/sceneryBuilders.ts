@@ -13,12 +13,12 @@ import { mat } from './assetKit';
  */
 
 /** Leaves: one vertex-coloured material for every leaf (a bush is one draw). */
-const FOLIAGE = Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'foliage' });
-const CORE = mat('#1d2a16', 0.95);
-const TWIG = mat('#3b2c1f', 0.9);
+export const FOLIAGE = Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'foliage' });
+export const CORE = mat('#1d2a16', 0.95);
+export const TWIG = mat('#3b2c1f', 0.9);
 
 /** A small, fast seeded generator (mulberry32). */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -29,7 +29,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-interface Clump {
+export interface Clump {
   centre: Vector3;
   radii: Vector3;
 }
@@ -70,8 +70,11 @@ function clumpsOf(spec: BushSpec, rand: () => number): Clump[] {
 /** How far inside a clump a point is (< 1 inside). */
 const inside = (c: Clump, p: Vector3) => Math.hypot((p.x - c.centre.x) / c.radii.x, (p.y - c.centre.y) / c.radii.y, (p.z - c.centre.z) / c.radii.z);
 
-/** The leaves over the clumps' outer surface, as one geometry. */
-function leaves(clumps: Clump[], spec: BushSpec, rand: () => number): BufferGeometry {
+/**
+ * The leaves over the clumps' outer surface, as one geometry (shaded by height up to `spec.height`;
+ * `leafScale` for bigger leaves, a sal's; `tint` to wither them, a broken tree's).
+ */
+export function leaves(clumps: Clump[], spec: Pick<BushSpec, 'density' | 'height'> & { leafScale?: number; tint?: [number, number, number] }, rand: () => number): BufferGeometry {
   const pos: number[] = [];
   const nrm: number[] = [];
   const col: number[] = [];
@@ -111,7 +114,7 @@ function leaves(clumps: Clump[], spec: BushSpec, rand: () => number): BufferGeom
       const tilt = 0.35 + rand() * 0.5;
       const dir = ax.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(n, Math.sin(tilt)).normalize();
       const face = new Vector3().crossVectors(cx, dir).normalize();
-      const len = 0.05 + rand() * 0.035;
+      const len = (0.05 + rand() * 0.035) * (spec.leafScale ?? 1);
       const half = len * (0.28 + rand() * 0.1);
       // Base, the two sides (raised a little off the midrib: the leaf folds along it), the tip.
       const base = p.clone();
@@ -125,7 +128,7 @@ function leaves(clumps: Clump[], spec: BushSpec, rand: () => number): BufferGeom
       // Lit mostly as the clump's rounded surface, a little as the leaf itself: a soft mass with a
       // leafy edge, not a heap of facets.
       const lit = face.clone().multiplyScalar(face.dot(n) < 0 ? -0.35 : 0.35).addScaledVector(n, 0.65).normalize();
-      const c0 = DARK.map((v, j) => v + (LIGHT[j]! - v) * shade);
+      const c0 = DARK.map((v, j) => (v + (LIGHT[j]! - v) * shade) * (spec.tint?.[j] ?? 1));
       const c1 = c0.map((v) => Math.min(1, v * 1.12));
       for (const [q, cc] of [
         [base, c0],
@@ -149,7 +152,7 @@ function leaves(clumps: Clump[], spec: BushSpec, rand: () => number): BufferGeom
 }
 
 /** One mesh from many placed pieces (a bush is three draws: cores, stems, leaves). */
-function merged(pieces: { geometry: BufferGeometry; at: Vector3; turn?: Euler; size?: Vector3 }[], material: Material): Mesh {
+export function merged(pieces: { geometry: BufferGeometry; at: Vector3; turn?: Euler; size?: Vector3 }[], material: Material): Mesh {
   const parts = pieces.map(({ geometry, at, turn, size }) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
     g.deleteAttribute('uv');

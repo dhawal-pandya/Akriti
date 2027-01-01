@@ -7,7 +7,7 @@ import { FACE_TYPE_MAP, variedFace, withFaceValues } from '../../data/bodies/fac
 import { normaliseShape } from '../../data/bodies/shapeParams';
 import { DEFAULT_SKIN } from '../../data/defaults/skinTones';
 import { normaliseColours } from '../../data/defaults/bodyColours';
-import { bowHand, flatHand, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
+import { bowHand, flatHand, holdingHand, isSurfaceHold, pointingHand, relaxedHand, surfaceHoldHand } from '../../data/presets/handShapes';
 import { POSE_PRESET_MAP, presetPoseData } from '../../data/presets/poses';
 import type { FigureLook, SceneArm, SceneFigure, SceneTemplate } from '../../data/scenes/sceneTemplates';
 import { withCharacter } from '../../data/characters/characters';
@@ -37,9 +37,10 @@ type FigureDoc = ProjectDocument['figures'][0];
 
 const other = (s: Side): Side => (s === 'L' ? 'R' : 'L');
 
-/** The hand shape for holding an item: closed round it, open under it, or as it is. */
+/** The hand shape for holding an item: closed round it, open under it, round a trunk or a stone, pressed on a rock, or as it is. */
 function handFor(assetId: string, side: Side, body: string): Pose {
   const hold = ASSET_MAP.get(assetId)?.hold ?? 'grip';
+  if (isSurfaceHold(hold)) return surfaceHoldHand(hold, side, body);
   if (hold === 'grip') return holdingHand(side, body);
   if (hold === 'bow') return bowHand(side, body);
   if (hold === 'open') return flatHand(side);

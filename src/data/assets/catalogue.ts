@@ -2,8 +2,9 @@ import type { CanonicalJointId } from '../../engine/rigging/canonicalRig';
 import type { AttachmentTransform } from '../../types/figure';
 import type { Vec3 } from '../../types/pose';
 import { baseBodyId, measuredFits } from './measuredFits';
+import { BOULDER, PEAK, SLAB } from './rocks';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
-import { ARROW_REST, closesRound, type HandHold } from '../presets/handShapes';
+import { ARROW_REST, HOLD_POINT_DATA, SURFACE_HOLDS, closesRound, isSurfaceHold, type HandHold, type SurfaceHold } from '../presets/handShapes';
 
 /**
  * The attachable asset catalogue (Claude.md §7.2). Data only: adding an asset
@@ -70,9 +71,10 @@ export interface AssetDef {
   /**
    * Named points in the item's own frame (metres), for contacts between
    * figures (Phase 6.5): a blade's tip, a shield's face. `radius`: how far the
-   * surface lies round the point (a mace's head).
+   * surface lies round the point (a mace's head). `normal`: a flat face's outward normal there (a
+   * rock's face, where a second hand rests).
    */
-  points?: Record<string, { at: Vec3; radius?: number }>;
+  points?: Record<string, { at: Vec3; radius?: number; normal?: Vec3 }>;
   /** Built for the left side and drawn mirrored on the right (a crest on the outside of each arm). */
   sided?: boolean;
   /** One item per head (or limb) in this slot: a new one takes the place of the old (a forehead mark). */
@@ -105,15 +107,28 @@ const ORIGINAL = 'Akriti original (procedural geometry), same licence as the app
  * (rest pose), for things balanced on a finger. One catalogue entry then fits
  * every body.
  */
-export type HandPoint = 'grip' | 'palm' | 'tip';
-export const HAND_POINTS: Record<string, Record<HandPoint, Vec3>> = {
+export type HandPoint = 'grip' | 'palm' | 'tip' | SurfaceHold;
+export const HAND_POINTS: Record<string, Record<'grip' | 'palm' | 'tip', Vec3>> = {
   'ubc-male': { grip: [0.104, -0.0375, 0.007], palm: [0.0623, -0.0331, 0.0082], tip: [0.2025, -0.0114, 0.0482] },
   'ubc-female': { grip: [0.0709, -0.0289, 0], palm: [0.047, -0.0251, 0.0051], tip: [0.1752, -0.0063, 0.0364] },
 };
 
-/** A body's hand points: measured in the browser, else stored for it or its base body. */
+/**
+ * A body's hand points: measured in the browser, else stored for it or its base body. The surface
+ * holds' points (Phase 15.3, where a trunk, a stone or a rock's face lies in the hand) are solved
+ * with their hand shapes on the bundled bodies; a reshaped body's lie as far from its own palm as
+ * on its base body.
+ */
 export function handPoints(bodyKey: string): Record<HandPoint, Vec3> {
-  return measuredFits(bodyKey)?.hand ?? HAND_POINTS[bodyKey] ?? HAND_POINTS[baseBodyId(bodyKey)] ?? HAND_POINTS[DEFAULT_BODY_MODEL_ID]!;
+  const base = HAND_POINTS[bodyKey] ? bodyKey : HAND_POINTS[baseBodyId(bodyKey)] ? baseBodyId(bodyKey) : DEFAULT_BODY_MODEL_ID;
+  const points = measuredFits(bodyKey)?.hand ?? HAND_POINTS[base]!;
+  const basePalm = HAND_POINTS[base]!.palm;
+  const out = { ...points } as Record<HandPoint, Vec3>;
+  for (const hold of SURFACE_HOLDS) {
+    const at = HOLD_POINT_DATA[hold]?.[base] ?? HOLD_POINT_DATA[hold]?.[DEFAULT_BODY_MODEL_ID] ?? basePalm;
+    out[hold] = [0, 1, 2].map((i) => points.palm[i]! + at[i]! - basePalm[i]!) as Vec3;
+  }
+  return out;
 }
 
 /** A shaft through the fist (+Y of the item along +Z in the T-pose, thumb side). */
@@ -817,6 +832,99 @@ export const ASSETS: AssetDef[] = [
     description: 'A flower garland held between the two hands and hanging between them, as offered in worship or welcome.',
     tags: ['offering', 'welcome', 'marigold', 'flowers', 'mala', 'varmala'],
   },
+
+  // ---- Phase 15.3: the vanaras' weapons (Valmiki, Yuddha Kanda 52–58) ----------------------
+  {
+    id: 'stone',
+    name: 'Stone (shila)',
+    category: 'weapon',
+    source: 'procedural:stone',
+    mounts: ['hand'],
+    // Its centre in the closed hand (the Clasp's ball), its lumpier side out of the palm.
+    defaults: { hand: t([0, 0, 0], [180, 0, 0]) },
+    hold: 'clasp',
+    licence: ORIGINAL,
+    description: 'A stone 11 cm across, clasped in the fist to throw: the vanaras’ weapon in every battle before Lanka.',
+    tags: ['shila', 'rock', 'vanara', 'throw', 'nila', 'hanuman', 'lanka', 'yuddha'],
+    points: { centre: { at: [0, 0, 0], radius: 0.055 } },
+  },
+  {
+    id: 'boulder',
+    name: 'Boulder',
+    category: 'weapon',
+    source: 'procedural:boulder',
+    mounts: ['hand'],
+    // The palm flat on a face under its lower side; the boulder above the hand.
+    defaults: { hand: t([0, 0, 0], [180, 0, 0]) },
+    hold: 'brace',
+    licence: ORIGINAL,
+    description: 'A boulder 60 cm across, lifted overhead in both hands, palms under its sides: Nila takes up a huge rock against Prahasta (Yuddha Kanda 58).',
+    tags: ['shila', 'rock', 'stone', 'vanara', 'nila', 'prahasta', 'lanka', 'yuddha', 'both hands'],
+    points: { brace: { at: BOULDER.faces.brace!.at, normal: BOULDER.faces.brace!.normal }, centre: { at: BOULDER.centre, radius: 0.3 } },
+  },
+  {
+    id: 'slab',
+    name: 'Slab of rock',
+    category: 'weapon',
+    source: 'procedural:slab',
+    mounts: ['hand'],
+    defaults: { hand: t([0, 0, 0], [180, 0, 0]) },
+    hold: 'brace',
+    licence: ORIGINAL,
+    description: 'A slab of rock 92 cm long, raised overhead on both palms at its ends, to hurl down.',
+    tags: ['shila', 'rock', 'stone', 'slab', 'vanara', 'lanka', 'yuddha', 'both hands'],
+    points: { brace: { at: SLAB.faces.brace!.at, normal: SLAB.faces.brace!.normal }, centre: { at: SLAB.centre, radius: 0.2 } },
+  },
+  {
+    id: 'mountain-peak',
+    name: 'Mountain peak (shringa)',
+    category: 'weapon',
+    source: 'procedural:mountain-peak',
+    mounts: ['hand'],
+    defaults: { hand: t([0, 0, 0], [180, 0, 0]) },
+    hold: 'brace',
+    licence: ORIGINAL,
+    description: 'A mountain’s peak torn off, a crag 1.4 m high with bushes on its ledges, raised overhead on both palms: Hanuman brings one down on Dhumraksha (Yuddha Kanda 52).',
+    tags: ['shringa', 'giri', 'shaila', 'mountain', 'peak', 'crag', 'rock', 'hanuman', 'dhumraksha', 'vanara', 'lanka', 'both hands'],
+    points: { brace: { at: PEAK.faces.brace!.at, normal: PEAK.faces.brace!.normal }, centre: { at: PEAK.centre, radius: 0.5 } },
+  },
+  {
+    id: 'uprooted-tree',
+    name: 'Uprooted tree (vriksha)',
+    category: 'weapon',
+    source: 'procedural:uprooted-tree',
+    mounts: ['hand'],
+    // Held near its roots as a club, the crown out past the thumb; the trunk 6 cm thick where the hands go.
+    defaults: { hand: t([0, 0, 0], [90, 0, 0]) },
+    hold: 'wide',
+    licence: ORIGINAL,
+    description: 'A young sal about 2.8 m tall, torn up with its roots and clods of earth, swung as a club: Hanuman whirls an ashvakarna tree against Akampana, Nila hurls a sala at Prahasta (Yuddha Kanda 56, 58). The other hand takes the trunk above the first.',
+    tags: ['vriksha', 'tree', 'sal', 'sala', 'ashvakarna', 'club', 'hanuman', 'nila', 'vanara', 'lanka', 'yuddha', 'both hands'],
+    points: { second: { at: [0, 0.18, 0] }, crown: { at: [0, 2.05, 0], radius: 0.75 }, roots: { at: [0, -0.34, 0], radius: 0.35 } },
+  },
+  {
+    id: 'shataghni',
+    name: 'Shataghni (spiked log)',
+    category: 'weapon',
+    source: 'procedural:shataghni',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'The “hundred-killer”: a heavy log on a haft, bound with black iron and studded with iron spikes, 1.7 m long. Valmiki sets hundreds of them at Lanka’s gates (Yuddha Kanda 3.13) and in Indrajit’s army (73.13). Swung in both hands, the second below the first.',
+    tags: ['shataghni', 'sataghni', 'spiked', 'club', 'log', 'iron', 'rakshasa', 'lanka', 'yuddha', 'both hands'],
+    points: { head: { at: [0, 0.95, 0], radius: 0.15 }, strike: { at: [0, 1.15, 0], radius: 0.15 }, tip: { at: [0, 1.44, 0] }, end: { at: [0, -0.3, 0] } },
+  },
+  {
+    id: 'field-rocks',
+    name: 'Rocks on the field',
+    category: 'scenery',
+    source: 'procedural:field-rocks',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A boulder half sunk in the ground and four stones round it, 1.2 m across: where a battle’s rocks fell. Stands in the scene on its own.',
+    tags: ['rock', 'stone', 'boulder', 'field', 'battle', 'lanka', 'ground'],
+  },
 ];
 
 const JEWEL = { licence: ORIGINAL, metal: true } as const;
@@ -1413,7 +1521,7 @@ export function defaultTransform(asset: AssetDef, jointId: CanonicalJointId, bod
   const base = structuredClone((mount && asset.defaults[mount]) ?? t([0, 0, 0]));
   if (mount === 'hand') {
     const points = handPoints(bodyModelId);
-    const ref = points[asset.handPoint ?? (closesRound(asset.hold) ? 'grip' : 'palm')];
+    const ref = points[asset.handPoint ?? (isSurfaceHold(asset.hold) ? asset.hold : closesRound(asset.hold) ? 'grip' : 'palm')];
     base.position = base.position.map((v, i) => Math.round((v + ref[i]!) * 1e4) / 1e4) as Vec3;
   }
   if (!jointId.endsWith('.R')) return base;

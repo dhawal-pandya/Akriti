@@ -27,7 +27,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 14 | Creature kit I: the main vahanas (horse, lion, bull, elephant) | ✅ approved 1 Jan ("the animals look great"): the horse, bull, elephant and lion; trappings, riders, saving and export, and wind in the manes and tails ([report](phase-reports/phase-14.md)) |
 | 14.5 | Third piece: Mahishasuramardini as a Durga Puja pandal, after Ekdalia Evergreen's image of 2017 (the lion, Maa's crown and jewellery, ten arms, Mahisha, the buffalo, the chalchitra) | ✅ approved 1 Jan, after three fixes: the lion's right forepaw planted, the chakra level on her finger, the necklaces over the saree ([report](phase-reports/phase-14.5.md)) |
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | 🟡 built, for your look: the gate, *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
-| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ⏸ not started (planned 31 Dec) |
+| 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | 🟡 in progress (started 1 Jan, while the gate waits for your look): the stones, boulder, slab, peak, uprooted tree and *shataghni* built, with three new hand holds; next the poses that lift and throw them |
 | 15.5 | Trees, water and the forest sets | ⏸ not started |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
@@ -964,7 +964,7 @@ life", the near hills are modelled in 3D instead, and you choose.
 | **10. Speed:** a set costs under about 2 ms a frame on a laptop and keeps a phone smooth | ✅ on this laptop, behind *Rama and Ravana*: +0.4 ms a frame (light: +0.3 ms), 11 more draws. Building it takes about half a second; changing the hour or haze does not repaint |
 | **11. Tests, docs and the report; your review** | 🟡 29 unit tests, a browser test of the Set tab; [report](phase-reports/phase-15.md); waiting for your look |
 
-## Phase 15.3 — The vanaras' weapons and the battlefield's props ⏸
+## Phase 15.3 — The vanaras' weapons and the battlefield's props 🟡
 
 In Valmiki the vanaras fight with trees, rocks and mountain peaks, and with
 their nails and teeth. The rakshasas fight with maces, iron bars, spears,
@@ -973,13 +973,13 @@ noted on the reference board first.
 
 | Task | Status |
 |------|--------|
-| **1. Reference board:** the Yuddha Kanda's battles: what the vanaras throw and swing, what the rakshasas carry, the field after a battle | ⏸ |
-| **2. Stones:** a rock builder (chipped faces, lichen, the colours of stone): a hand stone (one hand, to throw), a boulder (both hands, overhead), a slab | ⏸ |
-| **3. Uprooted trees:** a sal tree torn out with its roots and clods of earth. Held near the roots as a club, in both hands, or on the shoulder; from a sapling to a whole tree. Its leaves and branches swing in the wind | ⏸ |
-| **4. A mountain peak:** a crag with its trees, held overhead. The same build later makes Hanuman's mountain of herbs | ⏸ |
-| **5. New holds:** in both hands (one hand holds, the other reaches it, with the contact system); overhead; on the shoulder; thrown, hanging in the air with a trail of dust | ⏸ |
+| **1. Reference board:** the Yuddha Kanda's battles: what the vanaras throw and swing, what the rakshasas carry, the field after a battle | ✅ on [the field's board](references/lanka-field.md): Hanuman's mountain peak on Dhumraksha (Yuddha Kanda 52), his whirled *aśvakarṇa* trees against Akampana (56), Nila's sal tree and rock against Prahasta (58), the *śataghnī* of black iron at the gates (3.13), and the field after a battle. How a rock or tree is held is not in the text: that is our staging |
+| **2. Stones:** a rock builder (chipped faces, lichen, the colours of stone): a hand stone (one hand, to throw), a boulder (both hands, overhead), a slab | ✅ a rock builder: lumpy, rounded or squared off, faces chipped off it (paler, fresh stone), mottled and grained grey-buff granite, darker in its hollows, lichen on the faces turned up. **Stone** (11 cm, clasped in the fist), **Boulder** (60 cm), **Slab** (92 cm), and **Rocks on the field** (scenery). The faces the hands rest on are exactly flat, where the catalogue says (tested) |
+| **3. Uprooted trees:** a sal tree torn out with its roots and clods of earth. Held near the roots as a club, in both hands, or on the shoulder; from a sapling to a whole tree. Its leaves and branches swing in the wind | 🟡 **Uprooted tree:** a young sal 2.8 m tall with bark, branches and a leafy crown, its roots and clods of earth below; the trunk 6 cm thick where both hands go (the new wide grip). Larger trees by the item's size. Next: the wind in its crown |
+| **4. A mountain peak:** a crag with its trees, held overhead. The same build later makes Hanuman's mountain of herbs | ✅ **Mountain peak:** a crag 1.4 m high on a broken, level base, broadest at the base, bushes on its ledges; raised on both palms under the base |
+| **5. New holds:** in both hands (one hand holds, the other reaches it, with the contact system); overhead; on the shoulder; thrown, hanging in the air with a trail of dust | 🟡 three new hand shapes, solved on both bodies' real hands as the Grip was: **wide** (round a 6 cm trunk), **clasp** (round a stone), **brace** (the open hand flat on a rock's face). The fingers close on the surface as a grasping hand does, each bone stopping where it meets it (tested: touching, not entering). Next: the poses, the second hand on the trunk or the rock, and the thrown stone |
 | **6. The field after a battle,** as scenery and as a set's scatter: scattered stones, broken trees, arrows in the ground, fallen banners and shields, a broken chariot wheel | ⏸ |
-| **7. More rakshasa arms where Valmiki names one we lack** (the *shataghni*, a spiked log, for one) | ⏸ |
+| **7. More rakshasa arms where Valmiki names one we lack** (the *shataghni*, a spiked log, for one) | ✅ **Shataghni:** a heavy log on a haft, bound with black iron bands and studded with iron spikes, a spike crowning its end; held by its corded haft |
 | **8. The overlap test** covers the new holds: a boulder or tree does not pass into the body | ⏸ |
 | **9. A study scene:** vanaras with stones, a boulder, a tree and a peak against rakshasas, on the field before Lanka | ⏸ |
 | **10. Tests, docs and the report; your review** | ⏸ |

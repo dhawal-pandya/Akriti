@@ -26,6 +26,27 @@ In the set: spent arrows in the ground and lying on it, stones, trampled
 earth, dust at the backdrop's foot and smoke over the city. Broken trees,
 fallen shields and banners come with 15.3.
 
+## The vanaras' weapons (Phase 15.3)
+
+| Where | Says | In the studio |
+|-------|------|---------------|
+| Yuddha Kanda 52 | Dhumraksha comes at Hanuman with a mace; Hanuman breaks off a mountain peak (some translations: a rock) and brings it down on the middle of his skull | *Mountain peak*, held overhead in both hands |
+| Yuddha Kanda 56 | Hanuman tears up an *aśvakarṇa* tree "as large as a mountain", takes it by its great branches and whirls it, scattering the rakshasas; a second tree, torn up in haste, fells Akampana, struck on the head | *Uprooted tree*, swung in both hands or carried on the shoulder, its roots and clods of earth still on it |
+| Yuddha Kanda 58 | Nila hurls a great *sāla* tree at Prahasta's horses and breaks his bow; when Prahasta leaps down with his mace, Nila takes up a huge rock and kills him with it (Shastri's translation has a tree) | *Boulder* (both hands, overhead); *Stone* (one hand, to throw); the sal as the tree's kind |
+| Yuddha Kanda 42, 94 | Trees and rocks against the rakshasas' maces, spears and axes, all through the war | The pairing for the study scene and the piece |
+| Yuddha Kanda 3.13 | At Lanka's gates, hundreds of *śataghnī* "made of black iron, sharpened" | *Shataghni*: a heavy log bound and studded with black iron spikes. Translators differ on whether it was a hurled engine or a spiked club; we build the log, which serves both |
+
+What Valmiki does not give: how a rock or tree is held. Both hands under a
+boulder overhead, a tree taken near its roots like a club, or over the
+shoulder, are our staging, from how people lift and carry heavy things.
+
+## The field after a battle
+
+Stones and broken trees where they fell, arrows stuck in the ground, fallen
+shields and banners, a chariot's broken wheel (Yuddha Kanda 42–43 and after:
+chariots, horses and elephants broken on the field). These are scenery
+items, and the set's scatter.
+
 ## The look
 
 Raja Ravi Varma's paintings (in the public domain): sharp, modelled figures
@@ -38,3 +59,8 @@ than the figures, and paler as it goes back.
 - [The Ramayana of Valmiki (wisdomlib)](https://www.wisdomlib.org/hinduism/book/the-ramayana-of-valmiki/d/doc424688.html)
 - [Manmatha Nath Dutt, *The Rāmāyana*, vol. 3, Yuddhakāndam (Project Gutenberg)](https://gutenberg.org/cache/epub/60188/pg60188-images.html)
 - [Yuddha Kanda 73.13, with the Sanskrit (vedapath)](https://vedapath.app/en/ramayana/yuddha-kanda/73/6.73.13)
+- [Yuddha Kanda 52, Dhumraksha (valmikiramayan.net, in prose)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga52/yuddha_52_prose.htm)
+- [Yuddha Kanda 56, Akampana (valmikiramayan.net, in prose)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga56/yuddha_56_prose.htm)
+- [Yuddha Kanda 58, Prahasta (valmikiramayan.net, in prose)](https://www.valmikiramayan.net/utf8/yuddha/sarga58/yuddha_58_prose.htm)
+- [Yuddha Kanda 58, Shastri's translation (wisdomlib)](https://www.wisdomlib.org/hinduism/book/the-ramayana-of-valmiki/d/doc424687.html)
+- [Yuddha Kanda 3.13, the *śataghnī* at the gates (vedapath)](https://vedapath.app/ar/ramayana/yuddha-kanda/3/13)

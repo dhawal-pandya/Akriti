@@ -53,6 +53,47 @@ export function fbm2(x: number, y: number, seed: number, octaves = 4): number {
   return v / norm;
 }
 
+/** A 3D lattice hash in [0, 1). */
+export function hash3(x: number, y: number, z: number, seed: number): number {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1440662683) ^ Math.imul(seed | 0, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Smooth 3D value noise in [0, 1) (rocks, bark). */
+export function noise3(x: number, y: number, z: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const fx = smooth(x - ix);
+  const fy = smooth(y - iy);
+  const fz = smooth(z - iz);
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const at = (dx: number, dy: number, dz: number) => hash3(ix + dx, iy + dy, iz + dz, seed);
+  const x00 = lerp(at(0, 0, 0), at(1, 0, 0), fx);
+  const x10 = lerp(at(0, 1, 0), at(1, 1, 0), fx);
+  const x01 = lerp(at(0, 0, 1), at(1, 0, 1), fx);
+  const x11 = lerp(at(0, 1, 1), at(1, 1, 1), fx);
+  return lerp(lerp(x00, x10, fy), lerp(x01, x11, fy), fz);
+}
+
+/** Fractal 3D noise in [0, 1). */
+export function fbm3(x: number, y: number, z: number, seed: number, octaves = 4): number {
+  let v = 0;
+  let amp = 0.5;
+  let norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    v += amp * noise3(x, y, z, seed + i * 17);
+    norm += amp;
+    x = x * 2.03 + 1.7;
+    y = y * 2.03 + 9.2;
+    z = z * 2.03 + 4.1;
+    amp *= 0.5;
+  }
+  return v / norm;
+}
+
 /** Noise round a ring: `u` in [0, 1) comes back to where it started (a full ring of scenery has no seam). */
 export function ringNoise(u: number, frequency: number, seed: number, octaves = 4): number {
   const a = u * Math.PI * 2;

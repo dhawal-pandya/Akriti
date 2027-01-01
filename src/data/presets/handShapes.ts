@@ -1,4 +1,6 @@
 import type { JointRotation, Pose } from '../../types/pose';
+import { HOLD_SHAPE_DATA } from './holdShapes.data';
+export { HOLD_POINT_DATA } from './holdShapes.data';
 
 /**
  * Reusable hand shapes, shared by pose presets, mudras and the hand editor.
@@ -178,10 +180,42 @@ export const flatHand = (side: Side): Pose => shapeOnSide(FLAT_SHAPE, side);
 export const holdingHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(gripShapeFor(bodyModelId), side);
 export const bowHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(bowGripFor(bodyModelId), side);
 
-/** How a hand takes an item (see `HoldStyle` in the asset catalogue). */
-export type HandHold = 'grip' | 'bow' | 'open' | 'point' | 'none';
-/** Holds whose fingers close round the item (placed at the grip point). */
+/**
+ * How a hand takes an item (see `HoldStyle` in the asset catalogue). Phase 15.3 adds three, each
+ * closing on a surface of its own: `wide`, fingers round a thick shaft (a young tree's trunk);
+ * `clasp`, fingers round a ball (a stone to throw); `brace`, the open hand pressed flat on a face
+ * (a boulder's, a slab's).
+ */
+export type HandHold = 'grip' | 'bow' | 'open' | 'point' | 'none' | SurfaceHold;
+/** Holds whose fingers close round a shaft of the Grip's size (placed at the grip point). */
 export const closesRound = (hold: HandHold | undefined): boolean => (hold ?? 'grip') === 'grip' || hold === 'bow';
+
+/** Holds solved against a surface of their own (`holdShapes.generate.test.ts`). */
+export type SurfaceHold = 'wide' | 'clasp' | 'brace';
+export const SURFACE_HOLDS: readonly SurfaceHold[] = ['wide', 'clasp', 'brace'];
+export const isSurfaceHold = (hold: HandHold | undefined): hold is SurfaceHold => SURFACE_HOLDS.includes(hold as SurfaceHold);
+
+/**
+ * The surface each hold closes on, in the left hand's frame: a shaft across the fist along Z (as
+ * the Grip's), a ball, or a flat face, resting on the palm and the thumb's base (the palm faces the
+ * frame's −Y). Where it lies on each body is solved with the hand's shape (`HOLD_POINT_DATA`, the
+ * hand points `wide`, `clasp` and `brace`): the shaft's axis, the ball's centre, the point on the
+ * face under the palm. An item held so has its origin there, its geometry built round that
+ * surface, so the fingers rest on it.
+ */
+export const HOLD_SURFACES: Record<SurfaceHold, { kind: 'cylinder' | 'sphere' | 'plane'; radius: number }> = {
+  /** A trunk 6 cm thick: a young tree, a log's haft. */
+  wide: { kind: 'cylinder', radius: 0.03 },
+  /** A stone 11 cm across, to throw. */
+  clasp: { kind: 'sphere', radius: 0.055 },
+  /** A rock's face. */
+  brace: { kind: 'plane', radius: 0 },
+};
+
+/** A surface hold's hand shape on a body (the default body's where that body has none solved). */
+export const surfaceHoldShape = (hold: SurfaceHold, bodyModelId?: string): HandShape =>
+  (bodyModelId && HOLD_SHAPE_DATA[hold]?.[bodyModelId]) || HOLD_SHAPE_DATA[hold]?.['ubc-male'] || FLAT_SHAPE;
+export const surfaceHoldHand = (hold: SurfaceHold, side: Side, bodyModelId?: string): Pose => shapeOnSide(surfaceHoldShape(hold, bodyModelId), side);
 
 /** The index finger raised from a closed hand (as Suchi), for an item that sits on the fingertip. */
 export const POINTING_SHAPE: HandShape = (() => {

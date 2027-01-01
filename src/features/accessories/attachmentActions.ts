@@ -1,6 +1,6 @@
 import { carryContactsTo, currentBodyKey } from '../posing/contactActions';
 import { ASSET_MAP, defaultTransform, MOUNT_JOINT, mountOfJoint, type AssetDef, type MountPoint } from '../../data/assets/catalogue';
-import { bowHand, cuppedHand, fingerJointIds, holdingHand, pointingHand, relaxedHand } from '../../data/presets/handShapes';
+import { bowHand, cuppedHand, fingerJointIds, holdingHand, isSurfaceHold, pointingHand, relaxedHand, surfaceHoldHand } from '../../data/presets/handShapes';
 import { useFigureStore } from '../../store/figureStore';
 import { defaultHairFor } from '../../data/assets/hairStyles';
 import { asHistoryStep } from '../../store/historyStore';
@@ -190,7 +190,7 @@ export function removeHair(): void {
 
 /**
  * Shapes a hand for the item it now holds (the asset's `hold` style: closed
- * round it, open beneath it, or relaxed), unless the fingers are already
+ * round it, open beneath it, round a trunk or a stone, pressed on a rock, or relaxed), unless the fingers are already
  * posed and `force` is not set (an item swapped for another).
  */
 function shapeHandFor(asset: AssetDef, target: JointRef, force = false): void {
@@ -199,8 +199,17 @@ function shapeHandFor(asset: AssetDef, target: JointRef, force = false): void {
   const store = useFigureStore.getState();
   const current: Pose = target.limbId ? (store.limbs.find((l) => l.id === target.limbId)?.pose ?? {}) : store.pose;
   if (!force && (hold === 'none' || fingerJointIds(side).some((id) => current[id]))) return;
-  const grip =
-    hold === 'grip' ? holdingHand(side, store.bodyModelId) : hold === 'bow' ? bowHand(side, store.bodyModelId) : hold === 'open' ? cuppedHand(side) : hold === 'point' ? pointingHand(side) : relaxedHand(side);
+  const grip = isSurfaceHold(hold)
+    ? surfaceHoldHand(hold, side, store.bodyModelId)
+    : hold === 'grip'
+      ? holdingHand(side, store.bodyModelId)
+      : hold === 'bow'
+        ? bowHand(side, store.bodyModelId)
+        : hold === 'open'
+          ? cuppedHand(side)
+          : hold === 'point'
+            ? pointingHand(side)
+            : relaxedHand(side);
   if (target.limbId) {
     for (const [id, r] of Object.entries(grip)) store.setLimbJointRotation(target.limbId, id, r!);
   } else {
