@@ -29,11 +29,15 @@ export interface AxisDef {
   /** Maps the anatomical value to a rotation about the figure axis: ±1. */
   sign: 1 | -1;
   /**
-   * An axis that does not turn the bone but narrows it: at `max` the bone's own
-   * X is squashed to this fraction, towards its head (a cobra's hood folding as
-   * its ribs lie back). Its value is not part of the joint's rotation.
+   * An axis that does not turn the bone but squashes it towards its head: at
+   * `max` the bone is this fraction of its size along `squashAlong` (its own X
+   * unless given), at 0 `squashAt0` of it (whole unless given). A cobra's hood
+   * folds so as its ribs lie back (X, 1 → 0.3); a tongue is drawn in so (Z,
+   * 0.02 → 1). Its value is not part of the joint's rotation.
    */
   squash?: number;
+  squashAt0?: number;
+  squashAlong?: Axis;
   /** The value's unit in the inspector (degrees if none). */
   unit?: string;
 }
@@ -259,13 +263,16 @@ export function quaternionToJointRotation(id: CanonicalJointId, q: Quaternion, k
   };
 }
 
-/** How far a joint's squashing axes narrow its bone: the factor for its own X (1 for none). */
-export function jointSquash(id: CanonicalJointId, r: JointRotation): number {
+/** How a joint's squashing axes size its bone: the factors along its own X, Y and Z (1 where none). */
+export function jointScale(id: CanonicalJointId, r: JointRotation): [number, number, number] {
   const f = getJointFrame(id);
-  let s = 1;
+  const s: [number, number, number] = [1, 1, 1];
   for (const a of ['x', 'y', 'z'] as const) {
     const q = f[a].squash;
-    if (q !== undefined) s *= 1 - (1 - q) * MathUtils.clamp(r[a] / f[a].max, 0, 1);
+    if (q === undefined) continue;
+    const at0 = f[a].squashAt0 ?? 1;
+    const k = ({ x: 0, y: 1, z: 2 } as const)[f[a].squashAlong ?? 'x'];
+    s[k] *= at0 + (q - at0) * MathUtils.clamp(r[a] / f[a].max, 0, 1);
   }
   return s;
 }

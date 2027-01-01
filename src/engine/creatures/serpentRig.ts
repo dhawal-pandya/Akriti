@@ -136,6 +136,7 @@ export function headIds(def: SerpentDef, h: { tag: string; side: string }) {
   return {
     head: `head${h.tag}${h.side}`,
     jaw: `jaw${h.tag}${h.side}`,
+    tongue: `tongue${h.tag}${h.side}`,
     neck: Array.from({ length: segs }, (_, j) => `fan${h.tag || '0'}_${j + 1}${h.side}`),
   };
 }
@@ -196,6 +197,10 @@ export function serpentBones(def: SerpentDef): CreatureBoneDef[] {
     const hinge: P3 = [headAt[0] + dir[0] * def.head * 0.12, headAt[1] - def.head * 0.2, headAt[2] + dir[2] * def.head * 0.12];
     const chin: P3 = [headAt[0] + dir[0] * def.head * 0.9, headAt[1] - def.head * 0.24, headAt[2] + dir[2] * def.head * 0.9];
     bones.push({ id: ids.jaw, label: `${name}: jaw`, parent: ids.head, head: hinge, tail: chin });
+    // The forked tongue, in the mouth's floor at the snout's notch, out through it: drawn in or flicked out.
+    const t = tongueAt(def.head);
+    const from: P3 = [headAt[0] + dir[0] * t.base, headAt[1] + t.y, headAt[2] + dir[2] * t.base];
+    bones.push({ id: ids.tongue, label: `${name}: tongue`, parent: ids.jaw, head: from, tail: [from[0] + dir[0] * t.length, from[1], from[2] + dir[2] * t.length] });
   }
 
   // The hood's two sides (one head only), hinged at the neck's sides in the hood's middle: they fold in towards the neck and spread.
@@ -222,6 +227,9 @@ export function serpentBones(def: SerpentDef): CreatureBoneDef[] {
   return bones;
 }
 
+/** Where a head's tongue lies (m, in the head's frame): from `base` ahead of the head's back, `y` below its bone, `length` long (out). */
+export const tongueAt = (H: number) => ({ base: 0.84 * H, y: -0.05 * H, length: 0.62 * H });
+
 /** The neck bone whose segment holds `s` metres behind the snout (the hood's carrier). */
 export function neckBoneAt(def: SerpentDef, s: number): string {
   const S = rootArc(def);
@@ -245,6 +253,7 @@ const BODY = frame('YXZ', ax('Lift / drop', -55, 55), ax('Swing left / right', -
 const HEAD = frame('YXZ', ax('Nod down / up', -60, 60), ax('Turn left / right', -45, 45), ax('Tilt left / right', -30, 30, -1));
 const JAW = frame('XYZ', ax('Open / close', -2, 40), ax('Side to side', -5, 5), ax('Twist', -5, 5));
 const HOOD = frame('ZYX', ax('Tip', -10, 10), ax('Sweep', -10, 10), { ...ax('Folded', 0, 100), squash: 0.3, unit: '%' }, ['z', 'x', 'y']);
+const TONGUE = frame('XYZ', ax('Flick down / up', -25, 25), ax('Side to side', -20, 20), { ...ax('Out', 0, 100), squash: 1, squashAt0: 0.02, squashAlong: 'z', unit: '%' }, ['z', 'x', 'y']);
 
 /** The frames of a serpent's joints, by their base name (`neck3`, `body12`, `head2`, `fan2_1`, `hood`). */
 export function serpentFrames(def: SerpentDef): Record<string, JointFrameDef> {
@@ -252,7 +261,7 @@ export function serpentFrames(def: SerpentDef): Record<string, JointFrameDef> {
   for (const b of serpentBones(def)) {
     if (!b.parent) continue;
     const base = b.id.replace(/\.(L|R)$/, '');
-    out[base] = base.startsWith('neck') || base.startsWith('fan') ? NECK : base.startsWith('body') ? BODY : base.startsWith('head') ? HEAD : base.startsWith('jaw') ? JAW : HOOD;
+    out[base] = base.startsWith('neck') || base.startsWith('fan') ? NECK : base.startsWith('body') ? BODY : base.startsWith('head') ? HEAD : base.startsWith('jaw') ? JAW : base.startsWith('tongue') ? TONGUE : HOOD;
   }
   return out;
 }
@@ -262,7 +271,7 @@ export function serpentRegions(def: SerpentDef): Array<{ label: string; joints: 
   const id = (b: string) => `${def.id}.${b}`;
   const heads = fanHeads(def).flatMap((h) => {
     const ids = headIds(def, h);
-    return [ids.head, ids.jaw, ...ids.neck];
+    return [ids.head, ids.jaw, ids.tongue, ...ids.neck];
   });
   const tailFrom = Math.floor(def.body * 0.72) + 1;
   return [

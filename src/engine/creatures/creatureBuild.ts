@@ -17,7 +17,7 @@ import type { Shape } from './shapeKit';
  */
 
 /** A part meshed apart from the skin: an ear (in the coat), a horn, a tusk, claws. */
-export type PartKind = 'ear' | 'horn' | 'tusk' | 'claw';
+export type PartKind = 'ear' | 'horn' | 'tusk' | 'claw' | 'tongue';
 
 /** A species' arrays, built in a worker: its skin and the regions painted on it, its parts, eyes and strands. */
 export interface CreatureData {

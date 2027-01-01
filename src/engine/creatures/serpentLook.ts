@@ -56,7 +56,8 @@ export const KALIYA_LOOK: SpeciesLook = {
   names: { black: 'Black', indigo: 'Indigo' },
   paint,
   hair: {},
-  part: () => ({ color: '#e8e0cf', roughness: 0.4 }),
+  // A dark red tongue, wet.
+  part: () => ({ color: '#3a1519', roughness: 0.3, clearcoat: 0.6 }),
   // His eyes red, as the paintings give them.
   eye: () => ({ iris: '#4a0b0b' }),
   // No spectacles: his hoods are plain.
@@ -69,7 +70,8 @@ export const COBRA_LOOK: SpeciesLook = {
   names: { wheaten: 'Wheaten', brown: 'Brown', black: 'Black' },
   paint,
   hair: {},
-  part: () => ({ color: '#e8e0cf', roughness: 0.4 }),
+  // A black tongue, wet.
+  part: () => ({ color: '#1d1717', roughness: 0.3, clearcoat: 0.6 }),
   // A cobra's eye is dark, its round pupil hardly seen.
   eye: () => ({ iris: '#1b140e' }),
   texture: { kind: 'scales', bump: 0.0006, legTop: 0, mark: true },

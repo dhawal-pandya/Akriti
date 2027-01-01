@@ -4,7 +4,7 @@ import { defaultLie, withCoatShading } from './coatShading';
 import type { Coat, HairLook, SpeciesLook } from './coat';
 import type { CreatureData, MeshData, StrandData } from './creatureBuild';
 import { CREATURE_LOOKS } from './creatureLooks';
-import { jointRotationToQuaternion, jointSquash } from '../rigging/jointFrames';
+import { jointRotationToQuaternion, jointScale } from '../rigging/jointFrames';
 import type { Pose, Vec3 } from '../../types/pose';
 import { buildBones, type CreatureBoneDef } from './creatureRig';
 
@@ -344,8 +344,9 @@ export function createCreature(data: CreatureData, defs: readonly CreatureBoneDe
       const r = pose[joint];
       if (r) jointRotationToQuaternion(joint, r, bone.quaternion);
       else bone.quaternion.identity();
-      // A squashing joint (a cobra's hood folding) narrows its bone.
-      bone.scale.set(r ? jointSquash(joint, r) : 1, 1, 1);
+      // A squashing joint (a cobra's hood folding, a tongue drawn in) sizes its bone.
+      if (r) bone.scale.set(...jointScale(joint, r));
+      else bone.scale.set(1, 1, 1);
     }
     byId.get('root')!.position.set(hips[0], hips[1], hips[2]);
     group.updateMatrixWorld(true);

@@ -1,8 +1,9 @@
+import { Vector3 } from 'three';
 import { meshSdf, smax, smin, type Sdf } from '../geometry/sdfMesh';
 import { topFour, type CreatureData } from './creatureBuild';
 import { REGIONS, type P3 } from './creatureRig';
 import { capsule, ellipsoid } from '../geometry/sdfMesh';
-import { BELLY, fanBase, fanHeads, headIds, neckBoneAt, rootArc, serpentBones, serpentRadius, type SerpentDef } from './serpentRig';
+import { BELLY, fanBase, fanHeads, headIds, neckBoneAt, rootArc, serpentBones, serpentRadius, tongueAt, type SerpentDef } from './serpentRig';
 import { smoothstep, tent } from './shapeKit';
 
 /**
@@ -101,6 +102,84 @@ export function serpentHeadSdf(H: number, neckRadius: number): Sdf {
 
 /** Where the eyes are on the head, in its frame. */
 export const serpentEye = (H: number) => ({ centre: [0.25 * H, 0.1 * H, 0.63 * H] as P3, radius: 0.078 * H });
+
+/** A tube along points, `around` vertices a ring, its start closed flat and its end to a point. */
+function tube(points: readonly P3[], radii: readonly number[], around = 6) {
+  const position: number[] = [];
+  const normal: number[] = [];
+  const index: number[] = [];
+  const n = points.length;
+  for (let i = 0; i < n; i++) {
+    const a = points[Math.max(0, i - 1)]!;
+    const b = points[Math.min(n - 1, i + 1)]!;
+    const t = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    const side = new Vector3().crossVectors(t, new Vector3(0, 1, 0)).normalize();
+    const up = new Vector3().crossVectors(side, t);
+    for (let k = 0; k < around; k++) {
+      const th = (k / around) * Math.PI * 2;
+      const d = side.clone().multiplyScalar(Math.cos(th)).addScaledVector(up, Math.sin(th));
+      const p = points[i]!;
+      position.push(p[0] + d.x * radii[i]!, p[1] + d.y * radii[i]!, p[2] + d.z * radii[i]!);
+      normal.push(d.x, d.y, d.z);
+    }
+  }
+  for (let i = 0; i < n - 1; i++)
+    for (let k = 0; k < around; k++) {
+      const a = i * around + k;
+      const b = i * around + ((k + 1) % around);
+      index.push(a, b, a + around, b, b + around, a + around);
+    }
+  // The end to a point, the start closed flat.
+  const end = points[n - 1]!;
+  const last = points[n - 2]!;
+  const tip = position.length / 3;
+  const dir = new Vector3(end[0] - last[0], end[1] - last[1], end[2] - last[2]).normalize();
+  position.push(end[0] + dir.x * radii[n - 1]! * 2, end[1] + dir.y * radii[n - 1]! * 2, end[2] + dir.z * radii[n - 1]! * 2);
+  normal.push(dir.x, dir.y, dir.z);
+  const base = position.length / 3;
+  position.push(...points[0]!);
+  normal.push(...new Vector3(points[0]![0] - points[1]![0], points[0]![1] - points[1]![1], points[0]![2] - points[1]![2]).normalize().toArray());
+  for (let k = 0; k < around; k++) {
+    const k1 = (k + 1) % around;
+    index.push((n - 1) * around + k, (n - 1) * around + k1, tip);
+    index.push(k1, k, base);
+  }
+  return { position, normal, index };
+}
+
+/**
+ * A snake's forked tongue in its head's frame (+Z to the snout, as the head is
+ * sculpted): a slim stem from the mouth's floor out through the notch at the
+ * snout, drooping a little, parting into two fine tines.
+ */
+export function forkedTongue(H: number) {
+  const t = tongueAt(H);
+  // The head's mesh is lifted by 0.05 H onto its bone: the tongue's line in the mesh's own frame.
+  const y0 = t.y - 0.05 * H;
+  const at = (u: number, x: number): P3 => [x, y0 - 0.1 * H * u * u, t.base + t.length * u];
+  const fork = 0.55;
+  const parts = [tube(Array.from({ length: 7 }, (_, i) => at((fork * i) / 6 + (i === 6 ? 0.02 : 0), 0)), Array.from({ length: 7 }, (_, i) => H * (0.03 - 0.008 * (i / 6))))];
+  for (const side of [1, -1])
+    parts.push(
+      tube(
+        Array.from({ length: 6 }, (_, i) => {
+          const u = fork - 0.03 + ((1 - fork + 0.03) * i) / 5;
+          return at(u, side * Math.tan((14 * Math.PI) / 180) * t.length * Math.max(0, u - fork + 0.03));
+        }),
+        Array.from({ length: 6 }, (_, i) => H * (0.02 - 0.016 * (i / 5))),
+      ),
+    );
+  const position: number[] = [];
+  const normal: number[] = [];
+  const index: number[] = [];
+  for (const p of parts) {
+    const o = position.length / 3;
+    position.push(...p.position);
+    normal.push(...p.normal);
+    index.push(...p.index.map((i) => i + o));
+  }
+  return { position, normal, index };
+}
 
 export function serpentData(def: SerpentDef, cell?: number): SerpentData {
   const bones = serpentBones(def);
@@ -276,6 +355,8 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
   const hi = geo.getIndex()!.array as Uint32Array;
   geo.dispose();
   const eyes: SerpentData['eyes'] = [];
+  const tongues: SerpentData['parts'] = [];
+  const tongue = forkedTongue(H);
   for (const h of heads) {
     const hid = headIds(def, h);
     const bone = byId.get(hid.head)!;
@@ -320,6 +401,25 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
       const e = serpentEye(H);
       eyes.push({ centre: place([e.centre[0] * s, e.centre[1], e.centre[2]]), radius: e.radius, bone: hid.head });
     }
+    // Its tongue, carried by its tongue's bone alone.
+    const tp: number[] = [];
+    const tn: number[] = [];
+    for (let v = 0; v < tongue.position.length / 3; v++) {
+      tp.push(...place([tongue.position[v * 3]!, tongue.position[v * 3 + 1]!, tongue.position[v * 3 + 2]!]));
+      const q = place([tongue.normal[v * 3]!, tongue.normal[v * 3 + 1]!, tongue.normal[v * 3 + 2]!]);
+      const o = place([0, 0, 0]);
+      tn.push(q[0] - o[0], q[1] - o[1], q[2] - o[2]);
+    }
+    const tc = tp.length / 3;
+    const ti = boneIndex.get(hid.tongue)!;
+    tongues.push({
+      kind: 'tongue',
+      position: new Float32Array(tp),
+      normal: new Float32Array(tn),
+      index: new Uint32Array(tongue.index),
+      skinIndex: new Uint16Array(tc * 4).map((_, i) => (i % 4 === 0 ? ti : 0)),
+      skinWeight: new Float32Array(tc * 4).map((_, i) => (i % 4 === 0 ? 1 : 0)),
+    });
   }
 
   const count = position.length / 3;
@@ -330,7 +430,7 @@ export function serpentData(def: SerpentDef, cell?: number): SerpentData {
   return {
     species: def.id,
     body: { position: pos, normal: smoothNormals(pos, idx), index: idx, ...topFour(flat, nb, count), regions: new Float32Array(regions), scales: new Float32Array(scales), marks: new Float32Array(marks) },
-    parts: [],
+    parts: tongues,
     eyes,
     strands: {},
   };

@@ -154,6 +154,10 @@ function serpentPose(def: SerpentDef, body: Centreline, neck: Centreline, extra:
 const jaws = (def: SerpentDef, r: JointRotation): Pose => Object.fromEntries(fanHeads(def).map((h) => [headIds(def, h).jaw, r]));
 
 const fold = { x: 0, y: 0, z: 100 };
+/** The tongue flicked out. */
+const flick = { x: -8, y: 0, z: 100 };
+/** The same joint value on every head's tongue (short ids). */
+const tongues = (def: SerpentDef, r: JointRotation): Pose => Object.fromEntries(fanHeads(def).map((h) => [headIds(def, h).tongue, r]));
 const c = COBRA;
 const k = KALIYA;
 const grounded = (joints: Pose) => ({ joints, hips: [0, 0, 0] as [number, number, number] });
@@ -179,14 +183,14 @@ export const SERPENT_POSES: CreaturePosePreset[] = [
     name: 'Reared, hood spread',
     start: true,
     description: 'As a cobra rears: a third of its length upright, the hood spread and facing forward, the head level; the rest of the body in a coil behind.',
-    pose: grounded(serpentPose(c, coil(c, 0.17, 0.068), reared(c, 0.075, 0.03))),
+    pose: grounded(serpentPose(c, coil(c, 0.17, 0.068), reared(c, 0.075, 0.03), { tongue: flick })),
   },
   {
     id: 'cobra-strike',
     body: 'cobra',
     name: 'Ready to strike',
     description: 'Reared and drawn back, leaning over its coils, the hood spread, the mouth open.',
-    pose: grounded(serpentPose(c, coil(c, 0.17, 0.068), reared(c, 0.085, 0.04, -0.25), jaws(c, { x: 30, y: 0, z: 0 }))),
+    pose: grounded(serpentPose(c, coil(c, 0.17, 0.068), reared(c, 0.085, 0.04, -0.25), { ...jaws(c, { x: 30, y: 0, z: 0 }), ...tongues(c, flick) })),
   },
   {
     id: 'kaliya-canopy',
@@ -194,14 +198,14 @@ export const SERPENT_POSES: CreaturePosePreset[] = [
     name: 'Hoods raised as a canopy',
     start: true,
     description: 'Risen from his coils, his five hoods raised together like a fan, the middle one highest and in front, every head bent forward over what stands below: the canopy the sculptors carve.',
-    pose: grounded(serpentPose(k, coil(k, 0.95, 0.34), risen(k, 0.5), {}, canopy(k, 0.5, 0.12, 0.2, 0.3, 0.3))),
+    pose: grounded(serpentPose(k, coil(k, 0.95, 0.34), risen(k, 0.5), { tongue: flick }, canopy(k, 0.5, 0.12, 0.2, 0.3, 0.3))),
   },
   {
     id: 'kaliya-apart',
     body: 'kaliya',
     name: 'Hoods raised apart',
     description: 'Risen and angry, his heads spread wide apart, each turned its own way, the mouths open.',
-    pose: grounded(serpentPose(k, coil(k, 0.95, 0.34), risen(k, 0.45), jaws(k, { x: 28, y: 0, z: 0 }), canopy(k, 0.62, 0.3, 0.1, 1.1, 0.3))),
+    pose: grounded(serpentPose(k, coil(k, 0.95, 0.34), risen(k, 0.45), { ...jaws(k, { x: 28, y: 0, z: 0 }), ...tongues(k, flick) }, canopy(k, 0.62, 0.3, 0.1, 1.1, 0.3))),
   },
   {
     id: 'kaliya-rising',

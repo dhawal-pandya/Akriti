@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CREATURE_POSES, creatureStartPose } from '../../data/presets/creaturePoses';
 import { mirrorPose } from '../../features/posing/poseOps';
 import type { Pose } from '../../types/pose';
-import { getJointFrame, jointRotationToQuaternion, jointSquash, quaternionToJointRotation } from '../rigging/jointFrames';
+import { getJointFrame, jointRotationToQuaternion, jointScale, quaternionToJointRotation } from '../rigging/jointFrames';
 import { getCreatureBody } from './creatureJoints';
 import { CREATURE_LOOKS } from './creatureLooks';
 import { createCreature } from './creatureModel';
@@ -47,7 +47,7 @@ describe('the cobra: its chain', () => {
     // The root on the ground, as every creature's; every other bone at rest on the centreline, raised so the belly rests on the ground.
     expect(body.bones[0]!.head).toEqual([0, 0, 0]);
     for (const b of serpentBones(COBRA)) {
-      if (!b.parent || b.id.startsWith('hood') || b.id === 'jaw') continue;
+      if (!b.parent || b.id.startsWith('hood') || b.id === 'jaw' || b.id === 'tongue') continue;
       expect(b.radius, b.id).toBeGreaterThan(0);
       expect(b.head[1], b.id).toBeCloseTo(b.radius!, 6);
     }
@@ -68,18 +68,31 @@ describe('the cobra: its chain', () => {
 
   it('folds the hood by narrowing it, not by turning it: the fold is kept apart from the rotation', () => {
     const id = 'cobra.hood.L';
-    expect(jointSquash(id, { x: 0, y: 0, z: 0 })).toBe(1);
-    expect(jointSquash(id, { x: 0, y: 0, z: 100 })).toBeCloseTo(0.3, 6);
-    expect(jointSquash(id, { x: 0, y: 0, z: 50 })).toBeCloseTo(0.65, 6);
+    expect(jointScale(id, { x: 0, y: 0, z: 0 })).toEqual([1, 1, 1]);
+    expect(jointScale(id, { x: 0, y: 0, z: 100 })[0]).toBeCloseTo(0.3, 6);
+    expect(jointScale(id, { x: 0, y: 0, z: 50 })[0]).toBeCloseTo(0.65, 6);
     // Past its limit (constraints off) it folds no further.
-    expect(jointSquash(id, { x: 0, y: 0, z: 180 })).toBeCloseTo(0.3, 6);
+    expect(jointScale(id, { x: 0, y: 0, z: 180 })[0]).toBeCloseTo(0.3, 6);
     const q = jointRotationToQuaternion(id, { x: 0, y: 0, z: 100 });
     expect(q.angleTo(new Quaternion())).toBeCloseTo(0, 6);
     // The gizmo (a rotation back to joint values) keeps the fold it was given.
     const back = quaternionToJointRotation(id, jointRotationToQuaternion(id, { x: 5, y: -4, z: 70 }), { x: 5, y: -4, z: 70 });
     expect(back).toEqual({ x: 5, y: -4, z: 70 });
     // Other joints are untouched.
-    expect(jointSquash('cobra.neck3', { x: 30, y: 10, z: 5 })).toBe(1);
+    expect(jointScale('cobra.neck3', { x: 30, y: 10, z: 5 })).toEqual([1, 1, 1]);
+  });
+
+  it('draws its tongue in or flicks it out by its length, not by turning it', () => {
+    const id = 'cobra.tongue';
+    // Drawn in (the default): a fiftieth of its length, hidden in the mouth; out: all of it.
+    expect(jointScale(id, { x: 0, y: 0, z: 0 })[2]).toBeCloseTo(0.02, 6);
+    expect(jointScale(id, { x: 0, y: 0, z: 100 })).toEqual([1, 1, 1]);
+    expect(jointRotationToQuaternion(id, { x: 0, y: 0, z: 100 }).angleTo(new Quaternion())).toBeCloseTo(0, 6);
+    const tongue = body.bones.find((b) => b.id === 'tongue')!;
+    expect(tongue.parent).toBe('jaw');
+    // It lies along the head, out past the snout when flicked.
+    const head = body.bones.find((b) => b.id === 'head')!;
+    expect(tongue.tail![2]).toBeGreaterThan(head.tail![2]);
   });
 });
 
@@ -138,6 +151,14 @@ describe('the cobra: its skin', () => {
     expect(hoodR).toBe(hoodL);
     expect(data.eyes).toHaveLength(2);
     expect(data.eyes.every((e) => e.bone === 'head')).toBe(true);
+    // Its forked tongue, all on the tongue's bone.
+    const names2 = body.bones.map((b) => b.id);
+    expect(data.parts.map((p) => p.kind)).toEqual(['tongue']);
+    const t = data.parts[0]!;
+    for (let v = 0; v < t.position.length / 3; v++) {
+      expect(names2[t.skinIndex[v * 4]!]).toBe('tongue');
+      expect(t.skinWeight[v * 4]).toBe(1);
+    }
   });
 
   it('knows where each point lies for its scales and for the hood’s mark, only on the hood’s back', () => {
@@ -274,6 +295,7 @@ describe('many hoods: a fan of necks from one split, each with its own head', ()
     expect(heads).toHaveLength(n);
     expect(ids.filter((id) => id.startsWith('head'))).toHaveLength(n);
     expect(ids.filter((id) => id.startsWith('jaw'))).toHaveLength(n);
+    expect(ids.filter((id) => id.startsWith('tongue'))).toHaveLength(n);
     expect(ids.filter((id) => id.startsWith('fan'))).toHaveLength(n * def.fan!.segments);
     // No hood bones: a canopy's hoods stay spread.
     expect(ids.some((id) => id.startsWith('hood'))).toBe(false);
@@ -297,7 +319,7 @@ describe('many hoods: a fan of necks from one split, each with its own head', ()
     for (const b of bones) if (b.parent) expect(frames[b.id.replace(/\.(L|R)$/, '')], b.id).toBeDefined();
     const regions = serpentRegions(def);
     expect(regions[0]!.label).toBe('Heads');
-    expect(regions[0]!.joints).toHaveLength(n * (2 + def.fan!.segments));
+    expect(regions[0]!.joints).toHaveLength(n * (3 + def.fan!.segments));
   });
 
   it.each([3, 7])('%i heads: a skin closed and fully weighted, two eyes on every head', (n) => {
@@ -305,6 +327,7 @@ describe('many hoods: a fan of necks from one split, each with its own head', ()
     const d = serpentData(def, 0.03);
     const names = serpentBones(def).map((b) => b.id);
     expect(d.eyes).toHaveLength(2 * n);
+    expect(d.parts.filter((p) => p.kind === 'tongue')).toHaveLength(n);
     for (const h of fanHeads(def)) expect(d.eyes.filter((e) => e.bone === headIds(def, h).head), h.tag + h.side).toHaveLength(2);
     const count = d.body.position.length / 3;
     let low = Infinity;
