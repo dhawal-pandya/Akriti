@@ -1138,6 +1138,18 @@ export const ASSETS: AssetDef[] = [
     tags: ['paduka', 'padukas', 'sandals', 'rama', 'bharata', 'throne', 'nandigrama', 'ayodhya', 'khadau'],
   },
   {
+    id: 'nauka',
+    name: 'Boat (nauka)',
+    category: 'prop',
+    source: 'procedural:nauka',
+    mounts: [],
+    defaults: {},
+    surface: PROP_SURFACES.nauka,
+    licence: ORIGINAL,
+    description: 'A wooden river boat, as Guha’s in which Rama, Sita and Lakshmana crossed the Ganga: planked, tarred below the waterline, painted eyes on its bows, its prow curling up, four thwarts, oars and a steering oar. Rests on the shore; Float it on the water sets it afloat, with whoever stands in it.',
+    tags: ['boat', 'nauka', 'guha', 'ganga', 'river', 'crossing', 'rama', 'sita', 'lakshmana', 'oar', 'water'],
+  },
+  {
     id: 'pinaka-broken',
     name: 'Pinaka, broken',
     category: 'prop',

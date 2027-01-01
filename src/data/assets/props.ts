@@ -121,6 +121,26 @@ export const PADUKA = {
   onHead: 0.222,
 } as const;
 
+/**
+ * Guha's boat, in which Rama, Sita and Lakshmana crossed the Ganga (Ayodhya
+ * Kanda 52): a wooden river boat, its keel at y = 0, its prow towards +Z.
+ */
+export const NAUKA = {
+  length: 6.4,
+  beam: 1.5,
+  /** The gunwale's height above the keel amidships, and the stem heads' at the prow and the stern. */
+  depth: 0.62,
+  prow: 1.38,
+  stern: 1.0,
+  /** The floorboards' top, where a figure stands. */
+  floor: 0.17,
+  /** Afloat, the water this far up its sides from the keel. */
+  waterline: 0.26,
+  /** The thwarts (benches) along it, and their height. */
+  thwarts: [-2.05, -1.05, 1.15, 2.05],
+  thwart: 0.44,
+} as const;
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },
@@ -128,4 +148,5 @@ export const PROP_SURFACES: Record<string, PropSurface> = {
   // The warrior stands behind the driver's seat.
   ratha: { height: RATHA.box.floor, at: [0, -0.35] },
   sharashayya: { height: SHARASHAYYA.height, at: [0, 0], lie: { feet: [0.86, 0], depth: 0.11 } },
+  nauka: { height: NAUKA.floor, at: [0, 0] },
 };

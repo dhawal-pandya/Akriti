@@ -14,7 +14,7 @@ import {
   setItemMetal,
   standOnProp,
 } from '../../features/accessories/attachmentActions';
-import { yokeHorses } from '../../features/accessories/propActions';
+import { floatOnWater, yokeHorses } from '../../features/accessories/propActions';
 import { jointRefLabel } from '../../features/figures/labels';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -240,6 +240,11 @@ export function AttachmentInspector({ id }: { id: string }) {
         {free && asset?.id === 'ratha' && (
           <button type="button" data-testid="item-yoke-horses" onClick={() => yokeHorses(id)} title="Four white horses in their harness, at the yoke" className={small}>
             Yoke four horses
+          </button>
+        )}
+        {free && asset?.id === 'nauka' && (
+          <button type="button" data-testid="item-float" onClick={() => floatOnWater(id)} title="Out onto the set’s water, at its level, with whoever stands in it" className={small}>
+            Float it on the water
           </button>
         )}
       </div>

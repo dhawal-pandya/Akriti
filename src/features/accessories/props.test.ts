@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Box3, Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
 import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
-import { PADUKA, PINAKA, PROP_SURFACES } from '../../data/assets/props';
+import { NAUKA, PADUKA, PINAKA, PROP_SURFACES } from '../../data/assets/props';
+import { SET_MAP } from '../../data/sets/sets';
+import { waterEdge } from '../../engine/sets/water';
 import { PROP_BUILDERS } from '../../engine/attachments/propBuilders';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
 import { useCompositionStore } from '../../store/compositionStore';
 import { useFigureStore } from '../../store/figureStore';
 import { RATHA } from '../../data/assets/props';
-import { yokeHorses } from './propActions';
+import { floatOnWater, yokeHorses } from './propActions';
 import { figureData } from '../figures/compositionActions';
 import { clearHistory, redo, undo } from '../../store/historyStore';
 import '../../store/selectionGuard';
@@ -217,6 +219,32 @@ describe('built props (Phase 15.7)', () => {
       if (y !== null && y > -0.005 && y < 0.03) wheels++;
     }
     expect(wheels).toBe(8);
+  });
+
+  it('float a boat out onto a river at its level, with whoever stands in it, as one undo step', () => {
+    expect(placeInScene('nauka')).toBeTruthy();
+    const boat = () => fig().sceneObjects.find((o) => o.assetId === 'nauka')!;
+    const id = boat().id;
+    const before = { boat: boat().transform.position, figure: fig().transform.position };
+    expect(before.figure[1]).toBeCloseTo(NAUKA.floor, 3);
+    // No water in the studio: nothing moves.
+    expect(floatOnWater(id)).toBe(false);
+    fig().setSet({ id: 'river-dawn', seed: 7, hour: 'dawn', sunFrom: 0, ground: 'shore', haze: 0.2, detail: 'full', turn: 0 });
+    clearHistory();
+    expect(floatOnWater(id)).toBe(true);
+    const water = SET_MAP.get('river-dawn')!.water!;
+    const [x, y, z] = boat().transform.position;
+    expect(y).toBeCloseTo(water.level - NAUKA.waterline, 3);
+    const place = { water, turn: 0, seed: 7 };
+    for (const dz of [-NAUKA.length / 2, 0, NAUKA.length / 2]) for (const dx of [-NAUKA.beam / 2, NAUKA.beam / 2]) expect(waterEdge(x + dx, z + dz, place)).toBeLessThan(-0.9);
+    // The figure aboard went with it.
+    const f = fig().transform.position;
+    expect(f[0] - x).toBeCloseTo(before.figure[0] - before.boat[0], 3);
+    expect(f[1] - y).toBeCloseTo(NAUKA.floor, 3);
+    expect(f[2] - z).toBeCloseTo(before.figure[2] - before.boat[2], 3);
+    undo();
+    expect(boat().transform.position).toEqual(before.boat);
+    expect(fig().transform.position).toEqual(before.figure);
   });
 
   it('carry the padukas on the palm or the head, a pair side by side, toes forward, knobs up', () => {

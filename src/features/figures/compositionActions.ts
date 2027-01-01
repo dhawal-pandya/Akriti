@@ -240,6 +240,12 @@ export function dismountRidersOf(creatureId: string): void {
     });
 }
 
+/** Places any figure of the composition, the one in hand or a parked one. */
+export function placeFigure(id: string, transform: FigureTransform): void {
+  if (id === useCompositionStore.getState().activeId) useFigureStore.setState({ transform });
+  else updateParked(id, (d) => ({ ...d, transform }));
+}
+
 /** Changes a parked figure's data (whole-figure placement of a group, mainly). */
 function updateParked(id: string, fn: (d: FigureData) => FigureData): void {
   const c = useCompositionStore.getState();

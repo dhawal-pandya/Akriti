@@ -1,6 +1,6 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PADMAPITHA, PADUKA, PINAKA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
+import { NAUKA, PADMAPITHA, PADUKA, PINAKA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
 import { rng } from '../sets/noise';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
 import { paisley, scrollAt } from './jewelleryBuilders';
@@ -1103,6 +1103,221 @@ function paduka(): GroupT {
   return b.build();
 }
 
+/** A boat's hull, painted by height: tar below the waterline, the wood's own brown, a red ochre band under the gunwale. */
+const HULL = Object.assign(new MeshStandardMaterial({ color: '#ffffff', roughness: 0.78, vertexColors: true }), { name: 'boat hull' });
+/** Weathered boat timber: floorboards, thwarts, oars. */
+const BOAT_WOOD = Object.assign(mat('#6b4a2e', 0.85), { name: 'boat timber' });
+
+/** The hull's lines, u along it from the stern (−1) to the prow (+1). */
+const naukaLines = {
+  /** Half its beam at the gunwale. */
+  half: (u: number) => (NAUKA.beam / 2) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.4)), 0.55),
+  /** The keel's height: flat amidships, rising towards each end. */
+  keel: (u: number) => 0.34 * Math.pow(Math.max(0, (Math.abs(u) - 0.5) / 0.5), 2),
+  /** The gunwale's height: sweeping up to the stem heads. */
+  sheer: (u: number) =>
+    NAUKA.depth +
+    (u > 0 ? (NAUKA.prow - NAUKA.depth) * Math.pow(Math.max(0, (u - 0.55) / 0.45), 2.2) : (NAUKA.stern - NAUKA.depth) * Math.pow(Math.max(0, (-u - 0.6) / 0.4), 2.2)),
+};
+
+/**
+ * A point on the hull's section at u, v from the keel's middle (0) round the
+ * bilge to the gunwale (±1): a flat bottom, a round turn of the bilge, the
+ * sides rising to the sheer; `inset` moves it in by the planking's thickness.
+ */
+function naukaPoint(u: number, v: number, inset = 0): Vector3 {
+  const b = Math.max(0, naukaLines.half(u) - inset);
+  const yb = naukaLines.keel(u) + inset;
+  const ys = naukaLines.sheer(u);
+  const a = Math.abs(v);
+  const flatPart = 0.35;
+  let x: number;
+  let y: number;
+  if (a < flatPart) {
+    x = 0.7 * b * (a / flatPart);
+    y = yb;
+  } else {
+    const t = ((a - flatPart) / (1 - flatPart)) * (Math.PI / 2);
+    x = b * (0.7 + 0.3 * Math.sin(t));
+    y = yb + (ys - yb) * (1 - Math.cos(t));
+  }
+  return new Vector3(Math.sign(v) * x, y, (u * NAUKA.length) / 2);
+}
+
+/** The hull's skin as a grid, its faces turned outward (or inward, for the inside). */
+function naukaSkin(inset: number, outward: boolean, paint: (y: number, u: number) => Color | null): BufferGeometry {
+  const nu = 72;
+  const nv = 64;
+  const pos: number[] = [];
+  const col: number[] = [];
+  for (let i = 0; i <= nu; i++) {
+    const s = -1 + (2 * i) / nu;
+    const u = Math.sin((s * Math.PI) / 2);
+    for (let j = 0; j <= nv; j++) {
+      // Rows closer together towards the gunwales, where the paint's bands are.
+      const sv = -1 + (2 * j) / nv;
+      const p = naukaPoint(u, Math.sign(sv) * (1 - Math.pow(1 - Math.abs(sv), 1.6)), inset);
+      pos.push(p.x, p.y, p.z);
+      const c = paint(p.y, u) ?? new Color('#ffffff');
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  const idx: number[] = [];
+  for (let i = 0; i < nu; i++)
+    for (let j = 0; j < nv; j++) {
+      const a = i * (nv + 1) + j;
+      const b = a + nv + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // Which way the faces turned: the normal at the +X gunwale amidships.
+  const k = (nu / 2) * (nv + 1) + nv;
+  const facesOut = g.getAttribute('normal').getX(k) > 0;
+  if (facesOut !== outward) {
+    for (let t = 0; t < idx.length; t += 3) [idx[t + 1], idx[t + 2]] = [idx[t + 2]!, idx[t + 1]!];
+    g.setIndex(idx);
+    g.computeVertexNormals();
+  }
+  return g;
+}
+
+/**
+ * A wooden river boat (*nauka*), Guha's boat in which Rama, Sita and
+ * Lakshmana crossed the Ganga (Ayodhya Kanda 52): 6.4 m, planked, tarred below
+ * the waterline, a red ochre band under its gunwale, its prow sweeping up to a
+ * curled stem head, floorboards, four thwarts, two oars shipped across them and
+ * a steering oar at the stern. Resting on the shore its keel is on the ground;
+ * *Float it on the water* sets it afloat at a set's water.
+ */
+function nauka(): GroupT {
+  const b = new Batch();
+  const tar = new Color('#1d1813');
+  const wood = new Color('#7a5434');
+  const ochre = new Color('#9c3b22');
+  const pale = new Color('#d8c9a0');
+  const paint = (y: number, u: number) => {
+    const sheer = naukaLines.sheer(u);
+    if (y < NAUKA.waterline + 0.03) return tar;
+    if (y > sheer - 0.1) return ochre;
+    if (y > sheer - 0.13) return pale;
+    return wood;
+  };
+  b.add(naukaSkin(0, true, paint), HULL);
+  b.add(naukaSkin(0.03, false, (y) => (y < NAUKA.floor ? new Color('#3a2a1c') : wood)), HULL);
+  // The gunwales: a rail along each side's top, covering the planking's edge.
+  for (const side of [-1, 1]) {
+    const rail: [number, number, number][] = [];
+    for (let i = 0; i <= 40; i++) {
+      const u = -0.985 + (1.97 * i) / 40;
+      const p = naukaPoint(u, side, 0.015);
+      rail.push([p.x, p.y + 0.006, p.z]);
+    }
+    b.add(tubeGeo(rail, 0.026, 120, 8), BOAT_WOOD);
+    // Strakes: the planks' edges standing proud along the outside.
+    for (const v of [0.56, 0.74, 0.88]) {
+      const line: [number, number, number][] = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = -0.97 + (1.94 * i) / 40;
+        const p = naukaPoint(u, side * v, -0.004);
+        line.push([p.x, p.y, p.z]);
+      }
+      b.add(tubeGeo(line, 0.007, 120, 5), BOAT_WOOD);
+    }
+  }
+  // The stem heads: the prow curling forward and over, the stern post plainer.
+  const stemTop = (u: number) => naukaPoint(u, 0, 0).setY(naukaLines.sheer(u));
+  const prow = stemTop(1);
+  b.add(tubeGeo([[0, prow.y - 0.5, prow.z - 0.08], [0, prow.y - 0.15, prow.z], [0, prow.y + 0.08, prow.z + 0.06], [0, prow.y + 0.16, prow.z - 0.02], [0, prow.y + 0.1, prow.z - 0.1], [0, prow.y + 0.03, prow.z - 0.06]], 0.045, 40, 10), BOAT_WOOD);
+  b.add(new SphereGeometry(0.03, 10, 8), M.gold, new Matrix4().makeTranslation(0, prow.y + 0.03, prow.z - 0.06));
+  const stern = stemTop(-1);
+  b.add(tubeGeo([[0, stern.y - 0.4, stern.z + 0.06], [0, stern.y, stern.z], [0, stern.y + 0.12, stern.z - 0.05]], 0.04, 24, 10), BOAT_WOOD);
+  // A painted eye on each bow, for the boat to see its way.
+  for (const side of [-1, 1]) {
+    const u = 0.82;
+    const p = naukaPoint(u, side * 0.93, -0.004);
+    const n = naukaPoint(u, side * 0.93, -0.03).sub(p).normalize();
+    const eye = new Matrix4().compose(p, new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), n.negate()), new Vector3(1.6, 1, 1));
+    b.add(new CircleGeometry(0.05, 20), M.pearl, eye);
+    b.add(new CircleGeometry(0.024, 16).translate(0.006, 0, 0.002), IRON, eye);
+  }
+  // The floorboards: planks laid across the ribs, where the bottom is below them.
+  const deck: Vector3[] = [];
+  const halfAt = (u: number) => {
+    // The inside's half-width at the floor's height.
+    let x = 0;
+    for (let j = 0; j <= 40; j++) {
+      const p = naukaPoint(u, j / 40, 0.03);
+      if (p.y <= NAUKA.floor) x = p.x;
+    }
+    return x - 0.01;
+  };
+  const uEnds = [-0.78, 0.8];
+  for (let i = 0; i <= 24; i++) {
+    const u = uEnds[0]! + ((uEnds[1]! - uEnds[0]!) * i) / 24;
+    deck.push(new Vector3(halfAt(u), 0, (u * NAUKA.length) / 2));
+  }
+  const outline = new Shape();
+  deck.forEach((p, i) => (i ? outline.lineTo(p.x, -p.z) : outline.moveTo(p.x, -p.z)));
+  for (let i = deck.length - 1; i >= 0; i--) outline.lineTo(-deck[i]!.x, -deck[i]!.z);
+  b.add(flat(outline, 0.025, NAUKA.floor - 0.025), BOAT_WOOD);
+  // The planks' seams across the floor.
+  const zs = deck.map((p) => p.z);
+  for (let z = Math.min(...zs) + 0.2; z < Math.max(...zs) - 0.1; z += 0.2) {
+    const u = (2 * z) / NAUKA.length;
+    const w = 2 * halfAt(u) - 0.02;
+    if (w > 0.05) b.add(new BoxGeometry(w, 0.001, 0.008), IRON, new Matrix4().makeTranslation(0, NAUKA.floor + 0.0005, z));
+  }
+  // The ribs inside, rising from the floor to the gunwale.
+  for (let i = -6; i <= 6; i++) {
+    const u = i * 0.12;
+    const rib: [number, number, number][] = [];
+    for (let j = -10; j <= 10; j++) {
+      const p = naukaPoint(u, j / 10, 0.04);
+      if (p.y >= NAUKA.floor - 0.01) rib.push([p.x, p.y, p.z]);
+    }
+    if (rib.length > 3) {
+      const mid = rib.findIndex((p, k) => k > 0 && Math.sign(p[0]) !== Math.sign(rib[k - 1]![0]));
+      for (const part of mid > 0 ? [rib.slice(0, mid), rib.slice(mid)] : [rib]) if (part.length > 1) b.add(tubeGeo(part, 0.016, 16, 5), BOAT_WOOD);
+    }
+  }
+  // The thwarts across it, resting on the sides.
+  for (const z of NAUKA.thwarts) {
+    const u = (2 * z) / NAUKA.length;
+    let x = 0;
+    for (let j = 0; j <= 40; j++) {
+      const p = naukaPoint(u, j / 40, 0.03);
+      if (p.y <= NAUKA.thwart) x = p.x;
+    }
+    b.add(new BoxGeometry(2 * x + 0.02, 0.04, 0.22), BOAT_WOOD, new Matrix4().makeTranslation(0, NAUKA.thwart, z));
+  }
+  // Two oars shipped along the sides, resting on the thwarts, clear of where a figure stands.
+  for (const [x, handle, tip] of [[0.4, 0.75, -2.15], [-0.4, -0.75, 2.15]] as const) {
+    const y = NAUKA.thwart + 0.042;
+    const loomEnd = tip + Math.sign(handle - tip) * 0.5;
+    b.add(tubeGeo([[x, y, handle], [x, y, loomEnd]], 0.024, 2, 10), BOAT_WOOD);
+    const blade = new BoxGeometry(0.16, 0.016, 0.58);
+    blade.translate(x, y, tip + Math.sign(handle - tip) * 0.24);
+    b.add(blade, BOAT_WOOD);
+  }
+  // The steering oar: lashed to a post at the stern's quarter, its blade trailing behind, down to the keel's level.
+  const post = naukaPoint(-0.86, 1, 0.02);
+  b.add(new CylinderGeometry(0.03, 0.035, 0.34, 10), BOAT_WOOD, new Matrix4().makeTranslation(post.x, post.y + 0.12, post.z));
+  const from = new Vector3(post.x - 0.1, post.y + 0.32, post.z + 0.9);
+  const to = new Vector3(post.x + 0.08, 0.08, post.z - 1.35);
+  const dir = to.clone().sub(from);
+  const loom = new CylinderGeometry(0.03, 0.034, dir.length(), 10);
+  const mid = from.clone().add(to).multiplyScalar(0.5);
+  b.add(loom, BOAT_WOOD, along([mid.x, mid.y, mid.z], [dir.x, dir.y, dir.z]));
+  const blade = new BoxGeometry(0.03, 0.62, 0.26);
+  b.add(blade, BOAT_WOOD, along([to.x - dir.x * 0.08, to.y + 0.02 - dir.y * 0.08, to.z - dir.z * 0.08], [dir.x, dir.y, dir.z]));
+  b.add(new TorusGeometry(0.05, 0.012, 6, 14).rotateX(Math.PI / 2), M.rope, new Matrix4().makeTranslation(post.x, post.y + 0.24, post.z));
+  return b.build();
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
@@ -1114,4 +1329,5 @@ export const PROP_BUILDERS: Record<string, () => GroupT> = {
   'pinaka-broken': pinakaBroken,
   'pinaka-chest': pinakaChest,
   paduka,
+  nauka,
 };
