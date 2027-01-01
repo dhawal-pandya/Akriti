@@ -141,6 +141,38 @@ export const NAUKA = {
   thwart: 0.44,
 } as const;
 
+/**
+ * Lamps (Phase 15.7): a clay diya and a tall brass standing lamp
+ * (kuthuvilakku), each lit, a flame at each wick and a warm light from them.
+ */
+export const DIPA = {
+  /** The diya's bowl: its radius, the spout's reach beyond it (+Z), its height. */
+  radius: 0.046,
+  spout: 0.03,
+  height: 0.03,
+  /** The light from its flame (three.js units, as the studio's lights). */
+  light: { intensity: 0.14, distance: 3 },
+} as const;
+
+export const VILAKKU = {
+  /** Its height to the oil bowl's rim, the bowl's radius, the wicks round it. */
+  bowl: 1.02,
+  radius: 0.15,
+  wicks: 5,
+  /** Its foot's radius, and the finial's top. */
+  foot: 0.17,
+  top: 1.42,
+  light: { intensity: 1.6, distance: 7 },
+} as const;
+
+/** A light an item gives, at a point of it, warm as a flame (read when it is put in the scene). */
+export interface ItemLight {
+  at: [number, number, number];
+  colour: string;
+  intensity: number;
+  distance: number;
+}
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },

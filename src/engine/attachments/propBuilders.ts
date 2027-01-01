@@ -1,6 +1,6 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ShaderMaterial, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { NAUKA, PADMAPITHA, PADUKA, PINAKA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
+import { DIPA, NAUKA, PADMAPITHA, PADUKA, PINAKA, VILAKKU, type ItemLight, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
 import { rng } from '../sets/noise';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
 import { paisley, scrollAt } from './jewelleryBuilders';
@@ -86,8 +86,10 @@ export class Batch {
       for (const g of list) g.dispose();
       if (!merged) continue;
       const mesh = new Mesh(merged, material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      // Light itself (a flame, its glow) neither casts a shadow nor takes one.
+      const glows = !!material.userData.akritiGlows;
+      mesh.castShadow = !glows;
+      mesh.receiveShadow = !glows;
       if ((material as MeshStandardMaterial).vertexColors) mesh.userData.akritiKeepAttributes = true;
       out.add(mesh);
     }
@@ -1318,6 +1320,118 @@ function nauka(): GroupT {
   return b.build();
 }
 
+/** Fired clay: a diya. */
+const TERRACOTTA = Object.assign(mat('#a5532e', 0.9), { name: 'terracotta' });
+/** Lamp oil (ghee), dark and glossy. */
+const OIL = Object.assign(mat('#6e4510', 0.15, 0), { name: 'lamp oil' });
+/** A cotton wick. */
+const WICK = Object.assign(mat('#efe6d2', 0.95), { name: 'wick' });
+/** Polished brass: a standing lamp. */
+const BRASS = Object.assign(mat('#c09438', 0.3, 1), { name: 'brass' });
+/** A flame: its body and its hotter core, glowing in their own light. */
+const FLAME = Object.assign(new MeshStandardMaterial({ color: '#000000', emissive: '#ff6d0a', emissiveIntensity: 1.5, roughness: 1, transparent: true, opacity: 0.9, depthWrite: false }), { name: 'flame' });
+const FLAME_CORE = Object.assign(new MeshStandardMaterial({ color: '#000000', emissive: '#ffc94a', emissiveIntensity: 1.8, roughness: 1 }), { name: 'flame core' });
+/** The glow round a flame: brightest face-on to the eye, fading to its rim, added to what is behind it (left out of model exports). */
+const GLOW = Object.assign(
+  new ShaderMaterial({
+    uniforms: { uColour: { value: new Color('#ffab4a') }, uStrength: { value: 0.55 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 uColour; uniform float uStrength; varying vec3 vN; varying vec3 vV; void main() { float f = pow(max(dot(normalize(vN), normalize(vV)), 0.0), 2.5) * uStrength; gl_FragColor = vec4(uColour * f, f); }',
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  }),
+  { name: 'flame glow' },
+);
+
+for (const m of [FLAME, FLAME_CORE, GLOW]) m.userData.akritiGlows = true;
+
+/** A flame standing at `at`, `h` tall: a teardrop, its core, the glow round it. */
+function flame(b: Batch, at: [number, number, number], h: number): void {
+  const drop = (s: number): P2[] => [[0, 0], [0.16 * s, 0.05 * s], [0.26 * s, 0.2 * s], [0.24 * s, 0.42 * s], [0.14 * s, 0.7 * s], [0.04 * s, 0.93 * s], [0, s]];
+  const m = new Matrix4().makeTranslation(...at);
+  b.add(lathe(drop(h), 14), FLAME, m);
+  b.add(lathe(drop(h * 0.5), 10), FLAME_CORE, m.clone().multiply(new Matrix4().makeTranslation(0, h * 0.04, 0)));
+  b.add(new SphereGeometry(h * 1.6, 14, 10), GLOW, m.clone().multiply(new Matrix4().makeTranslation(0, h * 0.45, 0)));
+}
+
+/** A lamp's group with its light, the flame's warm glow, set for the scene to add. */
+function lit(group: GroupT, lights: ItemLight[]): GroupT {
+  group.userData.akritiLights = lights;
+  return group;
+}
+
+/**
+ * A clay diya: a small fired bowl pinched to a spout at its front (+Z), ghee
+ * in it, a cotton wick laid in the spout and lit. Held on the palm (for an
+ * aarti) or set down.
+ */
+function dipa(): GroupT {
+  const b = new Batch();
+  const { radius: R, spout, height: H } = DIPA;
+  const bowl = lathe([[0, 0], [R * 0.55, 0], [R * 0.82, H * 0.25], [R, H * 0.8], [R * 1.02, H], [R * 0.9, H * 0.98], [R * 0.78, H * 0.6], [R * 0.4, H * 0.3], [0, H * 0.28]], 48);
+  // The spout: the rim drawn out towards +Z, narrowing to a lip, a little raised.
+  const pos = bowl.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r < 1e-6) continue;
+    const a = Math.atan2(x, z);
+    const bump = Math.exp(-Math.pow(a / 0.42, 2)) * Math.pow(r / R, 2);
+    const k = 1 + (spout / R) * bump;
+    pos.setXYZ(i, x * k * (1 - 0.35 * bump), pos.getY(i) + 0.004 * bump, z * k);
+  }
+  bowl.computeVertexNormals();
+  b.add(bowl, TERRACOTTA);
+  b.add(disc(R * 0.78, H * 0.62, 40), OIL);
+  const tip: [number, number, number] = [0, H + 0.006, R + spout * 0.85];
+  b.add(tubeGeo([[0, H * 0.6, R * 0.1], [0, H * 0.66, R * 0.75], [0, H * 0.9, R + spout * 0.5], tip], 0.0028, 16, 6), WICK);
+  flame(b, [tip[0], tip[1] + 0.001, tip[2]], 0.036);
+  return lit(b.build(), [{ at: [tip[0], tip[1] + 0.03, tip[2]], colour: '#ffad5a', ...DIPA.light }]);
+}
+
+/**
+ * A tall brass standing lamp (*kuthuvilakku*), as lit before a shrine or at a
+ * court: a broad stepped foot, a stem of knops and rings, a wide oil bowl with
+ * five wicks round its rim, each alight, a smaller tier above and a swan
+ * (*annam*) on its top.
+ */
+function vilakku(): GroupT {
+  const b = new Batch();
+  const { bowl: by, radius: br, foot, top } = VILAKKU;
+  // Foot, stem and bowl as one turned profile: the foot's steps, the knops up the stem, the bowl's flare.
+  const knop = (y: number, r: number, h: number): P2[] => [[0.028, y - h / 2], [r * 0.8, y - h * 0.3], [r, y], [r * 0.8, y + h * 0.3], [0.028, y + h / 2]];
+  const profile: P2[] = [
+    [0, 0], [foot, 0], [foot, 0.025], [foot * 0.9, 0.035], [foot * 0.88, 0.06], [foot * 0.7, 0.08], [foot * 0.62, 0.11], [foot * 0.4, 0.14], [0.06, 0.18], [0.04, 0.22],
+    ...knop(0.29, 0.06, 0.08), [0.026, 0.4], ...knop(0.5, 0.045, 0.06), [0.024, 0.62], ...knop(0.72, 0.065, 0.1), [0.025, 0.84], [0.04, 0.9], [0.06, 0.94],
+    [br * 0.6, by - 0.05], [br * 0.9, by - 0.025], [br, by], [br * 0.97, by + 0.006], [br * 0.86, by - 0.01], [br * 0.5, by - 0.035], [0.03, by - 0.04],
+    [0.022, by + 0.08], ...knop(by + 0.14, 0.04, 0.06), [0.02, by + 0.2], [0.05, by + 0.23], [0.075, by + 0.25], [0.078, by + 0.26], [0.06, by + 0.26], [0.02, by + 0.27],
+    [0.02, top - 0.1], [0.04, top - 0.08], [0.0, top - 0.08],
+  ];
+  b.add(lathe(profile, 48), BRASS);
+  b.add(disc(br * 0.85, by - 0.014, 48), OIL);
+  // The swan on its top: body, the neck curving up and forward, the head, the tail swept up.
+  const sy = top - 0.08;
+  const body = new SphereGeometry(0.045, 16, 12);
+  body.scale(0.8, 0.7, 1.2);
+  b.add(body, BRASS, new Matrix4().makeTranslation(0, sy + 0.03, 0));
+  b.add(tubeGeo([[0, sy + 0.04, 0.04], [0, sy + 0.08, 0.06], [0, sy + 0.11, 0.045], [0, sy + 0.13, 0.055]], 0.011, 16, 8), BRASS);
+  b.add(new SphereGeometry(0.016, 12, 10), BRASS, new Matrix4().makeTranslation(0, sy + 0.135, 0.058));
+  b.add(new ConeGeometry(0.006, 0.025, 8), BRASS, along([0, sy + 0.132, 0.078], [0, -0.2, 1]));
+  b.add(tubeGeo([[0, sy + 0.04, -0.04], [0, sy + 0.07, -0.07], [0, sy + 0.1, -0.075]], 0.012, 12, 8), BRASS);
+  // Five wicks round the rim, each in its notch, each alight.
+  const lights: ItemLight[] = [{ at: [0, by + 0.12, 0], colour: '#ffad5a', ...VILAKKU.light }];
+  for (let k = 0; k < VILAKKU.wicks; k++) {
+    const a = (k / VILAKKU.wicks) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const tip: [number, number, number] = [s * (br - 0.004), by + 0.012, c * (br - 0.004)];
+    b.add(tubeGeo([[s * br * 0.55, by - 0.02, c * br * 0.55], [s * br * 0.85, by - 0.008, c * br * 0.85], tip], 0.003, 10, 6), WICK);
+    flame(b, tip, 0.045);
+  }
+  return lit(b.build(), lights);
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
@@ -1330,4 +1444,6 @@ export const PROP_BUILDERS: Record<string, () => GroupT> = {
   'pinaka-chest': pinakaChest,
   paduka,
   nauka,
+  dipa,
+  vilakku,
 };

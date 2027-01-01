@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Box3, Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
+import { Box3, Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D, type PointLight } from 'three';
 import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
-import { NAUKA, PADUKA, PINAKA, PROP_SURFACES } from '../../data/assets/props';
+import { DIPA, NAUKA, PADUKA, PINAKA, PROP_SURFACES, VILAKKU } from '../../data/assets/props';
 import { SET_MAP } from '../../data/sets/sets';
 import { waterEdge } from '../../engine/sets/water';
 import { PROP_BUILDERS } from '../../engine/attachments/propBuilders';
@@ -245,6 +245,43 @@ describe('built props (Phase 15.7)', () => {
     undo();
     expect(boat().transform.position).toEqual(before.boat);
     expect(fig().transform.position).toEqual(before.figure);
+  });
+
+  it('light the lamps: a flame at each wick, a warm light from them, the flames casting no shadow', () => {
+    const lamp = (id: string) => {
+      const o = instantiateAsset(ASSET_MAP.get(id)!.source).object;
+      o.updateMatrixWorld(true);
+      const lights: PointLight[] = [];
+      const flames: Mesh[] = [];
+      o.traverse((c) => {
+        if ((c as PointLight).isPointLight) lights.push(c as PointLight);
+        const m = c as Mesh;
+        if (m.isMesh && (m.material as { name?: string }).name === 'flame') flames.push(m);
+      });
+      return { o, lights, flames };
+    };
+    const diya = lamp('dipa');
+    expect(ASSET_MAP.get('dipa')!.mounts).toEqual(['hand']);
+    expect(diya.lights).toHaveLength(1);
+    expect(diya.lights[0]!.castShadow).toBe(false);
+    expect(diya.lights[0]!.intensity).toBe(DIPA.light.intensity);
+    // Its flame at the spout, in front (+Z) of the bowl.
+    const f = new Box3().setFromObject(diya.flames[0]!);
+    expect(f.min.z).toBeGreaterThan(DIPA.radius);
+    expect(diya.flames.every((m) => !m.castShadow)).toBe(true);
+    const stand = lamp('vilakku');
+    expect(standsAlone(ASSET_MAP.get('vilakku')!)).toBe(true);
+    expect(stand.lights).toHaveLength(1);
+    // Five flames round the bowl's rim.
+    const pos = stand.flames[0]!.geometry.getAttribute('position');
+    const angles: number[] = [];
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > VILAKKU.bowl + 0.01) angles.push(Math.atan2(pos.getX(i), pos.getZ(i)));
+    angles.sort((p, q) => p - q);
+    // Count the clusters of angles: the gaps between them, round the circle.
+    const gaps = angles.filter((t, i) => (i === 0 ? t + 2 * Math.PI - angles[angles.length - 1]! : t - angles[i - 1]!) > 0.5);
+    expect(gaps).toHaveLength(VILAKKU.wicks);
+    // Every instance its own light.
+    expect(lamp('dipa').lights[0]).not.toBe(diya.lights[0]);
   });
 
   it('carry the padukas on the palm or the head, a pair side by side, toes forward, knobs up', () => {

@@ -50,8 +50,8 @@ describe('asset catalogue (Phase 5)', () => {
       if (asset.creature) continue;
       for (const body of BODY_MODELS) expect(instantiateAsset(asset.source, body.id).missing, `${asset.id} on ${body.id}`).toBe(false);
     }
-    // The vanara's head is sculpted and furred in code: a couple of seconds a body.
-  }, 30000);
+    // The vanara's head is sculpted and furred in code: a couple of seconds a body; the whole catalogue some 25 s alone, more beside other test files.
+  }, 60000);
 
   it('draws the open shells one sees into on both sides: no see-through shield from behind', () => {
     // Edges with a triangle on one side only (corners matched by position): the rim of an open shell.

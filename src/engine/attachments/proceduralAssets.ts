@@ -16,6 +16,7 @@ import {
   type Material,
   type Mesh,
   type Object3D,
+  PointLight,
 } from 'three';
 import type { ItemMetal } from '../../types/figure';
 import { ASSET_MATERIALS, group, mergeByMaterial, part } from './assetKit';
@@ -32,6 +33,7 @@ import { BATTLE_BUILDERS } from './battleBuilders';
 import { PANDAL_BUILDERS } from './pandalBuilders';
 import { TREE_BUILDERS } from './treeBuilders';
 import { PROP_BUILDERS } from './propBuilders';
+import type { ItemLight } from '../../data/assets/props';
 import { APE_HEAD_BUILDERS } from './apeHead';
 import { buildOffThread, builtOffThread } from './itemBuild';
 import { MASK_BUILDERS } from './maskBuilders';
@@ -267,7 +269,15 @@ export function instantiateAsset(source: string | undefined, bodyModelId?: strin
     proto = mergeByMaterial(fitted ? fitted(bodyModelId) : (plain ?? MISSING)()) as Group;
     cache.set(cacheKey, proto);
   }
-  return { object: proto.clone(), missing: !plain && !fitted };
+  const object = proto.clone();
+  // A lamp's light: added to each instance (a merge keeps only meshes), warm, casting no shadow.
+  for (const l of (proto.userData.akritiLights as ItemLight[] | undefined) ?? []) {
+    const light = new PointLight(l.colour, l.intensity, l.distance, 2);
+    light.position.set(...l.at);
+    light.name = 'item-light';
+    object.add(light);
+  }
+  return { object, missing: !plain && !fitted };
 }
 
 /** A piece of jewellery in silver: its gold parts take the silver material (the instance's own meshes; geometry stays shared). */
