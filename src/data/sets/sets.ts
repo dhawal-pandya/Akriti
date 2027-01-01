@@ -1,5 +1,6 @@
 import type { GroundKind, SceneSet, SetHour } from '../../types/set';
 import type { TreeId } from './trees';
+import type { WaterDef } from './waters';
 
 /**
  * The sets (Roadmap 2, Phase 15): data, drawn in code by engine/sets. A set is
@@ -70,6 +71,8 @@ export interface SetDef {
   scatter: ScatterDef;
   /** A forest round the clearing. */
   grove?: GroveDef;
+  /** A river, a lake, the sea or an ocean. */
+  water?: WaterDef;
   /** Dust hanging low over the ground, 0–1. */
   dust: number;
   /** A note on the set's sources. */
@@ -164,6 +167,116 @@ export const SETS: readonly SetDef[] = [
     },
     dust: 0.15,
     note: 'Vali and Sugriva fought in the forest outside Kishkindha while Rama, hidden among its trees, shot Vali: Valmiki, Kishkindha Kanda 14–16. Its sal trees are those Rama pierced seven together (Kishkindha Kanda 12); the kadamba flowers with the rains (Kishkindha Kanda 28). The boulder hills are Hampi’s, where tradition places Kishkindha.',
+  },
+  {
+    id: 'river-dawn',
+    name: 'A river at sunrise',
+    description:
+      'A broad river at sunrise, the sun coming up over the far bank and laying a path of light on the water; a sandy bank with reeds, palmyras and a banyan; the far bank a low line of trees.',
+    hour: 'dawn',
+    sunFrom: 170,
+    ground: 'shore',
+    haze: 0.35,
+    seed: 31,
+    stage: 7,
+    relief: 1.6,
+    water: { kind: 'river', look: 'river', at: 180, distance: 9, width: 38, level: -0.35, waves: 0.15, reeds: 70 },
+    panels: [
+      // The far bank, across the water.
+      { kind: 'trees', radius: 86, height: 5, arc: { at: 180, width: 160 }, colour: '#3f4a2e', distance: 0.5 },
+      // Woods behind the near bank.
+      { kind: 'trees', radius: 44, height: 7, arc: { at: 0, width: 190 }, colour: '#3e4b2a', distance: 0.3 },
+      { kind: 'hills', radius: 92, height: 6, arc: { at: 0, width: 200 }, colour: '#6f7590', green: '#667070', distance: 0.75, rough: 0.3 },
+    ],
+    scatter: { pebbles: 500, grass: 160, arrows: 0, rocks: 0, branches: 2 },
+    grove: {
+      trees: [
+        { species: 'palmyra', count: 7 },
+        { species: 'banyan', count: 1 },
+        { species: 'ashoka', count: 2 },
+      ],
+      from: 13,
+      to: 36,
+      arc: { at: 0, width: 230 },
+    },
+    dust: 0.1,
+    note: 'For Karna at his prayers to the Sun, standing in the water, when Indra comes to him as a brahmin to ask for his armour and earrings: Mahabharata, Vana Parva, the Kundalaharana. Karna ruled Anga, on the Ganga. The river, its banks and the hour are ours.',
+  },
+  {
+    id: 'kaliya-pool',
+    name: 'The Kaliya pool in the Yamuna',
+    description:
+      'A deep pool in the Yamuna by Vrindavan, its water dark and troubled by Kaliya’s poison; reeds at its edge, a kadamba on the bank, the woods of Vrindavan round it.',
+    hour: 'morning',
+    sunFrom: 50,
+    ground: 'grass',
+    haze: 0.35,
+    seed: 37,
+    stage: 6,
+    relief: 2,
+    // The pool is all round the figures: Krishna dances on Kaliya's hoods in the water.
+    water: { kind: 'lake', look: 'kalindi', at: 180, distance: -14, width: 40, level: -0.05, waves: 0.3, reeds: 40 },
+    panels: [
+      { kind: 'trees', radius: 52, height: 8, colour: '#3a4828', distance: 0.3 },
+      { kind: 'hills', radius: 84, height: 5, arc: { at: 180, width: 200 }, colour: '#6d7488', green: '#626e68', distance: 0.7, rough: 0.25 },
+    ],
+    scatter: { pebbles: 200, grass: 260, arrows: 0, rocks: 0, branches: 4 },
+    grove: {
+      trees: [
+        { species: 'kadamba', count: 6 },
+        { species: 'ashoka', count: 4 },
+        { species: 'banyan', count: 1 },
+      ],
+      from: 24,
+      to: 44,
+    },
+    dust: 0.05,
+    note: 'Kaliya’s pool in the Yamuna, its water boiling with his poison, the trees on its bank withered; Krishna climbs a kadamba on the bank and leaps in: Bhagavata Purana 10.16. The Yamuna is dark (Kalindi, the Sun’s daughter). The woods and the hour are ours.',
+  },
+  {
+    id: 'sea-shore',
+    name: 'The shore of the southern sea',
+    description:
+      'The shore of the southern sea where Rama’s army came to the water before the crossing to Lanka: sand and surf, palmyras along the beach, the hills of Mahendra behind.',
+    hour: 'afternoon',
+    sunFrom: 120,
+    ground: 'sand',
+    haze: 0.35,
+    seed: 43,
+    stage: 8,
+    relief: 1.4,
+    water: { kind: 'sea', look: 'sea', at: 180, distance: 10, level: -0.3, waves: 0.55 },
+    panels: [
+      { kind: 'trees', radius: 46, height: 6, arc: { at: 0, width: 200 }, colour: '#3f4d2b', distance: 0.3 },
+      { kind: 'hills', radius: 74, height: 16, arc: { at: 0, width: 230 }, colour: '#73756c', green: '#5b6a45', distance: 0.5, rough: 0.5 },
+    ],
+    scatter: { pebbles: 260, grass: 60, arrows: 0, rocks: 4, branches: 3 },
+    grove: {
+      trees: [{ species: 'palmyra', count: 16 }],
+      from: 12,
+      to: 40,
+      arc: { at: 0, width: 240 },
+    },
+    dust: 0.1,
+    note: 'Rama’s army comes down to the shore below Mahendra and camps by the sea: Valmiki, Yuddha Kanda 4–5. The palmyras and the hour are ours.',
+  },
+  {
+    id: 'ocean-of-milk',
+    name: 'The ocean of milk',
+    description: 'Kshira Sagara, the ocean of milk, where Vishnu lies on Shesha: cream-white swells to the horizon under a pale sky.',
+    hour: 'morning',
+    sunFrom: 60,
+    ground: 'sand',
+    haze: 0.55,
+    seed: 47,
+    stage: 6,
+    relief: 0,
+    // Everywhere: the figures float on it.
+    water: { kind: 'ocean', look: 'milk', at: 0, distance: 0, level: -0.1, waves: 0.8 },
+    panels: [],
+    scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
+    dust: 0,
+    note: 'Vishnu lies on Shesha in the ocean of milk, Kshira Sagara, as in the Anantashayana images; the ocean churned for amrita in Bhagavata Purana 8.7. Its look is ours.',
   },
 ];
 

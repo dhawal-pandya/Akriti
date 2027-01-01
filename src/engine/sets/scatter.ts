@@ -7,6 +7,7 @@ import { groundHeight } from './ground';
 import { FIELD_ROCK } from '../../data/assets/rocks';
 import { limb, rockGeometry } from '../attachments/battleBuilders';
 import { fbm2, rng } from './noise';
+import { waterEdge } from './water';
 
 /**
  * What lies about on a set's ground (Phase 15): stones, tufts of grass and
@@ -41,8 +42,11 @@ const CLEAR = { pebbles: 0.3, grass: 0.5, arrows: 0.9, rocks: 1.1, branches: 1.2
 const clearOf = (x: number, z: number, avoid: readonly (readonly [number, number])[], r: number) => avoid.every(([ax, az]) => (x - ax) ** 2 + (z - az) ** 2 > r * r);
 
 /** Where everything lies, from the set's seed; `avoid`: where figures stand (x, z). */
-export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly [number, number])[]): ScatterPlan {
+export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly [number, number])[], turn = 0): ScatterPlan {
   const rand = rng(seed * 7 + 3);
+  // Nothing lies in the water (turned with the backdrop), and it lies on the bank as carved.
+  const relief = { ...def, turn };
+  const dry = (x: number, z: number) => !def.water || waterEdge(x, z, { water: def.water, turn, seed }) > 0.25;
   const reach = def.stage + 14;
   const plan: ScatterPlan = { pebbles: [], grass: [], arrows: [], rocks: [], branches: [] };
   for (let i = 0; i < def.scatter.pebbles; i++) {
@@ -54,8 +58,8 @@ export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly
     const size = 0.02 + Math.pow(rand(), 2.5) * 0.13;
     const turn = rand() * Math.PI * 2;
     const shade = rand();
-    if (!clearOf(x, z, avoid, CLEAR.pebbles + size)) continue;
-    plan.pebbles.push({ x, z, y: groundHeight(x, z, def, seed) - size * 0.2, turn, lean: 0, size, shade });
+    if (!dry(x, z) || !clearOf(x, z, avoid, CLEAR.pebbles + size)) continue;
+    plan.pebbles.push({ x, z, y: groundHeight(x, z, relief, seed) - size * 0.2, turn, lean: 0, size, shade });
   }
   for (let i = 0; i < def.scatter.grass; i++) {
     const r = def.stage * 0.55 + Math.sqrt(rand()) * (reach + 10 - def.stage * 0.55);
@@ -67,8 +71,8 @@ export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly
     const shade = rand();
     // Grass grows in patches, and little of it where the fighting is.
     const patch = fbm2(x * 0.12 + 40, z * 0.12, seed + 21, 3);
-    if (patch < 0.48 + (r < def.stage ? 0.12 : 0) || !clearOf(x, z, avoid, CLEAR.grass)) continue;
-    plan.grass.push({ x, z, y: groundHeight(x, z, def, seed) - 0.02, turn, lean: 0, size, shade });
+    if (patch < 0.48 + (r < def.stage ? 0.12 : 0) || !dry(x, z) || !clearOf(x, z, avoid, CLEAR.grass)) continue;
+    plan.grass.push({ x, z, y: groundHeight(x, z, relief, seed) - 0.02, turn, lean: 0, size, shade });
   }
   for (let i = 0; i < def.scatter.arrows; i++) {
     const r = 1.2 + Math.sqrt(rand()) * (def.stage + 4);
@@ -79,8 +83,8 @@ export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly
     const lean = lying ? Math.PI / 2 - 0.04 : 0.35 + rand() * 0.6;
     const turn = rand() * Math.PI * 2;
     const shade = rand();
-    if (!clearOf(x, z, avoid, CLEAR.arrows)) continue;
-    plan.arrows.push({ x, z, y: groundHeight(x, z, def, seed) + (lying ? 0.008 : -0.18), turn, lean, size: 1, shade });
+    if (!dry(x, z) || !clearOf(x, z, avoid, CLEAR.arrows)) continue;
+    plan.arrows.push({ x, z, y: groundHeight(x, z, relief, seed) + (lying ? 0.008 : -0.18), turn, lean, size: 1, shade });
   }
   // Its own stream, so the kinds before it lie where they did.
   const after = rng(seed * 11 + 5);
@@ -92,9 +96,9 @@ export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly
     const size = 0.25 + Math.pow(after(), 1.6) * 0.35;
     const turn = after() * Math.PI * 2;
     const shade = after();
-    if (!clearOf(x, z, avoid, CLEAR.rocks + size * 0.5)) continue;
+    if (!dry(x, z) || !clearOf(x, z, avoid, CLEAR.rocks + size * 0.5)) continue;
     // A little sunk, where it fell.
-    plan.rocks.push({ x, z, y: groundHeight(x, z, def, seed) - size * 0.08, turn, lean: 0, size, shade });
+    plan.rocks.push({ x, z, y: groundHeight(x, z, relief, seed) - size * 0.08, turn, lean: 0, size, shade });
   }
   for (let i = 0; i < def.scatter.branches; i++) {
     const r = 1.6 + Math.sqrt(after()) * (def.stage + 5);
@@ -104,8 +108,8 @@ export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly
     const size = 0.7 + after() * 0.6;
     const turn = after() * Math.PI * 2;
     const shade = after();
-    if (!clearOf(x, z, avoid, CLEAR.branches + size * 0.5)) continue;
-    plan.branches.push({ x, z, y: groundHeight(x, z, def, seed) - 0.01, turn, lean: 0, size, shade });
+    if (!dry(x, z) || !clearOf(x, z, avoid, CLEAR.branches + size * 0.5)) continue;
+    plan.branches.push({ x, z, y: groundHeight(x, z, relief, seed) - 0.01, turn, lean: 0, size, shade });
   }
   return plan;
 }

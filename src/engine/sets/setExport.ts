@@ -70,6 +70,19 @@ function panelMesh(o: Mesh, index: number): Mesh {
   return mesh;
 }
 
+/** The water's surface, coloured by its depth as drawn (its foam and ripples are the viewport's). */
+function waterMesh(o: Mesh): Mesh {
+  const g = (o.geometry as BufferGeometry).clone();
+  g.applyMatrix4(o.matrixWorld);
+  for (const name of ['shore', 'crest']) if (g.getAttribute(name)) g.deleteAttribute(name);
+  const source = o.material as MeshStandardMaterial;
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: source.roughness, metalness: 0 });
+  m.name = 'set-water';
+  const mesh = new Mesh(g, m);
+  mesh.name = 'Water';
+  return mesh;
+}
+
 /** Every instance of a scattered kind as one mesh, coloured as drawn. */
 function scatterMesh(o: InstancedMesh): Mesh | null {
   const pebbles = o.name === 'akriti-set-pebbles';
@@ -133,6 +146,7 @@ export function bakeSet(scene: Object3D): { root: Group; meshes: number; vertice
     let mesh: Mesh | null = null;
     if (o instanceof InstancedMesh) mesh = scatterMesh(o);
     else if (o instanceof Mesh && o.name === 'akriti-set-ground') mesh = groundMesh(o);
+    else if (o instanceof Mesh && o.name === 'akriti-set-water') mesh = waterMesh(o);
     else if (o instanceof Mesh && (o.name === 'akriti-set-panel' || o.name === 'akriti-set-smoke')) mesh = panelMesh(o, ++panels);
     if (mesh) root.add(mesh);
   });

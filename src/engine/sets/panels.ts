@@ -63,7 +63,7 @@ export function panelBase(layout: PanelLayout, set: SetDef, seed: number, turn =
   const out = new Float32Array(layout.width);
   for (let x = 0; x < layout.width; x++) {
     const t = columnTheta(layout, x + 0.5) + turn * DEG;
-    out[x] = groundHeight(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, set, seed);
+    out[x] = groundHeight(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, { ...set, turn }, seed);
   }
   return out;
 }

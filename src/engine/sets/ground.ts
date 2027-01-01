@@ -2,6 +2,8 @@ import { BufferGeometry, Color, Float32BufferAttribute, MeshStandardMaterial } f
 import { GROUND_LOOKS } from '../../data/sets/grounds';
 import type { GroundKind } from '../../types/set';
 import { fbm2, GLSL_NOISE } from './noise';
+import type { WaterDef } from '../../data/sets/waters';
+import { carve, waterEdge } from './water';
 
 /**
  * The set's ground (Phase 15): a level stage round the figures — flat at
@@ -17,17 +19,28 @@ const RAMP = 10;
 export interface Relief {
   stage: number;
   relief: number;
+  /** Water, carved into the ground (Phase 15.5). */
+  water?: WaterDef;
+  /** The backdrop's turn (degrees): the water lies turned with it. */
+  turn?: number;
 }
 
-/** The ground's height (m) at a point: 0 on the stage, rolling beyond it. */
+/** The ground's height (m) at a point: 0 on the stage, rolling beyond it, cut down under any water. */
 export function groundHeight(x: number, z: number, relief: Relief, seed: number): number {
   const r = Math.hypot(x, z);
-  if (r <= relief.stage) return 0;
-  const t = Math.min(1, (r - relief.stage) / RAMP);
-  const ramp = t * t * (3 - 2 * t);
-  const swell = 0.3 + 0.7 * fbm2(x * 0.045 + 11, z * 0.045 + 5, seed, 4);
-  const rise = 0.6 + 0.8 * Math.min(1, (r - relief.stage) / 40);
-  return relief.relief * ramp * swell * rise;
+  let h = 0;
+  if (r > relief.stage) {
+    const t = Math.min(1, (r - relief.stage) / RAMP);
+    const ramp = t * t * (3 - 2 * t);
+    const swell = 0.3 + 0.7 * fbm2(x * 0.045 + 11, z * 0.045 + 5, seed, 4);
+    const rise = 0.6 + 0.8 * Math.min(1, (r - relief.stage) / 40);
+    h = relief.relief * ramp * swell * rise;
+  }
+  if (!relief.water) return h;
+  const e = waterEdge(x, z, { water: relief.water, turn: relief.turn ?? 0, seed });
+  // The stage stays level, unless the water covers it (an ocean everywhere).
+  if (r <= relief.stage && e > 0) return 0;
+  return carve(h, e, relief.water);
 }
 
 /** The ring radii: few on the flat stage, close where the ground starts to roll, wider far away. */
@@ -45,12 +58,21 @@ export function groundRings(stage: number): number[] {
 export function groundGeometry(relief: Relief, seed: number, segments = 192): BufferGeometry {
   const rings = groundRings(relief.stage);
   const positions: number[] = [0, 0, 0];
+  // Wet where the water laps: a band along its edge, wider at the sea's surf.
+  const water = relief.water;
+  const band = water ? (water.kind === 'sea' || water.kind === 'ocean' ? 4 : 1.4) : 0;
+  const wet: number[] = [water && waterEdge(0, 0, { water, turn: relief.turn ?? 0, seed }) <= 0 ? 1 : 0];
   for (const r of rings) {
     for (let s = 0; s < segments; s++) {
       const a = (s / segments) * Math.PI * 2;
       const x = Math.sin(a) * r;
       const z = Math.cos(a) * r;
       positions.push(x, groundHeight(x, z, relief, seed), z);
+      if (water) {
+        const e = waterEdge(x, z, { water, turn: relief.turn ?? 0, seed });
+        const t = Math.min(1, Math.max(0, e / (band * (0.7 + 0.6 * fbm2(x * 0.3, z * 0.3, seed + 3, 2)))));
+        wet.push(1 - t * t * (3 - 2 * t));
+      }
     }
   }
   const index: number[] = [];
@@ -68,6 +90,7 @@ export function groundGeometry(relief: Relief, seed: number, segments = 192): Bu
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  if (water) g.setAttribute('wet', new Float32BufferAttribute(wet, 1));
   g.setIndex(index);
   g.computeVertexNormals();
   g.computeBoundingSphere();
@@ -94,16 +117,19 @@ export function groundMaterial(kind: GroundKind, seed: number, stage: number): M
     uStage: { value: stage },
     uSeed: { value: (seed % 997) * 1.37 },
   };
+  // Dry where the ground has no water.
+  (m as unknown as { defaultAttributeValues: Record<string, number[]> }).defaultAttributeValues = { wet: [0] };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSetWorld;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSetWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSetWorld;\nattribute float wet;\nvarying float vWet;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSetWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWet = wet;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 varying vec3 vSetWorld;
+varying float vWet;
 uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uMark;
 uniform float uStage; uniform float uSeed;
 ${GLSL_NOISE}`,
@@ -170,6 +196,8 @@ const GROUND_COLOUR = /* glsl */ `
     col = mix(col, lcol, leaf * step(0.25, lh) * 0.75);
   }
 #endif
+  // Darker where it is wet.
+  col *= 1.0 - 0.38 * vWet;
   diffuseColor.rgb *= col;
 }
 `;

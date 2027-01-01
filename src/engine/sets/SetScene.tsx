@@ -14,6 +14,7 @@ import { scatterMeshes, scatterPlan } from './scatter';
 import { groundHeight } from './ground';
 import { groveMeshes, grovePlan } from './grove';
 import { veilGeometry, veilMaterial } from './air';
+import { waterGeometry, waterLifeMeshes, waterMaterial, waterPlan, type WaterUniforms } from './water';
 import { useFigureStore } from '../../store/figureStore';
 import { useCompositionStore } from '../../store/compositionStore';
 
@@ -93,7 +94,10 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
     invalidate();
   }, [sky, set, horizon, def.dust, invalidate]);
 
-  const ground = useMemo(() => groundGeometry(def, set.seed, light ? 128 : 192), [def, set.seed, light]);
+  // The ground as the backdrop is turned: any water lies turned with it.
+  const turn = set.turn ?? 0;
+  const placed = useMemo(() => ({ ...def, turn }), [def, turn]);
+  const ground = useMemo(() => groundGeometry(placed, set.seed, light ? 128 : 192), [placed, set.seed, light]);
   const groundLook = useMemo(() => groundMaterial(set.ground, set.seed, def.stage), [set.ground, set.seed, def.stage]);
   useEffect(() => () => ground.dispose(), [ground]);
   useEffect(() => () => groundLook.dispose(), [groundLook]);
@@ -101,7 +105,6 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
   // Painting is the slow part: only the seed, the sun's side and the detail repaint; the hour and haze do not.
   // The panels stand turned by the set's turn (painted on the ground there, lit from where the sun is).
   const { seed, sunFrom } = set;
-  const turn = set.turn ?? 0;
   const panels = useMemo(() => {
     const paintFor = { ...set, seed, sunFrom, turn };
     return panelsToDraw(def, light).map((i) => {
@@ -155,8 +158,8 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
   const scatter = useMemo(() => {
     if (light) return null;
     const clear = spots ? spots.split(';').map((s) => s.split(',').map(Number) as [number, number]) : [];
-    return scatterMeshes(scatterPlan(def, set.seed, clear), set.ground);
-  }, [def, set.seed, set.ground, spots, light]);
+    return scatterMeshes(scatterPlan(def, set.seed, clear, turn), set.ground);
+  }, [def, set.seed, set.ground, spots, light, turn]);
   useEffect(() => () => scatter?.dispose(), [scatter]);
 
   // The forest round the clearing: turned with the backdrop, fewer trees in a lighter set.
@@ -165,9 +168,34 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
   const grove = useMemo(() => {
     if (!def.grove) return null;
     const clear = spots ? spots.split(';').map((s) => s.split(',').map(Number) as [number, number]) : [];
-    return groveMeshes(grovePlan(def, set.seed, turn, light, clear), sunKey.split(',').map(Number) as [number, number, number], (x, z) => groundHeight(x, z, def, set.seed), def.stage);
-  }, [def, set.seed, turn, light, spots, sunKey]);
+    return groveMeshes(grovePlan(def, set.seed, turn, light, clear), sunKey.split(',').map(Number) as [number, number, number], (x, z) => groundHeight(x, z, placed, set.seed), def.stage);
+  }, [def, placed, set.seed, turn, light, spots, sunKey]);
   useEffect(() => () => grove?.dispose(), [grove]);
+
+  // The water: its surface, and the lotuses and reeds in it, turned with the backdrop.
+  const water = useMemo(() => {
+    if (!def.water) return null;
+    const place = { water: def.water, turn, seed: set.seed };
+    const bedAt = (x: number, z: number) => groundHeight(x, z, placed, set.seed);
+    const clear = spots ? spots.split(';').map((s) => s.split(',').map(Number) as [number, number]) : [];
+    const life = waterLifeMeshes(waterPlan(place, def.stage, bedAt, light, clear));
+    return { geometry: waterGeometry(place, def.stage, bedAt, light), material: waterMaterial(def.water), life };
+  }, [def, placed, turn, set.seed, light, spots]);
+  useEffect(
+    () => () => {
+      water?.geometry.dispose();
+      water?.material.dispose();
+      water?.life.dispose();
+    },
+    [water],
+  );
+  useLayoutEffect(() => {
+    if (!water) return;
+    const u = water.material.userData.uniforms as WaterUniforms;
+    u.uZenith.value.set(hour.zenith);
+    u.uHorizon.value.copy(horizon);
+    invalidate();
+  }, [water, hour, horizon, invalidate]);
 
   const veil = useMemo(() => ({ geometry: veilGeometry(), material: veilMaterial() }), []);
   useEffect(
@@ -192,6 +220,8 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
         <mesh geometry={ground} material={groundLook} receiveShadow raycast={noPick} name="akriti-set-ground" userData={{ ground: set.ground, seed: set.seed }} />
         {scatter?.meshes.map((m) => <primitive key={m.name} object={m} />)}
         {grove?.meshes.map((m) => <primitive key={m.uuid} object={m} />)}
+        {water && <mesh geometry={water.geometry} material={water.material} receiveShadow raycast={noPick} name="akriti-set-water" />}
+        {water?.life.meshes.map((m) => <primitive key={m.uuid} object={m} />)}
         <mesh geometry={veil.geometry} material={veil.material} raycast={noPick} renderOrder={4} name="akriti-set-veil" />
         <group rotation-y={turn * DEG} name="akriti-set-backdrop">
           {panels.map((p) => (

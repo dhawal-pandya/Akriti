@@ -6,6 +6,7 @@ import { TREE_MAP, type TreeId } from '../../data/sets/trees';
 import { rockGeometry } from '../attachments/battleBuilders';
 import { groundHeight } from './ground';
 import { rng } from './noise';
+import { waterEdge } from './water';
 import { treeParts, type TreeDetail, type TreeParts } from './trees';
 import { leafLighting } from '../attachments/sceneryBuilders';
 import { windSway } from '../materials/foliageWind';
@@ -74,8 +75,11 @@ export function grovePlan(def: SetDef, seed: number, turn: number, light: boolea
     const angle = (a + turn) * DEG;
     return { x: Math.sin(angle) * r, z: Math.cos(angle) * r };
   };
+  // On dry ground, a tree's crown reaching a little way over the water at most.
+  const relief = { ...def, turn };
+  const dry = (x: number, z: number, r: number) => !def.water || waterEdge(x, z, { water: def.water, turn, seed }) > Math.max(1.5, r * 0.45);
   const clear = (x: number, z: number, r: number) =>
-    placed.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 > ((p.r + r) * 0.62) ** 2) && avoid.every(([ax, az]) => (ax - x) ** 2 + (az - z) ** 2 > (r * 0.5 + 1.5) ** 2);
+    dry(x, z, r) && placed.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 > ((p.r + r) * 0.62) ** 2) && avoid.every(([ax, az]) => (ax - x) ** 2 + (az - z) ** 2 > (r * 0.5 + 1.5) ** 2);
   // The largest first, so the small ones fill round them.
   const kinds = [...grove.trees].sort((a, b) => crownOf(b.species) - crownOf(a.species));
   for (const { species, count } of kinds) {
@@ -91,7 +95,7 @@ export function grovePlan(def: SetDef, seed: number, turn: number, light: boolea
       if (!clear(x, z, r * size)) continue;
       placed.push({ x, z, r: r * size });
       const detail = !light && Math.hypot(x, z) < grove.from + r * 0.6 + FRONT_RANK ? 'mid' : 'light';
-      plan.trees.push({ species, x, z, y: groundHeight(x, z, def, seed) - 0.05, turn: spin, size, shade, variant, detail });
+      plan.trees.push({ species, x, z, y: groundHeight(x, z, relief, seed) - 0.05, turn: spin, size, shade, variant, detail });
       made++;
     }
   }
@@ -104,7 +108,7 @@ export function grovePlan(def: SetDef, seed: number, turn: number, light: boolea
     const variant = Math.floor(rand() * PILE_VARIANTS);
     if (!clear(x, z, 3 * size)) continue;
     placed.push({ x, z, r: 3 * size });
-    plan.boulders.push({ x, z, y: groundHeight(x, z, def, seed) - 0.3 * size, turn: spin, size, shade, variant });
+    plan.boulders.push({ x, z, y: groundHeight(x, z, relief, seed) - 0.3 * size, turn: spin, size, shade, variant });
     made++;
   }
   return plan;
