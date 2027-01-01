@@ -90,6 +90,21 @@ export const SHARASHAYYA = {
   pillow: [-0.98, 0.66] as [number, number],
 } as const;
 
+/**
+ * Shiva's bow (*Pinaka*) and its chest: the bow kept at Mithila, brought
+ * before Rama in an iron chest on a cart of eight wheels (Bala Kanda 67).
+ * The bow is held as the ordinary bow is (grip at the origin, +Y along it,
+ * the string behind, −Z) but near twice its length.
+ */
+export const PINAKA = {
+  /** Half its length, grip to tip. */
+  half: 1.15,
+  /** The limbs' bend back to the tips, and the string's distance behind the grip. */
+  string: -0.144,
+  /** The chest: its length, width, height and the cart's deck. */
+  chest: { length: 2.9, width: 0.78, height: 0.62, deck: 0.42 },
+} as const;
+
 export const PROP_SURFACES: Record<string, PropSurface> = {
   plinth: { height: PLINTH.height, at: [0, 0] },
   padmapitha: { height: PADMAPITHA.height, at: [0, 0] },

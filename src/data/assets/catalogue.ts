@@ -3,7 +3,7 @@ import type { AttachmentTransform } from '../../types/figure';
 import type { Vec3 } from '../../types/pose';
 import { baseBodyId, measuredFits } from './measuredFits';
 import { BOULDER, PEAK, SLAB } from './rocks';
-import { PROP_SURFACES, type PropSurface } from './props';
+import { PINAKA, PROP_SURFACES, type PropSurface } from './props';
 import { DEFAULT_BODY_MODEL_ID } from '../models/bodyModels';
 import { ARROW_REST, HOLD_POINT_DATA, SURFACE_HOLDS, closesRound, isSurfaceHold, type HandHold, type SurfaceHold } from '../presets/handShapes';
 
@@ -538,9 +538,21 @@ export const ASSETS: AssetDef[] = [
     // Turned a quarter about the grip so the string faces back along the forearm, towards the archer.
     defaults: { hand: GRIP_TURNED },
     licence: ORIGINAL,
-    description: 'A recurved bow held at its middle — Rama’s Kodanda, Shiva’s Pinaka, Arjuna’s Gandiva.',
-    tags: ['dhanus', 'kodanda', 'pinaka', 'rama', 'arjuna', 'archery'],
+    description: 'A recurved bow held at its middle — Rama’s Kodanda, Arjuna’s Gandiva. Shiva’s Pinaka is its own, larger.',
+    tags: ['dhanus', 'kodanda', 'rama', 'arjuna', 'archery'],
     points: { string: { at: [0, 0, -0.084] }, grip: { at: [0, 0, 0] } },
+  },
+  {
+    id: 'pinaka',
+    name: 'Pinaka (Shiva’s bow)',
+    category: 'weapon',
+    source: 'procedural:pinaka',
+    mounts: ['hand'],
+    defaults: { hand: GRIP_TURNED },
+    licence: ORIGINAL,
+    description: 'Shiva’s great bow, kept at Mithila, which only Rama could lift and string: 2.3 m long, deep blue-black, banded in gold, gold finials at its tips, held at its middle.',
+    tags: ['pinaka', 'shiva', 'bow', 'dhanus', 'rama', 'janaka', 'mithila', 'sita', 'swayamvara', 'archery'],
+    points: { string: { at: [0, 0, PINAKA.string] }, grip: { at: [0, 0, 0] }, tip: { at: [0, PINAKA.half, 0] } },
   },
   {
     id: 'bow-drawn',
@@ -1112,6 +1124,28 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'The water Arjuna drew for Bhishma’s thirst: his arrow standing where it struck the ground, a pool welling up round it and a jet arching up and forward half a metre, to a lying figure’s lips. Set it at his right side, facing him.',
     tags: ['spring', 'water', 'ganga', 'bhishma', 'arjuna', 'arrow', 'kurukshetra', 'jet', 'fountain'],
+  },
+  {
+    id: 'pinaka-broken',
+    name: 'Pinaka, broken',
+    category: 'prop',
+    source: 'procedural:pinaka-broken',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'Shiva’s bow broken in the middle, as it broke when Rama drew it: its two halves lying where they fell, splintered at the break, the string snapped. Stands in the scene on its own.',
+    tags: ['pinaka', 'shiva', 'bow', 'broken', 'rama', 'janaka', 'mithila', 'sita', 'swayamvara', 'dhanus'],
+  },
+  {
+    id: 'pinaka-chest',
+    name: 'Pinaka’s chest',
+    category: 'prop',
+    source: 'procedural:pinaka-chest',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'The iron chest Shiva’s bow was kept in, on a cart of eight wheels hauled in before Rama: gold bands and bosses, sandal paste on its front, marigold garlands along its sides, its lid open on the red cloth where the bow lay, the pole and hauling ropes in front.',
+    tags: ['pinaka', 'shiva', 'bow', 'chest', 'cart', 'eight wheels', 'janaka', 'mithila', 'manjusha'],
   },
 ];
 

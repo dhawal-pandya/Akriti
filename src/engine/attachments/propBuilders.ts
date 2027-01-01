@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Group as GroupT, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PADMAPITHA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
+import { PADMAPITHA, PINAKA, PLINTH, RATHA, SHARASHAYYA, SIMHASANA } from '../../data/assets/props';
 import { rng } from '../sets/noise';
 import { ASSET_MATERIALS as M, mat } from './assetKit';
 import { paisley, scrollAt } from './jewelleryBuilders';
@@ -33,6 +33,10 @@ const IRON = Object.assign(mat('#2e2c2b', 0.55, 0.85), { name: 'black iron' });
 const SAFFRON = Object.assign(mat('#df6f1d', 0.82, 0, DoubleSide), { name: 'saffron cloth' });
 /** A canopy's red cloth, seen from below as from above. */
 const CANOPY = Object.assign(mat('#6b0f16', 0.6, 0, DoubleSide), { name: 'red canopy' });
+/** Shiva's bow: a deep blue-black, banded in gold. */
+const PINAKA_LACQUER = Object.assign(mat('#1b2030', 0.35, 0.2), { name: 'pinaka' });
+/** A bowstring of twisted gut. */
+const GUT = Object.assign(mat('#d8ccb0', 0.6), { name: 'bowstring' });
 /** Arrows' goose-feather fletching, pale and dark. */
 const FLETCH = Object.assign(mat('#ddd6c6', 0.8, 0, DoubleSide), { name: 'pale feathers' });
 const FLETCH_DARK = Object.assign(mat('#3b3431', 0.8, 0, DoubleSide), { name: 'dark feathers' });
@@ -849,6 +853,183 @@ function spring(): GroupT {
   return b.build();
 }
 
+/** The line of Pinaka's limb: +Y along the bow from grip to tip, bending back (−Z) towards the tips, recurving at them. */
+function pinakaLimb(y: number): number {
+  const u = Math.abs(y) / PINAKA.half;
+  return 0.03 - 0.24 * u * u + 0.07 * Math.max(0, u - 0.85) / 0.15;
+}
+
+/** The limb's radius: thick by the grip, tapering to the tips. */
+const pinakaRadius = (u: number) => 0.024 - 0.011 * u;
+
+/**
+ * One limb of Pinaka from `y0` to `y1` along the bow: lacquer banded in gold
+ * every 15 cm, a gold finial at the tip (when `tip`), all placed by `m`.
+ */
+function pinakaLimbParts(b: Batch, y0: number, y1: number, tip: boolean, m: Matrix4): void {
+  const n = 24;
+  const pts: Vector3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const y = y0 + ((y1 - y0) * i) / n;
+    pts.push(new Vector3(0, y, pinakaLimb(y)));
+  }
+  const curve = new CatmullRomCurve3(pts);
+  const g = new TubeGeometry(curve, 48, 1, 10, false);
+  const pos = g.getAttribute('position');
+  const c = new Vector3();
+  for (let i = 0; i <= 48; i++) {
+    curve.getPointAt(i / 48, c);
+    const r = pinakaRadius(Math.abs(c.y) / PINAKA.half);
+    for (let j = 0; j <= 10; j++) {
+      const v = i * 11 + j;
+      pos.setXYZ(v, c.x + (pos.getX(v) - c.x) * r, c.y + (pos.getY(v) - c.y) * r, c.z + (pos.getZ(v) - c.z) * r);
+    }
+  }
+  g.computeVertexNormals();
+  b.add(g, PINAKA_LACQUER, m);
+  const sign = Math.sign(y1 - y0) || 1;
+  for (let y = 0.12; y < Math.abs(y1) - 0.05; y += 0.15) {
+    const yy = sign * y;
+    if ((yy - y0) * (yy - y1) > 0) continue;
+    const r = pinakaRadius(y / PINAKA.half);
+    const t = new Vector3(0, 1, (pinakaLimb(yy + 0.01) - pinakaLimb(yy - 0.01)) / 0.02).normalize();
+    b.add(new CylinderGeometry(r + 0.004, r + 0.004, 0.018, 12), M.gold, m.clone().multiply(along([0, yy, pinakaLimb(yy)], [t.x, t.y, t.z])));
+  }
+  if (tip) {
+    const y = y1;
+    b.add(new SphereGeometry(0.022, 12, 8), M.gold, m.clone().multiply(new Matrix4().makeTranslation(0, y, pinakaLimb(y))));
+    b.add(new ConeGeometry(0.012, 0.07, 10), M.gold, m.clone().multiply(along([0, y + sign * 0.04, pinakaLimb(y) + 0.01], [0, sign, 0.15])));
+  }
+}
+
+/**
+ * Pinaka, Shiva's bow (Bala Kanda 66–67), held at its middle as the ordinary
+ * bow is, near twice its length (2.3 m): deep blue-black, banded in gold,
+ * gold finials at its tips, the grip bound in gold wire, strung.
+ */
+function pinaka(): GroupT {
+  const b = new Batch();
+  const id = new Matrix4();
+  pinakaLimbParts(b, 0, PINAKA.half, true, id);
+  pinakaLimbParts(b, 0, -PINAKA.half, true, id);
+  b.add(new CylinderGeometry(0.018, 0.018, 0.12, 14), M.gold, new Matrix4().makeTranslation(0, 0, pinakaLimb(0) - 0.004));
+  for (const y of [-0.066, 0.066]) b.add(new TorusGeometry(0.022, 0.006, 6, 16).rotateX(Math.PI / 2), M.ruby, new Matrix4().makeTranslation(0, y, pinakaLimb(0) - 0.004));
+  const tip = PINAKA.half - 0.02;
+  b.add(tubeGeo([[0, -tip, pinakaLimb(tip) - 0.006], [0, 0, PINAKA.string], [0, tip, pinakaLimb(tip) - 0.006]], 0.0028, 8, 6), GUT);
+  return b.build();
+}
+
+/**
+ * Pinaka broken in the middle, as it broke when Rama drew it (Bala Kanda 67):
+ * its two halves lying on the ground where they fell, splintered at the
+ * break, the string snapped and lying loose.
+ */
+function pinakaBroken(): GroupT {
+  const b = new Batch();
+  const rand = rng(67);
+  // Each half lies on its side (the bow's plane flat on the ground: its thickness, X, upright), turned apart from the other.
+  const lay = (spin: number, dx: number, dz: number) =>
+    new Matrix4().makeTranslation(dx, 0.026, dz).multiply(new Matrix4().makeRotationY(spin)).multiply(new Matrix4().makeRotationZ(Math.PI / 2));
+  const halves: [number, Matrix4][] = [
+    [1, lay(-0.35, -0.05, 0.04)],
+    [-1, lay(0.5, 0.12, -0.02)],
+  ];
+  for (const [side, m] of halves) {
+    pinakaLimbParts(b, side * 0.03, side * PINAKA.half, true, m);
+    // Splinters at the break: slivers of the limb standing out from its end.
+    for (let k = 0; k < 6; k++) {
+      const a = rand() * Math.PI * 2;
+      const len = 0.05 + rand() * 0.08;
+      const sliver = new ConeGeometry(0.005, len, 4);
+      sliver.translate(0, -side * len / 2, 0);
+      b.add(sliver, PINAKA_LACQUER, m.clone().multiply(new Matrix4().makeTranslation(Math.cos(a) * 0.012, side * 0.03, pinakaLimb(0) + Math.sin(a) * 0.012)));
+    }
+    // The string's end, loose from the tip.
+    const y = side * (PINAKA.half - 0.02);
+    b.add(tubeGeo([[0, y, pinakaLimb(y)], [0.05, y * 0.75, pinakaLimb(y) - 0.08], [-0.03, y * 0.45, pinakaLimb(y) - 0.1], [0.02, y * 0.2, pinakaLimb(y) - 0.18]], 0.0028, 24, 5), GUT, m);
+  }
+  return b.build();
+}
+
+/**
+ * Pinaka's chest (Bala Kanda 67): the iron chest the bow was kept in, on a
+ * low cart of eight solid wheels that five thousand men hauled in before
+ * Rama, its pole and hauling ropes in front; gold bands and bosses on it,
+ * garlands of marigold hung along its sides and over its open lid, sandal
+ * paste on its front; red cloth inside, where the bow lay.
+ */
+function pinakaChest(): GroupT {
+  const { length, width, height, deck } = PINAKA.chest;
+  const b = new Batch();
+  const hl = length / 2;
+  const hw = width / 2;
+  /** The axles' height: the wheels' radius and their iron tyres'. */
+  const AXLE = 0.232;
+  // The cart: a deck on two beams, eight solid wheels, a pole and two ropes forward (+Z is its front, the pole's end).
+  b.add(new BoxGeometry(width + 0.3, 0.08, length + 0.2), TEAK, new Matrix4().makeTranslation(0, deck - 0.04, 0));
+  for (const x of [-0.32, 0.32]) b.add(new BoxGeometry(0.1, 0.1, length + 0.1), TEAK, new Matrix4().makeTranslation(x, deck - 0.13, 0));
+  for (const x of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      const z = -hl + 0.3 + (k * (length - 0.6)) / 3;
+      const wheel = new CylinderGeometry(0.22, 0.22, 0.1, 28);
+      wheel.rotateZ(Math.PI / 2);
+      wheel.translate(x * (hw + 0.22), AXLE, z);
+      b.add(wheel, TEAK);
+      b.add(new TorusGeometry(0.22, 0.012, 6, 28).rotateY(Math.PI / 2).translate(x * (hw + 0.22), AXLE, z), IRON);
+      b.add(new TorusGeometry(0.06, 0.02, 6, 16).rotateY(Math.PI / 2).translate(x * (hw + 0.28), AXLE, z), M.gold);
+    }
+  }
+  for (let k = 0; k < 4; k++) {
+    const z = -hl + 0.3 + (k * (length - 0.6)) / 3;
+    const axle = new CylinderGeometry(0.035, 0.035, width + 0.6, 10);
+    axle.rotateZ(Math.PI / 2);
+    axle.translate(0, AXLE, z);
+    b.add(axle, TEAK);
+  }
+  b.add(tubeGeo([[0, deck - 0.1, hl], [0, deck - 0.05, hl + 0.6], [0, deck + 0.05, hl + 1.1]], 0.04, 16, 8), TEAK);
+  b.add(new CylinderGeometry(0.03, 0.03, 0.8, 10).rotateZ(Math.PI / 2).translate(0, deck + 0.05, hl + 1.1), TEAK);
+  for (const x of [-0.38, 0.38]) b.add(tubeGeo([[x, deck + 0.05, hl + 1.1], [x * 1.2, 0.2, hl + 1.9], [x * 1.4, 0.02, hl + 2.6], [x * 1.5, 0.01, hl + 3.2]], 0.014, 24, 6), M.rope);
+  // The chest: black iron, gold bands round it, bosses along them; a plinth moulding at its foot.
+  const y0 = deck;
+  b.add(new BoxGeometry(width + 0.06, 0.06, length + 0.06), IRON, new Matrix4().makeTranslation(0, y0 + 0.03, 0));
+  const wall = 0.04;
+  b.add(new BoxGeometry(width, 0.04, length), IRON, new Matrix4().makeTranslation(0, y0 + 0.08, 0));
+  for (const x of [-1, 1]) b.add(new BoxGeometry(wall, height, length), IRON, new Matrix4().makeTranslation(x * (hw - wall / 2), y0 + height / 2 + 0.06, 0));
+  for (const z of [-1, 1]) b.add(new BoxGeometry(width, height, wall), IRON, new Matrix4().makeTranslation(0, y0 + height / 2 + 0.06, z * (hl - wall / 2)));
+  // Red cloth lining the inside, where the bow lay.
+  b.add(new BoxGeometry(width - 2 * wall - 0.01, 0.03, length - 2 * wall - 0.01), VELVET_RED, new Matrix4().makeTranslation(0, y0 + 0.115, 0));
+  const top = y0 + height + 0.06;
+  for (let k = 0; k < 5; k++) {
+    const z = -hl + 0.2 + (k * (length - 0.4)) / 4;
+    for (const x of [-1, 1]) {
+      b.add(new BoxGeometry(0.012, height - 0.04, 0.08), M.gold, new Matrix4().makeTranslation(x * (hw + 0.006), y0 + 0.06 + height / 2, z));
+      for (const y of [0.2, 0.45]) b.add(new SphereGeometry(0.022, 10, 8), M.gold, new Matrix4().makeTranslation(x * (hw + 0.014), y0 + y, z));
+    }
+  }
+  for (const x of [-1, 1]) b.add(new BoxGeometry(0.014, 0.05, length + 0.02), M.gold, new Matrix4().makeTranslation(x * (hw + 0.007), top - 0.03, 0));
+  for (const z of [-1, 1]) b.add(new BoxGeometry(width + 0.02, 0.05, 0.014), M.gold, new Matrix4().makeTranslation(0, top - 0.03, z * (hl + 0.007)));
+  // The lid: hinged along the back edge (−X), standing open past upright.
+  const lid = new Matrix4().makeTranslation(-hw, top, 0).multiply(new Matrix4().makeRotationZ(1.95));
+  b.add(new BoxGeometry(width + 0.04, 0.05, length + 0.04), IRON, lid.clone().multiply(new Matrix4().makeTranslation(hw, 0.025, 0)));
+  for (let k = 0; k < 5; k++) {
+    const z = -hl + 0.2 + (k * (length - 0.4)) / 4;
+    b.add(new BoxGeometry(width + 0.05, 0.012, 0.08), M.gold, lid.clone().multiply(new Matrix4().makeTranslation(hw, 0.056, z)));
+  }
+  // Sandal paste on its front (+X face): three broad stripes, a red dot.
+  for (const dy of [-0.06, 0, 0.06]) b.add(new BoxGeometry(0.004, 0.026, 0.42), M.ash, new Matrix4().makeTranslation(hw + 0.02, y0 + 0.36 + dy, 0));
+  b.add(new SphereGeometry(0.03, 10, 8), M.kumkum, new Matrix4().compose(new Vector3(hw + 0.02, y0 + 0.36, 0), new Quaternion(), new Vector3(0.2, 1, 1)));
+  // Marigold garlands swagged along both sides, and one over the lid's edge.
+  const bloom = new SphereGeometry(0.024, 8, 6);
+  const swag = (x: number, y: number, z0: number, z1: number, sag: number) => {
+    for (let k = 0; k <= 22; k++) {
+      const t = k / 22;
+      b.add(bloom, k % 5 === 2 ? M.hibiscus : M.marigold, new Matrix4().makeTranslation(x, y - sag * Math.sin(Math.PI * t), z0 + (z1 - z0) * t));
+    }
+  };
+  for (const x of [-1, 1]) for (let k = 0; k < 4; k++) swag(x * (hw + 0.035), top - 0.06, -hl + 0.2 + (k * (length - 0.4)) / 4, -hl + 0.2 + ((k + 1) * (length - 0.4)) / 4, 0.16);
+  return b.build();
+}
+
 export const PROP_BUILDERS: Record<string, () => GroupT> = {
   plinth,
   padmapitha,
@@ -856,4 +1037,7 @@ export const PROP_BUILDERS: Record<string, () => GroupT> = {
   ratha,
   sharashayya,
   spring,
+  pinaka,
+  'pinaka-broken': pinakaBroken,
+  'pinaka-chest': pinakaChest,
 };

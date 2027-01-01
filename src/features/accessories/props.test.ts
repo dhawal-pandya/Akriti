@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
+import { Box3, Euler, Quaternion, Raycaster, Vector3, type Mesh, type Object3D } from 'three';
 import { ASSET_MAP, ASSETS, standsAlone } from '../../data/assets/catalogue';
-import { PROP_SURFACES } from '../../data/assets/props';
+import { PINAKA, PROP_SURFACES } from '../../data/assets/props';
 import { PROP_BUILDERS } from '../../engine/attachments/propBuilders';
 import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -184,5 +184,38 @@ describe('built props (Phase 15.7)', () => {
     expect(RATHA.yoke.y - 1.717).toBeLessThan(0.07);
     // The horses' rumps (0.9 m behind their roots) clear of the box's front.
     expect(z - 0.9 - RATHA.box.front).toBeGreaterThan(0.4);
+  });
+
+  it('hold Pinaka at its middle, near twice the ordinary bow, its string behind the grip; its chest on eight wheels', () => {
+    const pinaka = ASSET_MAP.get('pinaka')!;
+    expect(pinaka.mounts).toEqual(['hand']);
+    expect(pinaka.defaults.hand).toEqual(ASSET_MAP.get('bow')!.defaults.hand);
+    const box = (id: string) => {
+      const o = instantiateAsset(ASSET_MAP.get(id)!.source).object;
+      o.updateMatrixWorld(true);
+      return new Box3().setFromObject(o);
+    };
+    const bow = box('pinaka');
+    expect(bow.max.y - bow.min.y).toBeGreaterThan(2.2);
+    expect(bow.max.y + bow.min.y).toBeCloseTo(0, 2);
+    expect((bow.max.y - bow.min.y) / (box('bow').max.y - box('bow').min.y)).toBeGreaterThan(1.6);
+    expect(bow.min.z).toBeLessThanOrEqual(PINAKA.string);
+    // Broken: both halves lying on the ground.
+    const broken = box('pinaka-broken');
+    expect(broken.min.y).toBeGreaterThanOrEqual(-0.01);
+    expect(broken.max.y).toBeLessThan(0.15);
+    // The chest: eight wheels standing on the ground under its deck, the pole forward.
+    const chest = instantiateAsset(ASSET_MAP.get('pinaka-chest')!.source).object;
+    chest.updateMatrixWorld(true);
+    const all = new Box3().setFromObject(chest);
+    expect(all.min.y).toBeGreaterThanOrEqual(-0.01);
+    expect(all.max.z).toBeGreaterThan(PINAKA.chest.length / 2 + 2);
+    let wheels = 0;
+    for (const x of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const z = -PINAKA.chest.length / 2 + 0.3 + (k * (PINAKA.chest.length - 0.6)) / 3;
+      const y = hitFrom(chest, x * (PINAKA.chest.width / 2 + 0.22), -0.5, z, 1);
+      if (y !== null && y > -0.005 && y < 0.03) wheels++;
+    }
+    expect(wheels).toBe(8);
   });
 });
