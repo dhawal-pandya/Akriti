@@ -1,0 +1,728 @@
+import { BackSide, CanvasTexture, Color, CylinderGeometry, LinearMipmapLinearFilter, ShaderMaterial, SRGBColorSpace, type Texture } from 'three';
+import type { PanelDef, SetDef } from '../../data/sets/sets';
+import type { SceneSet } from '../../types/set';
+import { groundHeight } from './ground';
+import { fbm2, ringNoise, rng } from './noise';
+
+/**
+ * The painted backdrop (Phase 15): panels standing round the scene like a
+ * theatre's flats — a ring of trees, a mountain with a city on it, far hills —
+ * each a curved cylinder strip with a picture painted on a canvas in code:
+ * its outline from seeded noise, then brushed over in strokes lit from the
+ * sun's side. The light of the hour and the distance haze are laid on in the
+ * panel's shader, so changing the hour or the haze does not repaint.
+ */
+
+const DEG = Math.PI / 180;
+
+export interface PanelLayout {
+  radius: number;
+  /** In three's cylinder convention: 0 is +Z, a quarter turn is +X. */
+  thetaStart: number;
+  thetaLength: number;
+  ring: boolean;
+  /** The strip's bottom and top (m). */
+  yBottom: number;
+  yTop: number;
+  /** The canvas's size (px). */
+  width: number;
+  height: number;
+}
+
+const round64 = (n: number) => Math.max(64, Math.round(n / 64) * 64);
+
+/** Where a panel stands and how big its canvas is. `light`: half the pixels. */
+export function panelLayout(def: PanelDef, set: SetDef, light: boolean): PanelLayout {
+  const ring = !def.arc;
+  const thetaLength = ring ? Math.PI * 2 : def.arc!.width * DEG;
+  const thetaStart = ring ? 0 : (def.arc!.at - def.arc!.width / 2) * DEG;
+  const yBottom = -1.5;
+  const yTop = set.relief * 1.6 + def.height * 1.15 + (def.city ? def.height * 0.35 : 0);
+  const length = thetaLength * def.radius;
+  const pxPerM = Math.min(4096 / length, def.kind === 'city' ? 42 : 20);
+  const k = light ? 0.5 : 1;
+  return {
+    radius: def.radius,
+    thetaStart,
+    thetaLength,
+    ring,
+    yBottom,
+    yTop,
+    width: round64(Math.min(4096, length * pxPerM) * k),
+    height: round64(Math.min(1024, (yTop - yBottom) * pxPerM) * k),
+  };
+}
+
+/** The angle round the scene at a canvas column (the canvas runs left to right as seen from inside). */
+export function columnTheta(layout: PanelLayout, x: number): number {
+  return layout.thetaStart + layout.thetaLength * (1 - x / layout.width);
+}
+
+/** The ground's height under each column of a panel (m). */
+export function panelBase(layout: PanelLayout, set: SetDef, seed: number): Float32Array {
+  const out = new Float32Array(layout.width);
+  for (let x = 0; x < layout.width; x++) {
+    const t = columnTheta(layout, x + 0.5);
+    out[x] = groundHeight(Math.sin(t) * layout.radius, Math.cos(t) * layout.radius, set, seed);
+  }
+  return out;
+}
+
+const smoothstep = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The outline of a hill, ridge or mountain panel: its height above the ground
+ * at each column (m). An arc comes down to the ground at both ends; peaks rise
+ * where the panel asks for them; a city's summit is levelled for its walls.
+ */
+export function panelRidge(def: PanelDef, layout: PanelLayout, seed: number): Float32Array {
+  const out = new Float32Array(layout.width);
+  const length = layout.thetaLength * layout.radius;
+  const freq = length / (def.kind === 'ridge' ? 28 : 45);
+  const rough = def.rough ?? 0.3;
+  const city = def.city;
+  for (let x = 0; x < layout.width; x++) {
+    const u = x / layout.width;
+    const n = layout.ring ? ringNoise(u, freq, seed) : fbm2(u * freq, 0.5, seed);
+    const r = layout.ring ? ringNoise(u, freq * 7, seed + 5, 3) : fbm2(u * freq * 7, 2.5, seed + 5, 3);
+    // Peaked panels keep their low ground low, so the peaks stand clear of it.
+    const low = def.peaks ? 0.12 + 0.3 * n : 0.32 + 0.6 * n;
+    let h = def.height * (low + rough * 0.3 * (r - 0.5));
+    for (const p of def.peaks ?? []) {
+      const d = Math.abs(u - p.at) / (p.width / 2);
+      if (d >= 1) continue;
+      // A mountain's shoulders: broad below, steepening to a rough crest.
+      const bell = Math.pow((Math.cos(Math.PI * d) + 1) / 2, 1.1);
+      const crag = layout.ring ? 0 : fbm2(u * freq * 22, 4.5, seed + 8, 2) - 0.5;
+      h = Math.max(h, def.height * p.height * bell * (0.9 + 0.2 * r + 0.14 * crag * Math.min(1, bell * 3)));
+    }
+    if (city) {
+      const mid = (city.from + city.to) / 2;
+      const summit = Math.max(...(def.peaks ?? [{ at: mid, width: 0.2, height: 1 }]).map((p) => p.height)) * def.height * 0.86;
+      const w = smoothstep(city.from - 0.04, city.from + 0.02, u) * (1 - smoothstep(city.to - 0.02, city.to + 0.04, u));
+      h = h + (summit * (0.99 + 0.02 * r) - h) * w;
+    }
+    if (!layout.ring) h *= smoothstep(0, 0.14, u) * smoothstep(1, 0.86, u);
+    out[x] = Math.max(0, h);
+  }
+  return out;
+}
+
+/** A typed array's value, 0 past its ends. */
+const at = (a: Float32Array, i: number) => a[i] ?? 0;
+
+type RGB = [number, number, number];
+const rgb = (hex: string): RGB => {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+const mixRGB = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const scale = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
+const css = (c: RGB, alpha = 1) => `rgba(${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255)).join(',')},${alpha.toFixed(3)})`;
+
+/** How a panel catches the sun: which way is lit on the canvas, and whether it is backlit. */
+function sunSide(layout: PanelLayout, sunFrom: number) {
+  const phi = sunFrom * DEG;
+  return {
+    /** + : the sun is to the right as seen at this column. */
+    right: (x: number) => Math.sin(columnTheta(layout, x) - phi),
+    /** + : the panel stands towards the sun (we see its shaded side). */
+    toward: (x: number) => Math.cos(columnTheta(layout, x) - phi),
+  };
+}
+
+export interface PaintedPanel {
+  canvas: HTMLCanvasElement;
+  /** Smoke rising from the panel (a city's): a second, see-through layer. */
+  smoke?: HTMLCanvasElement;
+  layout: PanelLayout;
+}
+
+/** Paints one panel. */
+export function paintPanel(def: PanelDef, set: SetDef, scene: SceneSet, light: boolean, index: number): PaintedPanel {
+  const layout = panelLayout(def, set, light);
+  const canvas = document.createElement('canvas');
+  canvas.width = layout.width;
+  canvas.height = layout.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { canvas, layout };
+  const seed = scene.seed * 31 + index * 101;
+  const base = panelBase(layout, set, scene.seed);
+  const p = new Painter(ctx, layout, base, rng(seed), sunSide(layout, scene.sunFrom));
+  if (def.kind === 'trees') p.trees(def, seed);
+  else {
+    const ridge = panelRidge(def, layout, seed);
+    p.mountain(def, ridge, seed);
+    if (def.city) {
+      p.city(def, ridge);
+      if (def.city.smoke > 0) {
+        const smoke = document.createElement('canvas');
+        smoke.width = layout.width;
+        smoke.height = layout.height;
+        const sctx = smoke.getContext('2d');
+        if (sctx) new Painter(sctx, layout, base, rng(seed + 7), sunSide(layout, scene.sunFrom)).smoke(def, ridge);
+        return { canvas, smoke, layout };
+      }
+    }
+  }
+  return { canvas, layout };
+}
+
+class Painter {
+  private readonly pxX: number;
+  private readonly pxY: number;
+  constructor(
+    private readonly ctx: CanvasRenderingContext2D,
+    private readonly l: PanelLayout,
+    private readonly base: Float32Array,
+    private readonly rand: () => number,
+    private readonly sun: ReturnType<typeof sunSide>,
+  ) {
+    this.pxX = l.width / (l.thetaLength * l.radius);
+    this.pxY = l.height / (l.yTop - l.yBottom);
+  }
+
+  /** Canvas y for a height (m). */
+  private y(m: number) {
+    return ((this.l.yTop - m) / (this.l.yTop - this.l.yBottom)) * this.l.height;
+  }
+
+  private baseAt(x: number) {
+    return at(this.base, this.col(x));
+  }
+
+  private col(x: number) {
+    return Math.min(this.l.width - 1, Math.max(0, Math.floor(x)));
+  }
+
+  /**
+   * A hill, ridge or mountain. Its body is shaded as relief — spurs and gullies
+   * from noise, each flank lit or shaded by where the sun stands, rock towards
+   * the crest and green growth on the lower slopes — painted at a quarter of the
+   * size and laid in soft, then brushed over in strokes along the contours.
+   */
+  mountain(def: PanelDef, ridge: Float32Array, seed: number) {
+    const { ctx, l } = this;
+    const rock = rgb(def.colour);
+    const green = def.green ? rgb(def.green) : rock;
+    const pale = mixRGB(rock, rgb('#d6d0c2'), 0.4);
+    const topM = (x: number) => this.baseAt(x) + at(ridge, this.col(x));
+    const outline = new Path2D();
+    outline.moveTo(0, l.height);
+    for (let x = 0; x <= l.width; x += 2) outline.lineTo(x, this.y(topM(x)));
+    outline.lineTo(l.width, l.height);
+    outline.closePath();
+
+    // The relief, at a quarter size.
+    const q = 4;
+    const sw = Math.ceil(l.width / q);
+    const sh = Math.ceil(l.height / q);
+    const small = document.createElement('canvas');
+    small.width = sw;
+    small.height = sh;
+    const sctx = small.getContext('2d');
+    const tones = new Float32Array(sw * sh * 3);
+    if (sctx) {
+      const img = sctx.createImageData(sw, sh);
+      const win = Math.max(2, Math.round(6 * this.pxX));
+      for (let cx = 0; cx < sw; cx++) {
+        const x = cx * q;
+        const crest = topM(x);
+        const foot = this.baseAt(x);
+        const flank = (at(ridge, this.col(x + win)) - at(ridge, this.col(x - win))) / ((2 * win) / this.pxX);
+        const right = this.sun.right(x);
+        const back = Math.max(0, this.sun.toward(x));
+        const xM = x / this.pxX;
+        for (let cy = 0; cy < sh; cy++) {
+          const yM = this.l.yTop - ((cy * q) / l.height) * (this.l.yTop - this.l.yBottom);
+          if (yM > crest + 0.6) continue;
+          const d = Math.min(1, Math.max(0, (crest - yM) / Math.max(1, crest - foot)));
+          const n = fbm2(xM * 0.16, yM * 0.3, seed, 4);
+          const nx = fbm2((xM + 0.6) * 0.16, yM * 0.3, seed, 4);
+          const ridged = 1 - Math.abs(2 * n - 1);
+          const lit =
+            0.56 +
+            0.3 * Math.max(-1, Math.min(1, -flank * 1.3)) * right * (1 - 0.5 * d) +
+            (nx - n) * 5 * right +
+            0.14 * (ridged - 0.5) -
+            0.16 * back -
+            0.08 * d;
+          const growth = Math.min(1, Math.max(0, (d - 0.12) / 0.45 + (fbm2(xM * 0.07, yM * 0.12, seed + 3, 3) - 0.5) * 0.9));
+          let c = mixRGB(rock, green, growth);
+          c = scale(c, 0.55 + 0.75 * lit);
+          c = mixRGB(c, pale, Math.max(0, d - 0.65) * 0.9);
+          const i = (cy * sw + cx) * 4;
+          img.data[i] = Math.round(Math.min(1, c[0]) * 255);
+          img.data[i + 1] = Math.round(Math.min(1, c[1]) * 255);
+          img.data[i + 2] = Math.round(Math.min(1, c[2]) * 255);
+          img.data[i + 3] = 255;
+          tones.set(c, (cy * sw + cx) * 3);
+        }
+      }
+      sctx.putImageData(img, 0, 0);
+    }
+    const toneAt = (x: number, y: number): RGB => {
+      const i = (Math.min(sh - 1, Math.max(0, Math.floor(y / q))) * sw + Math.min(sw - 1, Math.max(0, Math.floor(x / q)))) * 3;
+      return [tones[i] ?? 0, tones[i + 1] ?? 0, tones[i + 2] ?? 0];
+    };
+
+    ctx.save();
+    ctx.clip(outline);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(small, 0, 0, l.width, l.height);
+    // Strokes along the contours, in the colour beneath them, a little lighter or darker.
+    ctx.lineCap = 'round';
+    const strokes = Math.round((l.width * l.height) / 180);
+    const unit = l.height / 512;
+    for (let i = 0; i < strokes; i++) {
+      const x = this.rand() * l.width;
+      const y0 = this.y(topM(x));
+      const y = y0 + Math.pow(this.rand(), 0.9) * (l.height - y0);
+      const xM = x / this.pxX;
+      const yM = this.l.yTop - (y / l.height) * (this.l.yTop - this.l.yBottom);
+      const gx = fbm2((xM + 0.4) * 0.16, yM * 0.3, seed, 3) - fbm2((xM - 0.4) * 0.16, yM * 0.3, seed, 3);
+      const gy = fbm2(xM * 0.16, (yM + 0.4) * 0.3, seed, 3) - fbm2(xM * 0.16, (yM - 0.4) * 0.3, seed, 3);
+      const flank = (at(ridge, this.col(x + 8)) - at(ridge, this.col(x - 8))) / (16 / this.pxX);
+      // Along the contour: across the noise's slope, leaning with the flank.
+      const dir = Math.atan2(gx * 2 + flank * 0.5, -gy * 2 + 1) + (this.rand() - 0.5) * 0.5;
+      const len = (5 + this.rand() * 16) * unit;
+      const tone = scale(toneAt(x, y), 0.86 + this.rand() * 0.3);
+      ctx.strokeStyle = css(tone, 0.35 + this.rand() * 0.3);
+      ctx.lineWidth = (1 + this.rand() * 2.6) * unit;
+      ctx.beginPath();
+      ctx.moveTo(x - (Math.cos(dir) * len) / 2, y - (Math.sin(dir) * len) / 2);
+      ctx.lineTo(x + (Math.cos(dir) * len) / 2, y + (Math.sin(dir) * len) / 2);
+      ctx.stroke();
+    }
+    // Woods on the green slopes: clusters of small dark dabs, a lighter one on the sun's side.
+    if (def.green) {
+      const woods = Math.round(l.width / 5);
+      for (let i = 0; i < woods; i++) {
+        const x = this.rand() * l.width;
+        const y0 = this.y(topM(x));
+        const y = y0 + (0.2 + 0.8 * this.rand()) * (l.height - y0);
+        const c = toneAt(x, y);
+        if (c[1] < c[0] * 0.98) continue;
+        const side = Math.sign(this.sun.right(x) || 1);
+        const dabs = 3 + Math.floor(this.rand() * 5);
+        for (let k = 0; k < dabs; k++) {
+          const dx = (this.rand() - 0.5) * 7 * unit;
+          const dy = (this.rand() - 0.5) * 3 * unit;
+          const r = (0.6 + this.rand() * 1.1) * unit;
+          const lightDab = this.rand() < 0.3;
+          ctx.fillStyle = css(scale(c, lightDab ? 1.12 : 0.74), 0.55);
+          ctx.beginPath();
+          ctx.ellipse(x + dx + (lightDab ? side * r * 0.5 : 0), y + dy - (lightDab ? r * 0.4 : 0), r * 1.4, r * 0.8, (this.rand() - 0.5) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+    // A bright rim along the crest where the sun is behind it.
+    ctx.lineWidth = 1.5 * unit;
+    for (let x = 0; x < l.width; x += 3) {
+      const back = this.sun.toward(x);
+      if (back <= 0.2) continue;
+      ctx.strokeStyle = css(mixRGB(rock, [1, 0.95, 0.85], 0.55), 0.55 * (back - 0.2));
+      ctx.beginPath();
+      ctx.moveTo(x, this.y(topM(x)) + 0.5);
+      ctx.lineTo(x + 3, this.y(topM(x + 3)) + 0.5);
+      ctx.stroke();
+    }
+  }
+
+  /** A tree line: crowns in two rows over dark undergrowth, each a mass of leaf clumps lit on the sun's side. */
+  trees(def: PanelDef, seed: number) {
+    const { ctx, l } = this;
+    const own = rgb(def.colour);
+    const u = (x: number) => x / l.width;
+    const length = l.thetaLength * l.radius;
+    const heightAt = (x: number) => (l.ring ? ringNoise(u(x), length / 30, seed, 3) : fbm2(u(x) * (length / 30), 1, seed, 3));
+    for (const row of [0, 1]) {
+      const rowTone = row === 0 ? mixRGB(own, rgb('#9aa58f'), 0.2) : own;
+      let x = -10;
+      while (x < l.width + 10) {
+        const n = heightAt(x);
+        const wM = 2.4 + this.rand() * 3.2;
+        const w = wM * this.pxX;
+        if (n < 0.32 && row === 1) {
+          x += w * 0.8;
+          continue;
+        }
+        const hM = def.height * (0.45 + 0.75 * n) * (row === 0 ? 1.1 : 0.9) * (0.85 + this.rand() * 0.3);
+        this.crown(x, this.baseAt(x), wM, hM, rowTone);
+        x += w * (0.5 + this.rand() * 0.35);
+      }
+    }
+    // Undergrowth along the foot.
+    const shrub = scale(own, 0.6);
+    ctx.fillStyle = css(shrub);
+    ctx.beginPath();
+    ctx.moveTo(0, l.height);
+    for (let x = 0; x <= l.width; x += 3) {
+      const hM = 0.7 + 1.0 * fbm2(u(x) * length * 0.6, 3, seed + 9, 3);
+      ctx.lineTo(x, this.y(this.baseAt(x) + hM));
+    }
+    ctx.lineTo(l.width, l.height);
+    ctx.closePath();
+    ctx.fill();
+    const unit = this.pxX * 0.12;
+    for (let i = 0; i < l.width * 1.2; i++) {
+      const x = this.rand() * l.width;
+      const y = this.y(this.baseAt(x) + this.rand() * 1.5);
+      ctx.fillStyle = css(scale(own, 0.45 + this.rand() * 0.55), 0.6);
+      ctx.beginPath();
+      ctx.ellipse(x, y, unit * (1 + this.rand() * 2), unit * (0.7 + this.rand()), this.rand() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private crown(x: number, groundM: number, wM: number, hM: number, tone: RGB) {
+    const { ctx } = this;
+    const w = wM * this.pxX;
+    ctx.strokeStyle = css(rgb('#3a2f24'), 0.95);
+    ctx.lineWidth = Math.max(1, w * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(x, this.y(groundM));
+    ctx.lineTo(x + (this.rand() - 0.5) * w * 0.12, this.y(groundM + hM * 0.5));
+    ctx.stroke();
+    // The crown's shape: two or three overlapping masses.
+    const masses = 2 + Math.floor(this.rand() * 2);
+    const right = this.sun.right(x) >= 0 ? 1 : -1;
+    const back = Math.max(0, this.sun.toward(x));
+    const leaf = Math.max(1.2, 0.28 * this.pxX);
+    for (let m = 0; m < masses; m++) {
+      const mx = x + (this.rand() - 0.5) * w * 0.5;
+      const my = this.y(groundM + hM * (0.6 + this.rand() * 0.2));
+      const rx = w * (0.32 + this.rand() * 0.18);
+      const ry = hM * this.pxY * (0.26 + this.rand() * 0.12);
+      const clumps = Math.round((rx * ry) / (leaf * leaf * 1.6)) + 6;
+      for (let i = 0; i < clumps; i++) {
+        const a = this.rand() * Math.PI * 2;
+        const d = Math.sqrt(this.rand());
+        const cx = mx + Math.cos(a) * rx * d;
+        const cy = my + Math.sin(a) * ry * d;
+        // Lit towards the sun and the sky, darker below and inside.
+        const facing = Math.cos(a) * right * 0.55 - Math.sin(a) * 0.45;
+        const k = 0.62 + 0.5 * facing * d + (1 - d) * -0.08 - 0.16 * back + (this.rand() - 0.5) * 0.16;
+        ctx.fillStyle = css(scale(tone, k), 0.92);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, leaf * (0.8 + this.rand() * 0.7), leaf * (0.55 + this.rand() * 0.45), this.rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  /**
+   * A city on a summit (Lanka on Trikuta, Valmiki's Sundara Kanda 2): golden
+   * ramparts with a gate tower, and behind them, crowding the summit and rising
+   * to the palace at its heart, mansions white as clouds, gold-topped, among
+   * tall towers. Seen from the plain below, a crown of white and gold.
+   */
+  city(def: PanelDef, ridge: Float32Array) {
+    const city = def.city!;
+    const { ctx, l } = this;
+    const gold = rgb(city.gold);
+    const white = rgb('#efe8d8');
+    const x0 = city.from * l.width;
+    const x1 = city.to * l.width;
+    const ground = (x: number) => this.baseAt(x) + at(ridge, this.col(x));
+    const m = this.pxX;
+    const mid = (x0 + x1) / 2;
+    // Back rows first, each a little higher up the summit; taller towards the palace at the middle.
+    for (let row = 0; row < 4; row++) {
+      let x = x0 + (0.2 + this.rand() * 0.4) * m;
+      while (x < x1 - 0.4 * m) {
+        const centre = 1 - Math.abs((x - mid) / ((x1 - x0) / 2));
+        const tower = this.rand() < 0.1 + 0.12 * centre;
+        const w = (tower ? 0.28 + this.rand() * 0.2 : 0.35 + this.rand() * 0.6) * m;
+        const h = (tower ? 1.5 + this.rand() * 1.4 : 0.45 + this.rand() * 0.75) * (0.7 + 0.6 * centre) + (3 - row) * 0.28;
+        const lift = (3 - row) * 0.22;
+        this.building(x, w, ground(x + w / 2) + lift, h, tower, white, gold);
+        x += w * (0.6 + this.rand() * 0.5);
+      }
+    }
+    // The palace at the heart: storeys stepping in under a great tower.
+    this.palace(mid, ground(mid) + 0.5, white, gold);
+    // The rampart along the summit, merloned, its bastions standing out.
+    const wallH = 0.42;
+    const wall = new Path2D();
+    wall.moveTo(x0, this.y(ground(x0) - 0.5));
+    for (let x = x0; x <= x1; x += 2) wall.lineTo(x, this.y(ground(x) + wallH));
+    for (let x = x1; x >= x0; x -= 2) wall.lineTo(x, this.y(ground(x) - 0.5));
+    wall.closePath();
+    const wg = ctx.createLinearGradient(0, this.y(ground(mid) + wallH), 0, this.y(ground(mid) - 0.3));
+    wg.addColorStop(0, css(scale(gold, 1.12)));
+    wg.addColorStop(1, css(scale(gold, 0.74)));
+    ctx.fillStyle = wg;
+    ctx.fill(wall);
+    ctx.fillStyle = css(scale(gold, 1.08));
+    const merlon = 0.12 * m;
+    for (let x = x0 + merlon; x < x1 - merlon; x += merlon * 2.1) ctx.fillRect(x, this.y(ground(x) + wallH + 0.1), merlon, 0.1 * this.pxY);
+    for (let i = 1; i < 10; i++) {
+      const bx = x0 + ((x1 - x0) * i) / 10;
+      if (Math.abs(bx - mid) < 1.2 * m) continue;
+      const w = 0.32 * m;
+      const gy = ground(bx);
+      const right = this.sun.right(bx) >= 0;
+      ctx.fillStyle = css(scale(gold, 1.0));
+      ctx.fillRect(bx - w / 2, this.y(gy + wallH + 0.28), w, (wallH + 0.58) * this.pxY);
+      ctx.fillStyle = css(scale(gold, 0.72));
+      ctx.fillRect(right ? bx - w / 2 : bx + w * 0.15, this.y(gy + wallH + 0.28), w * 0.35, (wallH + 0.58) * this.pxY);
+      ctx.fillStyle = css(scale(gold, 1.25));
+      ctx.fillRect(bx - w / 2 - 0.04 * m, this.y(gy + wallH + 0.32), w + 0.08 * m, Math.max(1, 0.06 * this.pxY));
+    }
+    this.gateTower(mid, ground(mid) - 0.1, gold);
+  }
+
+  private building(x: number, w: number, groundM: number, hM: number, tower: boolean, white: RGB, gold: RGB) {
+    const { ctx } = this;
+    const right = this.sun.right(x) >= 0;
+    const top = this.y(groundM + hM);
+    const bottom = this.y(groundM - 0.2);
+    ctx.fillStyle = css(white);
+    ctx.fillRect(x, top, w, bottom - top);
+    ctx.fillStyle = css(scale(white, 0.74));
+    if (right) ctx.fillRect(x, top, w * 0.36, bottom - top);
+    else ctx.fillRect(x + w * 0.64, top, w * 0.36, bottom - top);
+    // Cornices of gold between the storeys, and a row of dark arched openings on each.
+    const storey = (tower ? 0.42 : 0.34) * this.pxY;
+    const op = Math.max(1, 0.07 * this.pxX);
+    for (let y = bottom - storey; y > top + storey * 0.4; y -= storey) {
+      ctx.fillStyle = css(scale(gold, 0.95));
+      ctx.fillRect(x - 0.02 * this.pxX, y, w + 0.04 * this.pxX, Math.max(1, 0.035 * this.pxY));
+      ctx.fillStyle = css(rgb('#5a4838'), 0.8);
+      for (let ox = x + op * 1.4; ox < x + w - op * 1.2; ox += op * 2.8) {
+        ctx.beginPath();
+        ctx.moveTo(ox, y - storey * 0.18);
+        ctx.lineTo(ox, y - storey * 0.55);
+        ctx.arc(ox + op / 2, y - storey * 0.55, op / 2, Math.PI, 0);
+        ctx.lineTo(ox + op, y - storey * 0.18);
+        ctx.fill();
+      }
+    }
+    const cx = x + w / 2;
+    if (tower) this.shikhara(cx, top, w * 1.08, hM * 0.5 * this.pxY, gold, right);
+    else {
+      ctx.fillStyle = css(scale(gold, 0.98));
+      ctx.fillRect(x - 0.03 * this.pxX, top - 0.05 * this.pxY, w + 0.06 * this.pxX, 0.06 * this.pxY);
+      const roll = this.rand();
+      if (roll < 0.55) {
+        // A dome with a finial.
+        const r = Math.min(w * 0.32, 0.2 * this.pxX);
+        ctx.fillStyle = css(scale(gold, 1.08));
+        ctx.beginPath();
+        ctx.ellipse(cx, top - 0.05 * this.pxY, r, r * 1.15, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = css(scale(gold, 0.75));
+        ctx.beginPath();
+        ctx.ellipse(cx, top - 0.05 * this.pxY, r, r * 1.15, 0, right ? Math.PI : Math.PI * 1.5, right ? Math.PI * 1.5 : 0);
+        ctx.lineTo(cx, top - 0.05 * this.pxY);
+        ctx.fill();
+        ctx.fillStyle = css(scale(gold, 1.3));
+        ctx.fillRect(cx - 0.5, top - 0.05 * this.pxY - r * 1.15 - 0.1 * this.pxY, 1.2, 0.1 * this.pxY);
+      } else if (roll < 0.8) {
+        // A pavilion roof.
+        ctx.fillStyle = css(scale(gold, 1.0));
+        ctx.beginPath();
+        ctx.moveTo(x - 0.06 * this.pxX, top);
+        ctx.lineTo(cx, top - w * 0.38);
+        ctx.lineTo(x + w + 0.06 * this.pxX, top);
+        ctx.fill();
+      }
+    }
+  }
+
+  /** A curved tower top (a shikhara) with its finial and a pennant. */
+  private shikhara(cx: number, base: number, w: number, th: number, gold: RGB, right: boolean) {
+    const { ctx } = this;
+    ctx.fillStyle = css(scale(gold, 1.05));
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, base);
+    ctx.quadraticCurveTo(cx - w * 0.46, base - th * 0.65, cx, base - th);
+    ctx.quadraticCurveTo(cx + w * 0.46, base - th * 0.65, cx + w / 2, base);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = css(scale(gold, 0.72));
+    ctx.beginPath();
+    const s = right ? -1 : 1;
+    ctx.moveTo(cx + (s * w) / 2, base);
+    ctx.quadraticCurveTo(cx + s * w * 0.46, base - th * 0.65, cx, base - th);
+    ctx.lineTo(cx + s * w * 0.1, base);
+    ctx.closePath();
+    ctx.fill();
+    // Its ribs.
+    ctx.strokeStyle = css(scale(gold, 0.8), 0.6);
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = base - (th * i) / 4.5;
+      const half = (w / 2) * Math.sqrt(1 - i / 4.5);
+      ctx.beginPath();
+      ctx.moveTo(cx - half, y);
+      ctx.lineTo(cx + half, y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = css(scale(gold, 1.35));
+    ctx.beginPath();
+    ctx.arc(cx, base - th - 0.05 * this.pxY, Math.max(1, 0.06 * this.pxX), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = css(rgb('#5a4630'));
+    ctx.beginPath();
+    ctx.moveTo(cx, base - th - 0.05 * this.pxY);
+    ctx.lineTo(cx, base - th - 0.4 * this.pxY);
+    ctx.stroke();
+    ctx.fillStyle = css(rgb('#b3302a'));
+    ctx.beginPath();
+    ctx.moveTo(cx, base - th - 0.4 * this.pxY);
+    ctx.lineTo(cx + 0.24 * this.pxX, base - th - 0.33 * this.pxY);
+    ctx.lineTo(cx, base - th - 0.26 * this.pxY);
+    ctx.fill();
+  }
+
+  /** Ravana's palace at the heart of the city: storeys stepping in, crowned by the tallest tower. */
+  private palace(cx: number, groundM: number, white: RGB, gold: RGB) {
+    const { ctx } = this;
+    const right = this.sun.right(cx) >= 0;
+    let w = 2.6 * this.pxX;
+    let y = groundM;
+    for (let storey = 0; storey < 4; storey++) {
+      const h = 0.55 - storey * 0.05;
+      const top = this.y(y + h);
+      ctx.fillStyle = css(white);
+      ctx.fillRect(cx - w / 2, top, w, h * this.pxY);
+      ctx.fillStyle = css(scale(white, 0.74));
+      ctx.fillRect(right ? cx - w / 2 : cx + w * 0.14, top, w * 0.36, h * this.pxY);
+      ctx.fillStyle = css(scale(gold, 1.05));
+      ctx.fillRect(cx - w / 2 - 0.05 * this.pxX, top - 0.05 * this.pxY, w + 0.1 * this.pxX, 0.07 * this.pxY);
+      ctx.fillStyle = css(rgb('#5a4838'), 0.8);
+      const op = Math.max(1, 0.08 * this.pxX);
+      for (let ox = cx - w / 2 + op * 1.5; ox < cx + w / 2 - op * 1.5; ox += op * 2.6) ctx.fillRect(ox, top + h * this.pxY * 0.35, op, h * this.pxY * 0.4);
+      y += h;
+      w *= 0.78;
+    }
+    this.shikhara(cx, this.y(y), w * 1.1, 1.6 * this.pxY, gold, right);
+  }
+
+  /** A gate tower: storeys stepping in, a dark gateway at its foot. */
+  private gateTower(cx: number, groundM: number, gold: RGB) {
+    const { ctx } = this;
+    const m = this.pxX;
+    const right = this.sun.right(cx) >= 0;
+    let w = 1.1 * m;
+    let y = groundM;
+    for (let tier = 0; tier < 6; tier++) {
+      const h = tier === 0 ? 0.7 : 0.26;
+      ctx.fillStyle = css(scale(gold, 1.02 - tier * 0.02));
+      ctx.fillRect(cx - w / 2, this.y(y + h), w, h * this.pxY);
+      ctx.fillStyle = css(scale(gold, 0.74));
+      ctx.fillRect(right ? cx - w / 2 : cx + w * 0.2, this.y(y + h), w * 0.3, h * this.pxY);
+      ctx.fillStyle = css(scale(gold, 1.25));
+      ctx.fillRect(cx - w / 2 - 0.04 * m, this.y(y + h), w + 0.08 * m, Math.max(1, 0.05 * this.pxY));
+      y += h;
+      w *= 0.8;
+    }
+    ctx.fillStyle = css(scale(gold, 1.3));
+    ctx.beginPath();
+    ctx.ellipse(cx, this.y(y), w * 0.7, 0.18 * this.pxY, 0, Math.PI, 0);
+    ctx.fill();
+    const gw = 0.34 * m;
+    const gh = 0.55 * this.pxY;
+    const gy = this.y(groundM + 0.05);
+    ctx.fillStyle = css(rgb('#2e2418'));
+    ctx.beginPath();
+    ctx.moveTo(cx - gw / 2, gy);
+    ctx.lineTo(cx - gw / 2, gy - gh * 0.7);
+    ctx.quadraticCurveTo(cx, gy - gh * 1.15, cx + gw / 2, gy - gh * 0.7);
+    ctx.lineTo(cx + gw / 2, gy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /** Smoke rising from the city in a few columns, drifting and spreading as it rises. */
+  smoke(def: PanelDef, ridge: Float32Array) {
+    const city = def.city!;
+    const { ctx, l } = this;
+    const plumes = 2 + Math.floor(this.rand() * 2);
+    const drift = this.rand() < 0.5 ? -1 : 1;
+    for (let i = 0; i < plumes; i++) {
+      const x = (city.from + (city.to - city.from) * (0.15 + 0.7 * this.rand())) * l.width;
+      const groundM = this.baseAt(x) + at(ridge, this.col(x)) + 2;
+      const rise = def.height * (0.3 + this.rand() * 0.25);
+      const puffs = 90;
+      for (let p = 0; p < puffs; p++) {
+        const t = p / puffs;
+        const yM = groundM + t * rise;
+        const px = x + drift * Math.pow(t, 1.6) * rise * 0.9 * this.pxX + (this.rand() - 0.5) * (0.6 + t * 2.5) * this.pxX;
+        const r = (0.25 + t * 2.2) * this.pxX * (0.7 + this.rand() * 0.6);
+        const shade = 0.34 + 0.3 * t + (this.rand() - 0.5) * 0.08;
+        const g = ctx.createRadialGradient(px, this.y(yM), 0, px, this.y(yM), r);
+        const c: RGB = [shade * 0.98, shade * 0.93, shade * 0.88];
+        g.addColorStop(0, css(c, city.smoke * 0.16 * (1 - t * 0.6)));
+        g.addColorStop(1, css(c, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, this.y(yM), r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+/** The strip a panel is painted on, seen from inside. */
+export function panelGeometry(layout: PanelLayout, inset = 0): CylinderGeometry {
+  const h = layout.yTop - layout.yBottom;
+  const segments = Math.max(16, Math.round((layout.thetaLength / (Math.PI * 2)) * 160));
+  const g = new CylinderGeometry(layout.radius - inset, layout.radius - inset, h, segments, 1, true, layout.thetaStart, layout.thetaLength);
+  g.translate(0, layout.yBottom + h / 2, 0);
+  // Seen from inside, the strip runs the other way: turn the picture round.
+  const uv = g.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  return g;
+}
+
+export function panelTexture(canvas: HTMLCanvasElement): Texture {
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  // Premultiplied, so the outline's edge filters towards nothing rather than towards a stray colour (the shader divides it out).
+  t.premultiplyAlpha = true;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** The panel's material: its painting under the hour's light, paled by the distance haze. */
+export function panelMaterial(map: Texture, smoke: boolean): ShaderMaterial {
+  const m = new ShaderMaterial({
+    name: smoke ? 'akriti-set-smoke' : 'akriti-set-panel',
+    side: BackSide,
+    fog: false,
+    transparent: smoke,
+    depthWrite: !smoke,
+    uniforms: {
+      map: { value: map },
+      uLight: { value: new Color(1, 1, 1) },
+      uHaze: { value: new Color(1, 1, 1) },
+      uHazeAmt: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+uniform sampler2D map; uniform vec3 uLight; uniform vec3 uHaze; uniform float uHazeAmt;
+varying vec2 vUv;
+void main() {
+  vec4 t = texture2D(map, vUv);
+  // A cut-out, written opaque: a soft edge would leave the picture see-through there.
+  ${smoke ? 'if (t.a < 0.004) discard;' : 'if (t.a < 0.5) discard;'}
+  vec3 c = mix(t.rgb / t.a * uLight * 1.18, uHaze, uHazeAmt);
+  gl_FragColor = vec4(c, ${smoke ? 't.a' : '1.0'});
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+  return m;
+}

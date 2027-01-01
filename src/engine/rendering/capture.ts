@@ -18,6 +18,8 @@ export interface CaptureOptions {
 
 /** The floor mesh (Viewport.tsx). */
 export const FLOOR_NAME = 'akriti-floor';
+/** A set's sky, ground and backdrop (Phase 15): left out of a see-through picture. */
+export const SET_GROUP = 'akriti-set';
 
 /**
  * The vertical field of view (degrees) that shows at least everything a
@@ -45,6 +47,9 @@ export function captureFrame(gl: WebGLRenderer, scene: Scene, camera: Camera, op
   const clearColour = gl.getClearColor(new Color());
   const clearAlpha = gl.getClearAlpha();
   const background = scene.background;
+  const fog = scene.fog;
+  const set = scene.getObjectByName(SET_GROUP);
+  const setVisible = set?.visible ?? false;
   const floor = scene.getObjectByName(FLOOR_NAME) as Mesh | undefined;
   const floorState = floor ? { visible: floor.visible, material: floor.material } : null;
   let shadowMaterial: ShadowMaterial | null = null;
@@ -53,6 +58,8 @@ export function captureFrame(gl: WebGLRenderer, scene: Scene, camera: Camera, op
   try {
     if (options.transparent) {
       scene.background = null;
+      scene.fog = null;
+      if (set) set.visible = false;
       gl.setClearColor(0x000000, 0);
       if (floor) {
         if (options.shadows) {
@@ -78,6 +85,8 @@ export function captureFrame(gl: WebGLRenderer, scene: Scene, camera: Camera, op
     return out;
   } finally {
     scene.background = background;
+    scene.fog = fog;
+    if (set) set.visible = setVisible;
     gl.setClearColor(clearColour, clearAlpha);
     if (floor && floorState) {
       floor.visible = floorState.visible;

@@ -5,7 +5,11 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import { Color, Object3D } from 'three';
 import { isPhone, useCompositionStore } from '../../store/compositionStore';
-import { lightingPreset } from '../../data/defaults/lighting';
+import { lightingPreset, type LightingPreset } from '../../data/defaults/lighting';
+import { hourPreset } from '../../data/sets/hours';
+import { SET_MAP } from '../../data/sets/sets';
+import type { SceneSet } from '../../types/set';
+import { SetScene } from '../sets/SetScene';
 import { MeasureGuide } from './Guides';
 import { getBodyModel } from '../../data/models/bodyModels';
 import { useFigureStore } from '../../store/figureStore';
@@ -99,10 +103,18 @@ function useCompositionExtent(): { centre: [number, number]; half: number } {
   }, [live, parked]);
 }
 
-function SceneLights({ shadowsOn }: { shadowsOn: boolean }) {
+/** The light: the scene's preset, or with a set, the set's sun by the hour. */
+function useScenePreset(): LightingPreset {
   const presetId = useWorkspaceStore((s) => s.lighting);
+  const hour = useFigureStore((s) => s.set?.hour);
+  const sunFrom = useFigureStore((s) => s.set?.sunFrom);
+  return useMemo(() => (hour !== undefined && sunFrom !== undefined ? hourPreset({ hour, sunFrom }) : lightingPreset(presetId)), [presetId, hour, sunFrom]);
+}
+
+function SceneLights({ shadowsOn }: { shadowsOn: boolean }) {
   const k = useWorkspaceStore((s) => s.lightIntensity);
-  const preset = lightingPreset(presetId);
+  const preset = useScenePreset();
+  const presetId = preset.label;
   const { centre, half } = useCompositionExtent();
   const [cx, cz] = centre;
   const target = useMemo(() => new Object3D(), []);
@@ -112,6 +124,9 @@ function SceneLights({ shadowsOn }: { shadowsOn: boolean }) {
   }, [target, cx, cz]);
   const at = (p: [number, number, number]): [number, number, number] => [p[0] + cx, p[1], p[2] + cz];
   const { key, fill, rim, hemisphere } = preset;
+  // A low sun throws long shadows: the shadow camera reaches past where they fall.
+  const keyDistance = Math.hypot(...key.position);
+  const shadowFar = Math.max(14, keyDistance + Math.min(60, 2.4 / Math.max(0.05, key.position[1] / keyDistance)) + half);
   return (
     <>
       <primitive object={target} />
@@ -133,7 +148,7 @@ function SceneLights({ shadowsOn }: { shadowsOn: boolean }) {
           shadow-camera-top={half + 0.5}
           shadow-camera-bottom={-half}
           shadow-camera-near={0.3}
-          shadow-camera-far={14}
+          shadow-camera-far={shadowFar}
         />
       )}
       {fill && <directionalLight position={at(fill.position)} target={target} intensity={fill.intensity * k} color={fill.colour} />}
@@ -157,13 +172,12 @@ function FinishPass() {
 
 /** Reflections for the metals (gold, steel, copper, a bronze finish) under the current light. */
 function ItemReflections() {
-  const presetId = useWorkspaceStore((s) => s.lighting);
   const k = useWorkspaceStore((s) => s.lightIntensity);
-  return <Reflections preset={lightingPreset(presetId)} intensity={k} materials={ITEM_MATERIALS} />;
+  return <Reflections preset={useScenePreset()} intensity={k} materials={ITEM_MATERIALS} />;
 }
 
 /** The floor: catches shadows (default), shows as a surface, or is absent. Taps on it measure or deselect. */
-function Floor({ colour, shadowOpacity }: { colour: string; shadowOpacity: number }) {
+function Floor({ colour, shadowOpacity, underSet }: { colour: string; shadowOpacity: number; underSet: boolean }) {
   const floor = useWorkspaceStore((s) => s.floor);
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -178,7 +192,10 @@ function Floor({ colour, shadowOpacity }: { colour: string; shadowOpacity: numbe
   return (
     <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={onClick} name="akriti-floor">
       <planeGeometry args={[30, 30]} />
-      {floor === 'solid' ? (
+      {underSet ? (
+        // Under a set the floor only takes taps (and a see-through picture's shadows): the set's ground is what shows.
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      ) : floor === 'solid' ? (
         <meshStandardMaterial color={colour} roughness={0.95} metalness={0} />
       ) : (
         <shadowMaterial transparent opacity={floor === 'shadow' ? shadowOpacity : 0} depthWrite={false} />
@@ -208,6 +225,11 @@ function missedTap(clientX?: number, clientY?: number) {
   w.requestFocus(null);
 }
 
+/** A set is drawn lighter on phones, with Light drawing, or when its detail says so. */
+function setLight(set: SceneSet, lightDrawing: boolean): boolean {
+  return set.detail === 'light' || lightDrawing || isPhone();
+}
+
 /** A colour a little darker (or lighter, on a dark background) than the background, for a solid floor. */
 function floorColour(bg: string): string {
   const c = new Color(bg);
@@ -231,13 +253,15 @@ export function Viewport() {
   const reduced = figures.length > 1 && isPhone();
   // Light drawing (Settings → View, for older phones): every figure drawn light, fewer pixels, no shadows or reflections.
   const light = useWorkspaceStore((s) => s.lightDrawing);
+  const set = useFigureStore((s) => s.set);
+  const setDef = set ? SET_MAP.get(set.id) : undefined;
 
   return (
     <Canvas
       shadows="percentage"
       dpr={light ? 1 : [1, reduced ? 1.5 : 2]}
       frameloop="demand"
-      camera={{ position: DEFAULT_CAMERA.position, fov: CAMERA_FOV_DEG, near: 0.05, far: 100 }}
+      camera={{ position: DEFAULT_CAMERA.position, fov: CAMERA_FOV_DEG, near: 0.05, far: 400 }}
       gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', (e) => {
@@ -253,11 +277,11 @@ export function Viewport() {
       }}
       data-testid="viewport-canvas"
     >
-      <color attach="background" args={[bg]} />
+      {set && setDef ? <SetScene set={set} def={setDef} light={setLight(set, light)} /> : <color attach="background" args={[bg]} />}
       <SceneLights shadowsOn={!light} />
       {!light && <ItemReflections />}
       <FinishPass />
-      <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} />
+      <Floor colour={floorColour(bg)} shadowOpacity={colors.shadow} underSet={!!setDef} />
       {showGrid && !capturing && (
         <Grid
           position={[0, 0.001, 0]}

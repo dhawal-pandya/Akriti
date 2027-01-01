@@ -37,6 +37,7 @@ export function WorkspaceViewport() {
   const sceneObjects = useFigureStore((s) => s.sceneObjects);
   const shape = useFigureStore((s) => s.shape);
   const wind = useFigureStore((s) => s.wind);
+  const set = useFigureStore((s) => s.set);
   const figures = useCompositionStore((s) => s.figures);
   const activeId = useCompositionStore((s) => s.activeId);
   const figureGroup = useWorkspaceStore((s) => s.figureGroup);
@@ -60,6 +61,7 @@ export function WorkspaceViewport() {
       data-scene-objects={JSON.stringify(sceneObjects)}
       data-shape={JSON.stringify(shape)}
       data-wind={JSON.stringify(wind)}
+      data-set={JSON.stringify(set)}
       data-figures={JSON.stringify(figures.map((f) => f.id))}
       data-active-figure={activeId}
       data-figure-group={JSON.stringify(figureGroup)}

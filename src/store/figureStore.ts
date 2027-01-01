@@ -1,4 +1,5 @@
 import { DEFAULT_SKIN } from '../data/defaults/skinTones';
+import type { SceneSet } from '../types/set';
 import { create } from 'zustand';
 import type { BodyShape } from '../types/bodyShape';
 import { normaliseShape, sameShape } from '../data/bodies/shapeParams';
@@ -41,6 +42,8 @@ interface FigureState {
   garments: GarmentInstance[];
   /** Wind on hair and flowing items (Phase 5.8); strength 0 = still air. */
   wind: Wind;
+  /** The set behind the figures (Phase 15); null, the studio's grey. Part of the scene, undone like it. */
+  set: SceneSet | null;
   modelStatus: ModelStatus;
   modelError: string | null;
   rigReport: RigReport | null;
@@ -53,6 +56,7 @@ interface FigureState {
   setColours: (colours: Partial<BodyColours> | null) => void;
   setGarments: (garments: GarmentInstance[]) => void;
   setWind: (wind: Wind) => void;
+  setSet: (set: SceneSet | null) => void;
   setPose: (pose: Pose) => void;
   /** Replaces joint rotations and hips together (presets, imports, mirror, undo). */
   setPoseData: (data: PoseData) => void;
@@ -100,6 +104,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
   colours: null,
   garments: [],
   wind: STILL_AIR,
+  set: null,
   modelStatus: 'loading',
   modelError: null,
   rigReport: null,
@@ -123,6 +128,7 @@ export const useFigureStore = create<FigureState>()((set) => ({
     });
   },
   setGarments: (garments) => set((s) => (JSON.stringify(s.garments) === JSON.stringify(garments) ? s : { garments: structuredClone(garments) })),
+  setSet: (next) => set({ set: next ? { ...next } : null }),
   setWind: (wind) => {
     const next: Wind = { direction: ((Math.round(wind.direction) % 360) + 360) % 360, strength: Math.min(1, Math.max(0, wind.strength)) };
     set((s) => (s.wind.direction === next.direction && s.wind.strength === next.strength ? s : { wind: next }));

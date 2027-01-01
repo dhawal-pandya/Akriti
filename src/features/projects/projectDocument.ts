@@ -90,6 +90,7 @@ export function captureProject(): ProjectDocument {
       floor: w.floor,
       finish: w.finish,
       links: structuredClone(c.links),
+      set: f.set ? { ...f.set } : null,
     },
     camera: structuredClone(w.camera),
   };
@@ -115,7 +116,7 @@ export function blankProject(name = 'Untitled project'): ProjectDocument {
     createdAt: t,
     updatedAt: t,
     figures: [{ id: createId(), name: 'Figure 1', bodyModelId: body, skin: { ...DEFAULT_SKIN }, shape: null, face: null, colours: null, garments: [], transform: structuredClone(IDENTITY_TRANSFORM) as ProjectDocument['figures'][0]['transform'], pose: { joints: plainPose(start.joints), hips: start.hips }, limbs: [], attachments: [defaultHair(body)] }],
-    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor, finish: 'natural', links: [] },
+    scene: { showGrid: true, materialMode: 'clay', objects: [], wind: { ...STILL_AIR }, lighting: { preset: d.lighting, intensity: 1 }, background: null, floor: d.floor, finish: 'natural', links: [], set: null },
     camera: structuredClone(DEFAULT_CAMERA),
   };
 }
@@ -167,6 +168,7 @@ export function loadComposition(doc: ProjectDocument, options: { restoreCamera: 
     colours: active.colours,
     garments: active.garments,
     wind: { ...doc.scene.wind },
+    set: doc.scene.set ? { ...doc.scene.set } : null,
   });
   const w = useWorkspaceStore.getState();
   useWorkspaceStore.setState({

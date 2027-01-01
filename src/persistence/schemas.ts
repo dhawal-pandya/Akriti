@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GROUND_KINDS, SET_DETAILS, SET_HOURS } from '../types/set';
 import { SHAPE_PARAM_MAP } from '../data/bodies/shapeParams';
 import type { ShapeParamId } from '../types/bodyShape';
 import { HAIR_RANGES } from '../data/assets/hairStyles';
@@ -153,6 +154,17 @@ export const attachmentSchema = z.strictObject({
 /** Wind on hair and flowing items (since version 6). */
 export const windSchema = z.strictObject({ direction: finite(0, 360, 'Wind direction'), strength: finite(0, 1, 'Wind strength') });
 
+/** A set (Phase 15): the ground, backdrop, sky and air behind the figures; null, the studio's grey. */
+export const sceneSetSchema = z.strictObject({
+  id: z.string().min(1).max(60),
+  seed: z.number().int().min(0).max(2 ** 31),
+  hour: z.enum(SET_HOURS),
+  sunFrom: finite(-360, 360, 'Sun direction'),
+  ground: z.enum(GROUND_KINDS),
+  haze: finite(0, 1, 'Haze'),
+  detail: z.enum(SET_DETAILS),
+});
+
 /** Skin colour (since version 4); null = none chosen. */
 export const skinColourSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('natural'), tone: finite(0, 1, 'Skin tone') }),
@@ -281,6 +293,8 @@ export const sceneDocumentSchema = z.strictObject({
   finish: z.enum(['natural', 'bronze', 'stone']).default('natural'),
   /** Contacts between figures (Phase 6.5); absent in older files. */
   links: z.array(figureLinkSchema).max(32).default([]),
+  /** The set behind the figures (Phase 15); null or absent, the studio's grey. */
+  set: sceneSetSchema.nullable().default(null),
 });
 
 export const projectDocumentSchema = z.strictObject({

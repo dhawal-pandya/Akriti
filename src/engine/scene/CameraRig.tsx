@@ -311,7 +311,7 @@ export function CameraRig() {
         position={orthoStart.current?.position ?? camera.position.toArray()}
         zoom={orthoStart.current?.zoom ?? orthoZoomFor(4, viewportHeight, fov)}
         near={0.05}
-        far={100}
+        far={400}
       />
     )}
     <OrbitControls

@@ -26,6 +26,7 @@ interface AkritiE2EHooks {
   renderStats: () => { frames: number; triangles: number; calls: number };
   renderSettings: () => { pixelRatio: number; shadowLights: number; shadowMeshes: number };
   sceneCost: () => Record<string, { meshes: number; triangles: number }>;
+  setParts: () => string[];
 }
 
 interface Window {

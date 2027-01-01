@@ -19,7 +19,9 @@ import { AxisSlider } from '../controls/AxisSlider';
 import { Segmented } from '../controls/Segmented';
 import { SubTabs } from '../controls/SubTabs';
 import { ScenePresets } from './ScenePresets';
+import { SetPanel } from './SetPanel';
 import { newProject } from '../../features/projects/projectService';
+import { SET_MAP } from '../../data/sets/sets';
 
 const HEADING = 'text-xs font-medium uppercase tracking-wider text-fg-subtle';
 const SMALL_BUTTON = 'h-8 rounded-md border border-line px-2 text-xs text-fg hover:bg-surface-hover disabled:opacity-40 disabled:hover:bg-transparent';
@@ -27,13 +29,14 @@ const SMALL_BUTTON = 'h-8 rounded-md border border-line px-2 text-xs text-fg hov
 const SECTIONS = [
   { id: 'new', label: 'New scene' },
   { id: 'presets', label: 'Presets' },
+  { id: 'set', label: 'Set' },
 ] as const;
 
 /**
- * The scene, in two sub-tabs (6.5). New scene: the scene being built — its
- * figures as an outline (each with its arms and items), the scene's items,
+ * The scene, in three sub-tabs (6.5, 15). New scene: the scene being built —
+ * its figures as an outline (each with its arms and items), the scene's items,
  * the contacts between figures, the look and the guides. Presets: ready-made
- * scenes to start a project from.
+ * scenes to start a project from. Set: the ground, backdrop and sky behind them.
  */
 export function SceneTab() {
   const section = useWorkspaceStore((s) => s.sceneSection);
@@ -43,6 +46,8 @@ export function SceneTab() {
       <SubTabs label="Scene sections" value={section} options={SECTIONS} onChange={setSection} testIdPrefix="scene-section" />
       {section === 'presets' ? (
         <ScenePresets />
+      ) : section === 'set' ? (
+        <SetPanel />
       ) : (
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="scene-tab">
           <BlankScene />
@@ -377,11 +382,17 @@ function SceneLook() {
   const showGrid = useWorkspaceStore((s) => s.showGrid);
   const w = useWorkspaceStore.getState();
   const preset = LIGHTING_PRESETS.find((p) => p.id === lighting);
+  const setName = useFigureStore((s) => (s.set ? (SET_MAP.get(s.set.id)?.name ?? null) : null));
 
   return (
     <section className="space-y-3" aria-label="Scene look">
       <h3 className={HEADING}>Lighting</h3>
-      <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="Lighting preset">
+      {setName && (
+        <p className="text-xs text-fg-muted" data-testid="look-under-set">
+          {setName} is on: its sun lights the scene, and its sky and ground stand in for the background and floor (Set tab). Strength and finish still apply.
+        </p>
+      )}
+      <div className={`grid grid-cols-4 gap-1 ${setName ? 'pointer-events-none opacity-40' : ''}`} role="radiogroup" aria-label="Lighting preset" aria-disabled={!!setName}>
         {LIGHTING_PRESETS.map((p) => (
           <button
             key={p.id}
@@ -414,7 +425,7 @@ function SceneLook() {
       <p className="text-xs text-fg-muted">{FINISH_NOTES[finish]}</p>
 
       <h3 className={HEADING}>Background</h3>
-      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Background colour">
+      <div className={`flex flex-wrap items-center gap-1.5 ${setName ? 'pointer-events-none opacity-40' : ''}`} role="radiogroup" aria-label="Background colour" aria-disabled={!!setName}>
         <button
           type="button"
           role="radio"
@@ -446,7 +457,7 @@ function SceneLook() {
       </div>
 
       <h3 className={HEADING}>Floor</h3>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2 ${setName ? '[&>div]:pointer-events-none [&>div]:opacity-40' : ''}`}>
         <Segmented<FloorStyle>
           label="Floor"
           value={floor}

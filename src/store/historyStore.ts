@@ -3,6 +3,7 @@ import type { Attachment, FigureData, FigureEntry, FigureTransform, LimbInstance
 import type { BodyShape } from '../types/bodyShape';
 import type { Pose, Vec3 } from '../types/pose';
 import type { FigureLink } from '../types/link';
+import type { SceneSet } from '../types/set';
 import { useFigureStore } from './figureStore';
 import { useCompositionStore } from './compositionStore';
 
@@ -35,6 +36,8 @@ export interface HistorySnapshot {
   colours: BodyColours | null;
   garments: GarmentInstance[];
   wind: Wind;
+  /** The set behind the figures (Phase 15). */
+  set: SceneSet | null;
   /** The composition (Phase 6): every figure, which one is active, the others' data. */
   figures: FigureEntry[];
   activeId: string;
@@ -76,6 +79,7 @@ function currentSnapshot(): HistorySnapshot {
     colours: s.colours,
     garments: s.garments,
     wind: s.wind,
+    set: s.set,
     figures: c.figures,
     activeId: c.activeId,
     parked: c.parked,
@@ -83,7 +87,7 @@ function currentSnapshot(): HistorySnapshot {
   };
 }
 
-const KEYS = ['pose', 'hips', 'transform', 'bodyModelId', 'limbs', 'attachments', 'sceneObjects', 'skin', 'shape', 'face', 'colours', 'garments', 'wind', 'figures', 'activeId', 'parked', 'links'] as const;
+const KEYS = ['pose', 'hips', 'transform', 'bodyModelId', 'limbs', 'attachments', 'sceneObjects', 'skin', 'shape', 'face', 'colours', 'garments', 'wind', 'set', 'figures', 'activeId', 'parked', 'links'] as const;
 const sameSnapshot = (a: HistorySnapshot, b: HistorySnapshot) => KEYS.every((k) => a[k] === b[k]);
 
 /** The composition as last recorded: the "before" of the next change (both stores feed it). */
@@ -129,7 +133,7 @@ function restore(snap: HistorySnapshot) {
     const figure = useFigureStore.getState();
     if (figure.bodyModelId !== snap.bodyModelId) figure.setBodyModel(snap.bodyModelId);
     useCompositionStore.setState({ figures: snap.figures, activeId: snap.activeId, parked: snap.parked, links: snap.links });
-    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape, face: snap.face, colours: snap.colours, garments: snap.garments, wind: snap.wind });
+    useFigureStore.setState({ pose: snap.pose, hips: snap.hips, transform: snap.transform, limbs: snap.limbs, attachments: snap.attachments, sceneObjects: snap.sceneObjects, skin: snap.skin, shape: snap.shape, face: snap.face, colours: snap.colours, garments: snap.garments, wind: snap.wind, set: snap.set });
   } finally {
     applying = false;
     boundary = true;

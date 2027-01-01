@@ -28,6 +28,7 @@ import {
 } from 'three';
 import { GARMENT_ATTRIBUTE, PUSH_ATTRIBUTE, REST_ATTRIBUTE, TEXTILE_REACH, hideAt, textileAt, type TextileLook } from '../engine/garments/textiles';
 import { FLOOR_NAME } from '../engine/rendering/capture';
+import { bakeSet, inSet } from '../engine/sets/setExport';
 import type { BodyColourUniforms } from '../engine/materials/bodyColourShading';
 import { FACE_REGION_ATTRIBUTE, REGION_ATTRIBUTE } from '../engine/rigging/bodyRegions';
 
@@ -95,7 +96,7 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
   let vertices = 0;
 
   scene.traverse((o) => {
-    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o)) return;
+    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || inSet(o)) return;
     const source = o.material as Material | Material[];
     const strand = isStrand(source);
     // Other shader materials are helpers (the grid) or screen effects.
@@ -111,6 +112,13 @@ export function bakeScene(scene: Object3D, options: BakeOptions): BakeResult {
     meshes++;
     vertices += baked.getAttribute('position').count;
   });
+  // The set behind (Phase 15), in its own group.
+  const set = bakeSet(scene);
+  if (set) {
+    root.add(set.root);
+    meshes += set.meshes;
+    vertices += set.vertices;
+  }
   return { root, meshes, vertices };
 }
 
@@ -237,7 +245,7 @@ export function rigScene(scene: Object3D, options: BakeOptions): BakeResult {
 
   // Items standing on their own in the scene, as in the posed export.
   scene.traverse((o) => {
-    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || figureOf(o)) return;
+    if (!(o instanceof Mesh) || o.name === FLOOR_NAME || !shown(o) || figureOf(o) || inSet(o)) return;
     const source = o.material as Material | Material[];
     if ((Array.isArray(source) ? source : [source]).some((m) => m instanceof ShaderMaterial) && !isStrand(source)) return;
     if (!(o.geometry as BufferGeometry).getAttribute('position')) return;
@@ -252,6 +260,14 @@ export function rigScene(scene: Object3D, options: BakeOptions): BakeResult {
     mesh.name = o.name || 'mesh';
     add(mesh, free);
   });
+  root.updateMatrixWorld(true);
+  // The set behind (Phase 15), in its own group.
+  const set = bakeSet(scene);
+  if (set) {
+    root.add(set.root);
+    meshes += set.meshes;
+    vertices += set.vertices;
+  }
   root.updateMatrixWorld(true);
   return { root, meshes, vertices };
 }

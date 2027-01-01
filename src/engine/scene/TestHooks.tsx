@@ -17,6 +17,7 @@ import { SKULL_FITS } from '../../data/assets/skullFits.data';
 import { drapeStats } from '../drape/drapeScheduler';
 import { measuredFits } from '../../data/assets/measuredFits';
 import { minGap, surfaceSamples } from './itemGap';
+import { SET_GROUP } from '../rendering/capture';
 
 export interface AkritiE2EHooks {
   /** Client (CSS pixel) coordinates of a joint, or null if unknown/behind camera. */
@@ -78,6 +79,8 @@ export interface AkritiE2EHooks {
   renderSettings: () => { pixelRatio: number; shadowLights: number; shadowMeshes: number };
   /** Visible meshes and their triangles, by what they belong to: `body`, `arm`, `head`, `item:<asset>`, `garment`, `other`. */
   sceneCost: () => Record<string, { meshes: number; triangles: number }>;
+  /** The set's visible parts by name (Phase 15): sky, ground, panels, scatter, veil. */
+  setParts: () => string[];
 }
 
 declare global {
@@ -129,6 +132,13 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       },
       projectWorld: (p) => toClient(new Vector3(...p)),
       renderStats: () => ({ frames: gl.info.render.frame, triangles: gl.info.render.triangles, calls: gl.info.render.calls }),
+      setParts: () => {
+        const names: string[] = [];
+        scene.getObjectByName(SET_GROUP)?.traverseVisible((o) => {
+          if ((o as Mesh).isMesh) names.push(o.name);
+        });
+        return names;
+      },
       renderSettings: () => {
         let shadowLights = 0;
         let shadowMeshes = 0;
