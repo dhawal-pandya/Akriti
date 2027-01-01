@@ -134,4 +134,22 @@ export const PEAK: RockShape = {
   },
 };
 
+/**
+ * A rock lying on a set's ground (Phase 15.3, the field's scatter): a metre across at scale 1, its
+ * base level at the origin; drawn many times over at a quarter to half of that, so coarsely built.
+ */
+export const FIELD_ROCK: RockShape = {
+  centre: [0, 0.3, 0],
+  size: [1, 0.78, 0.86],
+  squareness: 2.1,
+  taper: 0.18,
+  lumps: 0.16,
+  chips: 4,
+  seed: 23,
+  kind: 'granite',
+  detail: 9,
+  base: 0,
+  faces: {},
+};
+
 export const ROCK_SHAPES = { stone: STONE, boulder: BOULDER, slab: SLAB, peak: PEAK };

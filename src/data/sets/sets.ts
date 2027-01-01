@@ -32,6 +32,10 @@ export interface ScatterDef {
   pebbles: number;
   grass: number;
   arrows: number;
+  /** Rocks a quarter to half a metre across: where a battle's rocks fell (Phase 15.3). */
+  rocks: number;
+  /** Broken boughs lying about (Phase 15.3). */
+  branches: number;
 }
 
 export interface SetDef {
@@ -91,7 +95,7 @@ export const SETS: readonly SetDef[] = [
       },
       { kind: 'hills', radius: 76, height: 9, colour: '#66708a', green: '#5e6f6a', distance: 0.55, rough: 0.35 },
     ],
-    scatter: { pebbles: 1400, grass: 220, arrows: 46 },
+    scatter: { pebbles: 1400, grass: 220, arrows: 46, rocks: 22, branches: 14 },
     dust: 0.5,
     note: 'Lanka on Trikuta’s lofty summit, ringed with ramparts of gold, its gates and mansions like white clouds: Valmiki, Sundara Kanda 2–3. The vanaras storm it with trees and rocks: Yuddha Kanda 42.',
   },

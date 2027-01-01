@@ -4,11 +4,13 @@ import { GROUND_LOOKS } from '../../data/sets/grounds';
 import type { SetDef } from '../../data/sets/sets';
 import type { GroundKind } from '../../types/set';
 import { groundHeight } from './ground';
+import { FIELD_ROCK } from '../../data/assets/rocks';
+import { limb, rockGeometry } from '../attachments/battleBuilders';
 import { fbm2, rng } from './noise';
 
 /**
  * What lies about on a set's ground (Phase 15): stones, tufts of grass and
- * spent arrows, each kind one instanced draw. Placed from the seed, kept off
+ * spent arrows, and after a battle (15.3) rocks and broken boughs, each kind one instanced draw. Placed from the seed, kept off
  * the spots where figures stand, resting on the ground's relief.
  */
 
@@ -29,10 +31,12 @@ export interface ScatterPlan {
   pebbles: Placement[];
   grass: Placement[];
   arrows: Placement[];
+  rocks: Placement[];
+  branches: Placement[];
 }
 
 /** How far from a figure's feet each kind keeps (m). */
-const CLEAR = { pebbles: 0.3, grass: 0.5, arrows: 0.9 };
+const CLEAR = { pebbles: 0.3, grass: 0.5, arrows: 0.9, rocks: 1.1, branches: 1.2 };
 
 const clearOf = (x: number, z: number, avoid: readonly (readonly [number, number])[], r: number) => avoid.every(([ax, az]) => (x - ax) ** 2 + (z - az) ** 2 > r * r);
 
@@ -40,7 +44,7 @@ const clearOf = (x: number, z: number, avoid: readonly (readonly [number, number
 export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly [number, number])[]): ScatterPlan {
   const rand = rng(seed * 7 + 3);
   const reach = def.stage + 14;
-  const plan: ScatterPlan = { pebbles: [], grass: [], arrows: [] };
+  const plan: ScatterPlan = { pebbles: [], grass: [], arrows: [], rocks: [], branches: [] };
   for (let i = 0; i < def.scatter.pebbles; i++) {
     // Thickest round the figures, thinning outwards.
     const r = 0.6 + Math.pow(rand(), 0.8) * reach;
@@ -78,7 +82,48 @@ export function scatterPlan(def: SetDef, seed: number, avoid: readonly (readonly
     if (!clearOf(x, z, avoid, CLEAR.arrows)) continue;
     plan.arrows.push({ x, z, y: groundHeight(x, z, def, seed) + (lying ? 0.008 : -0.18), turn, lean, size: 1, shade });
   }
+  // Its own stream, so the kinds before it lie where they did.
+  const after = rng(seed * 11 + 5);
+  for (let i = 0; i < def.scatter.rocks; i++) {
+    const r = 2 + Math.sqrt(after()) * (def.stage + 9);
+    const a = after() * Math.PI * 2;
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r;
+    const size = 0.25 + Math.pow(after(), 1.6) * 0.35;
+    const turn = after() * Math.PI * 2;
+    const shade = after();
+    if (!clearOf(x, z, avoid, CLEAR.rocks + size * 0.5)) continue;
+    // A little sunk, where it fell.
+    plan.rocks.push({ x, z, y: groundHeight(x, z, def, seed) - size * 0.08, turn, lean: 0, size, shade });
+  }
+  for (let i = 0; i < def.scatter.branches; i++) {
+    const r = 1.6 + Math.sqrt(after()) * (def.stage + 5);
+    const a = after() * Math.PI * 2;
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r;
+    const size = 0.7 + after() * 0.6;
+    const turn = after() * Math.PI * 2;
+    const shade = after();
+    if (!clearOf(x, z, avoid, CLEAR.branches + size * 0.5)) continue;
+    plan.branches.push({ x, z, y: groundHeight(x, z, def, seed) - 0.01, turn, lean: 0, size, shade });
+  }
   return plan;
+}
+
+/** A bough torn off in the fighting, lying on the ground along +X from its broken end: a metre long, two twigs off it. */
+function branchGeometry(): BufferGeometry {
+  const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+  const parts = [
+    limb([v(0, 0.045, 0), v(0.35, 0.05, 0.03), v(0.7, 0.045, -0.02), v(1, 0.03, 0.05)], 0.045, 0.012, 6),
+    limb([v(0.4, 0.05, 0.02), v(0.55, 0.09, 0.15), v(0.72, 0.12, 0.3)], 0.018, 0.005, 5),
+    limb([v(0.65, 0.045, -0.02), v(0.8, 0.03, -0.15), v(0.95, 0.02, -0.22)], 0.014, 0.004, 5),
+    // The broken end's splinters.
+    limb([v(0.02, 0.05, 0.01), v(-0.05, 0.06, 0.015), v(-0.1, 0.065, 0.02)], 0.012, 0.002, 4),
+    limb([v(0.02, 0.035, -0.015), v(-0.04, 0.03, -0.02), v(-0.07, 0.03, -0.03)], 0.01, 0.002, 4),
+  ];
+  const g = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  return g;
 }
 
 /** A stone: a squashed, knocked-about ball. */
@@ -194,11 +239,23 @@ export function scatterMeshes(plan: ScatterPlan, ground: GroundKind): ScatterMes
   place(arrows, plan.arrows, (p) => new Color(1, 1, 1).multiplyScalar(0.8 + 0.25 * p.shade));
   arrows.castShadow = true;
   arrows.receiveShadow = true;
-  const meshes = [pebbles, grass, arrows];
+  const rocks = new InstancedMesh(rockGeometry(FIELD_ROCK), new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), Math.max(1, plan.rocks.length));
+  place(rocks, plan.rocks, (p) => new Color(1, 1, 1).multiplyScalar(0.82 + 0.3 * p.shade));
+  rocks.castShadow = true;
+  rocks.receiveShadow = true;
+  const branches = new InstancedMesh(branchGeometry(), new MeshStandardMaterial({ roughness: 0.95, metalness: 0 }), Math.max(1, plan.branches.length));
+  const bark = new Color('#4d3d2e');
+  const dead = new Color('#7a6650');
+  place(branches, plan.branches, (p) => bark.clone().lerp(dead, p.shade));
+  branches.castShadow = true;
+  branches.receiveShadow = true;
+  const meshes = [pebbles, grass, arrows, rocks, branches];
   for (const mesh of meshes) mesh.raycast = () => undefined;
   pebbles.name = 'akriti-set-pebbles';
   grass.name = 'akriti-set-grass';
   arrows.name = 'akriti-set-arrows';
+  rocks.name = 'akriti-set-rocks';
+  branches.name = 'akriti-set-branches';
   return {
     meshes,
     dispose() {

@@ -238,6 +238,10 @@ describe('the scatter', () => {
     expect(a.pebbles.length).toBeGreaterThan(field.scatter.pebbles * 0.8);
     expect(a.arrows.length).toBeGreaterThan(0);
     for (const arrow of a.arrows) for (const [x, z] of avoid) expect(Math.hypot(arrow.x - x, arrow.z - z)).toBeGreaterThan(0.9);
+    // After a battle: rocks and broken boughs, well clear of the figures' feet.
+    expect(a.rocks.length).toBeGreaterThan(field.scatter.rocks * 0.6);
+    expect(a.branches.length).toBeGreaterThan(field.scatter.branches * 0.5);
+    for (const thing of [...a.rocks, ...a.branches]) for (const [x, z] of avoid) expect(Math.hypot(thing.x - x, thing.z - z)).toBeGreaterThan(1.1);
     for (const stone of a.pebbles) {
       expect(Math.abs(stone.y - groundHeight(stone.x, stone.z, field, 17))).toBeLessThan(0.05);
     }
@@ -300,7 +304,7 @@ describe('the set in the 3D model', () => {
     const baked = bakeSet(scene)!;
     expect(baked.root.name).toBe(`Set: ${field.name}`);
     const names = baked.root.children.map((c) => c.name);
-    expect(names).toEqual(expect.arrayContaining(['Ground', 'Stones', 'Grass', 'Spent arrows']));
+    expect(names).toEqual(expect.arrayContaining(['Ground', 'Stones', 'Grass', 'Spent arrows', 'Rocks', 'Broken branches']));
     const ground = baked.root.getObjectByName('Ground') as Mesh;
     expect(ground.geometry.getAttribute('color').count).toBe(ground.geometry.getAttribute('position').count);
     // Only the bigger stones are kept.
