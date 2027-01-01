@@ -31,7 +31,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 15.5 | Trees, water and the forest sets; a set for every piece that needs one | ✅ approved 2 Jan ("Approved, next phase"): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); the tree builder, five species, in the library (task 1 ✅); forests in sets (task 1b ✅); now *Rama shoots Vali* in the Kishkindha forest, Hampi's boulder hills behind, republished (1c ✅); wind in the leaves (1a ✅); water, with a river at sunrise, the Kaliya pool, the southern sea and the ocean of milk (2 ✅); the other sets: Chitrakuta, Panchavati, Pampa's lake, over the sea at night, Kailasa (3 ✅); tests, docs and the report (4 ✅). [report](phase-reports/phase-15.5.md) |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ✅ approved 2 Jan ("Approved, next phase"): the plan and the reference board (task 0 ✅); a Props tab, the plinth and the lotus pedestal, a figure set on them (1 ✅); the throne (2a ✅); the chariot, four horses yoked to it in one step (2b ✅); the bed of arrows and the spring (2c ✅); Shiva's bow, broken, and its chest (2d ✅); the padukas (2e ✅); the boat, floated with its figures (2f ✅); the lamps, lit (2g ✅); the courts of Mithila and Ayodhya, a pillared hall in 3D (3a ✅); Kurukshetra, the armies and the tenth day (3b ✅); Ayodhya's durbar indoors, roofed and walled (3c ✅, your note); props in the library, saved, restored and downloaded (4 ✅); tests, docs and the report (5 ✅). [report](phase-reports/phase-15.7.md) |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ✅ approved 2 Jan ("Approved, next phase"; your idea of 31 Dec): the moment, Yuddha Kanda 42's sortie at the gates (1 ✅); the harpoon (2a ✅); the near fighters' poses: a pounce with claws, the harpoon hurled, an axe raised (2b ✅); the nine near fighters staged, a scene in the library (2c ✅); light copies, each fighter baked once and drawn many times over, for the hosts behind them (3a ✅); the Crowd panel, to make one by hand (3b ✅); a new set, Before Lanka's gates: the golden rampart, bastions, the gate tower, the moat and its bridge (3c ✅); the armies in the piece: the vanara host pressing in, the rakshasas pouring out of the gate (3d ✅); in the gallery, with its afternoon light, dust and smoke, an 8 MB model (4 ✅); tests, docs and the report (5 ✅). [report](phase-reports/phase-15.9.md) |
-| 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | 🟡 in progress (started 2 Jan, your go-ahead): the plan, task by task, and the reference boards (task 0 🟡) |
+| 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | 🟡 in progress (started 2 Jan, your go-ahead): the plan, task by task, serpents first, and their reference board (task 0 ✅); now the serpent rig (1 🟡) |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
 | 18 | The saree, further: the drape as one cloth, the pallu's options, regional drapes, fabrics, the saree in the studio (moved from 13.8; can come sooner if you like) | ⏸ not started |
 | Later | Clothes and creatures as studio features | ⏸ not started |
@@ -423,7 +423,15 @@ and the live site stay as they are until then. The deploy runs only from
   next phase"): wings and birds, the serpent rig and the great serpents,
   more animals, Ganga's makara, the elephant hide, and animal heads on
   human bodies.
-  - 🟡 Now: the plan, task by task, and the reference boards.
+  - ✅ The plan, task by task, in the phase's section below. **Serpents
+    first** (they open Vishnu on Shesha and Krishna on Kaliya, and give
+    Nataraja's Apasmara his snake and every Shiva his), then wings and
+    birds, animal heads on human bodies (Ganesha, Hayagriva, Varaha,
+    Garuda, Mahisha), the other animals, the makara and the elephant hide.
+    The serpents' reference board:
+    [references/serpents.md](references/serpents.md).
+  - 🟡 Now: the serpent rig: a chain skeleton, a tube of skin with a hood,
+    scales, and poses made from curves (coiled, raised, a bed).
 ---
 
 ## The idea: a pandal
@@ -1265,17 +1273,75 @@ little more than one copy of each fighter.
 
 ## Phase 16 — Creature kit II 🟡
 
+**Started 2 Jan,** your go-ahead ("Approved, next phase"). Phase 14 built the
+four-legged kit: a species is a skeleton as data, a skin summed from smooth
+shapes in a worker, and a look (coats, parts, hair); it is a Body choice,
+posed, saved and exported like a figure. This phase adds what that kit
+cannot make: **long bodies** (serpents, fish), **wings** (birds, Garuda),
+**animal heads on human bodies**, and more four-legged animals.
+
+**The order, changed from the list above, and why.** Serpents come first:
+they open two planned pieces (Vishnu on Shesha, Krishna on Kaliya), finish
+one in the gallery (Nataraja's Apasmara and his snake) and give every Shiva
+his snakes. Wings and birds next (Garuda, Jatayu, the vahanas), then the
+animal heads (Garuda's needs the wings), then the other animals, the makara
+(built from parts of the ones before it), and the elephant hide. Each task
+starts with its own reference board (`docs/references/`).
+
+**How the new parts work:**
+
+- **A serpent** is a species whose skeleton is a chain: about thirty
+  segments from the neck's base back to the tip of the tail, a few forward
+  to the head, and, for a many-hooded naga, a fan of necks from one base,
+  each with its own head and jaw. Its skin is a tube swept along the chain
+  (round in the body, spread into a hood at the neck, tapering to the
+  tail), its scales and markings drawn in its material. Posing thirty joints
+  by hand is slow, so its poses are **made from curves**: a coil lying on
+  the ground, an S-curve, a spiral bed, the hood raised; the curve is turned
+  into joint angles, so a pose is still ordinary pose data, editable joint
+  by joint and saved, mirrored and undone like any other. Shesha, Kaliya and
+  Vasuki are their own bodies (their hoods, length and girth), all from one
+  builder.
+- **A wing** is a chain of three joints (shoulder, elbow, wrist) carrying
+  feathers built in code: primaries on the hand, secondaries on the
+  forearm, rows of coverts over them, each feather a vane on a shaft. The
+  feathers fan out as the wing opens and stack as it folds, so one joint
+  pose gives a folded or spread wing. A bird's wings are part of its
+  skeleton; a figure's (Garuda's) are a pair of **extra limbs** on the
+  back, posed with the same joint controls as extra arms.
+- **A bird** is a species on a new skeleton: neck chain, head and beak,
+  two wings, legs standing on their toes, a tail that fans. Its body is
+  summed from shapes like the other animals, its contour feathers drawn on
+  the skin, its wing and tail feathers as cards.
+- **An animal head on a human body** is worn in place of the body's head,
+  like the vanara's ape head (Phase 13.5): sculpted in code on the body's
+  own skull and eye fits, closed on the neck by a measured collar, the body's
+  head hidden. Each is an item of the `head-form` slot, so it goes on any
+  human body.
+
 | Task | Status |
 |------|--------|
-| **1. Wings:** a wing rig (folded, spread), feathers drawn in code | ⏸ |
-| **2. Birds:** hamsa, peacock, owl, the vulture (Jatayu); Garuda as a figure with wings and a beak | ⏸ |
-| **3. The serpent rig:** a chain of joints, reusing the strand simulation; coils that lie on the ground or form a bed | ⏸ |
-| **4. Serpents:** Shesha (giant, many hoods, his coils a bed), Kaliya (many heads), Vasuki, Shiva's snakes, Apasmara's snake | ⏸ |
-| **5. Others:** mouse, cow (Kamadhenu), deer (the golden deer), buffalo (Mahisha, Yama's), tiger, tortoise (Yamuna), fish (Matsya) | ⏸ |
-| **6. Ganga's makara:** built from kit parts (a crocodile's body, an elephant's trunk, a fish's tail) | ⏸ |
-| **7. *From Phase 13:*** the elephant hide of Gajasurasamhara, held stretched behind Shiva by his hands (cloth pinned to the hands, not the garment), the elephant's head at his feet | ⏸ |
-| **8. Animal heads on human bodies,** from the many-heads kit: Ganesha, Hayagriva, Varaha, Garuda (Narasimha is left for now); a buffalo-headed Mahisha for the Durga piece | ⏸ |
-| **9. Tests, docs and report** | ⏸ |
+| **0. The plan and the reference boards** | ✅ the plan (this section), and the serpents' board, [references/serpents.md](references/serpents.md): the real Indian cobra (its size, the hood spread on the neck's ribs, the spectacle mark, its scales and colours, how it rises to strike); Shesha (white as the moon, a thousand hoods in the texts and seven or nine in art, his coils Vishnu's bed, Deogarh's panel); Kaliya (the Bhagavata's thousand hoods, Krishna on the middle one, the Chola bronzes' abhaya hand and the tail in the other); Shiva's and Apasmara's cobras; Vasuki. The other boards come at the start of their tasks |
+| **1. The serpent rig** (was task 3) | 🟡 now |
+| 1a. *The chain:* a long-bodied skeleton built from data (segments, their length and girth along the body, where the neck rises); joints named `<species>.seg7`, grouped in the joint list (head, neck, body, tail) | ⏸ |
+| 1b. *The skin:* a tube swept along the chain, skinned to its two nearest segments so it bends smoothly; round, flat-bellied; the hood spread on the neck's ribs; the head with its jaw, eyes, nostrils and forked tongue | ⏸ |
+| 1c. *Scales and markings:* overlapping scales on the back, broad plates on the belly, drawn in the material; looks (the cobra's black and its spectacle mark, white for Shesha, dark for Kaliya, green and gold) | ⏸ |
+| 1d. *Poses made from curves:* lying straight, coiled on the ground, an S-curve, the hood raised to strike, coiled and raised; the curve turned into joint angles; editable, saved and mirrored like any pose | ⏸ |
+| 1e. *Many hoods:* a fan of necks from one base (3, 5, 7), each its own head, spread as a canopy or raised apart | ⏸ |
+| **2. The great serpents** (was task 4) | ⏸ |
+| 2a. *A cobra:* Shiva's snakes, Apasmara's snake; life size | ⏸ |
+| 2b. *Shesha (Ananta):* giant, white as the moon (the Puranas), seven hoods as a canopy (the texts give a thousand; art shows five, seven or nine); his coils a **bed** a figure lies on, floating on the ocean of milk | ⏸ |
+| 2c. *Kaliya:* dark, many-hooded (a thousand in the Bhagavata, 10.16.30; art shows five or so), rising from the Yamuna's pool; a figure stands and dances on his middle hood and holds his tail | ⏸ |
+| 2d. *Vasuki:* very long, one hood; coiled round a figure's neck as Shiva wears him; the churning rope | ⏸ |
+| 2e. *Snakes worn:* coiled at the neck, round the arms, in the jata, as a sacred thread (items built from the same skin) | ⏸ |
+| **3. Wings** (was task 1): the wing rig, feathers built in code, folded and spread; a pair as extra limbs on a figure's back | ⏸ |
+| **4. Birds** (was task 2): the bird skeleton; the **hamsa** (Brahma's and Saraswati's), the **peacock** (Kartikeya's, the train trailing or fanned), the **owl** (Lakshmi's), the **vulture** (Jatayu, the king of vultures, huge and old) | ⏸ |
+| **5. Animal heads on human bodies** (was task 8): Ganesha (an elephant's head, one tusk broken, the trunk curled, great ears), Hayagriva (a horse's), Varaha (a boar's, tusked), Garuda (an eagle's beak, with the wings of task 3), a buffalo-headed Mahisha for the Durga piece; Narasimha left for now | ⏸ |
+| **6. Other animals** (was task 5): **tiger** (the lion's skeleton, striped), **cow** (Kamadhenu; the bull's skeleton), **deer** (the golden deer, Maricha, silver-spotted, gem-tipped antlers; the horse's skeleton), **mouse** (Ganesha's), **tortoise** (Yamuna's, Kurma), **fish** (Matsya, on the serpent's chain). The buffalo, Mahisha's and Yama's, was built in Phase 14.5 | ⏸ |
+| **7. Ganga's makara** (was task 6): built from the kit's parts: a crocodile's body and legs, an elephant's trunk, a fish's tail | ⏸ |
+| **8. The elephant hide** (was task 7, *from Phase 13*): Gajasurasamhara's hide held stretched behind Shiva by his hands (cloth pinned to the hands), the elephant's head at his feet | ⏸ |
+| **9. Tests, docs and the report**, and ARCHITECTURE's missing section on the creature kit (Phase 14 never had one) | ⏸ |
+| **10. Your review** | ⏸ |
 
 ## Phase 17 — Gallery series ⏸
 
