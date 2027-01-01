@@ -1,8 +1,7 @@
 # Reference board: the field before Lanka
 
-For the first set (Roadmap 2, Phase 15) and, later, the battle piece
-(Phase 15.9) and the vanaras' weapons (Phase 15.3). Valmiki's *Ramayana* is
-the reference. The English notes are our own short paraphrases; verse numbers
+For the first set (Roadmap 2, Phase 15), the vanaras' weapons (Phase 15.3)
+and the battle piece (Phase 15.9). Valmiki's *Ramayana* is the reference. The English notes are our own short paraphrases; verse numbers
 can differ by a verse or a sarga between editions.
 
 ## Lanka on Trikuta
@@ -40,6 +39,31 @@ What Valmiki does not give: how a rock or tree is held. Both hands under a
 boulder overhead, a tree taken near its roots like a club, or over the
 shoulder, are our staging, from how people lift and carry heavy things.
 
+## The piece (Phase 15.9): the first sortie, at Lanka's gates
+
+Yuddha Kanda 42, in K. M. K. Murthy's translation (verse numbers as that
+edition gives them; its own numbering is uneven in places):
+
+| Where | Says | In the piece |
+|-------|------|--------------|
+| 42.11–12 | "We shall tear asunder this Lanka with mountain-peaks or with fists alone." The generals lift up mountain peaks and huge rocks and pluck up trees | Vanaras with a peak, boulders, a stone and a great tree |
+| 42.15–18 | The vanaras demolish walls and arches with trees, mountain-tops and fists; fill the moats with sand, rocks, grass and logs; scale the walls; tear up the golden arches and break down the gates "that equaled the peak of Kailasa" | Lanka's golden rampart close behind, its gate tower and arches |
+| 42.19–21 | They spring, leap and roar towards the walls: "Victory to the mighty Rama and the valiant Lakshmana!" | The vanara host pressing in towards the gate, leaping |
+| 42.22–27 | The generals besiege the four gates; Rama, Lakshmana and Sugriva at the northern | Rama is not in this piece: it is the host's battle |
+| 42.33–36 | Ravana orders the sortie: kettle-drums beaten with sticks of gold, conches blown by thousands; the battalions rush out of the gates | The rakshasas pouring out of the gate |
+| 42.39 | The trumpeting of elephants, the neighing of horses, the clatter of chariot wheels | Elephants and chariots are on the Kurukshetra panel (15.7); here they may come in the painted host behind |
+| 42.41 | The rakshasas strike the vanaras "with their flaming maces, spears, harpoons and axes" | Near rakshasas with a mace (*gadā*), a spear, a harpoon (*bhindipāla*) and an axe (*paraśu*). *Dīpta*, flaming or blazing, is read as bright: the maces gold and iron, not alight |
+| 42.43 | The vanaras strike back "with trees, mountain-tops, nails and teeth" | A vanara leaping onto a rakshasa, nails and teeth |
+| 42.44–45 | From the walls the rakshasas hack down at the vanaras with hooks and harpoons; the vanaras leap up and drag them down with their arms | A vanara dragging a rakshasa down |
+| 42.46 | The field left "a mire of flesh and blood" | Not shown: the piece is the clash, not its end |
+
+What Valmiki does not give: the hour (the fighting runs on into the night,
+Yuddha Kanda 44), who fights whom in the melee (the duels follow in 43), and
+where anyone stands. Those are ours: an afternoon sun, low and from the side,
+dust over the field and smoke over the city. Which vanara holds which weapon
+follows the duels elsewhere in the Yuddha Kanda where the text names one
+(Hanuman's peak, 52; Nila's sal, 58).
+
 ## The field after a battle
 
 Stones and broken trees where they fell, arrows stuck in the ground, fallen
@@ -64,3 +88,6 @@ than the figures, and paler as it goes back.
 - [Yuddha Kanda 58, Prahasta (valmikiramayan.net, in prose)](https://www.valmikiramayan.net/utf8/yuddha/sarga58/yuddha_58_prose.htm)
 - [Yuddha Kanda 58, Shastri's translation (wisdomlib)](https://www.wisdomlib.org/hinduism/book/the-ramayana-of-valmiki/d/doc424687.html)
 - [Yuddha Kanda 3.13, the *śataghnī* at the gates (vedapath)](https://vedapath.app/ar/ramayana/yuddha-kanda/3/13)
+- [Yuddha Kanda 42, K. M. K. Murthy's translation (valmikiramayan.net, at sanskritdocuments.org)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga42/yuddhaitrans42.htm)
+- [Yuddha Kanda 42, Shastri's translation (wisdomlib)](https://www.wisdomlib.org/hinduism/book/the-ramayana-of-valmiki/d/doc424670.html)
+- [Yuddha Kanda 43, the duels (valmikiramayan.net, at sanskritdocuments.org)](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga43/yuddhaitrans43.htm)

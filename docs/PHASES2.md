@@ -30,7 +30,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
 | 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); the tree builder, five species, in the library (task 1 ✅); forests in sets (task 1b ✅); now *Rama shoots Vali* in the Kishkindha forest, Hampi's boulder hills behind, republished (1c ✅); wind in the leaves (1a ✅); water, with a river at sunrise, the Kaliya pool, the southern sea and the ocean of milk (2 ✅); the other sets: Chitrakuta, Panchavati, Pampa's lake, over the sea at night, Kailasa (3 ✅); tests, docs and the report (4 ✅). **Built, awaiting your review:** [report](phase-reports/phase-15.5.md) |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | 🟡 in progress (started 1 Jan): the plan and the reference board (task 0 ✅); a Props tab, the plinth and the lotus pedestal, a figure set on them (1 ✅); the throne (2a ✅); the chariot, four horses yoked to it in one step (2b ✅); the bed of arrows and the spring (2c ✅); Shiva's bow, broken, and its chest (2d ✅); the padukas (2e ✅); the boat, floated with its figures (2f ✅); the lamps, lit (2g ✅); the courts of Mithila and Ayodhya, a pillared hall in 3D (3a ✅); Kurukshetra, the armies and the tenth day (3b ✅); Ayodhya's durbar indoors, roofed and walled (3c ✅, your note); props in the library, saved, restored and downloaded (4 ✅); tests, docs and the report (5 ✅). **Built, awaiting your review:** [report](phase-reports/phase-15.7.md) |
-| 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
+| 15.9 | The piece: the vanaras against the rakshasas before Lanka | 🟡 in progress (started 1 Jan, your idea of 31 Dec): the moment, Yuddha Kanda 42's sortie at the gates (1 ✅); now the harpoon (2a 🟡) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
 | 18 | The saree, further: the drape as one cloth, the pallu's options, regional drapes, fabrics, the saree in the studio (moved from 13.8; can come sooner if you like) | ⏸ not started |
@@ -367,6 +367,18 @@ and the live site stay as they are until then. The deploy runs only from
     the figure on; saved, restored and in the 3D download as drawn.
   - ✅ Tests, docs and the report: **15.7 is built, for your review**
     ([report](phase-reports/phase-15.7.md)).
+- **Now: 🟡 Phase 15.9, the vanaras against the rakshasas before Lanka**
+  (your idea, 31 Dec; the last phase before 16).
+  - ✅ The moment, fixed on the reference board
+    ([references/lanka-field.md](references/lanka-field.md)): Yuddha
+    Kanda 42, the first sortie. The rakshasas pour out of the gate with
+    "flaming maces, spears, harpoons and axes"; the vanaras meet them with
+    "trees, mountain-tops, nails and teeth". The plan, task by task, is in
+    the phase's section below: the near fighters as full figures, the host
+    behind them as light copies of those figures, a new set before Lanka's
+    golden gate, then the light, dust and smoke, and publishing.
+  - 🟡 Now: the harpoon (*bhindipāla*), the one weapon of 42.41 the
+    studio lacks.
 ---
 
 ## The idea: a pandal
@@ -1164,15 +1176,47 @@ cross-legged or lying pose then sits or lies on the top.
 | **4. Props in the studio library:** the Props tab, placing under the figure, *Stand on it*, saved and restored; in the 3D download | ✅ **Items → Props** holds the plinth, the lotus pedestal, the throne, the chariot, Shiva's broken bow and its chest, the bed of arrows, the boat and the standing lamp; a prop with a top goes under the figure in hand and lifts it on, one undo step; one without stands in front. Each is listed with what the figure wears (*On figure*), and its inspector has *Stand the figure on it*, and for the chariot *Yoke four horses*, for the boat *Float it on the water*. **Saved and restored**: a project with a throne, a chariot and its four horses, and a hidden boat resized comes back exactly (the props, where they stand, their size, the figures on them). **In the 3D download**: props go in as drawn, the lamps' glow and their lights left out. Tests: the save and restore round trip, the download; in the browser, a plinth lifting the figure and undone, a chariot the figure stands in and four horses yoked to it |
 | **5. Tests, docs and the report; your review** | ✅ tests, docs and the report ([phase-reports/phase-15.7.md](phase-reports/phase-15.7.md)): the full unit suite passes (103 files, 1441 tests), the full desktop browser suite passes (101; a stale Phase 6.5 check corrected: the leaping Durga has been a studio scene since 14.5); ARCHITECTURE (built props, halls, armies), DATA_MODEL (`surface`, `SetDef.hall` and `interior`, the army panel, paving), TESTING and ASSET_PIPELINE updated. 🟡 **Your review** |
 
-## Phase 15.9 — The piece: the vanaras against the rakshasas before Lanka ⏸
+## Phase 15.9 — The piece: the vanaras against the rakshasas before Lanka 🟡
+
+**Started 1 Jan,** under your note to carry on to Phase 16 (your idea, 31
+Dec). Sources on the reference board,
+[references/lanka-field.md](references/lanka-field.md).
+
+**The moment** (Yuddha Kanda 42): the first sortie. The vanaras have
+stormed Lanka's golden walls with mountain peaks, rocks and trees, tearing
+at its arches and gates. Ravana sends his army out through the gates to
+kettle-drums and conches. On the plain before the gate the rakshasas strike
+"with flaming maces, spears, harpoons and axes", and the vanaras strike back
+"with trees, mountain-tops, nails and teeth" (42.41, 42.43). Valmiki gives
+no hour and no one's place. An afternoon sun, low and from the side, dust
+over the field and smoke over the city are ours. If you want a different
+moment (one of the duels of sarga 43, or the night battle of 44), say so and
+the staging changes, not the engine.
+
+**How the army works: light copies.** The near fighters are full figures.
+The host behind them is **copies of those figures**: each posed figure is
+baked once into a light, static copy (its pose, cloth and items as drawn,
+simplified, fur and hair thinned), and drawn many times over at seeded spots
+on the ground, each turned a little, sized a little, tinted a little, some
+mirrored, as one draw per material. A crowd is data in the project (which
+figures, how many, where, facing which way, a seed), so it saves, loads and
+undoes like the rest, and the copies follow when a source figure changes. In
+the 3D download and the gallery the copies are instances, so an army costs
+little more than one copy of each fighter.
 
 | Task | Status |
 |------|--------|
-| **1. The moment** from the reference board, for your approval (in [GALLERY_PIECES.md](GALLERY_PIECES.md), row 20) | ⏸ |
-| **2. The near fighters** in full detail: vanaras with stones, trees and a peak; rakshasas with maces, iron bars and spears | ⏸ |
-| **3. The army behind them** as a crowd of light copies, and Lanka's walls on the backdrop | ⏸ |
-| **4. Its light and hour,** dust and smoke; published within the download budget | ⏸ |
-| **5. Your review** | ⏸ |
+| **1. The moment and the reference board:** Yuddha Kanda 42 fixed on the board, the staging, the note of what is ours | ✅ the board's new section *The piece: the first sortie, at Lanka's gates* (42.11–46, Murthy's and Shastri's translations), and the moment above. (Your approval of the moment comes with your review, task 6) |
+| **2a. The harpoon** (*bhindipāla*, 42.41, 42.44): a heavy iron-headed javelin, held to hurl or thrust | 🟡 next |
+| **2b. The near fighters' poses:** a vanara leaping onto a rakshasa with nails and teeth (42.43); one dragging a rakshasa down (42.45); a rakshasa hurling the harpoon; an axe raised overhead; each weapon clear of its bearer | ⏸ |
+| **2c. The near fighters, staged:** eight or so, vanaras with a peak, the great tree, boulders and a stone; rakshasas with a mace, a spear, the harpoon and an axe; in pairs and alone, a scene in the library (*The sortie at Lanka's gates*) | ⏸ |
+| **3a. Light copies:** a crowd in the project (`scene.crowd`), a posed figure baked into a light copy, drawn instanced on the ground at seeded spots; not tappable; lighter on phones; saved and restored; in the 3D download as instances | ⏸ |
+| **3b. The Crowd panel** (Scene → Crowd): a crowd of the figure in hand or of several, how many, where, which way they face, how spread, *Vary*, remove | ⏸ |
+| **3c. Before Lanka's gates** (a new set): the golden rampart near behind, bastions, the great gate tower with its golden arches, banners; Trikuta and the city above and beyond | ⏸ |
+| **3d. The armies in the piece:** the vanaras pressing in towards the gate, the rakshasas pouring out of it | ⏸ |
+| **4. Its light and hour,** dust and smoke over the city; published in the gallery within the download budget (under 8 MB), its story, sources and note | ⏸ |
+| **5. Tests, docs and the report** | ⏸ |
+| **6. Your review** | ⏸ |
 
 ## Phase 16 — Creature kit II ⏸
 
