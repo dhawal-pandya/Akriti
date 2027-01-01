@@ -30,7 +30,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
 | 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); the tree builder, five species, in the library (task 1 ✅); forests in sets (task 1b ✅); now *Rama shoots Vali* in the Kishkindha forest, Hampi's boulder hills behind, republished (1c ✅); wind in the leaves (1a ✅); water, with a river at sunrise, the Kaliya pool, the southern sea and the ocean of milk (2 ✅); the other sets: Chitrakuta, Panchavati, Pampa's lake, over the sea at night, Kailasa (3 ✅); tests, docs and the report (4 ✅). **Built, awaiting your review:** [report](phase-reports/phase-15.5.md) |
 | 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | 🟡 in progress (started 1 Jan): the plan and the reference board (task 0 ✅); a Props tab, the plinth and the lotus pedestal, a figure set on them (1 ✅); the throne (2a ✅); the chariot, four horses yoked to it in one step (2b ✅); the bed of arrows and the spring (2c ✅); Shiva's bow, broken, and its chest (2d ✅); the padukas (2e ✅); the boat, floated with its figures (2f ✅); the lamps, lit (2g ✅); the courts of Mithila and Ayodhya, a pillared hall in 3D (3a ✅); Kurukshetra, the armies and the tenth day (3b ✅); Ayodhya's durbar indoors, roofed and walled (3c ✅, your note); props in the library, saved, restored and downloaded (4 ✅); tests, docs and the report (5 ✅). **Built, awaiting your review:** [report](phase-reports/phase-15.7.md) |
-| 15.9 | The piece: the vanaras against the rakshasas before Lanka | 🟡 in progress (started 1 Jan, your idea of 31 Dec): the moment, Yuddha Kanda 42's sortie at the gates (1 ✅); now the harpoon (2a 🟡) |
+| 15.9 | The piece: the vanaras against the rakshasas before Lanka | 🟡 in progress (started 1 Jan, your idea of 31 Dec): the moment, Yuddha Kanda 42's sortie at the gates (1 ✅); the harpoon (2a ✅); now the near fighters' poses (2b 🟡) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
 | 18 | The saree, further: the drape as one cloth, the pallu's options, regional drapes, fabrics, the saree in the studio (moved from 13.8; can come sooner if you like) | ⏸ not started |
@@ -377,8 +377,12 @@ and the live site stay as they are until then. The deploy runs only from
     the phase's section below: the near fighters as full figures, the host
     behind them as light copies of those figures, a new set before Lanka's
     golden gate, then the light, dust and smoke, and publishing.
-  - 🟡 Now: the harpoon (*bhindipāla*), the one weapon of 42.41 the
-    studio lacks.
+  - ✅ The **harpoon** (*bhindipāla*), the one weapon of 42.41 the studio
+    lacked: a short, heavy javelin, its broad iron head barbed and weighted
+    behind (Items → Weapons).
+  - 🟡 Now: the near fighters' poses (a vanara leaping on a rakshasa with
+    nails and teeth, one dragging a rakshasa down, the harpoon hurled, an
+    axe raised).
 ---
 
 ## The idea: a pandal
@@ -1207,8 +1211,8 @@ little more than one copy of each fighter.
 | Task | Status |
 |------|--------|
 | **1. The moment and the reference board:** Yuddha Kanda 42 fixed on the board, the staging, the note of what is ours | ✅ the board's new section *The piece: the first sortie, at Lanka's gates* (42.11–46, Murthy's and Shastri's translations), and the moment above. (Your approval of the moment comes with your review, task 6) |
-| **2a. The harpoon** (*bhindipāla*, 42.41, 42.44): a heavy iron-headed javelin, held to hurl or thrust | 🟡 next |
-| **2b. The near fighters' poses:** a vanara leaping onto a rakshasa with nails and teeth (42.43); one dragging a rakshasa down (42.45); a rakshasa hurling the harpoon; an axe raised overhead; each weapon clear of its bearer | ⏸ |
+| **2a. The harpoon** (*bhindipāla*, 42.41, 42.44): a heavy iron-headed javelin, held to hurl or thrust | ✅ **Bhindipala (harpoon)** (Items → Weapons): a short, heavy javelin, about 1.2 m, glossed "a short javelin or arrow thrown from the hand" (Monier-Williams) and, in the Nitiprakasika, held in one hand, whirled and flung, its front end the heavier. A shaft thickening towards an iron weight, a socket, a broad iron head with two barbs swept back, iron bands and an iron butt; held near its balance, to hurl or thrust. Tests: its tip where the catalogue says, its iron mostly ahead of the fist, the head barbed and mirrored, found as *harpoon*, *bhindipala*, *javelin* |
+| **2b. The near fighters' poses:** a vanara leaping onto a rakshasa with nails and teeth (42.43); one dragging a rakshasa down (42.45); a rakshasa hurling the harpoon; an axe raised overhead; each weapon clear of its bearer | 🟡 next |
 | **2c. The near fighters, staged:** eight or so, vanaras with a peak, the great tree, boulders and a stone; rakshasas with a mace, a spear, the harpoon and an axe; in pairs and alone, a scene in the library (*The sortie at Lanka's gates*) | ⏸ |
 | **3a. Light copies:** a crowd in the project (`scene.crowd`), a posed figure baked into a light copy, drawn instanced on the ground at seeded spots; not tappable; lighter on phones; saved and restored; in the 3D download as instances | ⏸ |
 | **3b. The Crowd panel** (Scene → Crowd): a crowd of the figure in hand or of several, how many, where, which way they face, how spread, *Vary*, remove | ⏸ |

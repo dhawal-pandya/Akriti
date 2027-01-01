@@ -1446,6 +1446,18 @@ ASSETS.push(
     points: { tip: { at: [0, 1.2, 0] }, strike: { at: [0, 1.2, 0] } },
   },
   {
+    id: 'bhindipala',
+    name: 'Bhindipala (harpoon)',
+    category: 'weapon',
+    source: 'procedural:bhindipala',
+    mounts: ['hand'],
+    defaults: { hand: GRIP },
+    licence: ORIGINAL,
+    description: 'A short, heavy javelin, its broad iron head barbed and weighted behind: held in one hand, whirled and flung. The rakshasas hurl it at the vanaras before Lanka’s gates in the Ramayana.',
+    tags: ['bhindipala', 'bhindipāla', 'harpoon', 'javelin', 'dart', 'rakshasa', 'lanka'],
+    points: { tip: { at: [0, 0.8, 0] }, strike: { at: [0, 0.8, 0] } },
+  },
+  {
     id: 'shakti-bells',
     name: 'Shakti hung with bells',
     category: 'weapon',

@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { Mesh, Raycaster, Vector3, type BufferGeometry } from 'three';
+import { Box3, Mesh, Raycaster, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { ASSET_MAP } from '../../data/assets/catalogue';
+import { ASSET_MAP, ASSETS, searchAssets } from '../../data/assets/catalogue';
 import { ROCK_SHAPES, STONE as STONE_SHAPE } from '../../data/assets/rocks';
 import { HOLD_SURFACES } from '../../data/presets/handShapes';
 import { BATTLE_BUILDERS, STONE, TREE_GRIP, limb, rockGeometry } from './battleBuilders';
+import { WEAPON_BUILDERS } from './weaponBuilders';
 
 const verts = (g: BufferGeometry) => {
   const p = g.getAttribute('position');
@@ -89,5 +90,50 @@ describe('the vanaras’ rocks (Phase 15.3)', () => {
       expect(g.children.length, id).toBeGreaterThan(0);
       expect(ASSET_MAP.has(id), `${id} in the catalogue`).toBe(true);
     }
+  });
+});
+
+describe('the rakshasas’ harpoon (Phase 15.9)', () => {
+  const build = () => {
+    const g = WEAPON_BUILDERS.bhindipala!();
+    g.updateMatrixWorld(true);
+    return g;
+  };
+
+  it('is short and heavy-headed: its tip where the catalogue says, its iron ahead of the hand', () => {
+    const g = build();
+    const box = new Box3().setFromObject(g);
+    const tip = ASSET_MAP.get('bhindipala')!.points!.tip!.at;
+    expect(box.max.y).toBeCloseTo(tip[1], 2);
+    // A short javelin: about a metre and a fifth, held near its balance.
+    expect(box.max.y - box.min.y).toBeGreaterThan(1.05);
+    expect(box.max.y - box.min.y).toBeLessThan(1.3);
+    // The iron (head, weight, socket and bands) mostly ahead of the fist, as the Nitiprakasika has it.
+    let ahead = 0;
+    let behind = 0;
+    g.traverse((o) => {
+      if (!(o instanceof Mesh) || (o.material as { name?: string }).name !== 'iron') return;
+      const b = new Box3().setFromObject(o);
+      const size = b.getSize(new Vector3());
+      const volume = size.x * size.y * size.z;
+      if (b.getCenter(new Vector3()).y > 0) ahead += volume;
+      else behind += volume;
+    });
+    expect(ahead).toBeGreaterThan(behind * 4);
+  });
+
+  it('has a broad head, barbed: two barbs swept back either side, wider than the socket', () => {
+    const g = build();
+    const head = new Box3();
+    g.traverse((o) => {
+      if (o instanceof Mesh && new Box3().setFromObject(o).min.y > 0.54) head.union(new Box3().setFromObject(o));
+    });
+    expect(head.max.x - head.min.x).toBeGreaterThan(0.1);
+    // Mirrored about the shaft.
+    expect(head.max.x + head.min.x).toBeCloseTo(0, 3);
+  });
+
+  it('is found by what it is called', () => {
+    for (const q of ['harpoon', 'bhindipala', 'javelin']) expect(searchAssets(q, ASSETS).map((a) => a.id), q).toContain('bhindipala');
   });
 });

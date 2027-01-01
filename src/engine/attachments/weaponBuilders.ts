@@ -547,6 +547,41 @@ Object.assign(WEAPON_BUILDERS, {
     return g;
   },
 
+  /**
+   * Bhindipala: the rakshasas' "harpoon" at Lanka's gates (Yuddha Kanda 42.41,
+   * 42.44): a short, heavy javelin, thrown from the hand (Monier-Williams), its
+   * front end the heavier (the Nitiprakasika: held in one hand, whirled and
+   * flung). A shaft thickening towards an iron weight, a socket, and a broad
+   * iron head with two barbs swept back. Held near its balance.
+   */
+  bhindipala: () =>
+    group(
+      part(new CylinderGeometry(0.019, 0.013, 0.8, 12), M.wood, [0, 0.05, 0]),
+      part(new ConeGeometry(0.014, 0.045, 10), M.iron, [0, -0.372, 0], [Math.PI, 0, 0]),
+      part(new CylinderGeometry(0.018, 0.018, 0.12, 12), M.leather, [0, 0, 0]),
+      ...[-0.2, 0.2, 0.33].map((y) => part(new CylinderGeometry(0.019 + y * 0.008, 0.019 + y * 0.008, 0.014, 12), M.iron, [0, y, 0])),
+      // The weight behind the head, then the socket.
+      part(new SphereGeometry(0.034, 14, 10), M.iron, [0, 0.47, 0], [0, 0, 0], [1, 0.8, 1]),
+      part(new CylinderGeometry(0.011, 0.018, 0.08, 12), M.iron, [0, 0.52, 0]),
+      blade(
+        [
+          [-0.009, 0.55],
+          [0.009, 0.55],
+          [0.056, 0.572],
+          [0.021, 0.612],
+          [0.046, 0.665],
+          [0.031, 0.73],
+          [0, 0.8],
+          [-0.031, 0.73],
+          [-0.046, 0.665],
+          [-0.021, 0.612],
+          [-0.056, 0.572],
+        ],
+        0.009,
+        M.iron,
+      ),
+    ),
+
   /** Tomara: a light lance, a long shaft with a slender iron head and a red tassel below it. */
   tomara: () =>
     group(
