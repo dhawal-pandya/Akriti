@@ -2,6 +2,7 @@ import type { Contact } from '../../types/contact';
 import type { LinkGoal, LinkReach } from '../../types/link';
 import type { JointRotation, Pose, Vec3 } from '../../types/pose';
 import { ARROW_REST } from './handShapes';
+import { BOULDER, PEAK, SLAB } from '../assets/rocks';
 
 /**
  * Action poses (Phase 6.5): fights, leaps, archery, falls. Each is written as
@@ -43,13 +44,20 @@ export interface ArmTarget {
   flex?: number;
 }
 
-/** A hand gripping an item held in the other hand (two-handed weapons, drawing a bowstring). */
+/** A hand gripping an item held in the other hand (two-handed weapons, drawing a bowstring, a rock lifted in both hands). */
 export interface SecondHand {
   side: Side;
-  /** The holding hand and the point of its item, in the item's frame (metres). */
-  on: { side: Side; at: Vec3 };
-  /** `draw`: the string hooked in the fingers (the drawing hand), not a fist round a shaft. */
-  hold?: 'draw';
+  /**
+   * The holding hand and the point of its item, in the item's frame (metres); for a hand braced on
+   * a flat face, the face's outward `normal` there.
+   */
+  on: { side: Side; at: Vec3; normal?: Vec3 };
+  /**
+   * How it takes it: a fist round a shaft (default); `draw`, the string hooked in the fingers (the
+   * drawing hand); `log`, the palm under a great trunk (an uprooted tree overhead); `brace`, the
+   * open hand flat on a rock's face.
+   */
+  hold?: 'draw' | 'log' | 'brace';
   elbow?: Vec3;
 }
 
@@ -1373,5 +1381,218 @@ export const ACTION_SPECS: ActionSpec[] = [
       { side: 'R', toward: [-0.3, -0.9, 0.3], reach: 0.86, elbow: [-0.2, 0, -1], palm: [1, 0, 0], fingers: [0, -1, 0.25] },
     ],
     contacts: [...flat('L'), { kind: 'knee-down', side: 'R' }],
+  },
+  // ---- Phase 15.3: the vanaras' weapons (Valmiki, Yuddha Kanda 52–58). A small stone is thrown
+  // from the hand; the great ones, rocks, a peak and a whole tree, are raised overhead and hurled
+  // from above the head. How they are held is not in the text: our staging, from how people throw
+  // and lift. Palms turn in under a load held overhead: a wrist does not bend back far enough to
+  // turn a palm straight up over the head. ----
+  {
+    id: 'action.stone-throw',
+    name: 'Stone thrown',
+    description: 'Winding up to hurl a stone: side-on to the foe, the weight on the back foot, the stone drawn back beside the head, the free arm pointing at the target.',
+    holds: [{ side: 'R', assetId: 'stone' }],
+    grip: 'one',
+    emptyHands: 'flat',
+    body: {
+      pelvis: r({ y: -48 }),
+      spine1: r({ x: -3, y: -8 }),
+      spine2: r({ x: -5, y: -8, z: 4 }),
+      spine3: r({ x: -3, y: -6, z: 4 }),
+      neck: r({ y: 30 }),
+      head: r({ x: 4, y: 30 }),
+      'thigh.L': r({ x: 24, z: 14 }),
+      'shin.L': r({ x: 12 }),
+      'thigh.R': r({ x: -8, z: 10 }),
+      'shin.R': r({ x: 12 }),
+    },
+    arms: [
+      { side: 'R', toward: [-0.45, 0.55, -0.7], reach: 0.78, elbow: [-0.44, -0.82, -0.37], item: [0.1, 0.5, -1] },
+      { side: 'L', toward: [0.05, 0.22, 1], reach: 0.95, palm: [0, -1, 0.1], fingers: [0, 0.1, 1] },
+    ],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'action.boulder-overhead',
+    name: 'Boulder raised',
+    description: 'A boulder lifted overhead in both hands, the palms under its sides, about to be hurled; the legs braced apart, the back arched a little under its weight.',
+    holds: [{ side: 'R', assetId: 'boulder' }],
+    grip: 'two',
+    body: {
+      spine1: r({ x: -5 }),
+      spine2: r({ x: -5 }),
+      spine3: r({ x: -3 }),
+      neck: r({ x: -6 }),
+      head: r({ x: -8 }),
+      'thigh.L': r({ x: 8, z: 12 }),
+      'shin.L': r({ x: 14 }),
+      'thigh.R': r({ x: -6, z: 12 }),
+      'shin.R': r({ x: 10 }),
+    },
+    // The boulder's way up out of the right palm: up and in, towards the other hand.
+    arms: [{ side: 'R', toward: [-0.06, 1, 0.12], reach: 0.9, elbow: [-1, 0, 0.1], item: [0.6, 0.8, 0], itemFace: [0, 0, 1] }],
+    second: [{ side: 'L', on: { side: 'R', at: BOULDER.faces.brace!.at, normal: BOULDER.faces.brace!.normal }, hold: 'brace', elbow: [1, 0, 0.1] }],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'action.boulder-hurl',
+    name: 'Boulder hurled',
+    description: 'The boulder flung from above the head: both arms driving it forward, the body pitching after it onto the front foot, the back leg straight on its toes.',
+    holds: [{ side: 'R', assetId: 'boulder' }],
+    grip: 'two',
+    body: {
+      pelvis: r({ x: 6 }),
+      spine1: r({ x: 8 }),
+      spine2: r({ x: 8 }),
+      spine3: r({ x: 4 }),
+      neck: r({ x: -14 }),
+      head: r({ x: -10 }),
+      'thigh.L': r({ x: 46, z: 8 }),
+      'shin.L': r({ x: 44 }),
+      'thigh.R': r({ x: -24, z: 6 }),
+      'shin.R': r({ x: 16 }),
+      'foot.R': r({ x: -20 }),
+      'toes.R': r({ x: -30 }),
+    },
+    // As raised, the whole turned 60° forward: the palms behind it, pushing.
+    arms: [{ side: 'R', toward: [-0.06, 0.55, 0.85], reach: 0.94, elbow: [-1, -0.2, 0], item: [0.6, 0.4, 0.69], itemFace: [0, -0.87, 0.5] }],
+    second: [{ side: 'L', on: { side: 'R', at: BOULDER.faces.brace!.at, normal: BOULDER.faces.brace!.normal }, hold: 'brace', elbow: [1, -0.2, 0] }],
+    contacts: flat('L'),
+  },
+  {
+    id: 'action.slab-overhead',
+    name: 'Slab raised',
+    description: 'A slab of rock raised overhead on both palms under its edges, ready to be hurled down; the feet apart, the knees a little bent.',
+    holds: [{ side: 'R', assetId: 'slab' }],
+    grip: 'two',
+    body: {
+      spine1: r({ x: -4 }),
+      spine2: r({ x: -4 }),
+      spine3: r({ x: -3 }),
+      neck: r({ x: -6 }),
+      head: r({ x: -8 }),
+      'thigh.L': r({ x: 10, z: 12 }),
+      'shin.L': r({ x: 16 }),
+      'thigh.R': r({ x: 4, z: 12 }),
+      'shin.R': r({ x: 14 }),
+    },
+    arms: [{ side: 'R', toward: [-0.18, 1, 0.1], reach: 0.9, elbow: [-1, -0.1, 0], item: [0.5, 0.87, 0], itemFace: [0, 0, 1] }],
+    second: [{ side: 'L', on: { side: 'R', at: SLAB.faces.brace!.at, normal: SLAB.faces.brace!.normal }, hold: 'brace', elbow: [1, -0.1, 0] }],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'action.peak-overhead',
+    name: 'Mountain peak raised',
+    description: 'A mountain’s peak held up on both palms under its broken base, to be brought down on the foe (Hanuman’s on Dhumraksha); the legs wide and bent under the weight.',
+    holds: [{ side: 'R', assetId: 'mountain-peak' }],
+    grip: 'two',
+    body: {
+      spine1: r({ x: -4 }),
+      spine2: r({ x: -4 }),
+      spine3: r({ x: -3 }),
+      neck: r({ x: -6 }),
+      head: r({ x: -8 }),
+      'thigh.L': r({ x: 16, z: 16 }),
+      'shin.L': r({ x: 26 }),
+      'thigh.R': r({ x: 8, z: 16 }),
+      'shin.R': r({ x: 22 }),
+    },
+    arms: [{ side: 'R', toward: [-0.14, 1, 0.1], reach: 0.9, elbow: [-1, -0.1, 0], item: [0.42, 0.91, 0], itemFace: [0, 0, 1] }],
+    second: [{ side: 'L', on: { side: 'R', at: PEAK.faces.brace!.at, normal: PEAK.faces.brace!.normal }, hold: 'brace', elbow: [1, -0.1, 0] }],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'action.peak-hurl',
+    name: 'Mountain peak hurled',
+    description: 'The peak flung from above the head, both arms driving it forward, the body pitching after it onto the front foot.',
+    holds: [{ side: 'R', assetId: 'mountain-peak' }],
+    grip: 'two',
+    body: {
+      pelvis: r({ x: 6 }),
+      spine1: r({ x: 8 }),
+      spine2: r({ x: 8 }),
+      spine3: r({ x: 4 }),
+      neck: r({ x: -14 }),
+      head: r({ x: -10 }),
+      'thigh.L': r({ x: 46, z: 8 }),
+      'shin.L': r({ x: 44 }),
+      'thigh.R': r({ x: -24, z: 6 }),
+      'shin.R': r({ x: 16 }),
+      'foot.R': r({ x: -20 }),
+      'toes.R': r({ x: -30 }),
+    },
+    arms: [{ side: 'R', toward: [-0.12, 0.6, 0.8], reach: 0.94, elbow: [-1, -0.2, 0], item: [0.42, 0.45, 0.79], itemFace: [0, -0.87, 0.5] }],
+    second: [{ side: 'L', on: { side: 'R', at: PEAK.faces.brace!.at, normal: PEAK.faces.brace!.normal }, hold: 'brace', elbow: [1, -0.2, 0] }],
+    contacts: flat('L'),
+  },
+  {
+    id: 'action.tree-overhead',
+    name: 'Tree raised',
+    description: 'A great tree torn up by its roots, raised overhead like a pillar, its trunk across both palms, the roots to one side and the crown to the other (Hanuman against Akampana, Nila against Prahasta).',
+    holds: [{ side: 'R', assetId: 'uprooted-tree' }],
+    grip: 'two',
+    body: {
+      spine1: r({ x: -5 }),
+      spine2: r({ x: -5 }),
+      spine3: r({ x: -3 }),
+      neck: r({ x: -6 }),
+      head: r({ x: -8 }),
+      'thigh.L': r({ x: 12, z: 14 }),
+      'shin.L': r({ x: 18 }),
+      'thigh.R': r({ x: 4, z: 14 }),
+      'shin.R': r({ x: 14 }),
+    },
+    // The trunk across, its crown to the figure's left; the palms under it, turned forward and up.
+    arms: [{ side: 'R', toward: [-0.14, 1, 0.1], reach: 0.9, elbow: [-1, -0.1, 0], item: [1, 0, 0], itemFace: [0, 0.8, 0.6] }],
+    second: [{ side: 'L', on: { side: 'R', at: [0, 0.55, 0], normal: [0, 0, -1] }, hold: 'log', elbow: [1, -0.1, 0] }],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'action.tree-hurl',
+    name: 'Tree hurled',
+    description: 'The great tree flung from above the head: both arms driving the trunk forward, the body pitching after it onto the front foot.',
+    holds: [{ side: 'R', assetId: 'uprooted-tree' }],
+    grip: 'two',
+    body: {
+      pelvis: r({ x: 6 }),
+      spine1: r({ x: 8 }),
+      spine2: r({ x: 8 }),
+      spine3: r({ x: 4 }),
+      neck: r({ x: -14 }),
+      head: r({ x: -10 }),
+      'thigh.L': r({ x: 46, z: 8 }),
+      'shin.L': r({ x: 44 }),
+      'thigh.R': r({ x: -24, z: 6 }),
+      'shin.R': r({ x: 16 }),
+      'foot.R': r({ x: -20 }),
+      'toes.R': r({ x: -30 }),
+    },
+    arms: [{ side: 'R', toward: [-0.14, 0.6, 0.8], reach: 0.94, elbow: [-1, -0.2, 0], item: [1, 0, 0], itemFace: [0, 0, 1] }],
+    second: [{ side: 'L', on: { side: 'R', at: [0, 0.55, 0], normal: [0, 0, -1] }, hold: 'log', elbow: [1, -0.2, 0] }],
+    contacts: flat('L'),
+  },
+  {
+    id: 'action.shataghni-raised',
+    name: 'Shataghni raised',
+    description: 'A rakshasa with the spiked log raised over the right shoulder in both hands, about to bring it down; the weight on the back foot.',
+    holds: [{ side: 'R', assetId: 'shataghni' }],
+    grip: 'two',
+    body: {
+      pelvis: r({ y: -14 }),
+      spine1: r({ x: -4, y: -8 }),
+      spine2: r({ x: -4, y: -8 }),
+      spine3: r({ y: -4 }),
+      neck: r({ y: 14 }),
+      head: r({ x: 4, y: 12 }),
+      'thigh.L': r({ x: 26, y: 6, z: 8 }),
+      'shin.L': r({ x: 16 }),
+      'foot.L': r({ x: 10 }),
+      'thigh.R': r({ x: -12, y: -14, z: 8 }),
+      'shin.R': r({ x: 8 }),
+      'foot.R': r({ x: -20 }),
+    },
+    arms: [{ side: 'R', toward: [-0.5, 0.88, -0.05], reach: 0.74, elbow: [-0.85, -0.45, 0.25], item: [0.15, 0.55, -1] }],
+    second: [{ side: 'L', on: { side: 'R', at: [0, -0.15, 0] }, elbow: [0.4, -1, 0.4] }],
+    contacts: flat('L', 'R'),
   },
 ];

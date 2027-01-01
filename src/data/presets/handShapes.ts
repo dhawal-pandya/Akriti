@@ -182,30 +182,30 @@ export const bowHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(b
 
 /**
  * How a hand takes an item (see `HoldStyle` in the asset catalogue). Phase 15.3 adds three, each
- * closing on a surface of its own: `wide`, fingers round a thick shaft (a young tree's trunk);
- * `clasp`, fingers round a ball (a stone to throw); `brace`, the open hand pressed flat on a face
- * (a boulder's, a slab's).
+ * closing on a surface of its own: `log`, the palm under a great trunk, the fingers curled to it
+ * (an uprooted tree held overhead); `clasp`, fingers round a ball (a stone to throw); `brace`, the
+ * open hand pressed flat on a face (a boulder's, a slab's).
  */
 export type HandHold = 'grip' | 'bow' | 'open' | 'point' | 'none' | SurfaceHold;
 /** Holds whose fingers close round a shaft of the Grip's size (placed at the grip point). */
 export const closesRound = (hold: HandHold | undefined): boolean => (hold ?? 'grip') === 'grip' || hold === 'bow';
 
 /** Holds solved against a surface of their own (`holdShapes.generate.test.ts`). */
-export type SurfaceHold = 'wide' | 'clasp' | 'brace';
-export const SURFACE_HOLDS: readonly SurfaceHold[] = ['wide', 'clasp', 'brace'];
+export type SurfaceHold = 'log' | 'clasp' | 'brace';
+export const SURFACE_HOLDS: readonly SurfaceHold[] = ['log', 'clasp', 'brace'];
 export const isSurfaceHold = (hold: HandHold | undefined): hold is SurfaceHold => SURFACE_HOLDS.includes(hold as SurfaceHold);
 
 /**
  * The surface each hold closes on, in the left hand's frame: a shaft across the fist along Z (as
  * the Grip's), a ball, or a flat face, resting on the palm and the thumb's base (the palm faces the
  * frame's −Y). Where it lies on each body is solved with the hand's shape (`HOLD_POINT_DATA`, the
- * hand points `wide`, `clasp` and `brace`): the shaft's axis, the ball's centre, the point on the
+ * hand points `log`, `clasp` and `brace`): the shaft's axis, the ball's centre, the point on the
  * face under the palm. An item held so has its origin there, its geometry built round that
  * surface, so the fingers rest on it.
  */
 export const HOLD_SURFACES: Record<SurfaceHold, { kind: 'cylinder' | 'sphere' | 'plane'; radius: number }> = {
-  /** A trunk 6 cm thick: a young tree, a log's haft. */
-  wide: { kind: 'cylinder', radius: 0.03 },
+  /** A trunk 40 cm thick, lying across the palm: a great tree torn up, held overhead like a pillar. */
+  log: { kind: 'cylinder', radius: 0.2 },
   /** A stone 11 cm across, to throw. */
   clasp: { kind: 'sphere', radius: 0.055 },
   /** A rock's face. */

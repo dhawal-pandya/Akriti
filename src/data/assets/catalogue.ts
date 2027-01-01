@@ -894,13 +894,13 @@ export const ASSETS: AssetDef[] = [
     category: 'weapon',
     source: 'procedural:uprooted-tree',
     mounts: ['hand'],
-    // Held near its roots as a club, the crown out past the thumb; the trunk 6 cm thick where the hands go.
+    // The trunk across the palm (along the hand's width), the palm under it; the crown past the thumb.
     defaults: { hand: t([0, 0, 0], [90, 0, 0]) },
-    hold: 'wide',
+    hold: 'log',
     licence: ORIGINAL,
-    description: 'A young sal about 2.8 m tall, torn up with its roots and clods of earth, swung as a club: Hanuman whirls an ashvakarna tree against Akampana, Nila hurls a sala at Prahasta (Yuddha Kanda 56, 58). The other hand takes the trunk above the first.',
-    tags: ['vriksha', 'tree', 'sal', 'sala', 'ashvakarna', 'club', 'hanuman', 'nila', 'vanara', 'lanka', 'yuddha', 'both hands'],
-    points: { second: { at: [0, 0.18, 0] }, crown: { at: [0, 2.05, 0], radius: 0.75 }, roots: { at: [0, -0.34, 0], radius: 0.35 } },
+    description: 'A great sal torn up by its roots, 8 m from the roots to the crown, its trunk 40 cm thick like a pillar, earth still on its roots: raised overhead across both palms and hurled. Hanuman whirls an ashvakarna tree against Akampana, Nila hurls a sala at Prahasta (Yuddha Kanda 56, 58). The other hand goes 55 cm along the trunk from the first.',
+    tags: ['vriksha', 'tree', 'sal', 'sala', 'ashvakarna', 'trunk', 'pillar', 'hanuman', 'nila', 'vanara', 'lanka', 'yuddha', 'both hands', 'overhead'],
+    points: { second: { at: [0, 0.55, 0], normal: [0, 0, -1] }, crown: { at: [0, 3.6, 0], radius: 2 }, roots: { at: [0, -3.2, 0], radius: 1.1 }, end: { at: [0, -3, 0] }, tip: { at: [0, 4.9, 0] } },
   },
   {
     id: 'shataghni',
@@ -924,6 +924,61 @@ export const ASSETS: AssetDef[] = [
     licence: ORIGINAL,
     description: 'A boulder half sunk in the ground and four stones round it, 1.2 m across: where a battle’s rocks fell. Stands in the scene on its own.',
     tags: ['rock', 'stone', 'boulder', 'field', 'battle', 'lanka', 'ground'],
+  },
+  {
+    id: 'broken-tree',
+    name: 'Broken tree',
+    category: 'scenery',
+    source: 'procedural:broken-tree',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A tree snapped in the fighting: its stump splintered 85 cm up, the fallen trunk lying beside it with its branches, splinters on the ground. Stands in the scene on its own.',
+    tags: ['tree', 'stump', 'broken', 'splinters', 'field', 'battle', 'lanka', 'ground'],
+  },
+  {
+    id: 'broken-wheel',
+    name: 'Broken chariot wheel',
+    category: 'scenery',
+    source: 'procedural:broken-wheel',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A chariot’s wheel lying on the ground, its rim broken open, spokes snapped and scattered. Stands in the scene on its own.',
+    tags: ['chariot', 'wheel', 'broken', 'field', 'battle', 'lanka', 'kurukshetra', 'ground'],
+  },
+  {
+    id: 'fallen-shield',
+    name: 'Fallen shield',
+    category: 'scenery',
+    source: 'procedural:fallen-shield',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A warrior’s round shield dropped on the ground, tipped against a stone. Stands in the scene on its own.',
+    tags: ['shield', 'fallen', 'field', 'battle', 'lanka', 'ground'],
+  },
+  {
+    id: 'fallen-banner',
+    name: 'Fallen banner',
+    category: 'scenery',
+    source: 'procedural:fallen-banner',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A standard fallen in the fighting: its 3 m bamboo pole on the ground, the banner crumpled across the earth. Stands in the scene on its own.',
+    tags: ['banner', 'flag', 'standard', 'dhvaja', 'fallen', 'field', 'battle', 'lanka', 'ground'],
+  },
+  {
+    id: 'thrown-stone',
+    name: 'Stone in flight',
+    category: 'scenery',
+    source: 'procedural:thrown-stone',
+    mounts: [],
+    defaults: {},
+    licence: ORIGINAL,
+    description: 'A stone hurled through the air at a head’s height, a trail of dust behind it: turn it to face where it flies, scale it up for a boulder. Stands in the scene on its own.',
+    tags: ['stone', 'rock', 'thrown', 'hurled', 'flying', 'dust', 'field', 'battle', 'lanka'],
   },
 ];
 
@@ -1475,6 +1530,17 @@ export const ASSET_CATEGORIES: { id: AssetCategory; label: string }[] = [
 ];
 
 /** Assets whose name, description or tags contain every word of `query` (case and accents ignored). */
+/**
+ * How far an item reaches from where it is held (m, at scale 1): its farthest named point. Most
+ * items are within a figure's own reach; an uprooted tree is not, and the light's shadows must
+ * reach its crown.
+ */
+export function assetReach(asset: AssetDef): number {
+  let r = 0;
+  for (const p of Object.values(asset.points ?? {})) if (p) r = Math.max(r, Math.hypot(...p.at) + (p.radius ?? 0));
+  return r;
+}
+
 export function searchAssets(query: string, assets: readonly AssetDef[] = ASSETS): AssetDef[] {
   const norm = (t: string) => t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const words = norm(query).split(/\s+/).filter(Boolean);

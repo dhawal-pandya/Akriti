@@ -35,8 +35,13 @@ export interface RockShape {
   detail: number;
   /** Faces hands rest on: `hold` under the holding hand (at the origin), `brace` under the other. */
   faces: Partial<Record<'hold' | 'brace', RockFace>>;
-  /** A flat base, cut level this far above the origin (a peak torn from its mountain). */
+  /** A flat base, cut level at this height (a peak torn from its mountain): in the rock's own frame, before it is turned. */
   base?: number;
+  /**
+   * The rock turned about the item's Z (degrees): its size, taper and base are its own, then it is
+   * turned, so a slab held on palms turned in lies level while each palm's face tilts with the palm.
+   */
+  turn?: number;
   /** Kept within this radius of the centre (a stone in the fist, the fingers round it), except towards +Y beyond `free`. */
   within?: { radius: number; free: number };
 }
@@ -84,9 +89,13 @@ export const BOULDER: RockShape = {
   },
 };
 
-/** A slab of rock, 92 cm long, raised overhead on both palms at its ends, 60 cm apart. */
+/**
+ * A slab of rock, 92 cm long, raised overhead on both palms under its lower edges, 60 cm apart: the
+ * palms turned in 30° (a wrist does not bend back far enough to turn a palm straight up over the
+ * head), so the slab lies level on two bevelled edges.
+ */
 export const SLAB: RockShape = {
-  centre: [0.3, 0.085, 0],
+  centre: [0.2298, 0.202, 0],
   size: [0.92, 0.17, 0.52],
   squareness: 5,
   taper: 0,
@@ -95,19 +104,20 @@ export const SLAB: RockShape = {
   seed: 23,
   kind: 'granite',
   detail: 26,
+  turn: 30,
   faces: {
     hold: { at: [0, 0, 0], normal: [0, -1, 0] },
-    brace: { at: [0.6, 0, 0], normal: [0, -1, 0] },
+    brace: { at: [0.5196, 0.3, 0], normal: [0.866, -0.5, 0] },
   },
 };
 
 /**
  * A mountain's peak torn off (Hanuman's on Dhumraksha): a crag on a broken, level base, broadest
- * there, 1.4 m high; raised overhead on both palms under the base, 50 cm apart. Bushes cling to its
- * ledges.
+ * there, 1.4 m high; raised overhead on both palms under the base's edges, 50 cm apart, turned in
+ * 25°. Bushes cling to its ledges.
  */
 export const PEAK: RockShape = {
-  centre: [0.25, 0.1, 0],
+  centre: [0.1716, 0.2235, 0],
   size: [1.3, 2.6, 0.95],
   squareness: 2,
   taper: 0.86,
@@ -116,10 +126,11 @@ export const PEAK: RockShape = {
   seed: 31,
   kind: 'granite',
   detail: 34,
-  base: 0,
+  turn: 25,
+  base: 0.0565,
   faces: {
     hold: { at: [0, 0, 0], normal: [0, -1, 0] },
-    brace: { at: [0.5, 0, 0], normal: [0, -1, 0] },
+    brace: { at: [0.4532, 0.2113, 0], normal: [0.766, -0.6428, 0] },
   },
 };
 

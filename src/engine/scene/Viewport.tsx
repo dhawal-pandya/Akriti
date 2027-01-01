@@ -22,6 +22,7 @@ import { ExportBridge } from './ExportBridge';
 import { Reflections } from './Reflections';
 import { getFigureRuntime } from './figureRuntime';
 import { ASSET_MATERIALS } from '../attachments/assetKit';
+import { ASSET_MAP, assetReach } from '../../data/assets/catalogue';
 import { applyFinish, finishMaterials, isCompositionRoot } from '../materials/finishes';
 
 /** The horse spike's study view (Phase 14): on the dev server only, never in a build. */
@@ -90,17 +91,29 @@ function FigureSlot({ id, active, reduced }: { id: string; active: boolean; redu
 /** Where the figures stand: the centre and half-size of the floor area they cover. */
 function useCompositionExtent(): { centre: [number, number]; half: number } {
   const live = useFigureStore((s) => s.transform);
+  const held = useFigureStore((s) => s.attachments);
   const parked = useCompositionStore((s) => s.parked);
   return useMemo(() => {
-    const spots = [live, ...Object.values(parked).map((d) => d.transform)];
+    const figures = [{ transform: live, attachments: held }, ...Object.values(parked)];
+    const spots = figures.map((d) => d.transform);
     const xs = spots.map((t) => t.position[0]);
     const zs = spots.map((t) => t.position[2]);
-    const big = Math.max(...spots.map((t) => t.scale ?? 1));
+    // A figure's own reach, or farther where it holds something long (a tree).
+    const reach = Math.max(
+      ...figures.map((d) => {
+        let r = 1.6;
+        for (const a of d.attachments) {
+          const asset = ASSET_MAP.get(a.assetId);
+          if (asset) r = Math.max(r, 0.9 + assetReach(asset) * (a.transform.scale ?? 1));
+        }
+        return r * (d.transform.scale ?? 1);
+      }),
+    );
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
     const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 1.6 * big;
+    const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + reach;
     return { centre: [cx, cz], half };
-  }, [live, parked]);
+  }, [live, held, parked]);
 }
 
 /** The light: the scene's preset, or with a set, the set's sun by the hour. */

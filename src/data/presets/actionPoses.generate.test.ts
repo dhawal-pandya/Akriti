@@ -24,7 +24,7 @@ import { BODY_MODELS } from '../models/bodyModels';
 import { ASSET_MAP } from '../assets/catalogue';
 import { ACTION_SPECS, type ActionSpec, type Anchor } from './actionPoses';
 import { ACTION_POSE_DATA } from './actionPoses.data';
-import { bowHand, closesRound, drawHand, fist, flatHand, holdingHand, relaxedHand, shapeOnSide } from './handShapes';
+import { bowHand, closesRound, drawHand, fist, flatHand, holdingHand, isSurfaceHold, relaxedHand, shapeOnSide, surfaceHoldHand, type SurfaceHold } from './handShapes';
 import { hastaShape } from '../mudras/hastas';
 
 const WRITE = process.env.AKRITI_WRITE_POSES === '1';
@@ -36,6 +36,13 @@ export function handsOf(spec: ActionSpec, body: string): Pose {
   const gripped = spec.holds.filter((h) => closesRound(ASSET_MAP.get(h.assetId)?.hold));
   const bows = new Set(spec.holds.filter((h) => ASSET_MAP.get(h.assetId)?.hold === 'bow').map((h) => h.side));
   const drawing = new Set((spec.second ?? []).filter((h) => h.hold === 'draw').map((h) => h.side));
+  // Round a trunk or a stone, or flat on a rock: the holding hand by its item's hold, a second hand by its own.
+  const surface = new Map<string, SurfaceHold>();
+  for (const h of spec.holds) {
+    const hold = ASSET_MAP.get(h.assetId)?.hold;
+    if (isSurfaceHold(hold)) surface.set(h.side, hold);
+  }
+  for (const h of spec.second ?? []) if (h.hold === 'log' || h.hold === 'brace') surface.set(h.side, h.hold);
   const holding = new Set([...gripped.map((h) => h.side), ...(spec.second ?? []).map((h) => h.side)]);
   const empty = { fist, relaxed: relaxedHand, flat: flatHand }[spec.emptyHands ?? 'fist'];
   return Object.assign(
@@ -43,6 +50,8 @@ export function handsOf(spec: ActionSpec, body: string): Pose {
     ...(['L', 'R'] as const).map((s) => {
       if (bows.has(s)) return bowHand(s, body);
       if (drawing.has(s)) return drawHand(s);
+      const held = surface.get(s);
+      if (held) return surfaceHoldHand(held, s, body);
       if (holding.has(s)) return holdingHand(s, body);
       const hasta = spec.hastas?.[s];
       if (!hasta) return empty(s);

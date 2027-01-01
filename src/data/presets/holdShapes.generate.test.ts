@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The surface holds (Phase 15.3): a hand round a young tree's trunk (`wide`), round a stone
+ * The surface holds (Phase 15.3): a palm under a great tree's trunk (`log`), a hand round a stone
  * (`clasp`), pressed flat on a rock's face (`brace`). Each is solved per body on the real skinned
  * hand, as the Grip was: every finger and the thumb are curled until their phalanges rest on the
  * hold's surface (`HOLD_SURFACES`, touching the palm's centre) without entering it. The stored
@@ -102,10 +102,10 @@ function digitVars(digit: string): [string, 'x' | 'y' | 'z'][] {
 }
 
 /** How far a finger's middle joint may bend back: pressed flat on a face, a little. */
-const BACK: Record<SurfaceHold, number> = { wide: 0, clasp: 0, brace: 6 };
+const BACK: Record<SurfaceHold, number> = { log: 3, clasp: 0, brace: 6 };
 
 /** The fingers' spread: a brace's fingers a little apart (pressing flat), the others together. */
-const SPREAD: Record<SurfaceHold, number> = { wide: 0, clasp: 2, brace: 5 };
+const SPREAD: Record<SurfaceHold, number> = { log: 3, clasp: 2, brace: 5 };
 
 /** How much each phalanx should touch (the thumb's solve; the checks ask the tips to): the fingertips and the thumb's tip most. */
 const TOUCH_WEIGHT = (digit: string, k: number) => (digit === 'thumb' ? [0, 0.5, 1][k]! : [0.35, 0.5, 1][k]!);

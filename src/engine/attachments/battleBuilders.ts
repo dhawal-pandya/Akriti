@@ -1,10 +1,11 @@
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3, type Group as GroupT } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3, type Group as GroupT, type Object3D } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PEAK, ROCK_SHAPES, type RockFace, type RockKind, type RockShape } from '../../data/assets/rocks';
 import type { Vec3 } from '../../types/pose';
 import { fbm3, rng } from '../sets/noise';
 import { HOLD_SURFACES } from '../../data/presets/handShapes';
 import { ASSET_MATERIALS, mat } from './assetKit';
+import { WEAPON_BUILDERS } from './weaponBuilders';
 import { CORE, FOLIAGE, leaves, merged, type Clump } from './sceneryBuilders';
 
 /**
@@ -61,6 +62,8 @@ export function rockGeometry(shape: RockShape): BufferGeometry {
   const half = v(shape.size).multiplyScalar(0.5);
   const e = shape.squareness;
   const seed = shape.seed;
+  const turn = ((shape.turn ?? 0) * Math.PI) / 180;
+  const Z = new Vector3(0, 0, 1);
   const P: Vector3[] = [];
   /** How far each point stands out of the rock's mean surface (its hollows darker). */
   const swell: number[] = [];
@@ -79,7 +82,8 @@ export function rockGeometry(shape: RockShape): BufferGeometry {
     const s = 1 - shape.taper * t ** 1.25;
     p.x *= s;
     p.z *= s;
-    P.push(p.add(c));
+    // Turned in the item's frame (a slab lifted on palms turned in).
+    P.push(p.applyAxisAngle(Z, turn).add(c));
   }
 
   /** Which flat face each point lies on (−1: none). */
@@ -96,6 +100,8 @@ export function rockGeometry(shape: RockShape): BufferGeometry {
     }
   };
 
+  // The base's way down (the rock's own, turned with it).
+  const baseNormal = new Vector3(0, -1, 0).applyAxisAngle(Z, turn);
   // Chipped faces, away from where the hands go.
   const hands = Object.values(shape.faces).filter(Boolean) as RockFace[];
   for (let k = 0, tries = 0; k < shape.chips && tries < shape.chips * 20; tries++) {
@@ -103,7 +109,7 @@ export function rockGeometry(shape: RockShape): BufferGeometry {
     const z = rand() * 2 - 1;
     const normal = new Vector3(Math.sqrt(1 - z * z) * Math.cos(a), z, Math.sqrt(1 - z * z) * Math.sin(a));
     if (hands.some((f) => normal.dot(v(f.normal)) > 0.6)) continue;
-    if (shape.base !== undefined && normal.y < -0.6) continue;
+    if (shape.base !== undefined && normal.dot(baseNormal) > 0.6) continue;
     let support = -Infinity;
     for (const p of P) support = Math.max(support, p.clone().sub(c).dot(normal));
     const depth = support * (0.03 + 0.08 * rand());
@@ -112,7 +118,7 @@ export function rockGeometry(shape: RockShape): BufferGeometry {
   }
 
   // A level, broken base.
-  if (shape.base !== undefined) clip(new Vector3(0, shape.base, 0), new Vector3(0, -1, 0), false);
+  if (shape.base !== undefined) clip(c.clone().add(new Vector3(0, shape.base - c.y, 0).applyAxisAngle(Z, turn)), baseNormal, false);
 
   // The faces hands rest on: the surface near each face's point (a palm wide, a few centimetres
   // deep) swelled out to its plane, so the face is there wherever the rock's lumps fall, then cut flat.
@@ -278,11 +284,11 @@ const BRANCH = mat('#4a3a2c', 0.92);
 const ROOT = mat('#86684b', 0.95);
 
 /**
- * A tube along a curve whose radius is `radius(y)` (by height in the item's frame), with bark: ridges
+ * A tube along a curve whose radius is `radius(point, u)` (u along it, 0 to 1), with bark: ridges
  * and fissures running along it, sunk into the radius and never standing out past it, so a hand round
  * it rests on its radius. Vertex-coloured, the fissures darker.
  */
-function barkTube(points: Vector3[], radius: (y: number) => number, seed: number, segments = 90, radial = 16): BufferGeometry {
+function barkTube(points: Vector3[], radius: (p: Vector3, u: number) => number, seed: number, segments = 90, radial = 16): BufferGeometry {
   const curve = new CatmullRomCurve3(points, false, 'centripetal');
   const frames = curve.computeFrenetFrames(segments, false);
   const pos: number[] = [];
@@ -292,18 +298,21 @@ function barkTube(points: Vector3[], radius: (y: number) => number, seed: number
   const light = new Color('#85715b');
   const c = new Color();
   const p = new Vector3();
+  // How many fissures round it: more on a thick trunk (one count along it, so they run unbroken).
+  const fissures = Math.round(7 + 35 * Math.max(0, radius(curve.getPointAt(0.5), 0.5) - 0.03));
   for (let i = 0; i <= segments; i++) {
     const u = i / segments;
     curve.getPointAt(u, p);
-    const r = radius(p.y);
+    const r = radius(p, u);
     const N = frames.normals[i]!;
     const B = frames.binormals[i]!;
     for (let j = 0; j <= radial; j++) {
       const a = (j / radial) * Math.PI * 2;
-      // Fissures: long, wavering grooves, a millimetre or two deep (more on a thick trunk).
+      // Fissures: long, wavering grooves, a few millimetres deep on a branch, over a centimetre
+      // on a great trunk, and more of them round it.
       const wave = fbm3(Math.cos(a) * 2, Math.sin(a) * 2, p.y * 3, seed, 2);
-      const groove = 0.5 + 0.5 * Math.sin(a * 7 + wave * 6);
-      const depth = Math.min(0.004, r * 0.09) * groove ** 3;
+      const groove = 0.5 + 0.5 * Math.sin(a * fissures + wave * 6);
+      const depth = Math.min(0.004, r * 0.09) * groove ** 3 + Math.max(0, r - 0.05) * 0.07 * groove ** 2;
       const rr = r - depth;
       const x = p.x + (N.x * Math.cos(a) + B.x * Math.sin(a)) * rr;
       const y = p.y + (N.y * Math.cos(a) + B.y * Math.sin(a)) * rr;
@@ -318,7 +327,7 @@ function barkTube(points: Vector3[], radius: (y: number) => number, seed: number
     for (let j = 0; j < radial; j++) {
       const a = i * (radial + 1) + j;
       const b = a + radial + 1;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
     }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
@@ -329,7 +338,7 @@ function barkTube(points: Vector3[], radius: (y: number) => number, seed: number
 }
 
 /** A tapering tube's geometry (branches, roots), merged with others of its material. */
-function limb(points: Vector3[], r0: number, r1: number, radial = 7): BufferGeometry {
+export function limb(points: Vector3[], r0: number, r1: number, radial = 7): BufferGeometry {
   const curve = new CatmullRomCurve3(points, false, 'centripetal');
   const segments = Math.max(6, Math.round(curve.getLength() / 0.05));
   const geometry = new BufferGeometry();
@@ -352,7 +361,7 @@ function limb(points: Vector3[], r0: number, r1: number, radial = 7): BufferGeom
     for (let j = 0; j < radial; j++) {
       const a = i * (radial + 1) + j;
       const b = a + radial + 1;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
     }
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   geometry.setIndex(idx);
@@ -370,122 +379,161 @@ const meshOf = (geometries: BufferGeometry[], material: MeshStandardMaterial, ke
 };
 
 export interface TreeSpec {
-  /** Top of the crown above the hand (m). */
-  height: number;
-  /** The trunk's radius at the hands (the wide grip's shaft) and at the root's flare. */
+  /** From the holding hand to the top of the crown, along the trunk (m). */
+  length: number;
+  /** From the holding hand back to the roots' crown (m). */
+  roots: number;
+  /** The trunk's radius at the roots' flare. */
   flare: number;
   branches: number;
   /** The crown's spread (m, radius). */
   spread: number;
   seed: number;
-  /** Withered (a broken tree's leaves, days on the field). */
-  withered?: boolean;
 }
 
-/** Where the hands take a tree: its trunk is the wide grip's shaft from a hand's width below the holding hand to this far above it. */
-export const TREE_GRIP_TOP = 0.4;
+/** Where the hands take the tree: the trunk is the log hold's 40 cm from this far before the holding hand to this far past it. */
+export const TREE_GRIP: readonly [number, number] = [-0.45, 1.0];
 
 /**
- * An uprooted tree (Valmiki: Hanuman's *aśvakarṇa*, Nila's *sāla*), in a held item's frame: the
- * trunk's axis at the holding hand, +Y up the trunk to the crown; its roots and the clods they tore
- * out below. The trunk is the wide grip's 6 cm from just below the hand to 40 cm above it (the other
- * hand's place), so both hands close on it.
+ * A great tree torn up by its roots (Valmiki: Hanuman's *aśvakarṇa*, Nila's *sāla*), in a held
+ * item's frame: the trunk's axis through the holding hand's palm, +Y along the trunk towards the
+ * crown, the roots and the earth they tore out at the other end. Held overhead like a pillar, the
+ * trunk lying across both palms; it is the log hold's 40 cm from just before the holding hand to a
+ * metre past it, where the other hand goes.
  */
 export function buildTree(spec: TreeSpec): GroupT {
   const rand = rng(spec.seed);
-  const grip = HOLD_SURFACES.wide.radius;
-  const top = spec.height * 0.92;
-  const lean = () => (rand() - 0.5) * 0.06;
+  const grip = HOLD_SURFACES.log.radius;
+  const [g0, g1] = TREE_GRIP;
+  const top = spec.length * 0.93;
+  const base = -spec.roots;
+  const bend = () => (rand() - 0.5) * 0.25;
   const trunkPoints = [
-    new Vector3(0, -0.24, 0),
-    new Vector3(0, -0.1, 0),
-    new Vector3(0, 0.15, 0),
-    new Vector3(0, TREE_GRIP_TOP, 0),
-    new Vector3(lean(), top * 0.4, lean()),
-    new Vector3(lean() * 1.5, top * 0.7, lean() * 1.5),
-    new Vector3(lean(), top, lean()),
+    new Vector3(0, base, 0),
+    new Vector3(0, g0 - 0.6, 0),
+    new Vector3(0, g0, 0),
+    new Vector3(0, g1, 0),
+    // (On the axis a little past the hands too, so the trunk runs straight under both.)
+    new Vector3(0, g1 + 0.4, 0),
+    new Vector3(bend(), g1 + (top - g1) * 0.4, bend()),
+    new Vector3(bend() * 1.5, g1 + (top - g1) * 0.72, bend() * 1.5),
+    new Vector3(bend(), top, bend()),
   ];
+  // Thick at the roots' flare, the log hold's radius where the hands go, tapering to the crown.
+  // (The bark's ridges stand at the hold's radius, a hair inside it: the fingers rest on them.)
+  const ridge = grip - 0.003;
   const radius = (y: number) => {
-    if (y < -0.08) return grip + (spec.flare - grip) * smoothstep(-0.08, -0.24, y);
-    if (y <= TREE_GRIP_TOP) return grip;
-    return grip + (0.007 - grip) * ((y - TREE_GRIP_TOP) / (top - TREE_GRIP_TOP));
+    if (y < g0) return ridge + (spec.flare - ridge) * smoothstep(g0, base, y) ** 1.6 + 0.03 * smoothstep(g0, g0 - 0.8, y);
+    if (y <= g1) return ridge;
+    return ridge + (0.05 - ridge) * ((y - g1) / (top - g1)) ** 0.9;
   };
-  const trunk = new Mesh(barkTube(trunkPoints, radius, spec.seed), BARK);
+  const trunk = new Mesh(barkTube(trunkPoints, (p) => radius(p.y), spec.seed, 160, 56), BARK);
   trunk.castShadow = true;
   trunk.receiveShadow = true;
   trunk.userData.akritiKeepAttributes = true;
   const trunkCurve = new CatmullRomCurve3(trunkPoints, false, 'centripetal');
-  const onTrunk = (y: number) => trunkCurve.getPointAt(Math.min(1, Math.max(0, (y + 0.24) / (top + 0.24))));
+  const onTrunk = (y: number) => trunkCurve.getPointAt(Math.min(1, Math.max(0, (y - base) / (top - base))));
 
-  // Branches spiralling up the upper trunk, each ending in a clump of leaves; clumps round the top.
+  // Great limbs spiralling round the upper trunk, boughs off them, a clump of leaves at each end.
   const branchGeoms: BufferGeometry[] = [];
   const clumps: Clump[] = [];
-  const lowest = spec.height * 0.42;
+  const lowest = g1 + (top - g1) * 0.3;
   for (let k = 0; k < spec.branches; k++) {
     const f = k / Math.max(1, spec.branches - 1);
-    const y = lowest + (top - lowest - 0.25) * f;
+    const y = lowest + (top - lowest - 0.5) * f;
     const a = k * 2.4 + rand() * 0.6;
-    const len = spec.spread * (1.05 - 0.55 * f) * (0.8 + 0.3 * rand());
+    const len = spec.spread * (1.1 - 0.5 * f) * (0.8 + 0.3 * rand());
     const out = new Vector3(Math.cos(a), 0, Math.sin(a));
     const start = onTrunk(y);
     const mid = start.clone().addScaledVector(out, len * 0.5).add(new Vector3(0, len * 0.35, 0));
-    const end = start.clone().addScaledVector(out, len).add(new Vector3(0, len * (0.55 + 0.25 * rand()), 0));
-    const r0 = Math.max(0.006, radius(y) * 0.6);
-    branchGeoms.push(limb([start, mid, end], r0, 0.003));
-    // A twig off each.
-    const twigEnd = mid.clone().addScaledVector(new Vector3(Math.cos(a + 1.2), 0.6, Math.sin(a + 1.2)).normalize(), len * 0.4);
-    branchGeoms.push(limb([mid, mid.clone().lerp(twigEnd, 0.5).add(new Vector3(0, 0.04, 0)), twigEnd], r0 * 0.5, 0.002, 5));
-    const rc = spec.spread * (0.3 + 0.1 * rand()) * (1.1 - 0.4 * f);
-    clumps.push({ centre: end.clone().add(new Vector3(0, rc * 0.2, 0)), radii: new Vector3(rc, rc * 0.72, rc * (0.85 + 0.2 * rand())) });
-    const rt = rc * 0.6;
-    clumps.push({ centre: twigEnd.clone(), radii: new Vector3(rt, rt * 0.7, rt) });
+    const end = start.clone().addScaledVector(out, len).add(new Vector3(0, len * (0.5 + 0.25 * rand()), 0));
+    const r0 = Math.max(0.02, radius(y) * 0.55);
+    branchGeoms.push(limb([start, mid, end], r0, 0.008, 9));
+    const rc = spec.spread * (0.32 + 0.1 * rand()) * (1.1 - 0.35 * f);
+    clumps.push({ centre: end.clone().add(new Vector3(0, rc * 0.15, 0)), radii: new Vector3(rc, rc * 0.7, rc * (0.85 + 0.2 * rand())) });
+    for (let b = 0; b < 2; b++) {
+      const from = start.clone().lerp(end, 0.45 + b * 0.2);
+      const turn = a + (b ? 1 : -1) * (0.9 + rand() * 0.5);
+      const bough = from.clone().addScaledVector(new Vector3(Math.cos(turn), 0.7, Math.sin(turn)).normalize(), len * (0.35 + 0.15 * rand()));
+      branchGeoms.push(limb([from, from.clone().lerp(bough, 0.5).add(new Vector3(0, 0.08, 0)), bough], r0 * 0.45, 0.005, 6));
+      const rb = rc * (0.55 + 0.15 * rand());
+      clumps.push({ centre: bough.clone(), radii: new Vector3(rb, rb * 0.72, rb) });
+    }
   }
   for (let k = 0; k < 3; k++) {
     const a = k * 2.1 + rand();
-    const rc = spec.spread * (0.34 + 0.08 * rand());
-    clumps.push({ centre: onTrunk(top).add(new Vector3(Math.cos(a) * rc * 0.5, -rc * 0.3 + k * 0.08, Math.sin(a) * rc * 0.5)), radii: new Vector3(rc, rc * 0.75, rc) });
+    const rc = spec.spread * (0.36 + 0.08 * rand());
+    clumps.push({ centre: onTrunk(top).add(new Vector3(Math.cos(a) * rc * 0.5, -rc * 0.3 + k * 0.15, Math.sin(a) * rc * 0.5)), radii: new Vector3(rc, rc * 0.75, rc) });
   }
 
-  // Roots torn out: thick ones spreading down and out from the flare, rootlets off them.
-  const rootGeoms: BufferGeometry[] = [];
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2 + rand() * 0.4;
-    const out = new Vector3(Math.cos(a), 0, Math.sin(a));
-    const start = new Vector3(0, -0.16 - rand() * 0.06, 0).addScaledVector(out, spec.flare * 0.7);
-    const len = 0.16 + rand() * 0.22;
-    const down = 0.6 + rand() * 0.6;
-    const side = new Vector3(-out.z, 0, out.x);
-    const wob = () => (rand() - 0.5) * len * 0.35;
-    const a1 = start.clone().addScaledVector(out, len * 0.3).addScaledVector(side, wob()).add(new Vector3(0, -len * down * 0.15, 0));
-    const mid = start.clone().addScaledVector(out, len * 0.6).addScaledVector(side, wob()).add(new Vector3(0, -len * down * 0.5, 0));
-    const end = start.clone().addScaledVector(out, len).addScaledVector(side, wob()).add(new Vector3(0, -len * down, 0));
-    const r0 = 0.016 + rand() * 0.012;
-    rootGeoms.push(limb([start, a1, mid, end], r0, 0.003, 7));
-    for (let j = 0; j < 2; j++) {
-      const from = start.clone().lerp(end, 0.35 + j * 0.3);
-      const dir = new Vector3(Math.cos(a + (rand() - 0.5) * 2), -0.6 - rand() * 0.6, Math.sin(a + (rand() - 0.5) * 2)).normalize();
-      const l = 0.1 + rand() * 0.2;
-      rootGeoms.push(limb([from, from.clone().addScaledVector(dir, l * 0.5).add(new Vector3(0, 0.02, 0)), from.clone().addScaledVector(dir, l)], 0.005, 0.0012, 4));
-    }
-  }
-
-  // Clods of earth caught in the roots.
+  // The root plate: a broad disc of earth bound by the roots, torn out with the tree and standing
+  // across the trunk's end, as a fallen tree's does; thick roots break out of its rim and curl
+  // back, thin ones hang from its face, clods of earth caught among them.
+  const plateR = spec.flare * 2.7;
+  const plateY = base - 0.12;
   const clods = new Group();
-  for (let k = 0; k < 5; k++) {
-    const a = k * 1.3 + rand();
-    const d = k === 0 ? 0 : spec.flare * (0.9 + rand() * 0.9);
-    const size = k === 0 ? 0.24 : 0.07 + rand() * 0.08;
+  clods.add(
+    rockMesh({
+      centre: [0, plateY, 0],
+      size: [plateR * 2, 0.62, plateR * 1.85],
+      squareness: 2.4,
+      taper: 0,
+      lumps: 0.3,
+      chips: 6,
+      seed: spec.seed * 13,
+      kind: 'earth',
+      detail: 16,
+      faces: {},
+    }),
+  );
+  const rootGeoms: BufferGeometry[] = [];
+  const wavy = (from: Vector3, dir: Vector3, len: number, r0: number, r1: number, sides: number, curl: Vector3) => {
+    const side = new Vector3().crossVectors(dir, curl).normalize();
+    const pts = [from.clone()];
+    for (let j = 1; j <= 4; j++) {
+      const f = j / 4;
+      pts.push(
+        from
+          .clone()
+          .addScaledVector(dir, len * f)
+          .addScaledVector(curl, len * 0.45 * f * f)
+          .addScaledVector(side, (rand() - 0.5) * len * 0.22),
+      );
+    }
+    rootGeoms.push(limb(pts, r0, r1, sides));
+  };
+  const down = new Vector3(0, -1, 0);
+  // Thick roots out of the rim, curling back (away from the trunk).
+  for (let k = 0; k < 11; k++) {
+    const a = (k / 11) * Math.PI * 2 + rand() * 0.4;
+    const out = new Vector3(Math.cos(a), 0, Math.sin(a));
+    const from = new Vector3(out.x * plateR * 0.78, plateY + (rand() - 0.3) * 0.2, out.z * plateR * 0.78);
+    wavy(from, out.clone().addScaledVector(down, 0.15).normalize(), 0.5 + rand() * 0.6, 0.045 + rand() * 0.035, 0.006, 8, down);
+  }
+  // Thin roots hanging from the plate's face and rim.
+  for (let k = 0; k < 46; k++) {
+    const a = rand() * Math.PI * 2;
+    const d = Math.sqrt(rand()) * plateR * 0.95;
+    const from = new Vector3(Math.cos(a) * d, plateY - 0.2, Math.sin(a) * d);
+    const dir = new Vector3(Math.cos(a) * (0.2 + 0.5 * (d / plateR)), -1, Math.sin(a) * (0.2 + 0.5 * (d / plateR))).normalize();
+    wavy(from, dir, 0.25 + rand() * 0.55, 0.01 + rand() * 0.014, 0.002, 5, new Vector3(Math.cos(a), 0, Math.sin(a)));
+  }
+  // Clods caught in the roots: flat cakes of earth.
+  for (let k = 0; k < 3; k++) {
+    const a = k * 2.1 + rand();
+    const d = plateR * (0.45 + rand() * 0.35);
+    const size = 0.2 + rand() * 0.14;
     clods.add(
       rockMesh({
-        centre: [Math.cos(a) * d, k === 0 ? -0.27 : -0.24 - rand() * 0.08, Math.sin(a) * d],
-        size: [size, size * 0.75, size * (0.8 + rand() * 0.3)],
+        centre: [Math.cos(a) * d, plateY - 0.28 - rand() * 0.1, Math.sin(a) * d],
+        size: [size, size * 0.45, size * (0.8 + rand() * 0.3)],
         squareness: 2,
         taper: 0,
-        lumps: 0.28,
+        lumps: 0.3,
         chips: 2,
-        seed: spec.seed * 13 + k,
+        seed: spec.seed * 13 + k + 1,
         kind: 'earth',
-        detail: k === 0 ? 10 : 6,
+        detail: 6,
         faces: {},
       }),
     );
@@ -495,8 +543,7 @@ export function buildTree(spec: TreeSpec): GroupT {
     clumps.map((c) => ({ geometry: new SphereGeometry(1, 12, 8), at: c.centre, size: c.radii.clone().multiplyScalar(0.86) })),
     CORE,
   );
-  const tint: [number, number, number] | undefined = spec.withered ? [1.45, 1.05, 0.62] : undefined;
-  const foliage = new Mesh(leaves(clumps, { density: 900, height: spec.height, leafScale: 1.25, tint }, rand), FOLIAGE);
+  const foliage = new Mesh(leaves(clumps, { density: 330, height: spec.length, leafScale: 1.5 }, rand), FOLIAGE);
   foliage.castShadow = true;
   foliage.receiveShadow = true;
   foliage.userData.akritiKeepAttributes = true;
@@ -578,6 +625,230 @@ function shataghni(): GroupT {
   return g;
 }
 
+// ---- The field after a battle (scenery: origin on the ground, +Y up) ----------------------------
+
+/** Fresh-split wood, pale where a trunk snapped. */
+const SPLIT = mat('#c8a87e', 0.85);
+
+/** Splinters round a broken end: pale wedges standing out of the break along `dir`. */
+function splinters(at: Vector3, dir: Vector3, radius: number, count: number, rand: () => number): BufferGeometry[] {
+  const out: BufferGeometry[] = [];
+  const up = new Vector3(0, 1, 0);
+  const q = new Quaternion().setFromUnitVectors(up, dir.clone().normalize());
+  for (let k = 0; k < count; k++) {
+    const a = (k / count) * Math.PI * 2 + rand() * 0.5;
+    const r = radius * (0.35 + 0.6 * rand());
+    const h = radius * (0.5 + rand() * 2.2);
+    const c = new ConeGeometry(radius * (0.12 + 0.12 * rand()), h, 4);
+    c.translate(0, h / 2, 0);
+    c.rotateZ((rand() - 0.5) * 0.5);
+    const local = new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r).applyQuaternion(q).add(at);
+    c.applyMatrix4(new Matrix4().compose(local, q, new Vector3(1, 1, 1)));
+    c.deleteAttribute('uv');
+    out.push(c.index ? c.toNonIndexed() : c);
+  }
+  return out;
+}
+
+/** A sal snapped by a blow: the stump and, beside it, its fallen top with its leaves withering. */
+function brokenTree(): GroupT {
+  const rand = rng(77);
+  const g = new Group();
+  // The stump: a buttressed foot, snapped 85 cm up.
+  const stumpTop = 0.85;
+  const stump = new Mesh(
+    barkTube([new Vector3(0, -0.05, 0), new Vector3(0, 0.3, 0), new Vector3(0.01, stumpTop, 0)], (p) => 0.105 + 0.06 * smoothstep(0.25, -0.05, p.y), 78, 30, 20),
+    BARK,
+  );
+  stump.userData.akritiKeepAttributes = true;
+  // The fallen top, lying along the ground from the break, its broken end by the stump.
+  const length = 3.1;
+  const dir = new Vector3(1, 0, 0.35).normalize();
+  const foot = new Vector3(0.18, 0.11, 0.05);
+  const pts = [0, 0.3, 0.65, 1].map((f) => foot.clone().addScaledVector(dir, f * length).add(new Vector3(0, 0.02 * Math.sin(f * 3), (rand() - 0.5) * 0.08 * f)));
+  const top = new Mesh(barkTube(pts, (_p, u) => 0.095 + (0.018 - 0.095) * u, 79, 60, 14), BARK);
+  top.userData.akritiKeepAttributes = true;
+  for (const m of [stump, top]) {
+    m.castShadow = true;
+    m.receiveShadow = true;
+  }
+  const breakGeoms: BufferGeometry[] = [...splinters(new Vector3(0.01, stumpTop, 0), new Vector3(0, 1, 0), 0.1, 11, rand), ...splinters(foot, dir.clone().negate(), 0.09, 8, rand)];
+  // The pale faces of the breaks.
+  const face = new CylinderGeometry(0.1, 0.1, 0.01, 18);
+  face.translate(0.01, stumpTop, 0);
+  face.deleteAttribute('uv');
+  breakGeoms.push(face.toNonIndexed());
+  // Branches of the fallen top, rising from where it lies; withered leaves on them.
+  const branchGeoms: BufferGeometry[] = [];
+  const clumps: Clump[] = [];
+  const curve = new CatmullRomCurve3(pts);
+  for (let k = 0; k < 6; k++) {
+    const f = 0.35 + k * 0.11;
+    const start = curve.getPointAt(f);
+    const a = k * 2.2 + rand();
+    const out = new Vector3(Math.cos(a) * 0.5, 0.75 + rand() * 0.4, Math.sin(a) * 0.5).normalize();
+    const len = 0.45 + rand() * 0.4;
+    const end = start.clone().addScaledVector(out, len);
+    if (end.y < 0.15) end.y = 0.15 + rand() * 0.1;
+    branchGeoms.push(limb([start, start.clone().lerp(end, 0.5).add(new Vector3(0, 0.05, 0)), end], 0.02, 0.004));
+    const rc = 0.2 + rand() * 0.1;
+    clumps.push({ centre: end.clone(), radii: new Vector3(rc, rc * 0.7, rc) });
+  }
+  const tipEnd = curve.getPointAt(1);
+  clumps.push({ centre: tipEnd.clone().add(new Vector3(0.1, 0.18, 0)), radii: new Vector3(0.3, 0.22, 0.28) });
+  const cores = merged(
+    clumps.map((c) => ({ geometry: new SphereGeometry(1, 10, 7), at: c.centre, size: c.radii.clone().multiplyScalar(0.8) })),
+    CORE,
+  );
+  const foliage = new Mesh(leaves(clumps, { density: 700, height: 1.2, leafScale: 1.25, tint: [1.5, 1.08, 0.6] }, rand), FOLIAGE);
+  foliage.castShadow = true;
+  foliage.userData.akritiKeepAttributes = true;
+  g.add(stump, top, meshOf(breakGeoms, SPLIT), meshOf(branchGeoms, BRANCH), cores, foliage);
+  return g;
+}
+
+/** Rests a group on the ground: its lowest point at y = 0. */
+function onGround(o: Object3D): Object3D {
+  o.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(o);
+  o.position.y -= box.min.y;
+  return o;
+}
+
+/**
+ * A chariot's wheel broken in the fighting (Yuddha Kanda: chariots smashed on the field): twelve
+ * spokes, a wooden felloe bound with an iron tyre, a sixth of the rim gone and its spokes snapped;
+ * lying on the ground, propped on its hub.
+ */
+function brokenWheel(): GroupT {
+  const rand = rng(91);
+  const wood = ASSET_MATERIALS.wood;
+  const wheel = new Group();
+  const R = 0.56;
+  const gap = Math.PI / 3;
+  const rimGeom = new TorusGeometry(R, 0.034, 8, 48, Math.PI * 2 - gap);
+  const tyre = new TorusGeometry(R + 0.03, 0.013, 6, 48, Math.PI * 2 - gap - 0.12);
+  tyre.rotateZ(0.06);
+  const spokes: BufferGeometry[] = [];
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + 0.13;
+    const broken = a > Math.PI * 2 - gap && a < Math.PI * 2;
+    const len = broken ? R * (0.3 + 0.35 * rand()) : R - 0.02;
+    const c = new CylinderGeometry(0.016, 0.02, len, 8);
+    c.translate(0, len / 2 + 0.07, 0);
+    c.rotateZ(a - Math.PI / 2);
+    c.deleteAttribute('uv');
+    spokes.push(c.index ? c.toNonIndexed() : c);
+    if (broken) {
+      const tip = new Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(len + 0.07);
+      spokes.push(...splinters(tip, new Vector3(Math.cos(a), Math.sin(a), 0), 0.018, 3, rand));
+    }
+  }
+  const hub = new CylinderGeometry(0.085, 0.1, 0.26, 18);
+  hub.rotateX(Math.PI / 2);
+  hub.deleteAttribute('uv');
+  const parts: [BufferGeometry, MeshStandardMaterial][] = [
+    [rimGeom, wood],
+    [tyre, BLACK_IRON],
+    [mergeGeometries(spokes)!, wood],
+    [hub, wood],
+  ];
+  for (const [geometry, material] of parts) {
+    const m = new Mesh(geometry, material);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    wheel.add(m);
+  }
+  // Iron bands round the hub.
+  for (const z of [-0.1, 0.1]) {
+    const band = new Mesh(new TorusGeometry(0.093, 0.01, 6, 24), BLACK_IRON);
+    band.position.z = z;
+    wheel.add(band);
+  }
+  // Lying almost flat, tipped up on the hub's end.
+  wheel.rotation.set(-Math.PI / 2 + 0.2, 0, 0.1);
+  const g = new Group();
+  g.add(onGround(wheel));
+  return g;
+}
+
+/** A shield dropped on the field, face up, one edge propped on a stone. */
+function fallenShield(): GroupT {
+  const shield = WEAPON_BUILDERS.shield!();
+  shield.rotation.set(-Math.PI / 2 + 0.3, 0, 0.2);
+  const g = new Group();
+  g.add(onGround(shield));
+  g.add(
+    rockMesh({ ...ROCK_SHAPES.stone, centre: [0, 0.03, -0.2], size: [0.12, 0.08, 0.1], within: undefined, base: 0, seed: 97 }),
+  );
+  return g;
+}
+
+/**
+ * A banner (*dhvaja*) fallen with its bearer: a bamboo pole 3 m long lying across the ground, its
+ * gilt finial at the top, the pennant crumpled on the earth beside it.
+ */
+function fallenBanner(): GroupT {
+  const rand = rng(103);
+  const g = new Group();
+  const pole = new Mesh(new CylinderGeometry(0.018, 0.022, 3, 10), ASSET_MATERIALS.bamboo);
+  pole.rotation.z = Math.PI / 2 - 0.04;
+  pole.position.set(0, 0.03, 0);
+  pole.castShadow = true;
+  const finial = new Mesh(new ConeGeometry(0.03, 0.14, 10), ASSET_MATERIALS.gold);
+  finial.rotation.z = -Math.PI / 2;
+  finial.position.set(1.56, 0.09, 0);
+  // The pennant: a swallow-tailed cloth, 1.2 m, crumpled in folds on the ground from the pole's top.
+  const cloth = new PlaneGeometry(1.2, 0.55, 36, 16);
+  cloth.rotateX(-Math.PI / 2);
+  const pos = cloth.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const u = (x + 0.6) / 1.2;
+    // The swallow tail: the free end cut in a V.
+    const notch = u > 0.82 ? ((u - 0.82) / 0.18) * 0.22 * (1 - Math.abs(z) / 0.275) : 0;
+    const fold = 0.035 * Math.max(0, Math.sin(x * 11 + Math.sin(z * 7) * 1.5)) + 0.012 * fbm3(x * 4, 0, z * 4, 5, 2);
+    pos.setXYZ(i, x - notch, 0.006 + fold, z * (1 - 0.35 * u));
+  }
+  cloth.computeVertexNormals();
+  const pennant = new Mesh(cloth, Object.assign(mat('#a8322a', 0.85, 0, DoubleSide), { name: 'banner-cloth' }));
+  pennant.position.set(1.0 + rand() * 0.1, 0, 0.32);
+  pennant.rotation.y = -0.35;
+  pennant.receiveShadow = true;
+  pennant.castShadow = true;
+  g.add(pole, finial, pennant);
+  return g;
+}
+
+/**
+ * A stone in flight, with the dust it trails (hurled, and caught mid-air): the stone at the origin,
+ * flying towards +Z on a falling arc, puffs of dust behind it thinning out.
+ */
+function thrownStone(): GroupT {
+  const g = new Group();
+  const stone = rockMesh({ ...ROCK_SHAPES.stone, within: undefined, size: [0.16, 0.14, 0.15], seed: 5 });
+  stone.rotation.set(0.4, 0.8, 0.2);
+  g.add(stone);
+  const rand = rng(107);
+  const puff = new IcosahedronGeometry(1, 2);
+  for (let k = 1; k <= 8; k++) {
+    const f = k / 8;
+    const material = new MeshStandardMaterial({ color: '#c8b08a', roughness: 1, transparent: true, opacity: 0.42 * (1 - f) ** 1.3, depthWrite: false });
+    const m = new Mesh(puff, material);
+    const s = 0.07 + 0.11 * f;
+    m.scale.set(s, s * 0.8, s * 1.3);
+    // Behind and above (it was rising before it began to fall).
+    m.position.set((rand() - 0.5) * 0.05 * f, 0.22 * f * f + 0.04 * f, -0.2 - 1.1 * f);
+    g.add(m);
+  }
+  // In the air, at a head's height over the ground it stands on.
+  g.position.y = 1.5;
+  const out = new Group();
+  out.add(g);
+  return out;
+}
+
 export const BATTLE_BUILDERS: Record<string, () => GroupT> = {
   stone: rockItem(ROCK_SHAPES.stone),
   boulder: rockItem(ROCK_SHAPES.boulder),
@@ -589,7 +860,12 @@ export const BATTLE_BUILDERS: Record<string, () => GroupT> = {
     return g;
   },
   'field-rocks': fieldRocks,
-  /** A young sal about 2.8 m tall, torn up by its roots. */
-  'uprooted-tree': () => buildTree({ height: 2.8, flare: 0.065, branches: 7, spread: 0.75, seed: 41 }),
+  /** A great sal, 8 m from its roots to its crown, torn up: a pillar held overhead. */
+  'uprooted-tree': () => buildTree({ length: 5, roots: 3, flare: 0.42, branches: 9, spread: 1.9, seed: 41 }),
   shataghni,
+  'broken-tree': brokenTree,
+  'broken-wheel': brokenWheel,
+  'fallen-shield': fallenShield,
+  'fallen-banner': fallenBanner,
+  'thrown-stone': thrownStone,
 };

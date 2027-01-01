@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ASSET_MAP } from '../../data/assets/catalogue';
 import { ROCK_SHAPES, STONE as STONE_SHAPE } from '../../data/assets/rocks';
 import { HOLD_SURFACES } from '../../data/presets/handShapes';
-import { BATTLE_BUILDERS, STONE, rockGeometry } from './battleBuilders';
+import { BATTLE_BUILDERS, STONE, TREE_GRIP, limb, rockGeometry } from './battleBuilders';
 
 const verts = (g: BufferGeometry) => {
   const p = g.getAttribute('position');
@@ -52,6 +52,35 @@ describe('the vanaras’ rocks (Phase 15.3)', () => {
     const r = HOLD_SURFACES.clasp.radius;
     expect(STONE_SHAPE.within!.radius).toBe(r);
     for (const p of verts(rockGeometry(STONE_SHAPE))) if (p.y < STONE_SHAPE.within!.free) expect(p.length()).toBeLessThanOrEqual(r + 1e-6);
+  });
+
+  it('the tree’s bark and its limbs face outwards (not wound inside out)', () => {
+    const [trunk] = BATTLE_BUILDERS['uprooted-tree']!().children as Mesh[];
+    const bough = limb([new Vector3(0, 0, 0), new Vector3(0, 0.5, 0), new Vector3(0, 1, 0)], 0.05, 0.01);
+    for (const [name, geometry] of [['trunk', trunk!.geometry], ['a limb', bough]] as const) {
+      const p = verts(geometry.index ? geometry.toNonIndexed() : geometry);
+      let out = 0;
+      let all = 0;
+      for (let i = 0; i + 2 < p.length; i += 3) {
+        const [a, b, c] = [p[i]!, p[i + 1]!, p[i + 2]!];
+        const n = b.clone().sub(a).cross(c.clone().sub(a));
+        if (n.lengthSq() < 1e-14) continue;
+        // Outward: away from the axis (both run up Y, near it).
+        const centre = a.clone().add(b).add(c).divideScalar(3);
+        all++;
+        if (n.dot(new Vector3(centre.x, 0, centre.z)) > 0) out++;
+      }
+      expect(out / all, `${name}: faces turned out`).toBeGreaterThan(0.97);
+    }
+  });
+
+  it('the trunk under the hands is the Log hold’s: its ridges within the hold’s circle, and there round it', () => {
+    const [trunk] = BATTLE_BUILDERS['uprooted-tree']!().children as Mesh[];
+    const R = HOLD_SURFACES.log.radius;
+    let max = 0;
+    for (const p of verts(trunk!.geometry)) if (p.y > TREE_GRIP[0] + 0.05 && p.y < TREE_GRIP[1] - 0.05) max = Math.max(max, Math.hypot(p.x, p.z));
+    expect(max).toBeLessThanOrEqual(R);
+    expect(max).toBeGreaterThan(R - 0.005);
   });
 
   it('every builder builds', () => {

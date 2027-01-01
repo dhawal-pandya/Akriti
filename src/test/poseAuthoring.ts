@@ -73,9 +73,12 @@ function elbowDirection(probe: BodyProbe, side: Side): Vector3 {
   return off.sub(axis.multiplyScalar(off.dot(axis))).normalize();
 }
 
-/** The grip axis and point of a hand: where an item held in it would sit, and its +Y. */
-function gripFrame(probe: BodyProbe, side: Side, body: string, hold?: 'draw'): { at: Vector3; axis: Vector3 } {
-  const fist = held(side, 'sword', body);
+/**
+ * The grip axis and point of a hand: where an item held in it would sit, and its +Y. For a brace,
+ * the point under the palm on the face it rests on, and the way into the face.
+ */
+function gripFrame(probe: BodyProbe, side: Side, body: string, hold?: SecondHand['hold']): { at: Vector3; axis: Vector3 } {
+  const fist = held(side, hold === 'log' ? 'uprooted-tree' : hold === 'brace' ? 'boulder' : 'sword', body);
   if (hold === 'draw') {
     // The string in the hooked fingers' crease, running across them as a shaft runs through a fist.
     const [x, y, z] = DRAW_POINTS[body] ?? DRAW_POINTS['ubc-male']!;
@@ -160,9 +163,20 @@ function secondProblem(probe: BodyProbe, pose: Pose, hips: Vec3, t: SecondHand, 
   const m = itemMatrix(probe, item)!;
   const target = new Vector3(...t.on.at).applyMatrix4(m);
   const axis = new Vector3(0, 1, 0).transformDirection(m);
+  // A braced hand presses into the face: its palm's way in against the face's normal.
+  const into = t.on.normal ? v3(t.on.normal).transformDirection(m).negate() : null;
   return () => {
     const g = gripFrame(probe, t.side, body, t.hold);
     const elbow = t.elbow ? elbowDirection(probe, t.side).angleTo(v3(t.elbow)) : 0;
+    if (t.hold === 'brace') return { position: g.at.distanceTo(target), angle: g.axis.angleTo(into ?? axis), elbow };
+    if (t.hold === 'log') {
+      // Under the trunk, lying along it, the thumbs towards each other (as two hands hold a bar
+      // overhead: turned the other way, the fingers would wrap the trunk's far side), and the palm
+      // on the side the normal says.
+      const along = g.axis.angleTo(axis.clone().negate());
+      const palmInto = new Vector3(0, 0, 1).transformDirection(itemMatrix(probe, held(t.side, 'uprooted-tree', body))!);
+      return { position: g.at.distanceTo(target), angle: Math.max(along, into ? palmInto.angleTo(into) : 0), elbow };
+    }
     // The shaft (or string) runs through the fist either way.
     const out = { position: g.at.distanceTo(target), angle: Math.acos(Math.min(1, Math.abs(g.axis.dot(axis)))), elbow };
     if (t.hold !== 'draw') return out;
