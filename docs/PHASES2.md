@@ -29,7 +29,7 @@ and the live site stay as they are until then. The deploy runs only from
 | 15 | Sets: the sky, the ground and the painted backdrop (the field before Lanka first) | ✅ approved 1 Jan, the painted panels as they are: *the field before Lanka*, with the sky by the hour, the ground, the painted panels, haze, dust and smoke, scatter, the Set tab, exports and the gallery ([report](phase-reports/phase-15.md)) |
 | 15.3 | The vanaras' weapons and the battlefield's props: stones, boulders, uprooted trees, mountain peaks | ✅ approved 1 Jan ("looks absolutely stunning") ([report](phase-reports/phase-15.3.md)): the stone, boulder, slab, peak, great tree (8 m, your note) and *shataghni*; three new hand holds; nine poses that raise them overhead and hurl them; the field's wreckage; the study scene *Trees and rocks before Lanka* |
 | 15.5 | Trees, water and the forest sets; a set for every piece that needs one | 🟡 in progress (started 1 Jan): *Rama and Ravana* now on the field before Lanka, the city straight behind Ravana (task 0 ✅); the tree builder, five species, in the library (task 1 ✅); forests in sets (task 1b ✅); now *Rama shoots Vali* in the Kishkindha forest, Hampi's boulder hills behind, republished (1c ✅); wind in the leaves (1a ✅); water, with a river at sunrise, the Kaliya pool, the southern sea and the ocean of milk (2 ✅); the other sets: Chitrakuta, Panchavati, Pampa's lake, over the sea at night, Kailasa (3 ✅); tests, docs and the report (4 ✅). **Built, awaiting your review:** [report](phase-reports/phase-15.5.md) |
-| 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | ⏸ not started |
+| 15.7 | Built props and courts: chariot, throne, stage, bed of arrows | 🟡 in progress (started 1 Jan): the plan and the reference board (task 0 ✅); now the plinth and the lotus pedestal (1 🟡) |
 | 15.9 | The piece: the vanaras against the rakshasas before Lanka | ⏸ not started (your idea, 31 Dec) |
 | 16 | Creature kit II: birds, serpents, the rest, through Ganga's makara | ⏸ not started |
 | 17 | Gallery series: Ramayana and Mahabharata | ⏸ not started |
@@ -284,8 +284,8 @@ and the live site stay as they are until then. The deploy runs only from
     approval with the rest of that list.
 - **Phases 15 and 15.3 are approved** (1 Jan: "looks absolutely stunning"),
   the painted panels as they are.
-- **Now: 🟡 Phase 15.5, trees, water and a set for every piece** (your
-  go-ahead, 1 Jan). The table of which piece gets which set is in the
+- **🟡 Phase 15.5, trees, water and a set for every piece: built, awaiting
+  your review** (your go-ahead, 1 Jan). The table of which piece gets which set is in the
   phase's section below.
   - ✅ *Rama and Ravana* stands on the field before Lanka, republished in
     the gallery. The backdrop is turned so Lanka's palace on Trikuta stands
@@ -329,8 +329,13 @@ and the live site stay as they are until then. The deploy runs only from
     low so the river shows over its bank.
   - ✅ Tests, docs and the report: **15.5 is built, for your review**
     ([report](phase-reports/phase-15.5.md)).
-  - 🟡 Now: Phase 15.7 (built props and courts), then 15.9 (the vanaras
-    against the rakshasas), stopping before Phase 16 (your note, 1 Jan).
+- **Now: 🟡 Phase 15.7, built props and courts** (carrying on to Phase 16,
+  your note, 1 Jan), then 15.9 (the vanaras against the rakshasas).
+  - ✅ The plan, task by task, in the phase's section below, and a
+    reference board for the props
+    ([references/props.md](references/props.md)).
+  - 🟡 Now: the plinth and the lotus pedestal, and standing a figure on
+    a prop.
 ---
 
 ## The idea: a pandal
@@ -1094,14 +1099,37 @@ Kurukshetra in 15.7:
 | **3. Sets:** the Kishkindha forest (for *Rama shoots Vali*), Chitrakuta's hermitage, Panchavati, the shore of the sea | ✅ A set now for every piece in the table above but the courts and Kurukshetra (15.7). Five more (Scene → Set), each with a note of its sources: **Chitrakuta, by the Mandakini** (Ayodhya Kanda 56, 94–95, 112): a grassy bank, the river across the back, the wooded hill of Chitrakuta beyond it, sal, kadamba and ashoka round the clearing. **Panchavati, by the Godavari** (Aranya Kanda 15, 42–43): a broad river behind, sal, palmyra and ashoka, hills beyond. **Pampa's lake, below Rishyamuka** (Kishkindha Kanda 1–3): a lotus lake thick with pads, flowers and buds, reeds round it, the Kishkindha forest and Hampi's boulder hills beyond. **Over the sea at night** (Yuddha Kanda 74), for Hanuman with the mountain: the sea far below, moonlit. **Kailasa, above Manasarovara** (Uttara Kanda 16): a **snow** ground (new), a glacial blue lake, the mountain's dark, snow-banded pyramid behind and snowy ranges round it: the mountain panels take a **snowline** now, snow lying on the heights and thinner on the ribs. On the way: **a river flows away** through the backdrop: the tree lines and hills open where it leaves the stage instead of standing in the water (a test holds every painted panel on dry land), and the ground and water reach out to 220 m to meet the haze; **the land beside water lies low**, so a river is seen over its bank, not hidden behind a rise; the ground's centre follows the relief (over the sea at night it stood as a grey cone). Tests: no panel in the water, water in view behind the figures with the land before it low, the sea far below at night, every set with its sources |
 | **4. Tests, docs and the report; your review** | ✅ built: [report](phase-reports/phase-15.5.md). The full unit suite passes (101 files, 1419 tests); 19 browser tests (sets, gallery, scenery, animals, export). The docs gain a section on sets (ARCHITECTURE), `scene.set` (DATA_MODEL), the phase's coverage (TESTING) and how sets are built (ASSET_PIPELINE). Measured: a river's water 1k–8k triangles, an ocean's 23k, each built in about 10 ms. 🟡 Awaiting your review |
 
-## Phase 15.7 — Built props and courts ⏸
+## Phase 15.7 — Built props and courts 🟡
+
+**Started 1 Jan,** under your note to carry on to Phase 16. The things the
+pieces stand on, sit on and hold, and the two settings still missing: a
+court and Kurukshetra. Sources on the reference board,
+[references/props.md](references/props.md). All built in code, as data,
+like the rest.
+
+**How a prop works.** Props are items in a new **Props** tab of the
+library (Items → Props), placed, moved, turned, scaled, hidden, copied and
+saved like scenery. The things a figure stands or sits on (a plinth, a
+pedestal, the throne, the chariot, the bed of arrows, the boat) know the
+height of their top: chosen with a figure in hand, the prop goes **under
+the figure**, lifting it onto its top, as one undo step. *Stand on it* in
+the prop's panel moves the figure you hold onto a prop already there. A
+cross-legged or lying pose then sits or lies on the top.
 
 | Task | Status |
 |------|--------|
-| **1. Stage:** a plinth; a pandal-style arched backdrop (*chalchitra*) | ⏸ |
-| **2. Props:** chariot (*ratha*), throne (*simhasana*), lotus pedestal (*padmapitha*), bed of arrows, Shiva's bow (*Pinaka*), padukas, a boat, lamps | ⏸ |
-| **3. Sets:** a court (Janaka's, Ayodhya's); Kurukshetra | ⏸ |
-| **4. Props in the studio library:** placed, moved, scaled and saved like items | ⏸ |
+| **0. The plan and the reference board** | ✅ this table and [references/props.md](references/props.md): Shiva's bow and its eight-wheeled chest (Bala Kanda 66–67), the gold-decked padukas (Ayodhya Kanda 112–115), the coronation (Yuddha Kanda 128), the Gita's chariot (1.14, 1.20–21), Bhishma's bed and pillow of arrows, Guha's boat (Ayodhya Kanda 52) |
+| **1. Stands:** a moulded stone **plinth** (*pitha*: base, band, rounded torus, recessed neck, top band), a **lotus pedestal** (*padmapitha*, petals down below and up above); figures stand on them (*Stand on it*; placed under the figure in hand). The pandal's stage and chalchitra are done (14.5) | 🟡 next |
+| **2a. The throne** (*simhasana*): wide enough for two, gold, on a stepped dais, lions at the arms, a cushion, a high arched back | ⏸ |
+| **2b. The chariot** (*ratha*): two great spoked wheels, a railed box, the driver's seat, a canopy, the standard at the back, bells; the pole and yoke set at the horses' withers, so four horses can be yoked | ⏸ |
+| **2c. The bed of arrows:** arrows in the ground, feathers up, holding a lying figure off the ground; three for the pillow; the spring beside it | ⏸ |
+| **2d. Shiva's bow:** *Pinaka* held, *Pinaka, broken*, and its iron chest on eight wheels, garlanded | ⏸ |
+| **2e. The padukas:** wooden sandals decked with gold, held in both hands or carried on the head | ⏸ |
+| **2f. The boat:** a wooden river boat, oars and a steering oar, resting on the shore or floating at a river's level | ⏸ |
+| **2g. Lamps:** a clay *diya* (held or set down) and a tall brass standing lamp, lit | ⏸ |
+| **3a. The courts:** a pillared hall round an open court, as a set (carved pillars in 3D on three sides, beams, eaves and parapet, palaces painted beyond, a paved floor); *Janaka's court, Mithila* (red stone, garlands) and *Ayodhya, the royal court* (white and gold) | ⏸ |
+| **3b. Kurukshetra:** a dry plain, the armies drawn up on both sides painted on the backdrop (ranks of chariots, elephants, banners and spears in the dust); *the armies drawn up* (the Gita) and *after the tenth day* (Bhishma's fall: arrows, broken wheels, banners, the sun going down) | ⏸ |
+| **4. Props in the studio library:** the Props tab, placing under the figure, *Stand on it*, saved and restored; in the 3D download | ⏸ |
 | **5. Tests, docs and the report; your review** | ⏸ |
 
 ## Phase 15.9 — The piece: the vanaras against the rakshasas before Lanka ⏸
