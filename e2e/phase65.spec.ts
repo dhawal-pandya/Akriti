@@ -114,10 +114,13 @@ test.describe('Phase 6.5: action poses, contacts and starter scenes', () => {
     await page.getByTestId('undo').first().click();
     await expect(page.getByTestId('contact-list').locator('[data-testid^="contact-"][data-state]')).toHaveCount(4);
 
-    // Iconographic pieces, with their stories and sources, moved to the Gallery (Roadmap 2).
+    // Published pieces, with their stories and sources, are in the Gallery (Roadmap 2): their scenes are not presets.
+    // The leaping Durga stays a studio scene (Phase 14.5: the pandal image became her piece).
     await presets(page);
     await expect(page.getByTestId('presets-gallery-link')).toHaveAttribute('href', /gallery\/$/);
-    await expect(page.getByTestId('scene-deity.durga-mahishasura')).toHaveCount(0);
+    await expect(page.getByTestId('scene-deity.durga-pandal')).toHaveCount(0);
+    await expect(page.getByTestId('scene-deity.rama-ravana')).toHaveCount(0);
+    await expect(page.getByTestId('scene-deity.durga-mahishasura')).toHaveCount(1);
   });
 });
 

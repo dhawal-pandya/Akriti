@@ -178,9 +178,9 @@ Ids are unique across attachments *and* scene objects, so an item keeps its id
 ```ts
 interface AssetDef {
   id: string; name: string;
-  category: 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery';
+  category: 'hair' | 'facial-hair' | 'markings' | 'headwear' | 'jewellery' | 'ornament' | 'weapon' | 'handheld' | 'scenery' | 'prop';
   source: 'procedural:<builder>';
-  mounts: ('head' | 'chest' | 'hand')[];          // chest = spine3; [] for scenery, which stands on its own
+  mounts: ('head' | 'chest' | 'hand')[];          // chest = spine3; [] for scenery and props, which stand on their own
   defaults: { [mount]: transform (left side) };
   hold?: 'grip' | 'open' | 'point' | 'none';       // how a hand holds it (default grip; point: on a raised index finger)
   handPoint?: 'grip' | 'palm' | 'tip';             // what the hand default is measured from
@@ -188,6 +188,10 @@ interface AssetDef {
                                                    // every striking weapon has `strike`
   tags?: string[];                                  // search words: Sanskrit names, deities
   slot?: string;                                    // one item per head in this slot (Phase 11): 'forehead', 'fangs', 'chest-paint'
+  surface?: {                                       // a prop's top (Phase 15.7): where a figure stands on it
+    height: number; at: [x, z];                     //   metres, in the prop's frame
+    lie?: { feet: [x, z]; depth: number };          //   the bed of arrows: lying along it, the feet here
+  };
   licence: string; description: string;
 }
 ```
@@ -475,7 +479,7 @@ are skipped with a notice. v1 pose files load unchanged.
 `rig` identifies the target rig: canonical joint ids with ADR 0005 axis
 semantics. A pose applies to any body mapped onto that rig.
 
-## Sets (`scene.set`, Roadmap 2, Phases 15–15.5)
+## Sets (`scene.set`, Roadmap 2, Phases 15–15.7)
 
 `scene.set` names a set from `data/sets/sets.ts` and how it is lit; `null`
 is the studio. Only these settings are saved; the set itself (its ground,
@@ -484,11 +488,11 @@ better without changing files.
 
 | Field | |
 |---|---|
-| `id` | the set (`lanka-field`, `kishkindha-forest`, `river-dawn`, `kaliya-pool`, `sea-shore`, `ocean-of-milk`, `chitrakuta`, `panchavati`, `pampa`, `night-sea`, `kailasa`) |
+| `id` | the set (`lanka-field`, `kishkindha-forest`, `river-dawn`, `kaliya-pool`, `sea-shore`, `ocean-of-milk`, `chitrakuta`, `panchavati`, `pampa`, `night-sea`, `kailasa`, `mithila-court`, `ayodhya-court`, `kurukshetra`, `kurukshetra-tenth-day`) |
 | `seed` | every random choice in it (ridges, stones, trees); *Vary* picks another |
 | `hour` | `dawn` `morning` `noon` `afternoon` `dusk` `night`: the sky and the studio's light together |
 | `sunFrom` | degrees about the vertical, 0 in front (+Z), 90 on the right |
-| `ground` | `earth` `trampled` `grass` `sand` `stone` `shore` `forest` `snow` |
+| `ground` | `earth` `trampled` `grass` `sand` `stone` `shore` `forest` `snow` `sandstone` `marble` (the last two paved) |
 | `haze` | 0–1 |
 | `detail` | `full` or `light` (phones, Light drawing) |
 | `turn` | −180…180: the backdrop, forest and water turned round the scene; the sun stays |
@@ -498,7 +502,14 @@ an optional forest (`grove`: species and counts, the ring they stand in,
 boulder heaps) and optional water (`WaterDef`: `kind` river, lake, sea or
 ocean; a `look` from `data/sets/waters.ts`; where it lies, `at` degrees and
 `distance` metres; `width`; its `level`; `waves`; `lotus` and `reeds` counts),
-and a note of its sources. A scene template may name a set and override its
+an optional court (`hall`: pillar rows, spacing, height, stone and trim
+colours, garlands) or hall indoors (`interior`: its width, how far it reaches
+behind and in front, the pillar rows either side of the nave, spacing,
+height, stone, trim, gilding, wall and hanging colours, garlands, lamps),
+and a note of its sources. A panel (`PanelDef`) is of kind hills, ridge,
+trees, city, boulders or army (`army`: ranks, elephants, chariots, banners,
+dust, and `fallen` for a field after battle); a city panel may take `stone`,
+`plain`, `scale`, `walls` and `storey`. A scene template may name a set and override its
 settings; a gallery piece's `view.json` keeps its set and its wind.
 
 ## Contacts between figures (`scene.links`, Phase 6.5)

@@ -782,7 +782,34 @@ The decisions are in [ADR 0021](decisions/0021-ape-head-and-characters.md).
   the hand could settle palm out, the wrist bent back. The generate test
   holds every drawing hand within 45° of that.
 
-## Sets: sky, ground, backdrop, forest and water (Roadmap 2, Phases 15–15.5)
+## Built props (Roadmap 2, Phase 15.7)
+
+- **Props** are a catalogue category (`'prop'`) of things built to stand in
+  the scene: the plinth, the lotus pedestal, the throne, the chariot, Shiva's
+  broken bow and its chest, the bed of arrows, the boat, the standing lamp.
+  Their builders are in `engine/attachments/propBuilders.ts` (measurements in
+  `data/assets/props.ts`), each drawn through a `Batch` that merges one mesh
+  per material.
+- **A top to stand on** (`AssetDef.surface`, `PropSurface`): a prop's height,
+  where on it a figure stands, and for the bed of arrows a lying place (where
+  the feet go, how deep). `placeInScene` puts a prop with a top under the
+  figure in hand and lifts the figure on, one undo step; `placementOn` gives a
+  figure's placement on a placed prop (a lying figure is turned onto its back
+  along it); `standOnProp` moves the figure in hand there. All in
+  `features/accessories/attachmentActions.ts`.
+- **Actions beyond the prop** (`features/accessories/propActions.ts`):
+  `yokeHorses` adds four harnessed horses at a chariot's yoke, turned and
+  moved with it; `floatOnWater` carries a boat out along the set's water
+  (`waterEdge`) until its whole hull is in, its waterline at the water's
+  level, moving whoever is aboard with it (`placeFigure`). Each is one undo
+  step.
+- **Lit items**: a builder can list lights on its group
+  (`userData.akritiLights`, `ItemLight`); `instantiateAsset` adds a point light
+  (no shadow) to each instance, since the item merge keeps only meshes.
+  Materials marked `userData.akritiGlows` (flames, their glow) cast and take no
+  shadows, and the glow's shader material stays out of model exports.
+
+## Sets: sky, ground, backdrop, forest, water and halls (Roadmap 2, Phases 15–15.7)
 
 A set is data (`data/sets/sets.ts`, `SetDef`) drawn in code by `engine/sets`
 in layers, near to far. The project keeps only which set and how it is lit
@@ -826,9 +853,26 @@ drawing can improve without touching saved files.
   holds the scene's wind, and the vertex shader leans the foliage downwind
   in world space however it is turned or instanced. `windShift` is the same
   sum on the CPU, for the 3D download. A still scene changes nothing.
+- **Halls** (`hall.ts`, Phase 15.7): a set can have a court (`SetDef.hall`):
+  colonnades two pillars deep on three sides of the stage, open at the front,
+  on a moulded plinth, with beams, a roof, eaves and a parapet; or a hall
+  indoors (`SetDef.interior`): pillared aisles either side of a nave, walls
+  all round with windows and a doorway, a coffered ceiling, a hanging, lamps.
+  Pillars are instanced (one carved pillar, shaded per instance). An
+  interior's walls and ceiling are single planes facing in, so a camera
+  drawn back through them still sees inside. Hall meshes take the sun's
+  shadow but cast none, since the shadow camera covers only the figures;
+  their insides are shaded in their colours and a little emissive bounce.
+  They turn with the backdrop and cannot be tapped.
+- **Armies and paving**: a panel of kind `army` (`PanelDef.army`) paints
+  ranks of soldiers, chariots, elephants and banners in profile, or a fallen
+  field. The city panel can stand on the plain at full size with real storeys
+  and no rampart (`plain`, `scale`, `storey`, `walls`). Grounds *sandstone*
+  and *marble* are paved in slabs.
 - **Export** (`setExport.ts`): the 3D model gets a *Set* group, baked from
   what is drawn (ground with its colours, panels as textured cylinders, the
-  forest, the water coloured by depth, lotuses and reeds). A published piece
+  forest, the water coloured by depth, lotuses and reeds, a hall's built
+  parts in their own colour and metal, glows left out). A published piece
   stores only its set (and wind) in `view.json`, and the gallery draws it
   live, so a set adds nothing to a piece's download.
 - **Cost:** the Kishkindha forest is about 700k triangles on a laptop and
@@ -915,12 +959,12 @@ src/
 │   ├── picking/         jointPicking.ts (skin weights → canonical joint)
 │   ├── rendering/       WebGL detection
 │   ├── rigging/         canonicalRig, rigMappings, jointFrames, rigBinding, grounding, limbRig, bodyProbe, bodyShape (pure three.js)
-│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), strandHair (ribbon hair shader), apeHead + apeHeadSkin, bodyFur (fur skinned to the body), maskBuilders, itemBuild + item.worker (long builds off the main thread)
+│   ├── attachments/     proceduralAssets (asset geometry builders, shared materials), propBuilders (built props, lamps), strandHair (ribbon hair shader), apeHead + apeHeadSkin, bodyFur (fur skinned to the body), maskBuilders, itemBuild + item.worker (long builds off the main thread)
 │   ├── posing/          contacts (solver), bodyCollision (capsules), minimise (Nelder–Mead)
 │   ├── fitting/         fitInput, skinField, garlandDrape, hairDrape, skullMeasure, handPoints, fitBody, fit.worker, fitClient
 │   ├── drape/           bodyColliders (skinned skin), softChain (PBD), hairGuides, strands, softParts (soft item table), tailFur, drapeSolve, drape.worker, drapeClient, drapeScheduler, drapeFrames
 │   ├── garments/        garmentSurface (cut, subdivide), fitted (fitted part), garmentBuild + garment.worker (layered builds), clothSolve (hanging cloth, PBD), clothYield (the give), textiles (cloth material), figureGarments (meshes on a figure)
-│   ├── sets/            SetScene (the set in the scene), ground, sky, air (dust), panels, scatter, grove + trees (forests), water, setExport, noise
+│   ├── sets/            SetScene (the set in the scene), ground, sky, air (dust), panels (+ armies), scatter, grove + trees (forests), water, hall (courts and interiors), setExport, noise
 │   ├── materials/       shared clay materials, foliageWind (leaves in the wind)
 │   └── scene/           Viewport (figures, lights, floor), FigureModel, figureParts, CameraRig (+ orthographic), Manipulators (gizmos), CornerGizmo, Guides (+ guideMath), liveView, figureRuntime, TestHooks
 ├── store/               figureStore (active figure), compositionStore (all figures), workspaceStore, historyStore, projectStore, selectionGuard

@@ -61,6 +61,37 @@ Headless Chromium uses SwiftShader (`--use-angle=swiftshader`) for WebGL.
   (`startFromRest` in `e2e/helpers.ts`) or compare with the relaxed start;
   camera checks read a settled camera (`settledCamera`).
 
+## Phase 15.7 coverage (Roadmap 2: built props and courts)
+
+- `src/features/accessories/props.test.ts`: every prop stands on its own
+  with a builder; each top where the catalogue says, level where a figure
+  stands, headroom over it; a prop goes under the figure in hand and lifts
+  it on, one undo step; a figure laid on its back along the bed of arrows,
+  its shafts thick where the body lies; a pedestal stacked on a plinth; a
+  figure stood on a prop placed, turned and sized; a prop without a top
+  placed in front; four horses yoked to a chariot, turned and moved with it,
+  harnessed, the yoke on the pole horses' withers; Pinaka held at its
+  middle, its string behind the grip, its chest on eight wheels; a boat
+  floated onto a river at its level with its figure; the lamps lit (a flame
+  at each wick, a light per instance, no shadows from flames); the padukas
+  on the palm or the head; props saved and restored exactly with the
+  figures on them and the horses yoked; props in the 3D download as drawn,
+  the glow and lights left out.
+- `src/engine/sets/hall.test.ts`: the courts on paving; their pillars clear
+  of the stage, two rows deep on three sides, the front open, mirrored; one
+  instance a pillar, no taps, no shadows cast; exported in the stone's
+  colour with gilding as metal. Ayodhya's durbar indoors: roofed and walled,
+  no court; walls and ceiling facing in; the nave clear, the lamps in the
+  aisles; drawn lighter without lamps or garlands.
+- `src/features/accessories/itemStudio.test.ts`: the every-asset build is
+  given 60 s (26 s alone, about 43 s when the suite runs in parallel).
+- `e2e/phase157.spec.ts`: Items → Props, a plinth goes under the figure and
+  lifts it on, undo sets it down; a chariot the figure stands in, its
+  inspector's *Stand the figure on it* shown and *Yoke four horses* adding
+  four horses.
+- The painted armies and the city beyond the courts cannot be painted in
+  tests (no canvas in jsdom); they were checked in renders.
+
 ## Phase 15.5 coverage (Roadmap 2: trees, water and the forest sets)
 
 The sets' tests (Phases 15–15.5) are in `src/engine/sets/`; Phases 14, 15 and
