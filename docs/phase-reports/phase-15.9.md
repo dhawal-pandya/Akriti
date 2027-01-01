@@ -3,7 +3,7 @@ STATUS: PARTIAL, built and waiting for your review. On the `gallery` branch.
 Every task is done. The phase stays open until you approve it.
 
 FOR YOUR LOOK:
-- In the gallery: **The sortie at Lanka's gates** (`/Akriti/gallery/lanka-sortie/`),
+- In the gallery: **The sortie at Lanka's gates** (`/gallery/lanka-sortie/` on the dev server),
   its page and *View in 3D*.
 - In the studio:
   - Library → Scene → Presets → Iconography → *The sortie at Lanka's gates*.
@@ -162,8 +162,8 @@ NEXT PHASE:
   15.5, 15.7 and 15.9.
 
 RESUME INSTRUCTIONS:
-- `git checkout gallery`, `npm install`, `npm run dev`; open /Akriti/ and
-  /Akriti/gallery/lanka-sortie/.
+- `git checkout gallery`, `npm install`, `npm run dev`; open / and
+  /gallery/lanka-sortie/ (under `/<base>/` when built with `BASE_PATH`).
 - Run `npx vitest run --exclude 'src/zz-*'` and
   `npx playwright test e2e/phase159.spec.ts --project=desktop --project=mobile`.
 - After your review: mark 15.9 ✅ in `docs/PHASES2.md`, then Phase 16, task 1.
