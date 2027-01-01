@@ -95,7 +95,7 @@ export interface ActionSpec {
   /** Torso, head and legs. */
   body: Pose;
   /** Shape of empty hands. Default fist. */
-  emptyHands?: 'fist' | 'relaxed' | 'flat';
+  emptyHands?: 'fist' | 'relaxed' | 'flat' | 'claw';
   /** A hasta (`hastas.ts` id) for an empty hand, in place of `emptyHands`: e.g. Katakamukha holding a flower. */
   hastas?: Partial<Record<Side, string>>;
   /** Hips offset X and Z (m); the height is measured. */
@@ -1594,5 +1594,88 @@ export const ACTION_SPECS: ActionSpec[] = [
     arms: [{ side: 'R', toward: [-0.5, 0.88, -0.05], reach: 0.74, elbow: [-0.85, -0.45, 0.25], item: [0.15, 0.55, -1] }],
     second: [{ side: 'L', on: { side: 'R', at: [0, -0.15, 0] }, elbow: [0.4, -1, 0.4] }],
     contacts: flat('L', 'R'),
+  },  // ---- Phase 15.9: the first sortie at Lanka's gates (Yuddha Kanda 42). The rakshasas come out with
+  // "flaming maces, spears, harpoons and axes" (42.41); the vanaras meet them with "trees,
+  // mountain-tops, nails and teeth" (42.43). How each is held is ours. ----
+  {
+    id: 'action.harpoon-hurl',
+    name: 'Harpoon hurled',
+    description: 'Drawn back to fling the bhindipala overhand: side-on to the foe, the weight on the back foot, the harpoon above the shoulder with its head aimed ahead, the free arm pointing the way.',
+    holds: [{ side: 'R', assetId: 'bhindipala' }],
+    grip: 'one',
+    emptyHands: 'flat',
+    body: {
+      pelvis: r({ y: -44 }),
+      spine1: r({ x: -4, y: -8 }),
+      spine2: r({ x: -6, y: -8, z: 4 }),
+      spine3: r({ x: -4, y: -6, z: 4 }),
+      neck: r({ y: 28 }),
+      head: r({ x: 4, y: 28 }),
+      'thigh.L': r({ x: 26, z: 14 }),
+      'shin.L': r({ x: 12 }),
+      'thigh.R': r({ x: -10, z: 10 }),
+      'shin.R': r({ x: 14 }),
+    },
+    arms: [
+      // The hand back and up beside the head, the shaft over the shoulder and out ahead, a little up.
+      { side: 'R', toward: [-0.5, 0.62, -0.6], reach: 0.8, elbow: [-0.5, -0.8, -0.3], item: [0.12, 0.3, 1] },
+      { side: 'L', toward: [0.05, 0.2, 1], reach: 0.95, palm: [0, -1, 0.1], fingers: [0, 0.1, 1] },
+    ],
+    contacts: flat('L', 'R'),
+  },
+  {
+    id: 'action.axe-raised',
+    name: 'Axe raised',
+    description: 'The parashu lifted high behind the head in one hand for a downward cut, the free arm out in front to fend, striding in on a bent front knee.',
+    holds: [{ side: 'R', assetId: 'parashu' }],
+    grip: 'one',
+    emptyHands: 'flat',
+    body: {
+      pelvis: r({ y: 10 }),
+      spine1: r({ x: -4 }),
+      spine2: r({ x: -6, y: -6 }),
+      spine3: r({ x: -4, y: -6 }),
+      neck: r({ x: 4, y: -4 }),
+      head: r({ x: 6 }),
+      'thigh.L': r({ x: 42, z: 6 }),
+      'shin.L': r({ x: 40 }),
+      'foot.L': r({ x: -2 }),
+      'thigh.R': r({ x: -24, z: 4 }),
+      'shin.R': r({ x: 10 }),
+      'foot.R': r({ x: -22 }),
+    },
+    arms: [
+      { side: 'R', toward: [-0.25, 1, -0.25], reach: 0.84, elbow: [-1, -0.1, 0.1], item: [0, 0.4, -1] },
+      { side: 'L', toward: [0.3, 0.2, 1], reach: 0.92, palm: [0, 0, 1], fingers: [0, 1, 0.2] },
+    ],
+    contacts: flat('L'),
+  },
+  {
+    id: 'action.pounce',
+    name: 'Pounce',
+    description: 'A vanara flung through the air onto a foe, nails and teeth first: the body stretched out forward, both clawed hands reaching for the shoulders, the head up, one knee drawn in to land on him, the other leg trailing from the spring.',
+    note: 'The vanaras strike with “nails and teeth” (Yuddha Kanda 42.43).',
+    holds: [],
+    grip: 'none',
+    emptyHands: 'claw',
+    airborne: 0.5,
+    body: {
+      pelvis: r({ x: 44 }),
+      spine1: r({ x: 12 }),
+      spine2: r({ x: 10 }),
+      spine3: r({ x: 6 }),
+      neck: r({ x: -32 }),
+      head: r({ x: -30 }),
+      'thigh.L': r({ x: 66, z: 6 }),
+      'shin.L': r({ x: 92 }),
+      'foot.L': r({ x: 30 }),
+      'thigh.R': r({ x: -20, z: 4 }),
+      'shin.R': r({ x: 48 }),
+      'foot.R': r({ x: 44 }),
+    },
+    arms: [
+      { side: 'L', toward: [0.32, 0.12, 1], reach: 0.9, elbow: [0.5, -1, 0], palm: [0, -0.35, 1], fingers: [0, 1, 0.3] },
+      { side: 'R', toward: [-0.32, 0.12, 1], reach: 0.9, elbow: [-0.5, -1, 0], palm: [0, -0.35, 1], fingers: [0, 1, 0.3] },
+    ],
   },
 ];

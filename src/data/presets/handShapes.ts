@@ -81,6 +81,24 @@ export const FLAT_SHAPE: HandShape = (() => {
 })();
 
 /**
+ * Clawed (Phase 15.9): the vanaras' "nails" (Yuddha Kanda 42.43). The fingers
+ * spread and hooked, bent little at the knuckles and hard at the middle and
+ * end joints, so the nails lead; the thumb out from the palm and hooked too.
+ */
+export const CLAW_SHAPE: HandShape = (() => {
+  const out: HandShape = {};
+  FINGERS.forEach((f, i) => {
+    out[`${f}1`] = r({ y: [-14, -4, 6, 16][i], z: 22 + i * 3 });
+    out[`${f}2`] = r({ z: 70 });
+    out[`${f}3`] = r({ z: 52 });
+  });
+  out.thumb1 = r({ y: 26, z: -12 });
+  out.thumb2 = r({ z: 30 });
+  out.thumb3 = r({ z: 38 });
+  return out;
+})();
+
+/**
  * Fingers wrapped round a shaft of about 28 mm (a trishul, gada or sword
  * handle). Solved per body against the skinned hand: the palm and every
  * phalanx touch a 14 mm-radius cylinder without entering it, the thumb tip
@@ -177,6 +195,7 @@ export const cuppedHand = (side: Side): Pose => shapeOnSide(CUP_SHAPE, side);
 export const relaxedHand = (side: Side): Pose => shapeOnSide(RELAXED_SHAPE, side);
 export const fist = (side: Side): Pose => shapeOnSide(FIST_SHAPE, side);
 export const flatHand = (side: Side): Pose => shapeOnSide(FLAT_SHAPE, side);
+export const clawHand = (side: Side): Pose => shapeOnSide(CLAW_SHAPE, side);
 export const holdingHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(gripShapeFor(bodyModelId), side);
 export const bowHand = (side: Side, bodyModelId?: string): Pose => shapeOnSide(bowGripFor(bodyModelId), side);
 

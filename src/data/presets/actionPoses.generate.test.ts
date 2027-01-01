@@ -26,7 +26,7 @@ import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
 import { surfaceSamples } from '../../engine/scene/itemGap';
 import { ACTION_SPECS, type ActionSpec, type Anchor } from './actionPoses';
 import { ACTION_POSE_DATA } from './actionPoses.data';
-import { bowHand, closesRound, drawHand, fist, flatHand, holdingHand, isSurfaceHold, relaxedHand, shapeOnSide, surfaceHoldHand, type SurfaceHold } from './handShapes';
+import { bowHand, clawHand, closesRound, drawHand, fist, flatHand, holdingHand, isSurfaceHold, relaxedHand, shapeOnSide, surfaceHoldHand, type SurfaceHold } from './handShapes';
 import { hastaShape } from '../mudras/hastas';
 
 const WRITE = process.env.AKRITI_WRITE_POSES === '1';
@@ -46,7 +46,7 @@ export function handsOf(spec: ActionSpec, body: string): Pose {
   }
   for (const h of spec.second ?? []) if (h.hold === 'log' || h.hold === 'brace') surface.set(h.side, h.hold);
   const holding = new Set([...gripped.map((h) => h.side), ...(spec.second ?? []).map((h) => h.side)]);
-  const empty = { fist, relaxed: relaxedHand, flat: flatHand }[spec.emptyHands ?? 'fist'];
+  const empty = { fist, relaxed: relaxedHand, flat: flatHand, claw: clawHand }[spec.emptyHands ?? 'fist'];
   return Object.assign(
     {},
     ...(['L', 'R'] as const).map((s) => {
