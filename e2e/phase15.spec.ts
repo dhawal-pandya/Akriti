@@ -20,7 +20,7 @@ async function open(page: Page) {
 }
 
 test.describe('Phase 15 — sets', () => {
-  test('the field before Lanka: chosen, its hour and ground changed, varied, undone, and back to the studio', async ({ page }) => {
+  test('the field before Lanka: chosen, its hour and ground changed, varied, undone, and back to the studio', async ({ page, isMobile }) => {
     const errors = await open(page);
     expect(await setOf(page)).toBeNull();
     await libraryTab(page, 'scene');
@@ -29,13 +29,13 @@ test.describe('Phase 15 — sets', () => {
     await page.getByTestId('set-lanka-field').click();
     await expect.poll(async () => (await setOf(page))?.id).toBe('lanka-field');
     expect(await setOf(page)).toMatchObject({ hour: 'afternoon', ground: 'trampled', detail: 'full' });
-    // Drawn: its sky, ground and painted panels are in the scene.
+    // Drawn: its sky, ground and painted panels are in the scene (a phone always draws it light: two panels, nothing scattered).
     const parts = () => page.evaluate(() => window.__akritiE2E!.setParts());
     await expect.poll(async () => {
       const drawn = await parts();
-      return ['akriti-set-sky', 'akriti-set-ground', 'akriti-set-panel', 'akriti-set-arrows'].every((n) => drawn.includes(n));
+      return ['akriti-set-sky', 'akriti-set-ground', 'akriti-set-panel', ...(isMobile ? [] : ['akriti-set-arrows'])].every((n) => drawn.includes(n));
     }).toBe(true);
-    await expect.poll(async () => (await parts()).filter((n: string) => n === 'akriti-set-panel').length).toBe(3);
+    await expect.poll(async () => (await parts()).filter((n: string) => n === 'akriti-set-panel').length).toBe(isMobile ? 2 : 3);
     await page.getByTestId('set-hour-dusk').click();
     await page.getByTestId('set-ground-grass').click();
     await expect.poll(async () => (await setOf(page))?.hour).toBe('dusk');

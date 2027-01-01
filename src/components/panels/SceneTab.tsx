@@ -20,6 +20,7 @@ import { Segmented } from '../controls/Segmented';
 import { SubTabs } from '../controls/SubTabs';
 import { ScenePresets } from './ScenePresets';
 import { SetPanel } from './SetPanel';
+import { CrowdPanel } from './CrowdPanel';
 import { newProject } from '../../features/projects/projectService';
 import { SET_MAP } from '../../data/sets/sets';
 
@@ -30,13 +31,15 @@ const SECTIONS = [
   { id: 'new', label: 'New scene' },
   { id: 'presets', label: 'Presets' },
   { id: 'set', label: 'Set' },
+  { id: 'crowd', label: 'Crowd' },
 ] as const;
 
 /**
- * The scene, in three sub-tabs (6.5, 15). New scene: the scene being built —
- * its figures as an outline (each with its arms and items), the scene's items,
- * the contacts between figures, the look and the guides. Presets: ready-made
- * scenes to start a project from. Set: the ground, backdrop and sky behind them.
+ * The scene, in four sub-tabs (6.5, 15, 15.9). New scene: the scene being
+ * built — its figures as an outline (each with its arms and items), the
+ * scene's items, the contacts between figures, the look and the guides.
+ * Presets: ready-made scenes to start a project from. Set: the ground,
+ * backdrop and sky behind them. Crowd: hosts of copies of its figures.
  */
 export function SceneTab() {
   const section = useWorkspaceStore((s) => s.sceneSection);
@@ -48,6 +51,8 @@ export function SceneTab() {
         <ScenePresets />
       ) : section === 'set' ? (
         <SetPanel />
+      ) : section === 'crowd' ? (
+        <CrowdPanel />
       ) : (
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="scene-tab">
           <BlankScene />

@@ -1,7 +1,9 @@
 import { useThree } from '@react-three/fiber';
 import { assetsBuilding } from '../attachments/proceduralAssets';
 import { useEffect } from 'react';
-import { BufferAttribute, Color, Matrix4, Vector3, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { BufferAttribute, Color, Matrix4, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { CROWD_NAME } from '../crowd/crowdExport';
+import { CROWD_MATTE } from '../crowd/lightCopy';
 import { buildColliders, extractColliders, gapPosed, poseColliders, skinMatrices } from '../drape/bodyColliders';
 import { useFigureStore } from '../../store/figureStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -81,6 +83,8 @@ export interface AkritiE2EHooks {
   sceneCost: () => Record<string, { meshes: number; triangles: number }>;
   /** The set's visible parts by name (Phase 15): sky, ground, panels, scatter, veil. */
   setParts: () => string[];
+  /** Copies drawn in the crowds (Phase 15.9), and their meshes. */
+  crowdCopies: () => { copies: number; meshes: number };
 }
 
 declare global {
@@ -132,6 +136,18 @@ export function TestHooks({ parts, bodyMesh }: { parts: FigureParts; bodyMesh: M
       },
       projectWorld: (p) => toClient(new Vector3(...p)),
       renderStats: () => ({ frames: gl.info.render.frame, triangles: gl.info.render.triangles, calls: gl.info.render.calls }),
+      crowdCopies: () => {
+        let copies = 0;
+        let meshes = 0;
+        scene.getObjectByName(CROWD_NAME)?.traverseVisible((o) => {
+          const m = o as InstancedMesh;
+          if (!m.isInstancedMesh) return;
+          meshes++;
+          // Each copy is one matte mesh (and a metal one, if it has metal).
+          if (m.material === CROWD_MATTE) copies += m.count;
+        });
+        return { copies, meshes };
+      },
       setParts: () => {
         const names: string[] = [];
         scene.getObjectByName(SET_GROUP)?.traverseVisible((o) => {
