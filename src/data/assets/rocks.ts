@@ -15,7 +15,7 @@ export interface RockFace {
   normal: Vec3;
 }
 
-export type RockKind = 'granite' | 'laterite' | 'earth';
+export type RockKind = 'granite' | 'laterite' | 'earth' | 'tor';
 
 export interface RockShape {
   /** The rock's middle (item frame). */

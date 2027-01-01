@@ -19,7 +19,9 @@ export function treeMeshes(parts: TreeParts): Mesh[] {
     [parts.wood, BARK],
     [parts.cores, CROWN_CORE],
     [parts.leaves, FOLIAGE],
-  ].map(([geometry, material]) => {
+  ]
+    .filter(([geometry]) => (geometry as TreeParts['wood']).getAttribute('position'))
+    .map(([geometry, material]) => {
     const m = new Mesh(geometry as TreeParts['wood'], material as MeshStandardMaterial);
     m.castShadow = true;
     m.receiveShadow = true;

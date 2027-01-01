@@ -16,6 +16,8 @@ export interface GroundLook {
   scuffs?: boolean;
   ripples?: boolean;
   blades?: boolean;
+  /** Fallen leaves. */
+  litter?: boolean;
   /** The scatter's stone colour. */
   stone: string;
 }
@@ -27,4 +29,5 @@ export const GROUND_LOOKS: Record<GroundKind, GroundLook> = {
   sand: { label: 'Sand', a: '#cfb58a', b: '#dfc79d', c: '#b89e76', mark: '#a48a64', ripples: true, stone: '#9a8c78' },
   stone: { label: 'Stone', a: '#8b867c', b: '#a19b90', c: '#6d6961', mark: '#48453f', cracks: true, stone: '#8a857c' },
   shore: { label: 'Shore', a: '#c2aa80', b: '#d6c29a', c: '#8e7c5e', mark: '#6f624b', ripples: true, stone: '#8c8273' },
+  forest: { label: 'Forest floor', a: '#5d4a31', b: '#76623d', c: '#3f3323', mark: '#a07d46', litter: true, stone: '#857463' },
 };

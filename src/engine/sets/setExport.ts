@@ -102,7 +102,7 @@ function scatterMesh(o: InstancedMesh): Mesh | null {
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: source.roughness, metalness: 0, side: source.side, flatShading: source.flatShading });
   mat.name = o.name.replace('akriti-set-', 'set-');
   const mesh = new Mesh(merged, mat);
-  mesh.name = { 'akriti-set-pebbles': 'Stones', 'akriti-set-grass': 'Grass', 'akriti-set-arrows': 'Spent arrows', 'akriti-set-rocks': 'Rocks', 'akriti-set-branches': 'Broken branches' }[o.name] ?? o.name;
+  mesh.name = typeof o.userData.label === 'string' ? o.userData.label : ({ 'akriti-set-pebbles': 'Stones', 'akriti-set-grass': 'Grass', 'akriti-set-arrows': 'Spent arrows', 'akriti-set-rocks': 'Rocks', 'akriti-set-branches': 'Broken branches' }[o.name] ?? o.name);
   return mesh;
 }
 

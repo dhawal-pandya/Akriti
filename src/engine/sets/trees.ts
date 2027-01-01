@@ -12,13 +12,13 @@ import { fbm3, rng } from './noise';
  * it) and its leaves. Its origin is at the trunk's foot, +Y up; the trunk runs a
  * little into the ground, so it stands on a slope.
  *
- * Built at two details: `full`, for a tree standing among the figures (leaves
- * at their own size); `light`, for the trees of a set's forest, drawn many times
- * over in the middle distance (fewer, larger leaves and plainer wood: the same
- * tree at a distance).
+ * Built at three details: `full`, for a tree standing among the figures (leaves
+ * at their own size); `mid`, for the front rank of a set's forest; `light`, for
+ * the rest of it, drawn many times over in the middle distance (fewer, larger
+ * leaves and plainer wood: the same tree at a distance).
  */
 
-export type TreeDetail = 'full' | 'light';
+export type TreeDetail = 'full' | 'mid' | 'light';
 
 export interface TreeParts {
   wood: BufferGeometry;
@@ -33,6 +33,7 @@ export interface TreeParts {
 
 const DETAIL = {
   full: { trunk: [90, 28], radial: 8, step: 0.22, boughs: 2, core: [14, 10], scale: 1, coverage: 1.05, roots: 1 },
+  mid: { trunk: [40, 14], radial: 5, step: 0.45, boughs: 1, core: [11, 8], scale: 1.9, coverage: 1, roots: 0.7 },
   light: { trunk: [22, 9], radial: 4, step: 0.7, boughs: 0, core: [9, 6], scale: 2.4, coverage: 1, roots: 0.4 },
 } as const;
 

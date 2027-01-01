@@ -11,6 +11,8 @@ import { groundGeometry, groundMaterial } from './ground';
 import { paintPanel, panelGeometry, panelMaterial, panelTexture } from './panels';
 import { skyGeometry, skyMaterial, updateSky } from './sky';
 import { scatterMeshes, scatterPlan } from './scatter';
+import { groundHeight } from './ground';
+import { groveMeshes, grovePlan } from './grove';
 import { veilGeometry, veilMaterial } from './air';
 import { useFigureStore } from '../../store/figureStore';
 import { useCompositionStore } from '../../store/compositionStore';
@@ -157,6 +159,16 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
   }, [def, set.seed, set.ground, spots, light]);
   useEffect(() => () => scatter?.dispose(), [scatter]);
 
+  // The forest round the clearing: turned with the backdrop, fewer trees in a lighter set.
+  const sun = sunDirection(set.hour, set.sunFrom);
+  const sunKey = sun.map((v) => v.toFixed(2)).join(',');
+  const grove = useMemo(() => {
+    if (!def.grove) return null;
+    const clear = spots ? spots.split(';').map((s) => s.split(',').map(Number) as [number, number]) : [];
+    return groveMeshes(grovePlan(def, set.seed, turn, light, clear), sunKey.split(',').map(Number) as [number, number, number], (x, z) => groundHeight(x, z, def, set.seed), def.stage);
+  }, [def, set.seed, turn, light, spots, sunKey]);
+  useEffect(() => () => grove?.dispose(), [grove]);
+
   const veil = useMemo(() => ({ geometry: veilGeometry(), material: veilMaterial() }), []);
   useEffect(
     () => () => {
@@ -179,6 +191,7 @@ export function SetScene({ set, def, light, avoid }: { set: SceneSet; def: SetDe
         <mesh geometry={sky.geometry} material={sky.material} renderOrder={-100} frustumCulled={false} raycast={noPick} name="akriti-set-sky" />
         <mesh geometry={ground} material={groundLook} receiveShadow raycast={noPick} name="akriti-set-ground" userData={{ ground: set.ground, seed: set.seed }} />
         {scatter?.meshes.map((m) => <primitive key={m.name} object={m} />)}
+        {grove?.meshes.map((m) => <primitive key={m.uuid} object={m} />)}
         <mesh geometry={veil.geometry} material={veil.material} raycast={noPick} renderOrder={4} name="akriti-set-veil" />
         <group rotation-y={turn * DEG} name="akriti-set-backdrop">
           {panels.map((p) => (

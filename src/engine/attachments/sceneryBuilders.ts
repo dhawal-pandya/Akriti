@@ -12,8 +12,21 @@ import { mat } from './assetKit';
  * fixed seed, so a bush is the same every time it is built.
  */
 
+/**
+ * Leaves are lit as the surface of the clump they cover (their normals point out of it), from
+ * whichever side a leaf is seen: not turned round, as two-sided faces are, which lit the leaves
+ * under a crown, seen from below, as if they faced the sky.
+ */
+export function leafLighting<T extends MeshStandardMaterial>(material: T): T {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );');
+  };
+  material.customProgramCacheKey = () => 'akriti-leaf-lighting';
+  return material;
+}
+
 /** Leaves: one vertex-coloured material for every leaf (a bush is one draw). */
-export const FOLIAGE = Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'foliage' });
+export const FOLIAGE = leafLighting(Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: DoubleSide }), { name: 'foliage' }));
 export const CORE = mat('#1d2a16', 0.95);
 export const TWIG = mat('#3b2c1f', 0.9);
 

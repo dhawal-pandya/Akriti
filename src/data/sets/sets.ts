@@ -1,4 +1,5 @@
 import type { GroundKind, SceneSet, SetHour } from '../../types/set';
+import type { TreeId } from './trees';
 
 /**
  * The sets (Roadmap 2, Phase 15): data, drawn in code by engine/sets. A set is
@@ -38,6 +39,19 @@ export interface ScatterDef {
   branches: number;
 }
 
+/** A forest standing round the clearing (Phase 15.5): real trees and heaps of boulders in the middle distance. */
+export interface GroveDef {
+  /** How many trees of each species. */
+  trees: { species: TreeId; count: number }[];
+  /** The ring they stand in (m): from the clearing's edge to short of the nearest panel. */
+  from: number;
+  to: number;
+  /** Where round the scene (as a panel's arc); all round without. */
+  arc?: { at: number; width: number };
+  /** Heaps of granite boulders among them. */
+  boulders?: number;
+}
+
 export interface SetDef {
   id: string;
   name: string;
@@ -54,6 +68,8 @@ export interface SetDef {
   /** Near to far. */
   panels: PanelDef[];
   scatter: ScatterDef;
+  /** A forest round the clearing. */
+  grove?: GroveDef;
   /** Dust hanging low over the ground, 0–1. */
   dust: number;
   /** A note on the set's sources. */
@@ -98,6 +114,38 @@ export const SETS: readonly SetDef[] = [
     scatter: { pebbles: 1400, grass: 220, arrows: 46, rocks: 22, branches: 14 },
     dust: 0.5,
     note: 'Lanka on Trikuta’s lofty summit, ringed with ramparts of gold, its gates and mansions like white clouds: Valmiki, Sundara Kanda 2–3. The vanaras storm it with trees and rocks: Yuddha Kanda 42.',
+  },  {
+    id: 'kishkindha-forest',
+    name: 'The forest at Kishkindha',
+    description:
+      'A clearing in the forest below Kishkindha: sal and palmyra, kadamba in flower, heaps of granite boulders among them, and the boulder hills behind, as at Hampi, where tradition places Kishkindha.',
+    hour: 'morning',
+    sunFrom: 40,
+    ground: 'forest',
+    haze: 0.3,
+    seed: 23,
+    stage: 9,
+    relief: 3,
+    panels: [
+      // The forest beyond the trees standing round the clearing.
+      { kind: 'trees', radius: 44, height: 8, colour: '#3d4c28', distance: 0.25 },
+      { kind: 'hills', radius: 62, height: 15, arc: { at: 180, width: 200 }, colour: '#9c806a', green: '#5d6b3c', distance: 0.3, rough: 0.6 },
+      { kind: 'hills', radius: 80, height: 10, colour: '#6a738a', green: '#5e6f6a', distance: 0.6, rough: 0.35 },
+    ],
+    scatter: { pebbles: 700, grass: 380, arrows: 0, rocks: 10, branches: 10 },
+    grove: {
+      trees: [
+        { species: 'sal', count: 16 },
+        { species: 'palmyra', count: 12 },
+        { species: 'kadamba', count: 6 },
+        { species: 'banyan', count: 1 },
+        { species: 'ashoka', count: 3 },
+      ],
+      from: 14,
+      to: 38,
+      boulders: 10,
+    },
+    dust: 0.15,
   },
 ];
 

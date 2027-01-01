@@ -84,6 +84,7 @@ export function groundMaterial(kind: GroundKind, seed: number, stage: number): M
   if (look.scuffs) defines.SET_SCUFFS = '';
   if (look.ripples) defines.SET_RIPPLES = '';
   if (look.blades) defines.SET_BLADES = '';
+  if (look.litter) defines.SET_LITTER = '';
   m.defines = defines;
   const uniforms = {
     uA: { value: new Color(look.a) },
@@ -154,6 +155,20 @@ const GROUND_COLOUR = /* glsl */ `
 #ifdef SET_BLADES
   col = mix(col, uMark, smoothstep(0.62, 0.92, sNoise(p * vec2(15.0, 43.0))) * 0.35);
   col = mix(col, uC, smoothstep(0.6, 0.9, sNoise(p * vec2(31.0, 11.0) + 4.0)) * 0.25);
+#endif
+#ifdef SET_LITTER
+  // Fallen leaves: a small oval in most cells, turned every way, some dry and pale, some dark.
+  for (int k = 0; k < 2; k++) {
+    vec2 lc = p * (3.2 + float(k) * 2.3) + float(k) * 17.0;
+    vec2 li = floor(lc);
+    float lh = sHash(li + 1.7);
+    vec2 ld = fract(lc) - 0.5 - (vec2(sHash(li + 2.3), sHash(li + 4.1)) - 0.5) * 0.6;
+    float la = lh * 6.2832;
+    ld = mat2(cos(la), -sin(la), sin(la), cos(la)) * ld;
+    float leaf = 1.0 - smoothstep(0.15, 0.19, length(ld * vec2(1.0, 2.4)));
+    vec3 lcol = mix(uMark, uC, sHash(li + 9.0) * 0.8);
+    col = mix(col, lcol, leaf * step(0.25, lh) * 0.75);
+  }
 #endif
   diffuseColor.rgb *= col;
 }
