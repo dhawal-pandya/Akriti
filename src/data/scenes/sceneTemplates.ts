@@ -964,13 +964,13 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     id: 'gentle.adorned',
     name: 'Dressed for the procession',
     description:
-      'An elephant in a red caparison and a gold-bordered head cloth, a white horse bridled and saddled with a plume on its poll, and a bull with bells at its neck, its horns capped in gold and a marigold garland.',
+      'Walking in procession: an elephant in a red caparison and a gold-bordered head cloth, a white horse bridled and saddled with a plume on its poll, and a bull with bells at its neck, its horns capped in gold and a marigold garland.',
     kind: 'gentle',
     figures: [
       {
         name: 'Elephant',
         body: 'elephant',
-        pose: 'elephant-stand',
+        pose: 'elephant-walk',
         at: [0, 0, -1.2],
         turn: 20,
         trappings: [{ id: 'elephant-caparison', colour: '#8e1b1b' }, { id: 'elephant-headcloth', colour: '#8e1b1b' }, 'neck-bells', 'creature-garland'],
@@ -979,7 +979,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
         name: 'Horse',
         body: 'horse',
         coat: 'white',
-        pose: 'horse-stand',
+        pose: 'horse-walk',
         at: [-3.1, 0, 0.6],
         turn: 30,
         trappings: ['horse-bridle', { id: 'horse-saddle', colour: '#1f5fa8' }, 'horse-plume', 'creature-garland'],
@@ -987,7 +987,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
       {
         name: 'Bull',
         body: 'bull',
-        pose: 'bull-stand',
+        pose: 'bull-walk',
         at: [3.0, 0, 0.8],
         turn: -35,
         trappings: ['neck-bells', { id: 'back-cloth', colour: '#1d6b3a' }, 'horn-caps', 'creature-garland'],

@@ -40,7 +40,7 @@ the board, after checking.
 | # | Piece | State | What is left | Your call |
 |---|-------|-------|--------------|-----------|
 | 1 | **Rama and Ravana.** Rama draws the Kodanda at Ravana's heart. | Done | Nothing. | |
-| 2 | **Durga, slayer of Mahisha** | [WIP] | Her lion (14). A buffalo-headed Mahisha (16). | |
+| 2 | **Mahishasuramardini.** Durga as a Durga Puja image, after Ekdalia Evergreen's of 2017: her foot on her lion, her trishul in Mahisha. | Done (approved 1 Jan) | Later, if wanted: her four children and their mounts; a worked chalchitra. | |
 | 3 | **Nataraja, Lord of the Dance** | [WIP] | The hands, after the texts: the front left hand reaching down across the body, the blessing hand further forward. Apasmara's snake (16). | |
 
 ## Planned: Ramayana (Valmiki)

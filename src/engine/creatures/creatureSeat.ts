@@ -7,12 +7,12 @@ import type { CreatureBoneDef, P3 } from './creatureRig';
  * over a bone, `along` of the way from that bone's head towards the next bone named
  * (forward, or back with a negative), on the midline. The seat is carried by that bone.
  *
- * - horse, lion: just behind the withers, where a saddle sits;
+ * - horse: in the middle of the saddle's seat; lion: just behind the withers;
  * - bull and buffalo: behind the hump;
  * - elephant: on the neck, behind the head, where a mahout sits (legs behind the ears).
  */
 export const CREATURE_SEATS: Record<string, { bone: string; toward: string; along: number }> = {
-  horse: { bone: 'spine2', toward: 'spine3', along: 0.45 },
+  horse: { bone: 'spine2', toward: 'spine3', along: 0.05 },
   lion: { bone: 'spine2', toward: 'spine3', along: 0.35 },
   bull: { bone: 'spine2', toward: 'spine3', along: 0.15 },
   buffalo: { bone: 'spine2', toward: 'spine3', along: 0.3 },

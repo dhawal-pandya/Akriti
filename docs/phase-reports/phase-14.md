@@ -1,8 +1,19 @@
 PHASE: 14 (Roadmap 2) — Creature kit I: the main vahanas
-STATUS: COMPLETE, for your look (not yet approved). On the `gallery` branch.
-The horse, bull and elephant were approved 31 Dec, and the lion 1 Jan with
-Phase 14.5. Built for your look on 1 Jan: trappings (task 5), riders (task 9),
-saving and export (task 10), and wind in the manes and tails (task 4).
+STATUS: COMPLETE. Approved 1 Jan 2027 ("the animals look great"), after the
+fixes below. On the `gallery` branch. The horse, bull and elephant were
+approved 31 Dec, and the lion 1 Jan with Phase 14.5. Built on 1 Jan: trappings
+(task 5), riders (task 9), saving and export (task 10), and wind in the manes
+and tails (task 4).
+
+FIXES FROM YOUR LOOK:
+- *Dressed for the procession*: the elephant, horse and bull walk, as a
+  procession does.
+- The horseman sat too far forward. The horse's seat is now in the middle of
+  the saddle's leather seat, about 13 cm further back. There the barrel is
+  broader, so *Astride* spreads the thighs a little wider (34°) and bends the
+  knees a little less (68°), keeping both bodies' shins clear of it.
+- *Mahishasuramardini* is listed as done in the gallery list
+  (docs/GALLERY_PIECES.md); its title had already lost the [WIP].
 
 IMPLEMENTED:
 - **The animals** (tasks 1–4 and 6–8, approved): a horse, lion, bull,
@@ -42,9 +53,9 @@ IMPLEMENTED:
     its pelvis, so zero means sitting square in the saddle. The gizmo moves
     the rider on the seat.
   - New pose category, *Riding*: *Astride*, *On an elephant's neck* and
-    *Side-saddle*. Astride, the thighs spread wider on the broad backs (bull
-    38°, buffalo 46°); these angles were measured on the animals' skin with
-    both bodies.
+    *Side-saddle*. Astride, the thighs spread 34°, wider on the broad backs
+    (bull 38°, buffalo 46°); these angles were measured on the animals' skin
+    with both bodies.
   - A rider is never grounded. When its animal is removed, it gets down first
     and stands beside it. A copy of a rider stands beside the animal. Moving
     the animal moves its rider.
@@ -100,7 +111,7 @@ HAPPY PATH:
 - Change *Seat* to *Side-saddle*, then *Rides: Nothing*: he stands beside
   the horse.
 
-WIN CONDITION: PASS, pending your look.
+WIN CONDITION: PASS (approved 1 Jan).
 
 KNOWN LIMITATIONS:
 - Trappings are fitted to an animal's rest shape. In strong poses (rearing,
@@ -156,4 +167,4 @@ RESUME INSTRUCTIONS:
   `npx playwright test e2e/phase14.spec.ts --project=desktop`.
 - Open *Riders* and *Dressed for the procession* in Library → Scene →
   Presets.
-- When Phase 14 is approved, start Phase 15 from `docs/PHASES2.md`.
+- Next: Phase 15 from `docs/PHASES2.md`.
