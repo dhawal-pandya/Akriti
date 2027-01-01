@@ -22,6 +22,8 @@ import { BODY_TYPE_MAP, bodyTypeValues, genderOf } from '../bodies/bodyTypes';
 import type { Pose, Vec3 } from '../../types/pose';
 import { BODY_MODELS } from '../models/bodyModels';
 import { ASSET_MAP } from '../assets/catalogue';
+import { instantiateAsset } from '../../engine/attachments/proceduralAssets';
+import { surfaceSamples } from '../../engine/scene/itemGap';
 import { ACTION_SPECS, type ActionSpec, type Anchor } from './actionPoses';
 import { ACTION_POSE_DATA } from './actionPoses.data';
 import { bowHand, closesRound, drawHand, fist, flatHand, holdingHand, isSurfaceHold, relaxedHand, shapeOnSide, surfaceHoldHand, type SurfaceHold } from './handShapes';
@@ -126,6 +128,20 @@ function solve(spec: ActionSpec, body: string, lab: Lab): { joints: Pose; hips: 
   return { joints, hips: [hx, Math.round(y * 1e4) / 1e4, hz] };
 }
 
+/**
+ * The vanaras' weapons and the rakshasas' spiked log (Phase 15.3): big enough to pass into the
+ * head or the forearms if a pose went wrong, so each is checked whole against the body. How
+ * finely each is sampled (m): a tree's leaves cover a lot of ground.
+ */
+const GREAT_ITEMS: Record<string, number> = { stone: 0.02, boulder: 0.03, slab: 0.03, 'mountain-peak': 0.04, 'uprooted-tree': 0.06, shataghni: 0.02 };
+
+/** How far a point is outside a capsule (negative: inside). */
+function clearance(p: Vector3, c: ReturnType<typeof placeCapsules>[number]): number {
+  const ab = c.b.clone().sub(c.a);
+  const t = Math.max(0, Math.min(1, ab.lengthSq() ? p.clone().sub(c.a).dot(ab) / ab.lengthSq() : 0));
+  return p.distanceTo(c.a.clone().addScaledVector(ab, t)) - (c.r + (c.rb - c.r) * t);
+}
+
 const models = new Map<string, CollisionModel>();
 /** The body's collision capsules, fitted at rest (on the spec's body type). */
 async function collisionModel(spec: ActionSpec, body: string): Promise<CollisionModel> {
@@ -219,6 +235,36 @@ describe('action poses', () => {
           // Standing on the floor, or in the air at its height.
           expect(Math.abs(lab.lowest() - (spec.airborne ?? 0))).toBeLessThan(0.005);
         });
+
+        if (spec.holds.some((h) => h.assetId in GREAT_ITEMS))
+          it(`holds its rock, tree or log clear of the body on ${body}`, { timeout: 120_000 }, async () => {
+            const model = await collisionModel(spec, body);
+            const lab = await labFor(spec, body);
+            const { joints, hips } = ACTION_POSE_DATA[spec.id]![body]!;
+            lab.set(joints, hips);
+            const capsules = placeCapsules(model, (_g, id) => lab.boneMatrix(id));
+            for (const item of heldItems(spec.holds, body).filter((a) => a.assetId in GREAT_ITEMS)) {
+              const { object } = instantiateAsset(ASSET_MAP.get(item.assetId)!.source, body);
+              object.matrixAutoUpdate = false;
+              object.matrix.copy(itemMatrix(lab, item)!);
+              object.matrixWorldNeedsUpdate = true;
+              const samples = surfaceSamples(object, GREAT_ITEMS[item.assetId]);
+              const p = new Vector3();
+              let hands = Infinity;
+              let rest = { gap: Infinity, part: '' };
+              for (let i = 0; i < samples.length; i += 3) {
+                p.set(samples[i]!, samples[i + 1]!, samples[i + 2]!);
+                for (const c of capsules) {
+                  const gap = clearance(p, c);
+                  if (/^(hand|thumb|index|middle|ring|pinky)/.test(c.part)) hands = Math.min(hands, gap);
+                  else if (gap < rest.gap) rest = { gap, part: c.part };
+                }
+              }
+              // The hands hold it (their capsules are rounder than fingers closed on a surface); nothing else touches it.
+              expect(hands, `${item.assetId} in the hands' capsules (m)`).toBeGreaterThan(-0.03);
+              expect(rest.gap, `${item.assetId} clear of the ${rest.part} (m)`).toBeGreaterThan(0.01);
+            }
+          });
       }
     });
   }
