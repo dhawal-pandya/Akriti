@@ -1347,7 +1347,7 @@ const GLOW = Object.assign(
 for (const m of [FLAME, FLAME_CORE, GLOW]) m.userData.akritiGlows = true;
 
 /** A flame standing at `at`, `h` tall: a teardrop, its core, the glow round it. */
-function flame(b: Batch, at: [number, number, number], h: number): void {
+export function flame(b: Batch, at: [number, number, number], h: number): void {
   const drop = (s: number): P2[] => [[0, 0], [0.16 * s, 0.05 * s], [0.26 * s, 0.2 * s], [0.24 * s, 0.42 * s], [0.14 * s, 0.7 * s], [0.04 * s, 0.93 * s], [0, s]];
   const m = new Matrix4().makeTranslation(...at);
   b.add(lathe(drop(h), 14), FLAME, m);

@@ -90,6 +90,34 @@ export interface HallDef {
   garlands?: string[];
 }
 
+/**
+ * A hall indoors (Phase 15.7, Ayodhya's durbar): walled on all four sides and
+ * roofed, rows of pillars either side of a nave, a coffered ceiling, windows
+ * and a great doorway onto the city outside. Its walls face inward only, so a
+ * camera drawn back through one still sees in; turned with the backdrop.
+ */
+export interface InteriorDef {
+  /** The walls: half the width across, how far behind and in front of the middle the back and front walls stand (m). */
+  width: number;
+  back: number;
+  front: number;
+  /** The rows of pillars (each row's x, mirrored either side of the nave), their spacing front to back, their height to the beams (m). */
+  rows: number[];
+  spacing: number;
+  height: number;
+  /** The stone, its bands (gilded, or a darker stone), the walls. */
+  stone: string;
+  trim: string;
+  gilt: boolean;
+  wall: string;
+  /** The hanging on the back wall's middle, behind where the throne stands. */
+  hanging: string;
+  /** Garlands swagged between the pillars of the rows by the nave, in these flowers' colours. */
+  garlands?: string[];
+  /** Brass lamps hung on chains down the nave, alight. */
+  lamps?: boolean;
+}
+
 /** A forest standing round the clearing (Phase 15.5): real trees and heaps of boulders in the middle distance. */
 export interface GroveDef {
   /** How many trees of each species. */
@@ -125,6 +153,8 @@ export interface SetDef {
   water?: WaterDef;
   /** A pillared hall round the court. */
   hall?: HallDef;
+  /** A hall indoors, the figures inside it. */
+  interior?: InteriorDef;
   /** Dust hanging low over the ground, 0–1. */
   dust: number;
   /** A note on the set's sources. */
@@ -519,7 +549,7 @@ export const SETS: readonly SetDef[] = [
     id: 'ayodhya-court',
     name: 'Ayodhya, the royal court',
     description:
-      'The royal court of Ayodhya, where Rama was crowned: colonnades of white marble banded and bracketed in gold round a court paved in marble, garlands of jasmine and marigold between the pillars, the white and gold palaces of Ayodhya beyond.',
+      'The royal durbar hall of Ayodhya, where Rama was crowned: indoors, rows of white marble pillars banded and bracketed in gold either side of the nave, a coffered ceiling with gold lotuses, brass lamps hung alight, garlands of jasmine and marigold, a red hanging with the sun of Rama’s line behind the throne’s place, the white and gold city seen through its windows and great doorway.',
     hour: 'morning',
     sunFrom: 300,
     ground: 'marble',
@@ -527,7 +557,7 @@ export const SETS: readonly SetDef[] = [
     seed: 97,
     stage: 8,
     relief: 0,
-    hall: { width: 9.5, back: 8.5, front: 9, spacing: 2.6, height: 4.8, depth: 4.8, plinth: 0.6, stone: '#ece6db', trim: '#d4a64a', gilt: true, wall: '#e6d7bd', garlands: ['#f6f3e6', '#f0931c', '#f6f3e6'] },
+    interior: { width: 10.5, back: 11, front: 11, rows: [4.6, 8], spacing: 3, height: 5.4, stone: '#ece6db', trim: '#d4a64a', gilt: true, wall: '#e9dcc2', hanging: '#8e1f24', garlands: ['#f6f3e6', '#f0931c', '#f6f3e6'], lamps: true },
     panels: [
       {
         kind: 'city',
@@ -543,7 +573,7 @@ export const SETS: readonly SetDef[] = [
     ],
     scatter: { pebbles: 0, grass: 0, arrows: 0, rocks: 0, branches: 0 },
     dust: 0,
-    note: 'Rama’s coronation in Ayodhya, Vasishtha and the brahmins anointing him and Sita seated with him (Valmiki, Yuddha Kanda 128). The white and gold of the city is Valmiki’s own picture of Ayodhya (Bala Kanda 5); the hall’s form is ours.',
+    note: 'Rama’s coronation in Ayodhya, Vasishtha and the brahmins anointing him and Sita seated with him (Valmiki, Yuddha Kanda 128). The white and gold of the city is Valmiki’s own picture of Ayodhya (Bala Kanda 5), and its kings are of the line of the sun; the hall’s form is ours.',
   },
   {
     id: 'kurukshetra',

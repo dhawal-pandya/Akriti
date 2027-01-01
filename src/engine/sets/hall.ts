@@ -1,6 +1,6 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape, SphereGeometry, Vector3, type Material, type Object3D } from 'three';
-import type { HallDef } from '../../data/sets/sets';
-import { Batch } from '../attachments/propBuilders';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, ExtrudeGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Path, PlaneGeometry, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, Vector3, type Material, type Object3D } from 'three';
+import type { HallDef, InteriorDef } from '../../data/sets/sets';
+import { Batch, flame } from '../attachments/propBuilders';
 
 /**
  * A pillared hall round an open court (Roadmap 2, Phase 15.7): Janaka's at
@@ -337,6 +337,255 @@ export function hallMeshes(h: HallDef, light: boolean): HallMeshes {
     spots.forEach((s, i) => {
       mesh.setMatrixAt(i, at(s.p.x, s.p.y, s.p.z));
       mesh.setColorAt(i, s.c);
+    });
+    mesh.name = 'akriti-set-hall';
+    mesh.userData.label = 'Hall: garlands';
+    mesh.raycast = noPick;
+    meshes.push(mesh);
+    geometries.push(bloom);
+  }
+
+  return {
+    meshes,
+    dispose() {
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+      for (const m of meshes) if (m instanceof InstancedMesh) m.dispose();
+    },
+  };
+}
+
+/**
+ * A hall indoors (Ayodhya's durbar): where its pillars stand (rows either side
+ * of the nave, front to back), where its cross-beams run (at each pillar's
+ * line), its ceiling's height, the bays of the nave (for its lotuses and lamps)
+ * and the bays along its sides (for its windows).
+ */
+export function interiorPlan(d: InteriorDef): { pillars: HallPillar[]; lines: number[]; ceiling: number; naveBays: number[]; sideBays: number[] } {
+  const lines: number[] = [];
+  for (let z = -d.back + d.spacing; z <= d.front - d.spacing * 0.6; z += d.spacing) lines.push(round(z));
+  const pillars: HallPillar[] = [];
+  for (const x of d.rows) for (const s of [-1, 1]) for (const z of lines) pillars.push({ x: round(s * x), z, along: 'z', shade: x === d.rows[0] ? 1 : 0.88 });
+  const bays = lines.slice(0, -1).map((z, i) => round((z + lines[i + 1]!) / 2));
+  return { pillars, lines, ceiling: d.height + 0.42, naveBays: bays, sideBays: bays.filter((z) => z > -d.back + 3.5) };
+}
+
+/**
+ * The hall indoors as meshes. Its walls and ceiling are single planes facing
+ * in: drawn from inside, unseen from outside, so a camera drawn back through a
+ * wall still sees the figures.
+ */
+export function interiorMeshes(d: InteriorDef, light: boolean): HallMeshes {
+  const plan = interiorPlan(d);
+  const shade = (hex: string, k: number) => new Color(hex).multiplyScalar(k);
+  const stone = new MeshStandardMaterial({ color: d.stone, roughness: 0.6, metalness: 0 });
+  const trim = d.gilt ? new MeshStandardMaterial({ color: d.trim, roughness: 0.35, metalness: 1 }) : new MeshStandardMaterial({ color: d.trim, roughness: 0.8, metalness: 0 });
+  // Light bounced off the floor and the walls lifts the walls and the ceiling indoors.
+  const wall = new MeshStandardMaterial({ color: d.wall, roughness: 0.85, metalness: 0, emissive: shade(d.wall, 0.12) });
+  const dado = new MeshStandardMaterial({ color: shade(d.wall, 0.78), roughness: 0.8, metalness: 0, emissive: shade(d.wall, 0.08) });
+  const ceiling = new MeshStandardMaterial({ color: shade(d.wall, 0.9), roughness: 0.9, metalness: 0, emissive: shade(d.wall, 0.3) });
+  const hanging = new MeshStandardMaterial({ color: d.hanging, roughness: 0.9, metalness: 0 });
+  const flowers = new MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
+  const materials = [stone, trim, wall, dado, ceiling, hanging, flowers];
+  const meshes: Object3D[] = [];
+  const geometries: BufferGeometry[] = [];
+  const noPick = () => undefined;
+  const H = plan.ceiling;
+  const W = d.width;
+
+  // The pillars, instanced.
+  const parts = pillarParts(d.height, stone, trim).build();
+  const turnZ = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+  for (const part of parts.children as Mesh[]) {
+    const mesh = new InstancedMesh(part.geometry, part.material as Material, plan.pillars.length);
+    plan.pillars.forEach((p, i) => {
+      mesh.setMatrixAt(i, new Matrix4().compose(new Vector3(p.x, 0, p.z), turnZ, new Vector3(1, 1, 1)));
+      mesh.setColorAt(i, new Color(p.shade, p.shade, p.shade));
+    });
+    mesh.name = 'akriti-set-hall';
+    mesh.userData.label = 'Hall: pillars';
+    mesh.receiveShadow = true;
+    mesh.raycast = noPick;
+    meshes.push(mesh);
+    geometries.push(part.geometry);
+  }
+
+  const b = new Batch();
+  // The beams: along each row front to back, and across the hall wall to wall at each pillar's line, coffering the ceiling.
+  const beamY = d.height + 0.21;
+  const length = d.front + d.back;
+  for (const x of d.rows)
+    for (const s of [-1, 1]) {
+      b.add(new BoxGeometry(0.42, 0.42, length), stone, at(s * x, beamY, (d.front - d.back) / 2));
+      b.add(new BoxGeometry(0.44, 0.05, length), trim, at(s * x, beamY - 0.2, (d.front - d.back) / 2));
+    }
+  for (const z of plan.lines) {
+    b.add(new BoxGeometry(2 * W, 0.36, 0.34), stone, at(0, beamY + 0.03, z));
+    b.add(new BoxGeometry(2 * W, 0.04, 0.36), trim, at(0, beamY - 0.15, z));
+  }
+  // The ceiling, facing down.
+  const ceil = new PlaneGeometry(2 * W, length);
+  ceil.rotateX(Math.PI / 2);
+  b.add(ceil, ceiling, at(0, H, (d.front - d.back) / 2));
+  // A gold lotus in each bay of the nave, facing down: a disc, a ring of petals, a red heart.
+  for (const z of plan.naveBays) {
+    const down = new Matrix4().makeRotationX(Math.PI / 2);
+    b.add(new CircleGeometry(0.75, 32), trim, at(0, H - 0.01, z).multiply(down));
+    b.add(new CircleGeometry(0.28, 24), hanging, at(0, H - 0.02, z).multiply(down));
+    b.add(new TorusGeometry(0.75, 0.035, 6, 32).rotateX(Math.PI / 2), trim, at(0, H - 0.02, z));
+    if (!light)
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const petal = new SphereGeometry(0.2, 10, 6);
+        petal.scale(1, 0.25, 0.45);
+        b.add(petal, trim, at(Math.cos(a) * 0.5, H - 0.04, z + Math.sin(a) * 0.5).multiply(new Matrix4().makeRotationY(-a)));
+      }
+  }
+
+  // The walls, each a plane facing in. The back wall whole; the front with its great doorway; the sides with a window in each bay.
+  const inward = (shape: Shape, m: Matrix4, material: Material) => b.add(new ShapeGeometry(shape, 8), material, m);
+  const rect = (x0: number, y0: number, x1: number, y1: number) => {
+    const sh = new Shape();
+    sh.moveTo(x0, y0);
+    sh.lineTo(x1, y0);
+    sh.lineTo(x1, y1);
+    sh.lineTo(x0, y1);
+    sh.closePath();
+    return sh;
+  };
+  inward(rect(-W, 0, W, H), at(0, 0, -d.back), wall);
+  const door = { half: 1.7, height: 4.4 };
+  const front = new Shape();
+  front.moveTo(-W, 0);
+  front.lineTo(-door.half, 0);
+  front.lineTo(-door.half, door.height);
+  front.lineTo(door.half, door.height);
+  front.lineTo(door.half, 0);
+  front.lineTo(W, 0);
+  front.lineTo(W, H);
+  front.lineTo(-W, H);
+  front.closePath();
+  inward(front, at(0, 0, d.front).multiply(new Matrix4().makeRotationY(Math.PI)), wall);
+  const win = { half: 0.8, sill: 1.3, top: 3.9 };
+  for (const s of [-1, 1]) {
+    // The right wall (+X) faces −X, its shape's x running along +Z; the left mirrored.
+    const side = rect(-d.back, 0, d.front, H);
+    for (const z of plan.sideBays) {
+      const u = s > 0 ? z : -z;
+      const hole = new Path();
+      hole.moveTo(u - win.half, win.sill);
+      hole.lineTo(u + win.half, win.sill);
+      hole.lineTo(u + win.half, win.top);
+      hole.quadraticCurveTo(u + win.half, win.top + 0.6, u, win.top + 0.75);
+      hole.quadraticCurveTo(u - win.half, win.top + 0.6, u - win.half, win.top);
+      hole.closePath();
+      side.holes.push(hole);
+    }
+    if (s < 0) {
+      // Mirrored: the shape's x runs along −Z.
+      const mirrored = rect(-d.front, 0, d.back, H);
+      mirrored.holes = side.holes;
+      inward(mirrored, at(-W, 0, 0).multiply(new Matrix4().makeRotationY(Math.PI / 2)), wall);
+    } else inward(side, at(W, 0, 0).multiply(new Matrix4().makeRotationY(-Math.PI / 2)), wall);
+    // A dado along its foot, a gold band along its top, a gold frame round each window.
+    const x = s * (W - 0.01);
+    const turn = new Matrix4().makeRotationY(s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    b.add(new PlaneGeometry(length, 1.0), dado, at(x, 0.5, (d.front - d.back) / 2).multiply(turn));
+    b.add(new BoxGeometry(0.04, 0.14, length), trim, at(s * (W - 0.02), d.height - 0.25, (d.front - d.back) / 2));
+    for (const z of plan.sideBays) {
+      b.add(new BoxGeometry(0.06, 0.08, 2 * win.half + 0.2), trim, at(s * (W - 0.03), win.sill - 0.04, z));
+      for (const e of [-1, 1]) b.add(new BoxGeometry(0.06, win.top - win.sill, 0.08), trim, at(s * (W - 0.03), (win.sill + win.top) / 2, z + e * (win.half + 0.04)));
+    }
+  }
+  // The back wall: a dado, the gold band, and behind the throne's place a red hanging bordered in gold, the sun of Rama's line on it.
+  b.add(new PlaneGeometry(2 * W, 1.0), dado, at(0, 0.5, -d.back + 0.01));
+  b.add(new BoxGeometry(2 * W, 0.14, 0.04), trim, at(0, d.height - 0.25, -d.back + 0.02));
+  const hw = 3.2;
+  const hh = Math.min(5, d.height - 0.6);
+  b.add(new PlaneGeometry(2 * hw, hh), hanging, at(0, 0.3 + hh / 2, -d.back + 0.03));
+  for (const e of [-1, 1]) {
+    b.add(new BoxGeometry(0.12, hh + 0.12, 0.03), trim, at(e * hw, 0.3 + hh / 2, -d.back + 0.045));
+    b.add(new BoxGeometry(2 * hw + 0.12, 0.12, 0.03), trim, at(0, 0.3 + (e > 0 ? hh : 0), -d.back + 0.045));
+  }
+  const sunY = 0.3 + hh - 1.15;
+  b.add(new CircleGeometry(0.55, 32), trim, at(0, sunY, -d.back + 0.05));
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const ray = new BoxGeometry(0.07, 0.38, 0.02);
+    b.add(ray, trim, at(Math.sin(a) * 0.78, sunY + Math.cos(a) * 0.78, -d.back + 0.05).multiply(new Matrix4().makeRotationZ(-a)));
+  }
+  // The great doorway's frame, and a dado either side of it.
+  b.add(new BoxGeometry(0.2, door.height + 0.2, 0.06), trim, at(-door.half - 0.1, (door.height + 0.2) / 2, d.front - 0.03));
+  b.add(new BoxGeometry(0.2, door.height + 0.2, 0.06), trim, at(door.half + 0.1, (door.height + 0.2) / 2, d.front - 0.03));
+  b.add(new BoxGeometry(2 * door.half + 0.4, 0.24, 0.06), trim, at(0, door.height + 0.12, d.front - 0.03));
+  for (const e of [-1, 1]) {
+    const len = W - door.half - 0.2;
+    b.add(new PlaneGeometry(len, 1.0).rotateY(Math.PI), dado, at(e * (door.half + 0.2 + len / 2), 0.5, d.front - 0.01));
+  }
+  b.add(new BoxGeometry(2 * W, 0.14, 0.04), trim, at(0, d.height - 0.25, d.front - 0.02));
+
+  // Brass lamps hung on chains down the aisles (the nave kept clear before the throne), five flames round each bowl.
+  const rod = (from: Vector3, to: Vector3, r: number) => {
+    const dir = to.clone().sub(from);
+    const g = new CylinderGeometry(r, r, dir.length(), 5);
+    const m = new Matrix4().compose(from.clone().add(to).multiplyScalar(0.5), new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir.normalize()), new Vector3(1, 1, 1));
+    b.add(g, trim, m);
+  };
+  const aisle = d.rows.length > 1 ? (d.rows[0]! + d.rows[1]!) / 2 : d.rows[0]! + 1.6;
+  if (d.lamps && !light)
+    for (const x of [-aisle, aisle])
+      for (const z of plan.naveBays) {
+        const y = 3.4;
+        const hook = new Vector3(x, y + 0.62, z);
+        rod(new Vector3(x, H, z), hook, 0.012);
+        const bowl = new SphereGeometry(0.2, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+        b.add(bowl, trim, at(x, y + 0.08, z));
+        b.add(new TorusGeometry(0.2, 0.015, 6, 20).rotateX(Math.PI / 2), trim, at(x, y + 0.08, z));
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2 + 0.5;
+          rod(new Vector3(x + Math.cos(a) * 0.2, y + 0.08, z + Math.sin(a) * 0.2), hook, 0.006);
+        }
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          flame(b, [x + Math.cos(a) * 0.18, y + 0.1, z + Math.sin(a) * 0.18], 0.06);
+        }
+      }
+
+  const built = b.build();
+  for (const mesh of [...built.children] as Mesh[]) {
+    mesh.castShadow = false;
+    mesh.receiveShadow = !(mesh.material as Material).userData.akritiGlows;
+    mesh.name = 'akriti-set-hall';
+    mesh.userData.label = 'Hall';
+    mesh.raycast = noPick;
+    meshes.push(mesh);
+    geometries.push(mesh.geometry);
+  }
+
+  // Garlands swagged between the pillars by the nave, a tassel at each low point.
+  if (d.garlands?.length && !light) {
+    const colours = d.garlands.map((c) => new Color(c));
+    const spots: { p: Vector3; c: Color }[] = [];
+    const y = d.height - 0.3;
+    for (const s of [-1, 1])
+      for (let i = 0; i + 1 < plan.lines.length; i++) {
+        const a = new Vector3(s * d.rows[0]!, y, plan.lines[i]! + 0.3);
+        const c = new Vector3(s * d.rows[0]!, y, plan.lines[i + 1]! - 0.3);
+        const n = Math.round(a.distanceTo(c) / 0.075);
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          const p = a.clone().lerp(c, t);
+          p.y -= 0.6 * Math.sin(Math.PI * t);
+          spots.push({ p, c: colours[k % 7 === 3 && colours.length > 1 ? 1 : 0]! });
+        }
+        const low = a.clone().lerp(c, 0.5);
+        for (let k = 1; k <= 4; k++) spots.push({ p: low.clone().setY(y - 0.6 - k * 0.075), c: colours[colours.length - 1]! });
+      }
+    const bloom = new SphereGeometry(0.042, 8, 6);
+    const mesh = new InstancedMesh(bloom, flowers, spots.length);
+    spots.forEach((sp, i) => {
+      mesh.setMatrixAt(i, at(sp.p.x, sp.p.y, sp.p.z));
+      mesh.setColorAt(i, sp.c);
     });
     mesh.name = 'akriti-set-hall';
     mesh.userData.label = 'Hall: garlands';

@@ -162,7 +162,8 @@ export function bakeSet(scene: Object3D): { root: Group; meshes: number; vertice
     else if (o instanceof Mesh && o.name === 'akriti-set-ground') mesh = groundMesh(o);
     else if (o instanceof Mesh && o.name === 'akriti-set-water') mesh = waterMesh(o);
     else if (o instanceof Mesh && (o.name === 'akriti-set-panel' || o.name === 'akriti-set-smoke')) mesh = panelMesh(o, ++panels);
-    else if (o instanceof Mesh && o.name === 'akriti-set-hall') mesh = builtMesh(o);
+    // (A flame's glow is light, not a thing: left out.)
+    else if (o instanceof Mesh && o.name === 'akriti-set-hall' && !(o.material as { isShaderMaterial?: boolean }).isShaderMaterial) mesh = builtMesh(o);
     if (mesh) root.add(mesh);
   });
   let vertices = 0;
