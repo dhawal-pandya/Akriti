@@ -751,18 +751,10 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     name: 'The sortie at Lanka’s gates',
     description: 'Ravana’s army pours out of Lanka’s golden gate to meet the vanaras who have stormed the walls: rakshasas with a mace, a spear, a harpoon, an axe and a shataghni; vanaras with a mountain’s peak, a great sal, boulders and stones, one flung through the air onto a rakshasa, nails and teeth first; the two hosts behind them.',
     kind: 'deity',
-    set: { id: 'lanka-gates' },
-    inspiredBy: {
-      note: 'The weapons on both sides are Valmiki’s (Yuddha Kanda 42.41, 42.43); who fights whom, where they stand and how a rock or a tree is held are this app’s staging. Valmiki names no hour for the sortie.',
-      sources: [
-        'Valmiki, Ramayana, Yuddha Kanda 42.12: the vanara generals lift mountain peaks and huge rocks and uproot trees',
-        'Valmiki, Ramayana, Yuddha Kanda 42.33–36: kettle-drums and conches; the rakshasas rush out of the gates',
-        'Valmiki, Ramayana, Yuddha Kanda 42.41: the rakshasas strike with flaming maces, spears, harpoons and axes',
-        'Valmiki, Ramayana, Yuddha Kanda 42.43: the vanaras strike back with trees, mountain-tops, nails and teeth',
-        'Valmiki, Ramayana, Yuddha Kanda 52, 58: Hanuman’s mountain peak; Nila’s sal tree',
-        'Valmiki, Ramayana, Yuddha Kanda 3.11–18: Lanka’s gates, its golden rampart set with gems, its moats and bridges',
-      ],
-    },
+    // An afternoon sun low on the left, behind the vanaras' shoulders and on their faces as they turn to the gate.
+    set: { id: 'lanka-gates', sunFrom: -55 },
+    gallery: 'lanka-sortie',
+    inspiredBy: pieceCredit('lanka-sortie'),
     figures: [
       // The vanaras, come from the left, charging in towards the gate.
       { name: 'Nila', character: 'vanara-grey', pose: 'action.tree-overhead', at: [-4.2, 0, -3.2], turn: 70, face: { expression: 'fierce', amount: 0.55 }, wornHair: { 'vanara-tail': { swing: 0.5, wave: 0.8 } } },
@@ -795,7 +787,7 @@ export const SCENE_TEMPLATES: readonly SceneTemplate[] = [
     ],
     wind: breeze(-70, 0.35),
     // Low, looking up past the fighters to the gate tower and Trikuta.
-    camera: { position: [0.4, 1.7, 12.7], target: [1.0, 3.9, -1] },
+    camera: { position: [0.4, 1.5, 12.8], target: [1.0, 4.3, -0.8] },
   },
   {
     id: 'deity.durga-mahishasura',

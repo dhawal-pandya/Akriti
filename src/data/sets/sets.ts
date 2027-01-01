@@ -247,7 +247,7 @@ export const SETS: readonly SetDef[] = [
       half: 64,
       height: 12,
       thick: 6,
-      gate: { at: 6, tower: 31, width: 7, height: 9.5 },
+      gate: { at: 6, tower: 28, width: 7, height: 9.5 },
       spacing: 15,
       gold: '#d2a043',
       stone: '#4c4640',

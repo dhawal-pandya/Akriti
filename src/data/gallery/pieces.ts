@@ -31,6 +31,14 @@ export interface GalleryPiece {
   /** What it is inspired by, and how it departs from it. Never presented as canonical. */
   note: string;
   sources: string[];
+  /**
+   * Lighter publishing, for a crowded piece whose model would be over its budget (scripts/publish-gallery.mjs).
+   * Hair, fur and leaves keep every n-th whole strand, tuft or leaf (none is cut): `strands`, or more for a
+   * dense one (at most `strandCap` vertices a mesh), and `farStrands` for a figure more than `far` metres
+   * from the piece's camera. Solid meshes are simplified within `error` of their size, and the crowd's light
+   * copies within `crowdError`. Without it, nothing is thinned and solid meshes are simplified within 0.0004.
+   */
+  lod?: { strands: number; strandCap: number; far: number; farStrands: number; error: number; crowdError: number };
 }
 
 export const GALLERY_PIECES: readonly GalleryPiece[] = [
@@ -98,6 +106,32 @@ export const GALLERY_PIECES: readonly GalleryPiece[] = [
       'Devi Mahatmya (Markandeya Purana, chapters 81–93), the battle with Mahishasura in chapters 2–3; the gods’ gifts in F. E. Pargiter’s translation (1904), canto 82',
       'T. A. Gopinatha Rao, “Elements of Hindu Iconography”, vol. 1 (1914): the Shilparatna’s Mahishasura-mardini, her ten weapons (pp. 345–347)',
     ],
+  },
+  {
+    id: 'lanka-sortie',
+    scene: 'deity.lanka-sortie',
+    title: 'The sortie at Lanka’s gates',
+    tradition: 'Valmiki’s Ramayana',
+    summary: 'The vanaras storm Lanka’s golden walls with trees, rocks and mountain peaks; the rakshasas pour out of the gate to meet them with maces, spears, harpoons and axes, and a vanara is flung through the air onto a rakshasa, nails and teeth first.',
+    story: [
+      'Rama’s army has crossed the sea on the bridge the vanaras built and camped before Lanka. Hanuman has told Rama what guards the city: four great gates with strong doors and huge bars, engines and iron shataghnis kept at them; a rampart of gold set with gems, coral, cat’s-eyes and pearls; deep moats of cold water full of crocodiles, and bridges over them at the gates, the chief one on pillars of gold.',
+      'Then the vanaras storm the city. They lift mountain peaks and huge rocks and pull up trees; they fill the moats with sand, rocks, grass and logs, climb the walls, tear at the golden arches and break down gates as high as the peak of Kailasa, roaring “Victory to Rama and to Lakshmana!” Their generals besiege the four gates, Rama, Lakshmana and Sugriva at the northern one.',
+      'Ravana sends his army out. To kettle-drums beaten with sticks of gold and conches blown by the thousand, the rakshasas rush out of the gates. They strike the vanaras with flaming maces, spears, harpoons and axes, and the vanaras strike back with trees, mountain-tops, nails and teeth.',
+      'Here the two armies meet on the plain before the gate. Nila swings a great sal, Hanuman lifts a mountain’s peak, a vanara hurls a boulder and another is flung through the air onto a rakshasa, his claws at the rakshasa’s neck. The rakshasas come at them with the mace, the spear, the axe, the harpoon and the shataghni. Behind them the vanara host presses in towards the gate, and more rakshasas pour out over the bridge.',
+    ],
+    note: 'Inspired by Valmiki’s Ramayana: the assault and the sortie of Yuddha Kanda 42, and Hanuman’s account of Lanka’s defences in Yuddha Kanda 3. Valmiki gives the weapons on both sides, the gold of the rampart and its gems, the moat and the gold pillars of the bridge. Who fights whom, where anyone stands, how a rock or a tree is held, the gate tower’s form, the round bastions and the wall at the mountain’s foot are our staging, and he names no hour (the fighting runs on into the night). The hosts behind are copies of the near fighters, turned and varied.',
+    sources: [
+      'Valmiki, Ramayana, Yuddha Kanda 3.11–18: Lanka’s four gates with strong doors and huge bars, engines and iron shataghnis at them; a rampart of gold set with gems, coral, cat’s-eyes and pearls; deep moats with crocodiles; bridges at the gates, the chief one with gold pillars and pedestals',
+      'Valmiki, Ramayana, Yuddha Kanda 42.11–18: the vanaras lift peaks and rocks and pull up trees, fill the moats, climb the walls, tear up the golden arches and break down the gates',
+      'Valmiki, Ramayana, Yuddha Kanda 42.19–27: the war-cry; the four gates besieged',
+      'Valmiki, Ramayana, Yuddha Kanda 42.33–36: kettle-drums and conches; the rakshasas rush out of the gates',
+      'Valmiki, Ramayana, Yuddha Kanda 42.41–43: flaming maces, spears, harpoons and axes; trees, mountain-tops, nails and teeth',
+      'Valmiki, Ramayana, Yuddha Kanda 52 and 58: Hanuman’s mountain peak; Nila’s sal tree',
+      'Valmiki, Ramayana, Sundara Kanda 2: Lanka on the summit of Trikuta, its gates white as clouds',
+      'K. M. K. Murthy’s translation of Yuddha Kanda 3 and 42 (valmikiramayan.net); Hari Prasad Shastri’s translation of Yuddha Kanda 42 (wisdomlib)',
+    ],
+    // Twelve fighters and two hosts: 15 MB as baked, about 8 once thinned (the three in the middle distance most).
+    lod: { strands: 2, strandCap: 60000, far: 18, farStrands: 4, error: 0.0012, crowdError: 0.01 },
   },
   {
     id: 'nataraja',

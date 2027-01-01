@@ -148,10 +148,27 @@ function Piece({ id, view, shadowOpacity, onReady, onError }: { id: string; view
         enableDamping
         minDistance={0.6}
         maxDistance={Math.max(4, new Vector3(...view.camera.position).distanceTo(new Vector3(...view.camera.target)) * 3)}
-        maxPolarAngle={Math.PI * 0.495}
+        maxPolarAngle={lowestPolar(view, view.camera.target[1], new Vector3(...view.camera.position).distanceTo(new Vector3(...view.camera.target)))}
+        onChange={(e) => {
+          const c = e?.target;
+          if (c) c.maxPolarAngle = lowestPolar(view, c.target.y, c.getDistance());
+        }}
       />
     </>
   );
+}
+
+/**
+ * How low the viewer may orbit (the polar angle from straight above): to the horizon, or as low as the
+ * piece's own camera if it looks up at its subject (a gate tower, a mountain), but never down into the
+ * ground, however far it is zoomed out (the camera kept 0.2 m above it).
+ */
+export function lowestPolar(view: PieceView, targetY: number, distance: number): number {
+  const [px, py, pz] = view.camera.position;
+  const [tx, ty, tz] = view.camera.target;
+  const own = Math.acos(Math.min(1, Math.max(-1, (py - ty) / Math.max(1e-6, Math.hypot(px - tx, py - ty, pz - tz)))));
+  const ground = Math.acos(Math.min(1, Math.max(-1, (0.2 - targetY) / Math.max(1e-6, distance))));
+  return Math.max(Math.PI * 0.495, Math.min(own, ground));
 }
 
 /**

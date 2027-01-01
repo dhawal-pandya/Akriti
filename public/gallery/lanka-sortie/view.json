@@ -1,0 +1,84 @@
+{
+  "camera": {
+    "position": [
+      0.4,
+      1.5,
+      12.8
+    ],
+    "target": [
+      1,
+      4.3,
+      -0.8
+    ]
+  },
+  "fov": 35,
+  "aspect": 1.77,
+  "lighting": "studio",
+  "lightIntensity": 1,
+  "background": null,
+  "floor": "shadow",
+  "set": {
+    "id": "lanka-gates",
+    "seed": 42,
+    "hour": "afternoon",
+    "sunFrom": -55,
+    "ground": "trampled",
+    "haze": 0.4,
+    "detail": "full",
+    "turn": 0
+  },
+  "spots": [
+    [
+      -4,
+      -3
+    ],
+    [
+      -1.5,
+      -1.5
+    ],
+    [
+      -3,
+      1.5
+    ],
+    [
+      0.5,
+      0.5
+    ],
+    [
+      2,
+      -2
+    ],
+    [
+      -0.5,
+      2.5
+    ],
+    [
+      3,
+      0.5
+    ],
+    [
+      1,
+      0.5
+    ],
+    [
+      3.5,
+      -3.5
+    ],
+    [
+      -6.5,
+      -7.5
+    ],
+    [
+      -3,
+      -8.5
+    ],
+    [
+      6,
+      -7
+    ]
+  ],
+  "wind": {
+    "direction": 290,
+    "strength": 0.35
+  }
+}
